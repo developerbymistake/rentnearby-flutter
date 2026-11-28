@@ -10,6 +10,9 @@ import '../trip_card.dart';
 import 'hub_archived_body.dart';
 import 'hub_tokens.dart';
 import 'hub_trip_body.dart';
+import 'hub_trip_people.dart';
+import '../../trip_strings_trip_tags.dart';
+import '../../../buddy/shared/widgets/buddy_badge.dart';
 import '../../trip_strings_hub_trips.dart';
 import '../../../social/c/social_strings_c.dart';
 import '../../../social/shared/social_me_controller.dart';
@@ -41,6 +44,11 @@ class HubTripCard extends StatelessWidget {
     if (t.title.trim().isNotEmpty) return t.title.trim();
     if (cities.length == 2 && t.legCount > 1) return '${cities.first} & ${cities.last}';
     return cities.length > 2 ? '${cities.first} to ${cities.last}' : TripCard.routeTitle(t);
+  }
+
+  static String? tagOf(TripSummaryModel t) {
+    if (t.isPublicPost) return TripStringsTripTags.publicPost;
+    return t.joinedCount == 0 ? TripStringsTripTags.onlyYouTag : null;
   }
 
   static String _dm(DateTime d) {
@@ -130,23 +138,19 @@ class HubTripCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        HubTripTitleRow(title: titleOf(trip), tag: tagOf(trip), tagTone: trip.isPublicPost ? BuddyBadgeTone.view : BuddyBadgeTone.grey),
                         Padding(
-                          padding: EdgeInsets.only(right: DS.s(50)),
-                          child: Text(
-                            titleOf(trip),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Ink3D.text(16, FontWeight.w700, HubTokens.ink, height: 1.5, letterSpacing: 0),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.only(top: DS.s(2), bottom: DS.s(10)),
+                          padding: EdgeInsets.only(top: DS.s(2), bottom: DS.s(6)),
                           child: Text(
                             dates,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Ink3D.text(12, FontWeight.w400, HubTokens.grey, height: 1.5, letterSpacing: 0),
                           ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.only(bottom: DS.s(10)),
+                          child: HubTripPeople(people: trip.joinedPeople, joinedCount: trip.joinedCount),
                         ),
                         if (trip.inactiveByPlan)
                           _inactiveLine()

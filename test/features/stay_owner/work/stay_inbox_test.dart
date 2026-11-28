@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
@@ -51,6 +52,8 @@ class _Repo extends NotificationRepository {
 
 class _Auth extends GetxController implements AuthController {
   @override
+  bool get canUseTravellerFeatures => false;
+  @override
   bool canOpenRoute(String route) => route != '/gone';
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -88,12 +91,12 @@ Future<void> _settle(WidgetTester t) async {
 void main() {
   tearDown(Get.reset);
 
-  testWidgets('o_st_22_listGroupsTodayEarlier_newPills and kind labels', (t) async {
+  testWidgets('o_st_22_listGroupsTodayEarlier_unreadDots and kind labels', (t) async {
     _setUp(_frame());
     await pumpPhone(t, const NotificationsScreen(), size: const Size(392, 1400));
     await _settle(t);
     expect(find.text('TODAY'), findsOneWidget);
-    expect(find.text('NEW'), findsNWidgets(2));
+    expect(find.byKey(InboxFlatRow.dotKey), findsNWidgets(2));
     for (final label in ['ENQUIRY', 'CHANGE REQUEST', 'PLAN', 'STAY', 'PRICE']) {
       expect(find.text(label), findsWidgets, reason: label);
     }

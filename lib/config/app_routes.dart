@@ -121,6 +121,7 @@ class AppRoutes {
   static const String tripMoneySummary = '/trip-money-summary';
 
   static const String settings = '/settings';
+  static const String notificationSettings = '/notification-settings';
   static const String editProfile = '/edit-profile';
   static const String traveller = '/traveller';
   static const String people = '/people';
@@ -130,6 +131,7 @@ class AppRoutes {
   static const String postTrip = '/post-trip';
   static const String joinRequests = '/join-requests';
   static const String dmRoom = '/dm-room';
+  static const String chatRequests = '/chat-requests';
   static const String seekerPlus = '/seeker-plus';
   static const String travelLevels = '/travel-levels';
 
@@ -219,6 +221,7 @@ class AppRoutes {
     myJourneys,
     savedJourney,
     settings,
+    notificationSettings,
     editProfile,
     traveller,
     people,
@@ -228,6 +231,7 @@ class AppRoutes {
     postTrip,
     joinRequests,
     dmRoom,
+    chatRequests,
     seekerPlus,
     travelLevels,
   };

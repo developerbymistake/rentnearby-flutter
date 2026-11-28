@@ -121,14 +121,31 @@ void main() {
       expect(t.legs.length, 3);
       expect(t.days.single.spots.length, 4);
       expect(t.days.single.spots.last.travelMinutesToNext, isNull);
-      expect(t.stay.items.single.stayName, 'Snow View Hotel');
-      expect(t.taxi.driverFirstName, 'Suresh');
+      expect(t.stay!.items.single.stayName, 'Snow View Hotel');
+      expect(t.taxi!.driverFirstName, 'Suresh');
       expect(t.expenses.openPayments, 1);
       final again = ViewerTrip.fromJson(jsonDecode(jsonEncode(t.toJson())) as Map<String, dynamic>);
       expect(again.toJson(), t.toJson());
       final empty = ViewerTrip.fromJson(_map('s14_view_empty'));
-      expect(empty.stay.state, ViewerBookingState.notAdded);
-      expect(empty.taxi.vehicleType, isNull);
+      expect(empty.stay!.state, ViewerBookingState.notAdded);
+      expect(empty.taxi!.vehicleType, isNull);
+    });
+
+    test('S14 hidden stay and taxi stay null, money always comes', () {
+      final j = _map('s14_view')
+        ..['stay'] = null
+        ..remove('taxi')
+        ..['detailsLocked'] = true;
+      final t = ViewerTrip.fromJson(j);
+      expect(t.detailsLocked, isTrue);
+      expect(t.stay, isNull);
+      expect(t.taxi, isNull);
+      expect(t.expenses.openPayments, 1);
+      final again = ViewerTrip.fromJson(jsonDecode(jsonEncode(t.toJson())) as Map<String, dynamic>);
+      expect(again.stay, isNull);
+      expect(again.taxi, isNull);
+      expect(again.detailsLocked, isTrue);
+      expect(ViewerTrip.fromJson(_map('s14_view')..remove('detailsLocked')).detailsLocked, isFalse);
     });
 
     test('S15 shared trips', () {

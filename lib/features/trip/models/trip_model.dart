@@ -3,6 +3,7 @@ import '../trip_strings_mca_a4.dart';
 import '../widgets/trip_status.dart';
 import 'trip_archive_model.dart';
 import 'trip_enquiry_model.dart';
+import 'trip_joined_person.dart';
 import 'trip_journey_model.dart';
 import 'trip_plan_model.dart';
 
@@ -473,6 +474,9 @@ class TripSummaryModel {
   final bool deleteNeedsAlone;
   final bool archived;
   final DateTime? archivedAt;
+  final bool isPublicPost;
+  final int joinedCount;
+  final List<TripJoinedPerson> joinedPeople;
 
   const TripSummaryModel({
     required this.id,
@@ -498,7 +502,12 @@ class TripSummaryModel {
     this.deleteNeedsAlone = false,
     this.archived = false,
     this.archivedAt,
+    this.isPublicPost = false,
+    this.joinedCount = 0,
+    this.joinedPeople = const [],
   }) : _legCities = legCities;
+
+  int get travellerCount => joinedCount + 1;
 
   List<String> get legCities => _legCities ?? [cityName];
   String get routeLine => legCount > 1 ? TripStringsMcaA4.routeOf(legCities) : cityName;
@@ -559,6 +568,9 @@ class TripSummaryModel {
         deleteNeedsAlone: deleteNeedsAlone,
         archived: archived,
         archivedAt: archivedAt,
+        isPublicPost: isPublicPost,
+        joinedCount: joinedCount,
+        joinedPeople: joinedPeople,
       );
 
   TripSummaryModel withMuted(DateTime? at) => _with(mutedAt: at, completedAt: completedAt);
@@ -590,6 +602,9 @@ class TripSummaryModel {
         deleteNeedsAlone: json['deleteNeedsAlone'] == true,
         archived: json['archived'] == true,
         archivedAt: _instant(json['archivedAt']),
+        isPublicPost: json['isPublicPost'] == true,
+        joinedCount: _count(json['joinedCount']),
+        joinedPeople: TripJoinedPerson.listOf(json['joinedPeople']),
       );
 }
 

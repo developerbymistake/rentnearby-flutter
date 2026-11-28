@@ -1,6 +1,7 @@
 import '../../shared/buddy_json.dart';
 import '../../sharing/models/sharing_models.dart';
 import '../../../trip/models/trip_archive_model.dart';
+import '../../../trip/models/trip_joined_person.dart';
 
 class TripOwnerRef {
   const TripOwnerRef({required this.name, this.username, this.photoUrl});
@@ -297,8 +298,8 @@ class ViewerTrip {
     required this.firstTravellers,
     required this.legs,
     required this.days,
-    required this.stay,
-    required this.taxi,
+    this.stay,
+    this.taxi,
     required this.progressPercent,
     required this.expenses,
     this.updatedAt,
@@ -322,8 +323,8 @@ class ViewerTrip {
   final List<TravellerDot> firstTravellers;
   final List<ViewerLeg> legs;
   final List<ViewerDay> days;
-  final ViewerStay stay;
-  final ViewerTaxi taxi;
+  final ViewerStay? stay;
+  final ViewerTaxi? taxi;
   final int progressPercent;
   final TripExpenseCard expenses;
   final DateTime? updatedAt;
@@ -358,8 +359,8 @@ class ViewerTrip {
         firstTravellers: BuddyJson.list(j['firstTravellers'], TravellerDot.fromJson),
         legs: BuddyJson.list(j['legs'], ViewerLeg.fromJson),
         days: BuddyJson.list(j['days'], ViewerDay.fromJson),
-        stay: ViewerStay.fromJson(BuddyJson.map(j['stay'])),
-        taxi: ViewerTaxi.fromJson(BuddyJson.map(j['taxi'])),
+        stay: j['stay'] is Map ? ViewerStay.fromJson(BuddyJson.map(j['stay'])) : null,
+        taxi: j['taxi'] is Map ? ViewerTaxi.fromJson(BuddyJson.map(j['taxi'])) : null,
         progressPercent: BuddyJson.integer(j['progressPercent']),
         expenses: TripExpenseCard.fromJson(BuddyJson.map(j['expenses'])),
         updatedAt: BuddyJson.time(j['updatedAt']),
@@ -383,8 +384,8 @@ class ViewerTrip {
         'firstTravellers': [for (final t in firstTravellers) t.toJson()],
         'legs': [for (final l in legs) l.toJson()],
         'days': [for (final d in days) d.toJson()],
-        'stay': stay.toJson(),
-        'taxi': taxi.toJson(),
+        'stay': stay?.toJson(),
+        'taxi': taxi?.toJson(),
         'progressPercent': progressPercent,
         'expenses': expenses.toJson(),
         'updatedAt': BuddyJson.timeText(updatedAt),
@@ -443,6 +444,8 @@ class SharedTripCard {
     this.joinedAt,
     required this.expenses,
     this.archived = false,
+    this.joinedCount = 0,
+    this.joinedPeople = const [],
   });
 
   final String tripId;
@@ -462,8 +465,14 @@ class SharedTripCard {
   final DateTime? joinedAt;
   final TripExpenseCard expenses;
   final bool archived;
+  final int joinedCount;
+  final List<TripJoinedPerson> joinedPeople;
 
-  factory SharedTripCard.fromJson(Map<String, dynamic> j) => SharedTripCard(
+  int get people => joinedCount + 1;
+
+  factory SharedTripCard.fromJson(Map<String, dynamic> j) {
+    final travellers = BuddyJson.integer(j['travellerCount'], 1);
+    return SharedTripCard(
         tripId: BuddyJson.str(j['tripId']),
         title: BuddyJson.str(j['title']),
         role: BuddyJson.str(j['role'], TripRoles.viewer),
@@ -473,7 +482,7 @@ class SharedTripCard {
         spotCount: BuddyJson.integer(j['spotCount']),
         startDate: BuddyJson.date(j['startDate']),
         endDate: BuddyJson.date(j['endDate']),
-        travellerCount: BuddyJson.integer(j['travellerCount'], 1),
+        travellerCount: travellers,
         progressPercent: BuddyJson.integer(j['progressPercent']),
         stayState: BuddyJson.str(j['stayState'], 'notAdded'),
         taxiState: BuddyJson.str(j['taxiState'], 'notAdded'),
@@ -481,7 +490,10 @@ class SharedTripCard {
         joinedAt: BuddyJson.time(j['joinedAt']),
         expenses: TripExpenseCard.fromJson(BuddyJson.map(j['expenses'])),
         archived: j['archived'] == true,
+        joinedCount: j['joinedCount'] is num ? (BuddyJson.integer(j['joinedCount']) < 0 ? 0 : BuddyJson.integer(j['joinedCount'])) : (travellers > 1 ? travellers - 1 : 0),
+        joinedPeople: TripJoinedPerson.listOf(j['joinedPeople']),
       );
+  }
 }
 
 class SharedInvite {

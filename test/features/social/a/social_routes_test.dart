@@ -16,6 +16,7 @@ import '../../../support/owner_fakes.dart';
 
 const _social = {
   AppRoutes.settings: '/settings',
+  AppRoutes.notificationSettings: '/notification-settings',
   AppRoutes.editProfile: '/edit-profile',
   AppRoutes.traveller: '/traveller',
   AppRoutes.people: '/people',
@@ -41,9 +42,9 @@ void main() {
   });
   tearDown(Get.reset);
 
-  test('the 12 social routes have the contract paths', () {
+  test('the 13 social routes have the contract paths', () {
     _social.forEach((constant, path) => expect(constant, path));
-    expect(_social, hasLength(12));
+    expect(_social, hasLength(13));
   });
 
   test('every social route is registered, gated by TravellerOnlyMiddleware and in travellerOnly', () {
@@ -55,8 +56,8 @@ void main() {
     }
   });
 
-  test('lane A owns settings, editProfile, traveller, people, addBuddies and travelLevels', () {
-    expect({for (final p in socialPagesA) p.name}, {AppRoutes.settings, AppRoutes.editProfile, AppRoutes.traveller, AppRoutes.people, AppRoutes.addBuddies, AppRoutes.travelLevels});
+  test('lane A owns settings, notificationSettings, editProfile, traveller, people, addBuddies and travelLevels', () {
+    expect({for (final p in socialPagesA) p.name}, {AppRoutes.settings, AppRoutes.notificationSettings, AppRoutes.editProfile, AppRoutes.traveller, AppRoutes.people, AppRoutes.addBuddies, AppRoutes.travelLevels});
   });
 
   test('a seeker opens every social route; owner shells cannot', () {

@@ -42,6 +42,8 @@ class _Repo extends NotificationRepository {
 }
 
 class _Auth extends GetxController implements AuthController {
+  @override
+  bool get canUseTravellerFeatures => false;
   final asked = <String>[];
   @override
   bool canOpenRoute(String route) {

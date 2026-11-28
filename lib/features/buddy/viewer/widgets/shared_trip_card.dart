@@ -5,6 +5,8 @@ import '../../../trip/trip_strings_archived.dart';
 import '../../../trip/utils/trip_clock.dart';
 import '../../../trip/widgets/hub/hub_ring.dart';
 import '../../../trip/widgets/hub/hub_tokens.dart';
+import '../../../trip/widgets/hub/hub_trip_people.dart';
+import '../../../trip/trip_strings_trip_tags.dart';
 import '../../buddy_navigation.dart';
 import '../../shared/buddy_format.dart';
 import '../../shared/buddy_look.dart';
@@ -31,8 +33,20 @@ class SharedTripCard extends StatelessWidget {
       key: ValueKey('shared_card_${t.tripId}'),
       onTap: _open,
       children: [
-        ViewerCardTitle(t.title),
-        ViewerMetaRow(badge: ViewerStrings.viewer, tone: BuddyBadgeTone.view, line: ViewerStrings.byLine(t.ownerName, dates)),
+        HubTripTitleRow(title: t.title, tag: TripStringsTripTags.joined, tagTone: BuddyBadgeTone.teal),
+        Padding(
+          padding: EdgeInsets.only(top: DS.s(2), bottom: DS.s(6)),
+          child: Text(
+            ViewerStrings.byLine(t.ownerName, dates),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Ink3D.text(12, FontWeight.w400, HubTokens.grey, height: 1.5, letterSpacing: 0),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.only(bottom: DS.s(10)),
+          child: HubTripPeople(people: t.joinedPeople, joinedCount: t.joinedCount),
+        ),
         if (t.archived)
           Padding(
             padding: EdgeInsets.only(bottom: DS.gv(10)),
@@ -48,8 +62,6 @@ class SharedTripCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _Stat(art: BuddyArt.calendar, value: ViewerStrings.dayCount(t.dayCount), label: ViewerStrings.places(t.spotCount)),
-                  Gap.v(12),
-                  _Stat(art: BuddyArt.panda, value: '${t.travellerCount}', label: ViewerStrings.travellersWord(t.travellerCount)),
                   Gap.v(12),
                 ],
               ),

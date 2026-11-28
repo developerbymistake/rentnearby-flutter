@@ -78,7 +78,7 @@ void main() {
           Get.put<SocialMeController>(FakeSocialMeController(freeLimits()));
           await pumpSocial(t, HubTripCard(trip: _trip(inactive: true), onOpen: () {}, onAction: () {}, onDelete: () {}), width: w, scale: s);
           expect(find.byKey(const ValueKey('hub-card-inactive')), findsOneWidget);
-          expect(find.text(SocialStringsC.inactiveTrip(1)), findsOneWidget);
+          expect(find.text(SocialStringsC.inactiveTrip(2)), findsOneWidget);
           expect(t.takeException(), isNull);
           await disposeSocial(t);
         });

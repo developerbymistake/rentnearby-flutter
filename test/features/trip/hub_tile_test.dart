@@ -1,4 +1,5 @@
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/trip/widgets/hub/hub_art.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_tile.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_tile_config.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('hub shows six tiles in order, where, groups and buddy are live', () {
     final v = HubTiles.visible();
-    expect(v.map((t) => t.id).toList(), ['where', 'groups', 'buddy', 'guide', 'rentals', 'adventures']);
+    expect(v.map((t) => t.id).toList(), ['where', 'groups', 'buddy', 'adventures', 'rentals', 'guide']);
     expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['where', 'groups', 'buddy']);
     expect(v.firstWhere((t) => t.id == 'groups').route, AppRoutes.travelBuddies);
     expect(v.firstWhere((t) => t.id == 'buddy').route, AppRoutes.people);
@@ -33,8 +34,24 @@ void main() {
     final groups = HubTiles.all.firstWhere((t) => t.id == 'groups');
     final buddy = HubTiles.all.firstWhere((t) => t.id == 'buddy');
     final groupsArt = groups.art.map((a) => a.asset).toList();
-    expect(groupsArt, [ListingArt.camping, TravelIcon.chat]);
+    expect(groupsArt, [HubArt.buddies]);
     expect(groupsArt.any(buddy.art.map((a) => a.asset).contains), isFalse);
+  });
+
+  test('each tile shows one big new picture', () {
+    final art = {for (final t in HubTiles.all) t.id: t.art.map((a) => a.asset).toList()};
+    expect(art, {
+      'where': [HubArt.trekking],
+      'groups': [HubArt.buddies],
+      'buddy': [HubArt.finder],
+      'adventures': [HubArt.adventure],
+      'rentals': [HubArt.rentals],
+      'guide': [HubArt.guide],
+    });
+    for (final t in HubTiles.all) {
+      expect(t.art.single.size, 190);
+      expect(t.textWidthFactor, lessThan(0.52));
+    }
   });
 
   testWidgets('tile is 160 high and its art box is 158 wide', (tester) async {

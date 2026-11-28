@@ -82,7 +82,7 @@ void main() {
         expect(find.byKey(TravelBuddiesScreen.exploreKey), findsOneWidget);
         expect(find.byKey(TravelBuddiesScreen.searchKey), findsOneWidget);
         expect(find.text(SocialStringsB.postYourTrip), findsOneWidget);
-        expect(find.text('Free: 1 public trip, 1 join request a month'), findsOneWidget);
+        expect(find.textContaining('Free:'), findsNothing);
         expect(find.byKey(TripJoinCard.cardKey('mine-1')), findsNothing);
         expect(find.text('Manali'), findsNothing);
         expect(_pill(t, 'trip-1').label, SocialStringsB.join);
@@ -262,12 +262,12 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('the Plus banner sits on Explore when My posts is loaded and empty', (t) async {
+  testWidgets('no Plus banner on Explore even when My posts is empty', (t) async {
     final server = installServer();
     putSocialMe(server, socialMeWith());
     stubGroups(server, feed: [publicTripJson(id: 'trip-1')]);
     await pumpSocial(t, const TravelBuddiesScreen(), pages: _pages);
-    expect(find.byType(PlusBanner), findsOneWidget);
+    expect(find.byType(PlusBanner), findsNothing);
     await drain(t);
   });
 
@@ -336,7 +336,7 @@ void main() {
     await pumpSocial(t, const TravelBuddiesScreen(), pages: _pages);
     await t.tap(find.byKey(TripJoinCard.actionKey('trip-1')));
     await settle(t);
-    expect(find.text('Free: 1 join request a month. This one is it.'), findsOneWidget);
+    expect(find.textContaining('Free:'), findsNothing);
     await t.enterText(find.byKey(JoinRequestSheet.noteKey), 'Happy to split the cab.');
     server.on('GET', feedPath, feedPage(items: [publicTripJson(id: 'trip-1', myJoin: 'requested')]));
     await t.tap(find.byKey(JoinRequestSheet.sendKey));
@@ -412,7 +412,7 @@ void main() {
   testWidgets('posts are not limited by active trips: active slot full but a free public slot opens the wizard', (t) async {
     final server = installServer();
     final me = socialMeWith();
-    (me['limits'] as Map)['activeTrips'] = {'limit': 1, 'used': 1};
+    (me['limits'] as Map)['activeTrips'] = {'limit': 2, 'used': 2};
     (me['limits'] as Map)['publicTrips'] = {'limit': 1, 'used': 0};
     putSocialMe(server, me);
     stubGroups(server);

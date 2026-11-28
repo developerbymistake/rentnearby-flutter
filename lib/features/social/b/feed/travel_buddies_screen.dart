@@ -368,12 +368,12 @@ class _TravelBuddiesScreenState extends State<TravelBuddiesScreen> {
             Obx(() {
               final l = me.me.value?.limits;
               final hint = SocialStringsB.postEntryHint(l);
-              if (hint.isEmpty && (l == null || l.isPlus)) return const SizedBox.shrink();
+              if (hint.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: DS.gapInsets(l: 4, t: 8, r: 4),
                 child: Text(
-                  hint.isEmpty ? SocialStringsB.freeLine(l!) : hint,
-                  key: hint.isEmpty ? null : TravelBuddiesScreen.postHintKey,
+                  hint,
+                  key: TravelBuddiesScreen.postHintKey,
                   textAlign: TextAlign.center,
                   style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0),
                 ),

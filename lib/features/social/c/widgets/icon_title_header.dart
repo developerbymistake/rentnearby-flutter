@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
 
-/// Back button, then the title with a small 3D icon in one row; optional trailing.
+/// Back button, then the title with an optional small 3D icon in one row; optional trailing.
 class IconTitleHeader extends StatelessWidget {
-  const IconTitleHeader({super.key, required this.tone, required this.title, required this.art, required this.onBack, this.trailing});
+  const IconTitleHeader({super.key, required this.tone, required this.title, this.art, required this.onBack, this.trailing});
 
   static const double button = 46;
 
   final ListingTone tone;
   final String title;
-  final String art;
+  final String? art;
   final VoidCallback onBack;
   final Widget? trailing;
 
@@ -40,8 +40,10 @@ class IconTitleHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Gap.h(10),
-                  ExcludeSemantics(child: RoundIconButton3D(key: const ValueKey('icon_title_art'), asset: art, size: button)),
+                  if (art != null) ...[
+                    Gap.h(10),
+                    ExcludeSemantics(child: RoundIconButton3D(key: const ValueKey('icon_title_art'), asset: art!, size: button)),
+                  ],
                 ],
               ),
             ),

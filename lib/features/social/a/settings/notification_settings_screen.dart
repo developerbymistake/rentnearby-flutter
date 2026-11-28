@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../../design/design.dart';
+import '../../../buddy/shared/widgets/buddy_page.dart';
+import '../../shared/social_me_controller.dart';
+import '../../shared/social_strings.dart';
+import '../widgets/social_section_card.dart';
+import 'notification_settings_strings.dart';
+import 'notification_switches.dart';
+import 'settings_controller.dart';
+
+class NotificationSettingsScreen extends StatefulWidget {
+  const NotificationSettingsScreen({super.key});
+
+  static const Key loadingKey = ValueKey('notification_settings_loading');
+  static const Key errorKey = ValueKey('notification_settings_error');
+
+  @override
+  State<NotificationSettingsScreen> createState() => _NotificationSettingsScreenState();
+}
+
+class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
+  late final String _tag = 'notify-settings-${identityHashCode(this)}';
+  late final SocialSettingsController c = Get.put(SocialSettingsController(), tag: _tag);
+
+  @override
+  void initState() {
+    super.initState();
+    SocialMeController.maybe?.refreshQuiet();
+  }
+
+  @override
+  void dispose() {
+    Get.delete<SocialSettingsController>(tag: _tag);
+    super.dispose();
+  }
+
+  Widget _state() {
+    final me = SocialMeController.maybe;
+    if (me != null && me.failed.value && !me.loading.value) {
+      return Padding(
+        key: NotificationSettingsScreen.errorKey,
+        padding: DS.gapInsets(t: 20),
+        child: StateCard.error(title: SocialStrings.failed, actionLabel: SocialStrings.retry, onAction: me.load),
+      );
+    }
+    return Padding(
+      key: NotificationSettingsScreen.loadingKey,
+      padding: DS.gapInsets(l: 16, t: 20, r: 16),
+      child: Column(
+        children: [
+          for (var i = 0; i < 4; i++) ...[if (i > 0) Gap.v(12), SkeletonBox(height: DS.s(44), borderRadius: DS.circular(14))],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BuddyPage(
+      title: NotificationSettingsStrings.title,
+      body: Obx(() {
+        final p = SocialMeController.maybe?.me.value?.profile;
+        if (p == null) return _state();
+        return LabeledRowsSection(label: NotificationSettingsStrings.section, children: NotificationSwitches.rows(context, c, p));
+      }),
+    );
+  }
+}

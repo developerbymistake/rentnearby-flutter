@@ -27,7 +27,7 @@ Widget _host({required SocialLimits limits, FeedFilter initial = FeedFilter.none
 const _freeLimits = SocialLimits(
   isPlus: false,
   canUpgrade: true,
-  activeTrips: LimitUse(limit: 1, used: 0),
+  activeTrips: LimitUse(limit: 2, used: 0),
   publicTrips: LimitUse(limit: 1, used: 0),
   joinRequests: LimitUse(limit: 1, used: 0),
   newChats: LimitUse(limit: 3, used: 0),

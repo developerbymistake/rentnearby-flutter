@@ -1,7 +1,7 @@
 import '../shared/buddy_json.dart';
 
 class TripSlotTrip {
-  const TripSlotTrip({required this.id, required this.title, required this.isOwner, this.startDate, this.endDate, this.ownerName});
+  const TripSlotTrip({required this.id, required this.title, required this.isOwner, this.startDate, this.endDate, this.ownerName, this.cityKey = 0});
 
   final String id;
   final String title;
@@ -9,6 +9,7 @@ class TripSlotTrip {
   final DateTime? startDate;
   final DateTime? endDate;
   final String? ownerName;
+  final int cityKey;
 
   factory TripSlotTrip.fromJson(Map<String, dynamic> j) => TripSlotTrip(
         id: BuddyJson.str(j['id']),
@@ -17,6 +18,7 @@ class TripSlotTrip {
         startDate: BuddyJson.date(j['startDate']),
         endDate: BuddyJson.date(j['endDate']),
         ownerName: BuddyJson.strOrNull(j['ownerName']),
+        cityKey: BuddyJson.integer(j['cityKey']),
       );
 
   bool endedBy(DateTime today) {

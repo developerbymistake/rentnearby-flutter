@@ -19,7 +19,7 @@ const _trip = {'tripId': 't1', 'title': 'Manali', 'memberCount': 4, 'photoUrls':
 SocialLimits _limits({required bool groupChat}) => SocialLimits(
       isPlus: groupChat,
       canUpgrade: true,
-      activeTrips: const LimitUse(limit: 1, used: 0),
+      activeTrips: const LimitUse(limit: 2, used: 0),
       publicTrips: const LimitUse(limit: 1, used: 0),
       joinRequests: const LimitUse(limit: 1, used: 0),
       newChats: const LimitUse(limit: 3, used: 0),

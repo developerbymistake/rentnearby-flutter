@@ -39,6 +39,8 @@ class _Repo extends NotificationRepository {
 
 class _Auth extends GetxController implements AuthController {
   @override
+  bool get canUseTravellerFeatures => true;
+  @override
   bool canOpenRoute(String route) => true;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);

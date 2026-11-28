@@ -125,7 +125,7 @@ class _PostAboutStepState extends State<PostAboutStep> {
 
   List<Widget> _notify(PostDraft d) {
     final live = c.canNotifyNearby;
-    final String line;
+    final String? line;
     if (c.notifyPrivate) {
       line = SocialStringsB.notifyPrivateLine;
     } else if (c.notifyTooFar) {
@@ -133,7 +133,7 @@ class _PostAboutStepState extends State<PostAboutStep> {
     } else if (c.notifyGender) {
       line = SocialStringsB.notifyGenderLine;
     } else {
-      line = SocialStringsB.notifyNearbyLine;
+      line = null;
     }
     return [
       Padding(
@@ -228,7 +228,7 @@ class _PostAboutStepState extends State<PostAboutStep> {
             ),
           ),
           if (!c.editing) ..._notify(d),
-          if (!c.editing) WizardNote(text: SocialStringsB.aboutNote(c.limits)),
+          if (!c.editing) WizardNote(text: SocialStringsB.aboutNote),
         ],
       );
     });

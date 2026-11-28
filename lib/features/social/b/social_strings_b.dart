@@ -39,9 +39,6 @@ abstract final class SocialStringsB {
   static const String noMatchFilters = 'No trips for these filters';
   static const String clearFilters = 'Clear filters';
 
-  static String freeLine(SocialLimits l) =>
-      'Free: ${_count(l.publicTrips.limit, 'public trip', 'public trips')}, ${_count(l.joinRequests.limit, 'join request', 'join requests')} a month';
-
   static String _count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
 
   static String seatsOf(PublicTrip t) {
@@ -156,9 +153,7 @@ abstract final class SocialStringsB {
     'How you plan to share costs.',
   ];
   static const String addToPost = 'Add to your post';
-  static String aboutNote(SocialLimits? l) => l == null || l.isPlus
-      ? 'Post trip creates the trip in My Trips, public. You plan places, days, stay and taxi as usual.'
-      : 'Post trip creates the trip in My Trips, public. You plan places, days, stay and taxi as usual. Free: ${_count(l.publicTrips.limit, 'public trip', 'public trips')} at a time.';
+  static const String aboutNote = 'Post trip creates the trip in My Trips, public. You plan places, days, stay and taxi as usual.';
   static const String postTrip = 'Post trip';
   static const String editAnswers = 'Edit answers';
   static String counter(int n, int max) => '$n/$max';
@@ -235,13 +230,6 @@ abstract final class SocialStringsB {
   static String noteLabel(String firstName) => 'A short note to $firstName';
   static const String optional = '(optional)';
   static String noteSeen(String firstName) => '$firstName sees it with your request';
-  static String joinFreeLine(LimitUse u) {
-    final base = 'Free: ${_count(u.limit, 'join request', 'join requests')} a month.';
-    if (u.left == 1) return '$base This one is it.';
-    if (u.left > 1) return '$base ${u.left} left.';
-    return base;
-  }
-
   static const String sendRequest = 'Send request';
   static const String requestSent = 'Request sent. The answer comes to your bell.';
 
@@ -265,7 +253,6 @@ abstract final class SocialStringsB {
 
   // Notify travellers near me (post wizard)
   static const String notifyNearby = 'Notify travellers near me';
-  static const String notifyNearbyLine = 'Sent at 7 am to travellers near you';
   static const String notifyPrivateLine = 'Not available with a private profile';
   static const String notifyGenderLine = 'For trips open to anyone or to your own gender';
   static const String nearbyTomorrow = 'Travellers near you hear about it at 7 am.';
@@ -292,5 +279,5 @@ abstract final class SocialStringsB {
   static const String postToFindBuddies = 'Post your trip';
   static const String openJoinRequests = 'Join requests';
   static const String tripChat = 'Trip chat';
-  static const String detailsLocked = 'Stay, taxi and money details open when the trip starts.';
+  static const String detailsLocked = 'Stay and taxi details appear when they are confirmed.';
 }

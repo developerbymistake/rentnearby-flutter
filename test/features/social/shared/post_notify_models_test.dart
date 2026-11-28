@@ -141,7 +141,6 @@ void main() {
   test('copy is short professional English with no tip clutter', () {
     for (final s in [
       SocialStringsB.notifyNearby,
-      SocialStringsB.notifyNearbyLine,
       SocialStringsB.nearbyTomorrow,
       SocialStringsB.freeLimitHint,
       SocialStringsB.cannotRejoin,

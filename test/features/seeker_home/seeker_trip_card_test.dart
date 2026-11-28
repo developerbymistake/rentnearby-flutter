@@ -50,7 +50,6 @@ Widget _host(SeekerFeed feed, {SeekerStatus? status, List<String>? taps}) => Sca
           onPlan: () => taps?.add('plan'),
           onContinue: () => taps?.add('continue'),
           onToday: () => taps?.add('today'),
-          onMyTrips: () => taps?.add('myTrips'),
           onStatus: () => taps?.add('status'),
         ),
       ),
@@ -82,10 +81,10 @@ void main() {
     expect(find.text('Today’s plan'), findsOneWidget);
   });
 
-  testOwnerSizes('o_sk_4 plans full card', () => _host(_withSlots(_inProgress, const SeekerSlots(count: 3, limit: 3, full: true))),
+  testOwnerSizes('o_sk_4 plans full card shows no limit strip', () => _host(_withSlots(_inProgress, const SeekerSlots(count: 3, limit: 3, full: true))),
       check: (t, _, _) async {
-    expect(find.text('3 of 3 plans used. Delete one to plan more.'), findsOneWidget);
-    expect(find.text('My trips'), findsOneWidget);
+    expect(find.textContaining('plans used'), findsNothing);
+    expect(find.text('My trips'), findsNothing);
     expect(find.text('Continue'), findsOneWidget);
   });
 
@@ -164,24 +163,12 @@ void main() {
     expect(taps, ['today']);
   });
 
-  testWidgets('o_sk_4_belowLimit_showsNothing and o_sk_4_myTripsOpensMyTrips', (t) async {
-    final taps = <String>[];
-    await t.pumpWidget(MaterialApp(home: _host(_inProgress, taps: taps)));
-    expect(find.textContaining('plans used'), findsNothing);
-    await t.pumpWidget(MaterialApp(home: _host(_withSlots(_inProgress, const SeekerSlots(count: 3, limit: 3, full: true)), taps: taps)));
-    await t.tap(find.text('My trips'));
-    expect(taps, ['myTrips']);
-  });
-
-  testWidgets('o_sk_4_limitOfFive_textUsesFive', (t) async {
-    await t.pumpWidget(MaterialApp(home: _host(_withSlots(_inProgress, const SeekerSlots(count: 5, limit: 5, full: true)))));
-    expect(find.text('5 of 5 plans used. Delete one to plan more.'), findsOneWidget);
-  });
-
-  testWidgets('o_sk_4 no trip and full: the strip shows under the no-trip card', (t) async {
-    await t.pumpWidget(MaterialApp(home: _host(const SeekerFeed(slots: SeekerSlots(count: 3, limit: 3, full: true)))));
-    expect(find.text('Plan your trip'), findsOneWidget);
-    expect(find.text('3 of 3 plans used. Delete one to plan more.'), findsOneWidget);
+  testWidgets('o_sk_4 full or not, with or without a trip: no plans strip', (t) async {
+    for (final f in [_inProgress, _withSlots(_inProgress, const SeekerSlots(count: 5, limit: 5, full: true)), const SeekerFeed(slots: SeekerSlots(count: 3, limit: 3, full: true))]) {
+      await t.pumpWidget(MaterialApp(home: _host(f)));
+      expect(find.textContaining('plans used'), findsNothing);
+      expect(find.text('My trips'), findsNothing);
+    }
   });
 
   Rect cardRect(WidgetTester t) => t.getRect(find.descendant(of: find.byType(WorkoutCard), matching: find.byType(DecoratedBox)).first);
@@ -244,13 +231,12 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('Bug 10: status and My trips stay their own buttons inside the tappable card', (t) async {
+  testWidgets('Bug 10: status stays its own button inside the tappable card', (t) async {
     final taps = <String>[];
-    await t.pumpWidget(MaterialApp(home: _host(_withSlots(_inProgress, const SeekerSlots(count: 3, limit: 3, full: true)), status: _reply, taps: taps)));
+    await t.pumpWidget(MaterialApp(home: _host(_inProgress, status: _reply, taps: taps)));
     await t.tap(find.text('2 stays replied. Pick one.'));
-    await t.tap(find.text('My trips'));
     await t.tap(find.text('Continue your trip'));
-    expect(taps, ['status', 'myTrips', 'continue']);
+    expect(taps, ['status', 'continue']);
   });
 
   testWidgets('Bug 10: error card keeps Travel Planner, Your trips and Retry on the same base', (t) async {
@@ -280,9 +266,9 @@ void main() {
   testWidgets('buttons are at least 48 dp tall at text scale 1.3', (t) async {
     await t.pumpWidget(MaterialApp(
       builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
-      home: _host(_withSlots(_inProgress, const SeekerSlots(count: 3, limit: 3, full: true))),
+      home: _host(_inProgress),
     ));
-    for (final label in ['Continue', 'My trips']) {
+    for (final label in ['Continue']) {
       final box = find.ancestor(of: find.text(label), matching: find.byType(GestureDetector)).first;
       expect(t.getSize(box).height, greaterThanOrEqualTo(48), reason: label);
     }

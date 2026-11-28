@@ -7,12 +7,15 @@ import '../config/app_routes.dart';
 import '../config/shell_kind.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
+import '../features/social/c/chat/chats_inbox_widgets.dart';
+import '../features/social/c/chat/chats_strings.dart';
 import '../features/social/c/chat/models/chat_models.dart';
 import '../features/social/c/chat/rooms_controller.dart';
-import '../features/social/c/chat/social_rooms_tabs.dart';
+import '../features/social/c/chat/social_room_rows.dart';
 import '../features/social/c/social_strings_c.dart';
 import '../features/social/c/widgets/icon_title_header.dart';
 import '../features/social/shared/social_nav.dart';
+import '../features/social/shared/social_strings.dart';
 import '../models/conversation_model.dart';
 import '../utils/input_formatters.dart';
 import '../utils/listing_kind_visuals.dart';
@@ -33,6 +36,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   late final Animation<double> _searchSize = CurvedAnimation(parent: _searchAnim, curve: Curves.fastOutSlowIn);
   String _query = '';
   bool _searchOpen = false;
+  ChatFilter _filter = ChatFilter.all;
   Worker? _searchAutoFetchWorker;
   int _autoFetchCount = 0;
   static const _minFilteredForNoAutoFetch = 8;
@@ -51,11 +55,13 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ctrl.loadConversations();
+    _rooms?.reloadAll();
     _scrollCtrl.addListener(() {
       if (_scrollCtrl.position.pixels >=
           _scrollCtrl.position.maxScrollExtent - 200) {
         _ctrl.loadMoreConversations();
         _rooms?.loadMore(RoomBucket.people);
+        _rooms?.loadMore(RoomBucket.trips);
       }
     });
     _searchAutoFetchWorker = ever<List<ConversationModel>>(_ctrl.conversations, (_) => _maybeFetchMoreForSearch());
@@ -148,6 +154,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
 
   @override
   Widget build(BuildContext context) {
+    final rooms = _rooms;
     return KitStatusBar(
       lightIcons: false,
       child: Scaffold(
@@ -158,17 +165,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
             children: [
               IconTitleHeader(
                 tone: _tone,
-                title: 'Messages',
-                art: ListingArt.speechBalloon,
+                title: ChatsStrings.title,
                 onBack: () => Get.back(),
-                trailing: ChatRoundButton3D(
-                  icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
-                  onTap: _toggleSearch,
-                  tooltip: _searchOpen ? 'Close search' : 'Search',
-                  tone: _tone,
-                  gradient: true,
-                  size: IconTitleHeader.button,
-                ),
+                trailing: _headerActions(),
               ),
               Gap.v(14),
               SizeTransition(
@@ -181,6 +180,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
                       : const SizedBox(width: double.infinity),
                 ),
               ),
+              if (rooms != null) _chips(rooms),
               Expanded(
                 child: _body(),
               ),
@@ -191,29 +191,110 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     );
   }
 
+  Widget _headerActions() {
+    final search = ChatRoundButton3D(
+      icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
+      onTap: _toggleSearch,
+      tooltip: _searchOpen ? 'Close search' : 'Search',
+      tone: _tone,
+      gradient: true,
+      size: IconTitleHeader.button,
+    );
+    final rooms = _rooms;
+    if (rooms == null) return search;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        search,
+        Gap.h(8),
+        Obx(() {
+          final n = rooms.requests.items.length;
+          return ChatRequestsButton(
+            count: n > 0 ? n : rooms.unread.value.requests,
+            onTap: () => Get.toNamed(AppRoutes.chatRequests),
+            tone: _tone,
+            size: IconTitleHeader.button,
+            page: ListingPalette.forest.page,
+          );
+        }),
+        Gap.h(8),
+        Builder(
+          builder: (ctx) => ChatRoundButton3D(
+            tapKey: const ValueKey('chat_more_button'),
+            icon: Icons.more_vert_rounded,
+            onTap: () => _openMenu(ctx),
+            tooltip: ChatsStrings.more,
+            tone: _tone,
+            gradient: true,
+            size: IconTitleHeader.button,
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openMenu(BuildContext anchor) {
+    showMenu3D(context, anchor: chatRectOf(anchor), width: 220, items: [
+      MenuItem3D(label: ChatsStrings.blockedPeople, art: ListingArt.locked, onTap: () => Get.toNamed(AppRoutes.buddiesBlocked)),
+    ]);
+  }
+
+  Widget _chips(RoomsController rooms) => Obx(() {
+        final u = rooms.unread.value;
+        return ChatFilterChips(
+          selected: _filter,
+          unread: u.people + u.trips + _ctrl.unreadCount.value,
+          onTap: (f) => setState(() => _filter = f),
+        );
+      });
+
   Widget _body() {
     final rooms = _rooms;
     if (rooms == null) return _listingList();
-    return SocialRoomsTabs(rooms: rooms, people: (_, r) => _peopleList(r));
+    return _inbox(rooms);
   }
 
-  Widget _peopleList(RoomsController rooms) => Obx(() {
-        final convs = _filtered(_ctrl.visibleConversations);
+  static bool _waiting(RoomsLoad s) => s == RoomsLoad.loading || s == RoomsLoad.idle;
+
+  static bool _down(RoomsLoad s) => s == RoomsLoad.failed || s == RoomsLoad.offline;
+
+  Widget _inbox(RoomsController rooms) => Obx(() {
         final q = _query.trim().toLowerCase();
-        final social = rooms.people.items.where((r) => q.isEmpty || (r.peer?.name.toLowerCase().contains(q) ?? false)).toList();
-        final state = rooms.people.state.value;
-        final loading = (_ctrl.conversationsLoading.value || state == RoomsLoad.loading || state == RoomsLoad.idle) && convs.isEmpty && social.isEmpty;
-        if (loading) return _buildShimmer();
-        if (convs.isEmpty && social.isEmpty) return q.isEmpty ? _buildSocialEmpty() : _buildNoMatches();
+        final filter = _filter;
+        final groupsOnly = filter == ChatFilter.groups;
+        final unreadOnly = filter == ChatFilter.unread;
+        final convs = groupsOnly ? const <ConversationModel>[] : _filtered(_ctrl.visibleConversations).where((c) => !unreadOnly || c.unreadCount > 0).toList();
+        final people = groupsOnly
+            ? const <ChatRoomModel>[]
+            : rooms.people.items.where((r) => (q.isEmpty || (r.peer?.name.toLowerCase().contains(q) ?? false)) && (!unreadOnly || r.unread > 0)).toList();
+        final trips = rooms.trips.items
+            .where((r) => (q.isEmpty || (r.lock != RoomLock.left && r.title.toLowerCase().contains(q))) && (!unreadOnly || r.unread > 0))
+            .toList();
+        final peopleState = rooms.people.state.value;
+        final tripState = rooms.trips.state.value;
+        if (convs.isEmpty && people.isEmpty && trips.isEmpty) {
+          final waiting = groupsOnly ? _waiting(tripState) : (_ctrl.conversationsLoading.value || _waiting(peopleState) || _waiting(tripState));
+          if (waiting) return _buildShimmer();
+          final down = groupsOnly ? _down(tripState) : (_down(peopleState) && _down(tripState) && _ctrl.visibleConversations.isEmpty);
+          if (down && q.isEmpty) return _buildRoomsError(rooms, offline: (groupsOnly ? tripState : peopleState) == RoomsLoad.offline);
+          if (q.isNotEmpty) return _buildNoMatches();
+          return switch (filter) {
+            ChatFilter.groups => _buildGroupsEmpty(),
+            ChatFilter.unread => _buildUnreadEmpty(),
+            ChatFilter.all => _buildSocialEmpty(),
+          };
+        }
+        final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
         final entries = <(DateTime, Widget)>[
-          for (var i = 0; i < social.length; i++) (social[i].lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true), KeyedSubtree(key: ValueKey('room_${social[i].roomId}'), child: SocialPersonRoomRow(room: social[i], index: i))),
+          for (var i = 0; i < people.length; i++) (people[i].lastMessageAt ?? epoch, KeyedSubtree(key: ValueKey('room_${people[i].roomId}'), child: SocialPersonRoomRow(room: people[i], index: i))),
+          for (var i = 0; i < trips.length; i++) (trips[i].lastMessageAt ?? epoch, KeyedSubtree(key: ValueKey('trip_${trips[i].roomId}'), child: SocialTripRoomRow(room: trips[i], index: i, showTag: !groupsOnly))),
           for (final c in convs) (c.lastMessageAt, KeyedSubtree(key: ValueKey('conv_${c.id}'), child: _conversationCard(c))),
         ]..sort((a, b) => b.$1.compareTo(a.$1));
-        final loadingMore = _ctrl.loadingMoreConversations.value || rooms.people.loadingMore.value;
+        final loadingMore = _ctrl.loadingMoreConversations.value || rooms.people.loadingMore.value || rooms.trips.loadingMore.value;
         return RefreshIndicator(
           color: _tone.g2,
           backgroundColor: DesignColors.surface,
-          onRefresh: () => Future.wait([_refresh(), rooms.load(RoomBucket.people)]),
+          onRefresh: () => Future.wait([_refresh(), rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)]),
           child: ListView.builder(
             controller: _scrollCtrl,
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -226,6 +307,34 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           ),
         );
       });
+
+  Widget _buildRoomsError(RoomsController rooms, {required bool offline}) => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          StateCard.error(
+            title: offline ? SocialStrings.offline : SocialStrings.failed,
+            actionLabel: SocialStrings.retry,
+            onAction: () {
+              _refresh();
+              rooms.reloadAll();
+            },
+          ),
+        ],
+      );
+
+  Widget _buildGroupsEmpty() => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          ChatStateCard3D(tone: _tone, art: ListingArt.luggage, title: SocialStringsC.noTripChats, message: SocialStringsC.noTripChatsLine),
+        ],
+      );
+
+  Widget _buildUnreadEmpty() => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          ChatStateCard3D(tone: _tone, art: ListingArt.speechBalloon, title: ChatsStrings.noUnread),
+        ],
+      );
 
   Widget _buildSocialEmpty() => ListView(
         physics: const NeverScrollableScrollPhysics(),
@@ -294,7 +403,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           isCollapsed: true,
           filled: false,
           contentPadding: EdgeInsets.symmetric(vertical: DS.s(10)),
-          hintText: 'Search by name or address',
+          hintText: ChatsStrings.searchHint,
           hintStyle: Ink3D.text(16, FontWeight.w400, Ink3D.hint, letterSpacing: 0),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,

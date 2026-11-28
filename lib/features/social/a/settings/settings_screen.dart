@@ -21,6 +21,7 @@ import '../../shared/widgets/safety_guidelines_sheet.dart';
 import '../social_strings_a.dart';
 import '../widgets/social_chips_a.dart';
 import '../widgets/social_section_card.dart';
+import 'notification_switches.dart';
 import 'settings_controller.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -31,7 +32,7 @@ class SettingsScreen extends StatefulWidget {
   static const Key blockedKey = ValueKey('settings_blocked');
   static const Key plusKey = ValueKey('settings_plus');
   static const Key safetyKey = ValueKey('settings_safety_tips');
-  static const Key nearbyKey = ValueKey('settings_notify_nearby');
+  static const Key nearbyKey = NotificationSwitches.nearbyKey;
   static const Key logoutKey = ValueKey('settings_logout');
   static const Key deleteKey = ValueKey('settings_delete');
   static const Key verifiedPillKey = ValueKey('settings_phone_verified');
@@ -198,12 +199,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
             if (p != null)
-              _section(SocialStringsA.notificationsLabel, [
-                IconRow3D(art: ListingArt.speechBalloon, title: SocialStringsA.notifyMessages, trailing: _switch('notifyMessages', p.notifyMessages)),
-                IconRow3D(art: ListingArt.bell, title: SocialStringsA.notifyFollows, divider: true, trailing: _switch('notifyFollows', p.notifyFollows)),
-                IconRow3D(art: ListingArt.luggage, title: SocialStringsA.notifyTrips, divider: true, trailing: _switch('notifyFollowedTrips', p.notifyFollowedTrips)),
-                IconRow3D(art: ListingArt.roundPushpin, title: SocialStringsA.notifyNearbyTrips, divider: true, trailing: _switch('notifyNearbyTrips', p.notifyNearbyTrips, switchKey: SettingsScreen.nearbyKey)),
-              ]),
+              _section(SocialStringsA.notificationsLabel, NotificationSwitches.rows(context, c, p)),
             _section(SocialStringsA.supportLabel, [
               IconRow3D(art: ListingArt.speechBalloon, title: SocialStringsA.contactSupport, onTap: ProfileActions.contactSupport),
               IconRow3D(art: ListingArt.star, title: SocialStringsA.rateApp, divider: true, onTap: ProfileActions.rateApp),

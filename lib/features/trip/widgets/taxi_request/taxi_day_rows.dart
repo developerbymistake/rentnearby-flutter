@@ -132,9 +132,7 @@ class _DayRow extends StatelessWidget {
                   ),
                   if (row.places.isNotEmpty) Text(row.places.join(', '), maxLines: 3, overflow: TextOverflow.ellipsis, style: sub),
                   if (row.past)
-                    Text(TripStringsTaxiRequest.dayPassed, key: ValueKey('taxi_day_past_${row.day}'), style: Ink3D.text(12.5, FontWeight.w600, Ink3D.sub))
-                  else if (row.km != null)
-                    Text(TripStringsTaxiRequest.aboutKm(row.km!), style: sub),
+                    Text(TripStringsTaxiRequest.dayPassed, key: ValueKey('taxi_day_past_${row.day}'), style: Ink3D.text(12.5, FontWeight.w600, Ink3D.sub)),
                 ],
               ),
             ),

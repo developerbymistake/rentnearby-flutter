@@ -30,6 +30,7 @@ import 'package:bakhli/features/social/b/wizard/post_trip_controller.dart';
 import 'package:bakhli/features/social/b/wizard/post_trip_screen.dart';
 import 'package:bakhli/features/social/b/wizard/post_when_step.dart';
 import 'package:bakhli/features/social/b/wizard/post_wizard_parts.dart';
+import 'package:bakhli/features/social/c/chat/chat_requests_screen.dart';
 import 'package:bakhli/features/social/c/chat/dm_room_screen.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/room_controller.dart';
@@ -652,14 +653,14 @@ void main() {
       await _open(t, const ChatsListScreen());
     }
 
-    testWidgets('E13 Chats: People, E13b Trips, Requests', (t) async {
+    testWidgets('E13 Chats: All, E13b Groups, Chat requests', (t) async {
       await chats(t);
       await _snap(t, 'E13_chats_people');
-      await t.tap(find.text(SocialStringsC.trips).first);
+      await t.tap(find.byKey(const ValueKey('chat_filter_groups')));
       await settle(t);
       await _snap(t, 'E13b_chats_trips');
-      await t.tap(find.text(SocialStringsC.requests).first);
-      await settle(t);
+      await _end(t);
+      await _open(t, ChatRequestsScreen(rooms: Get.find<RoomsController>()));
       await _snap(t, 'E13x_chats_requests');
       await _end(t);
     });
@@ -742,7 +743,7 @@ void main() {
       await settle(t);
       await t.ensureVisible(find.byKey(PostAboutStep.notifyKey));
       await settle(t);
-      expect(find.text(SocialStringsB.notifyNearbyLine), findsOneWidget);
+      expect(find.textContaining('7 am'), findsNothing);
       await _snap(t, 'N2_wizard_notify_used');
       await _end(t);
     });

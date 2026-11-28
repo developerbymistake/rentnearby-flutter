@@ -34,7 +34,7 @@ PlaySubInfo _play(String state, {bool autoRenew = true, bool owns = true}) => Pl
 SocialLimits _free({int inactive = 0, int paused = 0}) => SocialLimits(
       isPlus: false,
       canUpgrade: true,
-      activeTrips: const LimitUse(limit: 1, used: 1),
+      activeTrips: const LimitUse(limit: 2, used: 2),
       publicTrips: const LimitUse(limit: 1, used: 0),
       joinRequests: const LimitUse(limit: 1, used: 0),
       newChats: const LimitUse(limit: 3, used: 0),

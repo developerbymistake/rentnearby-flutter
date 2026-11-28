@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/chat_kit.dart';
+import 'package:bakhli/design/extra/ext_chat.dart';
 import 'package:bakhli/design/extra/ext_notifications.dart';
 import '../config/app_insets.dart';
 import '../config/app_routes.dart';
@@ -16,7 +17,8 @@ import '../features/buddy/notices/models/notice_models.dart';
 import '../features/buddy/notices/widgets/inbox_feed.dart';
 import '../features/buddy/notices/widgets/notice_row.dart';
 import '../features/owner_core/session/owner_notice_registry.dart';
-import '../features/social/c/widgets/icon_title_header.dart';
+import '../features/buddy/notices/widgets/inbox_flat_row.dart';
+import '../config/notification_inbox_strings.dart';
 import '../models/notification_model.dart';
 import '../services/notification_service.dart';
 import '../features/owner_core/plan/plan_expired_tap.dart';
@@ -35,6 +37,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   final _ctrl = Get.find<NotificationController>();
   final _scrollCtrl = ScrollController();
   final _notices = NoticesController.maybe;
+  final _unreadOnly = false.obs;
 
   @override
   void initState() {
@@ -94,6 +97,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   static final ListingTone _tone = ListingTone.indigo;
 
+  static bool _isUnread(InboxItem i) => switch (i) {
+        OldRowItem(row: final n) => !n.isRead,
+        NoticeItem(notice: final n) => !n.isRead,
+      };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,95 +116,86 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final noticesHasMore = _notices?.nextCursor.value != null;
           final loadingMore2 = _notices?.isLoadingMore.value ?? false;
           final hasMore = oldHasMore || noticesHasMore;
-          final items = InboxFeed.merge(_ctrl.notifications.toList(), noticeList, oldHasMore: oldHasMore, noticesHasMore: noticesHasMore);
-          if (loading && items.isEmpty) return _withHeader(_buildShimmer());
-          if (items.isEmpty && _ctrl.loadFailed.value) {
-            return _withHeader(_centred(StateCard3D(
-              tone: ListingTone.cC,
-              art: TravelIcon.route,
-              title: NotificationStrings.loadFailedTitle,
-              message: NotificationStrings.loadFailedBody,
-              actionLabel: NotificationStrings.retry,
-              onAction: _refresh,
-              layout: StateLayout.tall,
-              actionBelow: true,
-            )));
-          }
-          if (items.isEmpty) return _withHeader(_buildEmpty());
-
-          final cells = groupByDay<InboxItem>(items, (n) => n.time);
-          final extra = hasMore || loadingMore || loadingMore2 ? 1 : 0;
-          return RefreshIndicator(
-            color: _tone.g2,
-            backgroundColor: DesignColors.surface,
-            edgeOffset: IconTitleHeader.heightFor(context),
-            displacement: DS.s(30),
-            onRefresh: _refresh,
-            child: ListView.builder(
-              controller: _scrollCtrl,
-              physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-              padding: EdgeInsets.only(bottom: DS.s(20) + AppInsets.bottomViewPadding(context)),
-              itemCount: 1 + cells.length + extra,
-              itemBuilder: (_, index) {
-                if (index == 0) return _buildHeader();
-                final i = index - 1;
-                if (i == cells.length) return const NotificationMoreSpinner();
-                final cell = cells[i];
-                return switch (cell) {
-                  DayHeaderCell<InboxItem>() => DayLabel3D(cell.label),
-                  DayItemCell<InboxItem>(item: final item) => EntranceOnce(
-                      key: ValueKey(item.key),
-                      index: i,
-                      child: switch (item) {
-                        OldRowItem(row: final n) => _NotificationRow(
-                            notification: n,
-                            dateText: AppDateFormat.time(n.createdAt),
-                            onTap: () => _openNotification(n),
-                          ),
-                        NoticeItem(notice: final n) => NoticeRow(notice: n, onTap: () => _openNotice(n)),
-                      },
-                    ),
-                };
-              },
-            ),
+          final all = InboxFeed.merge(_ctrl.notifications.toList(), noticeList, oldHasMore: oldHasMore, noticesHasMore: noticesHasMore);
+          final unreadCount = all.where(_isUnread).length;
+          final anyUnread = unreadCount > 0 || _ctrl.unreadCount.value > 0;
+          final onlyUnread = _unreadOnly.value;
+          final items = onlyUnread ? all.where(_isUnread).toList() : all;
+          final canSettings = Get.isRegistered<AuthController>() && Get.find<AuthController>().canUseTravellerFeatures;
+          return Column(
+            children: [
+              _NotificationsHeader(
+                tone: _tone,
+                showSettings: canSettings,
+                showMenu: anyUnread,
+                onBack: () => Get.back(),
+                onSettings: () => Get.toNamed(AppRoutes.notificationSettings),
+                onMarkAll: _ctrl.markAllRead,
+              ),
+              if (all.isNotEmpty)
+                _FilterChips(
+                  unreadOnly: onlyUnread,
+                  unreadCount: unreadCount,
+                  onAll: () => _unreadOnly.value = false,
+                  onUnread: () => _unreadOnly.value = true,
+                ),
+              Expanded(child: _body(loading && all.isEmpty, items, all.isEmpty, hasMore || loadingMore || loadingMore2, onlyUnread)),
+            ],
           );
         }),
       ),
     );
   }
 
-  Widget _withHeader(Widget body) => Column(children: [_buildHeader(), Expanded(child: body)]);
+  Widget _body(bool shimmer, List<InboxItem> items, bool noneAtAll, bool more, bool onlyUnread) {
+    if (shimmer) return _buildShimmer();
+    if (noneAtAll && _ctrl.loadFailed.value) {
+      return _centred(StateCard3D(
+        tone: ListingTone.cC,
+        art: TravelIcon.route,
+        title: NotificationStrings.loadFailedTitle,
+        message: NotificationStrings.loadFailedBody,
+        actionLabel: NotificationStrings.retry,
+        onAction: _refresh,
+        layout: StateLayout.tall,
+        actionBelow: true,
+      ));
+    }
+    if (items.isEmpty) return _buildEmpty(onlyUnread && !noneAtAll);
 
-  Widget _buildHeader() {
-    return Padding(
-      padding: EdgeInsets.only(bottom: DS.gv(6)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IconTitleHeader(tone: _tone, title: 'Notifications', art: NotificationLook.bell, onBack: () => Get.back()),
-          Obx(() => _ctrl.notifications.any((n) => !n.isRead) || (_notices?.notices.any((n) => !n.isRead) ?? false) || _ctrl.unreadCount.value > 0
-              ? Padding(
-                  padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(12), DS.s(18), 0),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: GradientPillButton(
-                      tone: _tone,
-                      label: 'Mark all read',
-                      onTap: _ctrl.markAllRead,
-                      icon: _roomy(context) ? Icons.check_rounded : null,
-                      height: 40,
-                      fontSize: 14,
-                      expand: false,
+    final cells = groupByDay<InboxItem>(items, (n) => n.time);
+    return RefreshIndicator(
+      color: _tone.g2,
+      backgroundColor: DesignColors.surface,
+      displacement: DS.s(30),
+      onRefresh: _refresh,
+      child: ListView.builder(
+        controller: _scrollCtrl,
+        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        padding: EdgeInsets.only(bottom: DS.s(20) + AppInsets.bottomViewPadding(context)),
+        itemCount: cells.length + (more ? 1 : 0),
+        itemBuilder: (_, i) {
+          if (i == cells.length) return const NotificationMoreSpinner();
+          final cell = cells[i];
+          return switch (cell) {
+            DayHeaderCell<InboxItem>() => DayLabel3D(cell.label),
+            DayItemCell<InboxItem>(item: final item) => EntranceOnce(
+                key: ValueKey(item.key),
+                index: i,
+                child: switch (item) {
+                  OldRowItem(row: final n) => _NotificationRow(
+                      notification: n,
+                      dateText: AppDateFormat.time(n.createdAt),
+                      onTap: () => _openNotification(n),
                     ),
-                  ),
-                )
-              : const SizedBox.shrink()),
-        ],
+                  NoticeItem(notice: final n) => NoticeRow(notice: n, onTap: () => _openNotice(n)),
+                },
+              ),
+          };
+        },
       ),
     );
   }
-
-  bool _roomy(BuildContext context) => MediaQuery.sizeOf(context).width >= 340 && MediaQuery.textScalerOf(context).scale(1) <= 1.15;
 
   Widget _centred(Widget child) => LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
@@ -208,11 +207,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
       );
 
-  Widget _buildEmpty() => _centred(StateCard3D(
+  Widget _buildEmpty(bool unreadFilter) => _centred(StateCard3D(
         tone: _tone,
         art: NotificationLook.bell,
-        title: 'No notifications yet',
-        message: "You'll see updates here as they happen.",
+        title: unreadFilter ? NotificationInboxStrings.noUnread : 'No notifications yet',
+        message: unreadFilter ? null : "You'll see updates here as they happen.",
         layout: StateLayout.tall,
       ));
 
@@ -233,25 +232,126 @@ class _NotificationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRead = notification.isRead;
-    final kindName = NotificationVisuals.kind(notification.type, notification.title).name;
-    final look = NotificationLook.of(kindName);
-    final kind = NotificationVisuals.listingKind(notification.actionRoute, type: notification.type);
+    final kind = NotificationVisuals.kind(notification.type, notification.title);
     final route = notification.actionRoute;
+    final tag = NotificationVisuals.listingKind(route, type: notification.type);
     final owner = NotificationVisuals.levelLook(notification.type, route, '${notification.title} ${notification.body}') ?? NotificationVisuals.ownerLook(notification.type, route);
-    final cut = dateText.lastIndexOf(' ');
-    return NotificationCard3D(
-      tone: owner?.tone ?? NotificationTone.of(kindName),
-      art: owner?.art ?? look.asset,
-      title: notification.title,
+    final tone = owner?.tone ?? NotificationTone.of(kind.name);
+    final icon = switch (kind) {
+      NotificationKind.approved => Icons.check_circle_rounded,
+      NotificationKind.rejected => Icons.cancel_rounded,
+      NotificationKind.takedown => Icons.flag_rounded,
+      NotificationKind.other => InboxGlyphs.of(tag),
+    };
+    return InboxFlatRow(
+      leading: InboxGlyph(icon: icon, tone: tone),
+      line: [TextSpan(text: notification.title, style: InboxFlatRow.strong)],
       body: notification.body,
-      time: cut < 0 ? dateText : dateText.substring(0, cut),
-      unit: cut < 0 ? '' : dateText.substring(cut + 1),
-      tag: kind,
-      isNew: !isRead,
-      read: isRead,
-      opens: route != null && route != AppRoutes.notifications,
+      time: dateText,
+      tag: tag,
+      tagTone: tone,
+      isRead: notification.isRead,
+      semanticLabel: notification.body.isEmpty ? notification.title : '${notification.title}. ${notification.body}',
       onTap: onTap,
+    );
+  }
+}
+
+class _NotificationsHeader extends StatelessWidget {
+  const _NotificationsHeader({
+    required this.tone,
+    required this.showSettings,
+    required this.showMenu,
+    required this.onBack,
+    required this.onSettings,
+    required this.onMarkAll,
+  });
+
+  final ListingTone tone;
+  final bool showSettings;
+  final bool showMenu;
+  final VoidCallback onBack;
+  final VoidCallback onSettings;
+  final VoidCallback onMarkAll;
+
+  static const Key settingsKey = ValueKey('notifications_settings');
+  static const Key menuKey = ValueKey('notifications_menu');
+  static const Key markAllKey = ValueKey('notifications_mark_all');
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 340;
+    const size = 46.0;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(10), DS.s(18), DS.gv(6)),
+      child: SizedBox(
+        height: DS.s(size),
+        child: Row(
+          children: [
+            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: size),
+            Gap.h(12),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(NotificationInboxStrings.title, maxLines: 1, softWrap: false, style: Ink3D.text(narrow ? 24 : 28, FontWeight.w700, Ink3D.title, height: 1.2)),
+                ),
+              ),
+            ),
+            if (showSettings) ...[
+              Gap.h(10),
+              ChatRoundButton3D(tapKey: settingsKey, icon: Icons.settings_rounded, onTap: onSettings, tooltip: NotificationInboxStrings.settings, tone: tone, size: size),
+            ],
+            if (showMenu) ...[
+              Gap.h(10),
+              PopupMenuButton<int>(
+                key: menuKey,
+                tooltip: NotificationInboxStrings.moreOptions,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(borderRadius: DS.circular(12)),
+                color: DesignColors.surface,
+                onSelected: (_) => onMarkAll(),
+                itemBuilder: (_) => [
+                  PopupMenuItem<int>(
+                    key: markAllKey,
+                    value: 0,
+                    child: Text(NotificationInboxStrings.markAllRead, style: Ink3D.text(13, FontWeight.w600, Ink3D.title)),
+                  ),
+                ],
+                child: IgnorePointer(child: ChatRoundButton3D(icon: Icons.more_vert_rounded, onTap: () {}, tooltip: '', tone: tone, size: size)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({required this.unreadOnly, required this.unreadCount, required this.onAll, required this.onUnread});
+
+  final bool unreadOnly;
+  final int unreadCount;
+  final VoidCallback onAll;
+  final VoidCallback onUnread;
+
+  static const Key allKey = ValueKey('notifications_chip_all');
+  static const Key unreadKey = ValueKey('notifications_chip_unread');
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(6), DS.s(18), DS.gv(4)),
+      child: Row(
+        children: [
+          KitChoiceChip(key: allKey, label: NotificationInboxStrings.all, selected: !unreadOnly, onTap: onAll),
+          Gap.h(8),
+          KitChoiceChip(key: unreadKey, label: NotificationInboxStrings.unread(unreadCount), selected: unreadOnly, onTap: onUnread),
+        ],
+      ),
     );
   }
 }

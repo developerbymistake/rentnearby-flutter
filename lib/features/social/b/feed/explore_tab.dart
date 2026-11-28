@@ -5,7 +5,6 @@ import '../../../../design/design.dart';
 import '../../a/people/people_widgets.dart';
 import '../../shared/social_models.dart';
 import '../../shared/social_strings.dart';
-import '../../shared/widgets/plus_widgets.dart';
 import '../../shared/widgets/trip_join_card.dart';
 import '../social_strings_b.dart';
 import '../widgets/social_widgets_b.dart';
@@ -53,10 +52,7 @@ class ExploreTab extends StatelessWidget {
       final items = c.items.toList();
       final f = c.filter.value;
       final people = rail.toList();
-      final plus = mine.state.value == FeedLoad.ready && mine.items.isEmpty;
-      final children = <Widget>[
-        if (plus) const PlusBanner(from: 'feed'),
-      ];
+      final children = <Widget>[];
       switch (st) {
         case FeedLoad.loading:
           children.addAll([

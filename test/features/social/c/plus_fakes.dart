@@ -10,7 +10,7 @@ PlanModel seekerFree() => PlanModel.fromJson({
       'code': 'SEEKER_FREE',
       'name': 'Free',
       'isDefault': true,
-      'features': {'SeekerActiveTrips': 1, 'SeekerPublicTrips': 1, 'SeekerJoinRequestsPerMonth': 1, 'SeekerNewChatsPerMonth': 3, 'SeekerGenderOnlyTrips': 0, 'SeekerNearMe': 0, 'SeekerGroupChat': 0},
+      'features': {'SeekerActiveTrips': 2, 'SeekerPublicTrips': 1, 'SeekerJoinRequestsPerMonth': 1, 'SeekerNewChatsPerMonth': 3, 'SeekerGenderOnlyTrips': 0, 'SeekerNearMe': 0, 'SeekerGroupChat': 0},
       'prices': [],
     }, 'Seeker');
 
@@ -71,7 +71,7 @@ SocialLimits freeLimits({bool canUpgrade = true}) => SocialLimits(
       isPlus: false,
       canUpgrade: canUpgrade,
       resetsAt: DateTime.utc(2026, 11, 30, 18, 30),
-      activeTrips: const LimitUse(limit: 1, used: 0),
+      activeTrips: const LimitUse(limit: 2, used: 0),
       publicTrips: const LimitUse(limit: 1, used: 1),
       joinRequests: const LimitUse(limit: 1, used: 1),
       newChats: const LimitUse(limit: 3, used: 1),

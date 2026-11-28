@@ -209,6 +209,9 @@ void main() {
     await _tap(t, find.byKey(TripPlanScreen.saveTripKey));
     await _tap(t, find.byKey(const ValueKey('overview_taxi_card')));
     await _tap(t, find.byKey(const ValueKey('taxi_pickup_6377270')));
+    for (var i = 0; i < 3; i++) {
+      await _tap(t, find.byKey(const ValueKey('taxi_step_next')));
+    }
     await _tap(t, find.byKey(const ValueKey('taxi_request_send')));
     expect(rig.repo.createBodies, hasLength(1));
     expect(rig.repo.createBodies.single['clientRequestId'], 'client-1');

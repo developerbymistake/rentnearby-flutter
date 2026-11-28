@@ -343,7 +343,7 @@ class SocialLimits {
   static const SocialLimits free = SocialLimits(
     isPlus: false,
     canUpgrade: false,
-    activeTrips: LimitUse(limit: 1, used: 0),
+    activeTrips: LimitUse(limit: 2, used: 0),
     publicTrips: LimitUse(limit: 1, used: 0),
     joinRequests: LimitUse(limit: 1, used: 0),
     newChats: LimitUse(limit: 3, used: 0),

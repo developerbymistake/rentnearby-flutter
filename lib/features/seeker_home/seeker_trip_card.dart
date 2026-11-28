@@ -18,8 +18,6 @@ import 'strings/seeker_home_strings.dart';
 abstract final class SeekerTripActions {
   static void planTrip() => TripNavigation.openTripsTab();
 
-  static void openMyTrips() => Get.toNamed(AppRoutes.myTrips);
-
   // Owner: the overview, then the step named by nextStep on top of it (D-18), so Back is the overview.
   // Viewer: the read-only trip view; the owner routes answer 404 for a joined trip.
   static Future<void> continueTrip(SeekerTripCard card) async {
@@ -142,7 +140,6 @@ class SeekerTripCardView extends StatelessWidget {
     this.onPlan,
     this.onContinue,
     this.onToday,
-    this.onMyTrips,
     this.onStatus,
     this.failed = false,
     this.onRetry,
@@ -156,7 +153,6 @@ class SeekerTripCardView extends StatelessWidget {
   final VoidCallback? onPlan;
   final VoidCallback? onContinue;
   final VoidCallback? onToday;
-  final VoidCallback? onMyTrips;
   final VoidCallback? onStatus;
 
   static const BorderRadius radius = CardRadius.hero;
@@ -223,8 +219,6 @@ class SeekerTripCardView extends StatelessWidget {
     }
     final s = hasTrip && !card.isViewer ? status : null;
     final statusLine = SeekerStatusRule.line(s);
-    final slots = feed.slots;
-    final full = slots != null && slots.full;
 
     final extra = <Widget>[
       if (progress != null && fraction != null)
@@ -241,11 +235,6 @@ class SeekerTripCardView extends StatelessWidget {
         Padding(
           padding: EdgeInsets.only(top: DS.s(14)),
           child: _StatusPill(text: statusLine, reply: s.kind == SeekerStatusKind.reply, onTap: onStatus ?? () => SeekerTripActions.openStatus(s, card)),
-        ),
-      if (full)
-        Padding(
-          padding: EdgeInsets.only(top: DS.s(14)),
-          child: _LimitStrip(text: SeekerHomeStrings.plansFull(slots.count, slots.limit), onTap: onMyTrips ?? SeekerTripActions.openMyTrips),
         ),
     ];
 
@@ -348,34 +337,6 @@ class _StatusPill extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LimitStrip extends StatelessWidget {
-  const _LimitStrip({required this.text, required this.onTap});
-
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: DesignColors.onPrimary, borderRadius: DS.br(SeekerTripCardView.pillRadius)),
-        child: Padding(
-          padding: DS.insets(l: 14, t: 8, r: 8, b: 8),
-          child: Row(
-            children: [
-              Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w600, ListingPalette.sunrise.text, height: 1.35))),
-              Gap.h(10),
-              SeekerPillButton(label: SeekerHomeStrings.myTrips, onTap: onTap, filled: true, compact: true),
-            ],
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:bakhli/features/buddy/buddy_live.dart';
 import 'package:bakhli/features/buddy/notices/controllers/notices_controller.dart';
 import 'package:bakhli/features/buddy/notices/data/notices_api.dart';
 import 'package:bakhli/features/buddy/notices/models/notice_models.dart';
+import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/models/notification_model.dart';
 import 'package:bakhli/repositories/notification_repository.dart';
@@ -57,6 +58,8 @@ class _Api extends NoticesApi {
 }
 
 class _Auth extends GetxController implements AuthController {
+  @override
+  bool get canUseTravellerFeatures => true;
   final asked = <String>[];
   bool allow = true;
 
@@ -140,7 +143,7 @@ void main() {
     expect(find.text('TODAY'), findsOneWidget);
     final y = [for (final s in ['Time to settle up', 'Old thing', 'New buddy request']) t.getTopLeft(find.text(s)).dy];
     expect(y[0] < y[1] && y[1] < y[2], isTrue);
-    expect(find.text('NEW'), findsNWidgets(3));
+    expect(find.byKey(InboxFlatRow.dotKey), findsNWidgets(3));
     expect(find.text('EXPENSES'), findsOneWidget);
     expect(find.text('BUDDIES'), findsOneWidget);
   });
@@ -227,13 +230,13 @@ void main() {
     await t.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('tapping marks the row read locally and drops the NEW pill', (t) async {
+  testWidgets('tapping marks the row read locally and drops the unread dot', (t) async {
     await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a')]);
-    expect(find.text('NEW'), findsOneWidget);
+    expect(find.byKey(InboxFlatRow.dotKey), findsOneWidget);
     expect(NoticesController.maybe!.unread.value, 1);
     NoticesController.maybe!.markRead('a');
     await t.pump();
-    expect(find.text('NEW'), findsNothing);
+    expect(find.byKey(InboxFlatRow.dotKey), findsNothing);
     expect(NoticesController.maybe!.unread.value, 0);
   });
 
@@ -248,14 +251,16 @@ void main() {
 
   testWidgets('Mark all read shows for notice-only unread, calls the server, marks notices read', (t) async {
     final (repo, _, _, _) = await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a'), _n(NoticeKinds.buddyRequest, 'b')], unread: 2);
-    expect(find.text('Mark all read'), findsOneWidget);
+    expect(find.text('Mark all read'), findsNothing);
+    await t.tap(find.byTooltip('More options'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Mark all read'));
-    await t.pump();
+    await t.pumpAndSettle();
     expect(repo.markAll, 1);
     expect(NoticesController.maybe!.notices.every((n) => n.isRead), isTrue);
     expect(Get.find<NotificationController>().unreadCount.value, 0);
-    expect(find.text('NEW'), findsNothing);
-    expect(find.text('Mark all read'), findsNothing);
+    expect(find.byKey(InboxFlatRow.dotKey), findsNothing);
+    expect(find.byTooltip('More options'), findsNothing);
   });
 
   testWidgets('a buddy push never makes a row or bumps the bell by itself; it reloads the total', (t) async {

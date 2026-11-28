@@ -111,7 +111,8 @@ void main() {
     await pumpSocial(t, const OnboardingScreen(), pages: _pages);
 
     expect((find.byKey(const ValueKey('ob_name')).evaluate().single.widget as TextField).controller!.text, 'Rahul Verma');
-    expect(find.text('Pick your gender and birth month and year'), findsOneWidget);
+    expect(find.text('Pick your birth month and year'), findsOneWidget);
+    expect(find.byType(OnboardingCard), findsNWidgets(4));
     await _tap(t, find.byKey(const ValueKey('ob_gender_Male')));
     await _pickFirst(t, const ValueKey('ob_month'), 'January');
     await _pickFirst(t, const ValueKey('ob_year'), '${DateTime.now().year - 18}');

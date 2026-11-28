@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../design/design.dart';
 import '../../social/c/plus/seeker_plan_keys.dart';
 import '../../social/c/social_strings_c.dart';
+import '../../social/b/widgets/social_widgets_b.dart';
 import '../../social/shared/social_me_controller.dart';
-import '../../social/shared/widgets/plus_widgets.dart';
+import '../../social/shared/social_nav.dart';
 import '../../trip/utils/trip_clock.dart';
 import '../shared/buddy_look.dart';
 import '../shared/widgets/buddy_badge.dart';
@@ -77,27 +78,27 @@ class _BodyState extends State<_Body> {
           padding: DS.sym(v: 10),
           child: Row(
             children: [
+              TripCoverArt(cityKey: t.cityKey, seed: SocialLookB.seedOf(t.cityKey, t.id), size: 48),
+              Gap.h(12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                    Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w500, BuddyLook.subText, letterSpacing: 0)),
+                    Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w500, BuddyLook.subText, letterSpacing: 0)),
+                    if (t.endedBy(today))
+                      Padding(padding: DS.insets(t: 4), child: const BuddyBadge(TripLimitStrings.ended)),
                   ],
                 ),
               ),
-              if (t.endedBy(today)) ...[Gap.h(8), const BuddyBadge(TripLimitStrings.ended)],
               Gap.h(8),
-              Tap3D(
+              SmallPill(
                 key: ValueKey('trip_limit_action_${t.id}'),
-                onTap: _busyId == null ? () => _act(t) : null,
                 label: t.isOwner ? TripLimitStrings.delete : TripLimitStrings.leave,
-                exclude: true,
-                child: BuddyBadge(
-                  t.isOwner ? TripLimitStrings.delete : TripLimitStrings.leave,
-                  tone: t.isOwner ? BuddyBadgeTone.danger : BuddyBadgeTone.view,
-                ),
+                kind: t.isOwner ? SmallPillKind.dangerOutline : SmallPillKind.white,
+                busy: _busyId == t.id,
+                onTap: _busyId == null ? () => _act(t) : null,
               ),
             ],
           ),
@@ -117,7 +118,7 @@ class _BodyState extends State<_Body> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < _slots.trips.length; i++) _row(_slots.trips[i], first: i == 0),
-          if (_plusTrips > _slots.limit) PlusLockLine(key: const ValueKey('trip_limit_plus'), text: SocialStringsC.tripLimitPlus(_plusTrips), from: 'trip_limit'),
+          if (_plusTrips > _slots.limit) Padding(padding: DS.insets(t: 12), child: _PlusButton(text: SocialStringsC.tripLimitPlus(_plusTrips))),
           if (widget.reason == TripLimitReason.invite)
             Padding(
               padding: DS.insets(t: 10),
@@ -127,15 +128,34 @@ class _BodyState extends State<_Body> {
                 style: Ink3D.text(12, FontWeight.w500, BuddyLook.subText, letterSpacing: 0),
               ),
             ),
-          Gap.v(16),
-          SmallPill(
-            key: const ValueKey('trip_limit_not_now'),
-            label: TripLimitStrings.notNow,
-            kind: SmallPillKind.teal,
-            expand: true,
-            tall: true,
-            onTap: () => Navigator.of(context).pop(false),
-          ),
         ],
       );
+}
+
+class _PlusButton extends StatelessWidget {
+  const _PlusButton({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = BuddyLook.indigo;
+    return Tap3D(
+      key: const ValueKey('trip_limit_plus'),
+      onTap: () => SocialNav.openPlus(from: 'trip_limit'),
+      label: text,
+      exclude: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: DS.s(48)),
+        padding: DS.sym(h: 16, v: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: tone.gradient,
+          borderRadius: DS.circular(24),
+          boxShadow: [BoxShadow(color: tone.shadow.withValues(alpha: Alpha.v40), offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(8))],
+        ),
+        child: Text(text, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+      ),
+    );
+  }
 }

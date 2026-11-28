@@ -12,7 +12,7 @@ import '../../../support/buddy_render.dart';
 import 'scan_rules_test.dart';
 import 'scan_screen_test.dart';
 
-Widget _row(NoticeView v, String time, String unit, {bool read = true}) => NoticeCard(view: v, time: time, unit: unit, isRead: read);
+Widget _row(NoticeView v, String time, String unit, {bool read = true}) => NoticeCard(view: v, time: '$time $unit', isRead: read);
 
 Widget _inbox(List<Widget> children) => Scaffold(
       backgroundColor: ListingPalette.indigo.page,
