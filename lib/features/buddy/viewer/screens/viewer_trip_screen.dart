@@ -8,6 +8,7 @@ import '../../../social/shared/social_nav.dart';
 import '../../../trip/trip_strings_archived.dart';
 import '../../../trip/widgets/trip_archived_view.dart';
 import '../../../trip/widgets/trip_hero_card.dart';
+import '../../../trip/widgets/trip_overview_progress.dart';
 import '../../buddy_navigation.dart';
 import '../../ledger/data/ledger_api.dart';
 import '../../shared/buddy_format.dart';
@@ -103,7 +104,16 @@ class _ViewerTripScreenState extends State<ViewerTripScreen> {
 
   Widget _overview(ViewerTrip t) {
     final e = t.expenses;
+    final taxi = t.taxi;
+    final stay = t.stay;
     final cards = <Widget>[
+      if (!t.archived)
+        TripOverviewProgress(
+          key: const ValueKey('viewer_trip_card'),
+          parts: ViewerRules.parts(t),
+          title: t.title,
+          line: ViewerStrings.tripLine(t.legCities.isEmpty ? t.legs.length : t.legCities.length, t.dayCount, t.travellerCount),
+        ),
       if (t.archived) ...[
         NoteBanner(key: const ValueKey('trip_archived_note'), text: TripStringsArchived.note, margin: EdgeInsets.zero),
         TripArchiveSections(summary: t.archiveOrFallback, fallbackTitle: t.title, showPeopleAndMoney: false),
@@ -120,8 +130,8 @@ class _ViewerTripScreenState extends State<ViewerTripScreen> {
         onTap: () => BuddyNavigation.openDayPlan(t.tripId),
         compact: true,
       ),
-      if (!t.detailsLocked && !t.archived) _taxiCard(t.taxi),
-      if (!t.detailsLocked && !t.archived) _stayCard(t.stay),
+      if (taxi != null && !t.archived) _taxiCard(taxi),
+      if (stay != null && !t.archived) _stayCard(stay),
       TripHeroCard(
         key: const ValueKey('viewer_travellers_card'),
         tone: BuddyLook.teal,
@@ -137,8 +147,7 @@ class _ViewerTripScreenState extends State<ViewerTripScreen> {
         compact: true,
       ),
       if (t.detailsLocked)
-        NoteBanner(key: const ValueKey('viewer_details_locked'), art: BuddyArt.locked, text: SocialStringsB.detailsLocked, margin: EdgeInsets.zero)
-      else
+        NoteBanner(key: const ValueKey('viewer_details_locked'), art: BuddyArt.locked, text: SocialStringsB.detailsLocked, margin: EdgeInsets.zero),
       TripHeroCard(
         key: const ValueKey('viewer_expenses_card'),
         tone: BuddyLook.rose,
@@ -159,7 +168,7 @@ class _ViewerTripScreenState extends State<ViewerTripScreen> {
         subtitle: ViewerStrings.sharedBy(t.owner.name),
         onBack: _back,
         trailing: [
-          if (t.travellerCount > 1 && !t.archived)
+          if (t.travellerCount > 1 && !t.archived) ...[
             TripChatBadge(
               tripId: t.tripId,
               child: Tap3D(
@@ -167,18 +176,18 @@ class _ViewerTripScreenState extends State<ViewerTripScreen> {
                 onTap: () => SocialNav.openTripChat(t.tripId),
                 label: SocialStringsB.tripChat,
                 child: Container(
-                  width: DS.s(40),
-                  height: DS.s(40),
+                  width: DS.s(44),
+                  height: DS.s(44),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: DesignColors.tint(DesignColors.surface, Alpha.v22), shape: BoxShape.circle),
-                  child: const ExcludeSemantics(child: Art3D(asset: ListingArt.speechBalloon, size: 26, shadowBlur: 2, shadowOffset: Offset(1, 2))),
+                  child: const ExcludeSemantics(child: Art3D(asset: ListingArt.speechBalloon, size: 28, shadowBlur: 2, shadowOffset: Offset(1, 2))),
                 ),
               ),
             ),
+            Gap.h(10),
+          ],
           const ViewOnlyChip(),
         ],
-        tripTitle: t.title,
-        tripLine: ViewerStrings.tripLine(t.legCities.isEmpty ? t.legs.length : t.legCities.length, t.dayCount, t.travellerCount),
       ),
       top: _c.offline.value
           ? NoteBanner(

@@ -51,7 +51,7 @@ class OnboardingController extends GetxController {
 
   final step = 0.obs;
   final name = ''.obs;
-  final gender = RxnString();
+  final gender = RxnString(SocialStringsA.male);
   final birthMonth = RxnInt();
   final birthYear = RxnInt();
   final interests = <String>[].obs;

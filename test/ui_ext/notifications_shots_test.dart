@@ -9,7 +9,7 @@ import 'package:bakhli/design/extra/ext_notifications.dart';
 import 'package:bakhli/design/extra/page_header_3d.dart';
 import 'package:bakhli/design/extra/state_card_3d.dart';
 import 'package:bakhli/design/extra/toast_3d.dart';
-import 'package:bakhli/features/social/c/widgets/icon_title_header.dart';
+import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
 import 'package:bakhli/features/stay/stay_strings_fin_c1.dart';
 import 'package:bakhli/models/notification_model.dart';
 import 'package:bakhli/repositories/notification_repository.dart';
@@ -78,6 +78,8 @@ class _Repo extends NotificationRepository {
 }
 
 class _Auth extends GetxController implements AuthController {
+  @override
+  bool get canUseTravellerFeatures => true;
   @override
   bool canOpenRoute(String route) => route != '/gone';
   @override
@@ -187,34 +189,48 @@ void main() {
 
     testWidgets('inbox $tag', (t) async {
       await _open(t, _Repo(_seeker()), size: size, scale: s);
-      expect(find.text('Mark all read'), findsOneWidget);
-      expect(find.text('NEW'), findsNWidgets(2));
+      expect(find.byTooltip('More options'), findsOneWidget);
+      expect(find.byKey(InboxFlatRow.dotKey), findsNWidgets(2));
       expect(find.text('TODAY'), findsOneWidget);
       await _snap(t, 'inbox_$tag');
     });
 
-    testWidgets('header $tag: back, title and a small bell in one row', (t) async {
+    testWidgets('header $tag: back, title, gear and menu in one row, then the chips', (t) async {
       await _open(t, _Repo(_seeker()), size: size, scale: s);
-      expect(find.byType(IconTitleHeader), findsOneWidget);
-      expect(find.byType(NotificationHeader3D), findsNothing);
       final back = t.getRect(find.byTooltip('Back'));
       final title = t.getRect(find.text('Notifications'));
-      final bell = t.getRect(find.byKey(const ValueKey('icon_title_art')));
-      expect(t.widget<RoundIconButton3D>(find.byKey(const ValueKey('icon_title_art'))).asset, NotificationLook.bell);
-      expect(bell.height, closeTo(back.height, 0.5));
+      final gear = t.getRect(find.byTooltip('Notification settings'));
+      final menu = t.getRect(find.byTooltip('More options'));
+      expect(find.byKey(const ValueKey('icon_title_art')), findsNothing);
       expect(title.center.dy, closeTo(back.center.dy, 1));
-      expect(bell.center.dy, closeTo(back.center.dy, 1));
+      expect(gear.center.dy, closeTo(back.center.dy, 1));
+      expect(menu.center.dy, closeTo(back.center.dy, 1));
       expect(title.left, greaterThan(back.right));
-      expect(bell.left, greaterThanOrEqualTo(title.right));
-      expect(t.getRect(find.text('Mark all read')).top, greaterThan(back.bottom));
+      expect(gear.left, greaterThanOrEqualTo(title.right));
+      expect(menu.left, greaterThanOrEqualTo(gear.right));
+      expect(t.getRect(find.text('All')).top, greaterThan(back.bottom));
+      expect(find.text('Unread 2'), findsOneWidget);
+      expect(find.text('Mark all read'), findsNothing);
       expect(t.takeException(), isNull);
+      debugDisableShadows = true;
+    });
+
+    testWidgets('unread chip $tag filters the list', (t) async {
+      await _open(t, _Repo(_seeker()), size: size, scale: s);
+      await t.tap(find.text('Unread 2'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Pine Ridge Stay sent an offer'), findsOneWidget);
+      expect(find.text('Hill View Homestay offer expired'), findsNothing);
+      await t.tap(find.text('All'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Pine Ridge Stay sent an offer'), findsOneWidget);
       debugDisableShadows = true;
     });
 
     testWidgets('allread $tag', (t) async {
       await _open(t, _Repo(_seeker(unread: false)), size: size, scale: s);
-      expect(find.text('Mark all read'), findsNothing);
-      expect(find.text('NEW'), findsNothing);
+      expect(find.byTooltip('More options'), findsNothing);
+      expect(find.byKey(InboxFlatRow.dotKey), findsNothing);
       await _snap(t, 'allread_$tag');
     });
 
@@ -309,9 +325,11 @@ void main() {
     await t.tap(find.text('Pine Ridge Stay sent an offer'));
     await t.pump();
     expect(svc.opened, ['/trip-replies']);
+    await t.tap(find.byTooltip('More options'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Mark all read'));
-    await t.pump();
-    expect(find.text('Mark all read'), findsNothing);
+    await t.pumpAndSettle();
+    expect(find.byTooltip('More options'), findsNothing);
     final gone = find.text('Lakeside Rooms is no longer on Bakhli');
     await t.tap(gone);
     await t.pump(const Duration(milliseconds: 600));
@@ -322,7 +340,7 @@ void main() {
     expect(find.text('This is no longer available.'), findsOneWidget);
     toastification.dismissAll(delayForAnimation: false);
     await settlePhone(t);
-    toast.value = t.getRect(find.ancestor(of: gone, matching: find.byType(InkWell)).first);
+    toast.value = t.getRect(find.ancestor(of: gone, matching: find.byType(Tap3D)).first);
     await t.pump();
     await settlePhone(t);
     expect(find.text('This is no longer available.'), findsOneWidget);

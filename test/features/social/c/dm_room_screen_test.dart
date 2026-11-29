@@ -48,18 +48,26 @@ void main() {
         await disposeSocial(t);
       });
 
-      testWidgets('receiver of a request replies free and has Delete, Report, Block ($at)', (t) async {
+      testWidgets('receiver of a request replies free; Delete, Report, Block live in the three-dot menu ($at)', (t) async {
         final api = FakeChatApi()
           ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: false))
           ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, text: 'Hi, I saw your Rishikesh plan.')], lastSeq: 1));
         await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
         expect(find.text(SocialStringsC.replyFree), findsOneWidget);
-        expect(find.byKey(const ValueKey('dm_receiver_delete')), findsOneWidget);
-        expect(find.byKey(const ValueKey('dm_receiver_report')), findsOneWidget);
-        expect(find.byKey(const ValueKey('dm_receiver_block')), findsOneWidget);
-        expect(find.descendant(of: find.byType(ListView), matching: find.byKey(const ValueKey('dm_receiver_delete'))), findsNothing);
-        expect(t.getTopLeft(find.byKey(const ValueKey('dm_receiver_delete'))).dy, greaterThan(t.getTopLeft(find.text(SocialStringsC.safety)).dy));
+        for (final k in ['dm_receiver_delete', 'dm_receiver_report', 'dm_receiver_block']) {
+          expect(find.byKey(ValueKey(k)), findsNothing);
+        }
+        expect(find.text(SocialStringsC.safety), findsOneWidget);
         expect(find.text(SocialStringsC.receiverInfo('Kavya')), findsOneWidget);
+        await t.tap(find.byKey(const ValueKey('dm_room_more')));
+        await t.pump(const Duration(milliseconds: 300));
+        final labels = [SocialStringsC.viewProfile, SocialStringsC.delete, SocialStringsC.reportName('Kavya S.'), SocialStringsC.blockName('Kavya S.')];
+        final ys = [for (final l in labels) t.getTopLeft(find.text(l)).dy];
+        for (var i = 1; i < ys.length; i++) {
+          expect(ys[i], greaterThan(ys[i - 1]), reason: labels[i]);
+        }
+        await t.tapAt(const Offset(4, 790));
+        await t.pump(const Duration(milliseconds: 300));
         expect(find.text(SocialStringsC.freeMessageUsedTitle), findsNothing);
         expect(t.takeException(), isNull);
         await disposeSocial(t);
@@ -164,15 +172,33 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('receiver Delete is a visible pill, not the screen background colour', (t) async {
+  testWidgets('receiver menu Delete asks to confirm before deleting the request', (t) async {
     final api = FakeChatApi()
       ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: false))
       ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, text: 'Hi')], lastSeq: 1));
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
-    final box = t.widget<Container>(find.descendant(of: find.byKey(const ValueKey('dm_receiver_delete')), matching: find.byType(Container)).first);
-    final bg = (box.decoration! as BoxDecoration).color;
-    expect(bg, BuddyLook.subText.withValues(alpha: Alpha.v10));
-    expect(bg, isNot(BuddyLook.closeBg));
+    await t.tap(find.byKey(const ValueKey('dm_room_more')));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text(SocialStringsC.delete));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text(SocialStringsC.deleteRequestTitle), findsOneWidget);
+    expect(find.text(SocialStringsC.deleteRequestBody), findsOneWidget);
+    expect(api.deleted, isEmpty);
+    expect(t.takeException(), isNull);
+    await disposeSocial(t);
+  });
+
+  testWidgets('a normal direct chat menu stays View profile, Report, Block', (t) async {
+    final api = FakeChatApi()
+      ..roomResult = BuddyOk(roomOf())
+      ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, text: 'Hi')], lastSeq: 1));
+    await pumpSocial(t, DmRoomScreen(controller: controller(api)));
+    await t.tap(find.byKey(const ValueKey('dm_room_more')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text(SocialStringsC.viewProfile), findsOneWidget);
+    expect(find.text(SocialStringsC.reportName('Kavya S.')), findsOneWidget);
+    expect(find.text(SocialStringsC.blockName('Kavya S.')), findsOneWidget);
+    expect(find.text(SocialStringsC.delete), findsNothing);
     expect(t.takeException(), isNull);
     await disposeSocial(t);
   });

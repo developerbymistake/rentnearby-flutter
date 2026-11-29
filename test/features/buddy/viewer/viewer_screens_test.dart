@@ -14,7 +14,10 @@ import 'package:bakhli/features/buddy/viewer/screens/viewer_trip_screen.dart';
 import 'package:bakhli/features/buddy/viewer/viewer_deps.dart';
 import 'package:bakhli/features/buddy/viewer/viewer_rules.dart';
 import 'package:bakhli/features/buddy/viewer/widgets/shared_with_me_section.dart';
+import 'package:bakhli/features/social/b/social_strings_b.dart';
 import 'package:bakhli/features/trip/utils/trip_clock.dart';
+import 'package:bakhli/features/trip/utils/trip_parts.dart';
+import 'package:bakhli/features/trip/widgets/trip_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -91,9 +94,20 @@ void main() {
       expect(ViewerRules.road(10), '10 min');
       final t = s14();
       expect(ViewerRules.legDates(t, t.legs.first), '16-18 May');
-      expect(ViewerRules.taxiWhen(t.taxi), '16 May, 9:00 am');
+      expect(ViewerRules.taxiWhen(t.taxi!), '16 May, 9:00 am');
       expect(ViewerRules.moneyLine(-11816, 'Rahul'), 'You owe Rahul ₹11,816');
       expect(ViewerRules.moneyLine(500, 'Rahul'), 'You get back ₹500');
+    });
+
+    test('progress parts count only what the viewer can see', () {
+      expect(ViewerRules.parts(s14()), const TripParts(itinerary: TripPartState.arranged, taxi: TripPartState.arranged, stay: TripPartState.arranged));
+      expect(ViewerRules.parts(s14NotBooked()).percent, 33);
+      final hidden = ViewerTrip.fromJson(s14Json()
+        ..['stay'] = null
+        ..['taxi'] = null);
+      expect(ViewerRules.parts(hidden), TripParts.saved);
+      final arranging = ViewerTrip.fromJson(s14Json()..['taxi'] = {'state': 'Arranging'});
+      expect(ViewerRules.parts(arranging).taxi, TripPartState.open);
     });
 
     test('offline copy keeps the etag and drops on gone', () {
@@ -250,11 +264,10 @@ void main() {
         'Rahul invited you to Uttarakhand Hills Trip',
         '7 days · 3 cities',
         'View',
-        'Viewer',
+        'JOINED',
         'by Rahul · 16 – 22 May',
         '18 places',
-        '2',
-        'travellers',
+        '2 travellers',
         '100%',
         'ready',
         'booked',
@@ -393,6 +406,47 @@ void main() {
       await _pump(t, ViewerTripScreen(tripId: tripId, api: api));
       expect(find.text('Arranging'), findsOneWidget);
       expect(find.text('View booking'), findsNothing);
+    });
+
+    testWidgets('trip card shows the progress ring like the creator overview', (t) async {
+      final api = FakeViewerApi()..queueViews([viewOk(s14())]);
+      registerViewerFakes(api: api, ledger: FakeViewerLedger());
+      await _pump(t, ViewerTripScreen(tripId: tripId, api: api));
+      expect(find.byKey(const ValueKey('viewer_trip_card')), findsOneWidget);
+      expect(find.byKey(const ValueKey('viewer_trip_line')), findsNothing);
+      expect(t.widget<TripProgressRing>(find.byType(TripProgressRing)).percent, 100);
+      expect(find.byKey(const ValueKey('viewer_details_locked'), skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('join request member: hidden stay and taxi, lock note, expenses still open', (t) async {
+      final j = s14Json()
+        ..['stay'] = null
+        ..['taxi'] = null
+        ..['detailsLocked'] = true;
+      final api = FakeViewerApi()..queueViews([viewOk(ViewerTrip.fromJson(j))]);
+      final ledger = FakeViewerLedger(summaryResult: BuddyOk(summaryDay1()));
+      registerViewerFakes(api: api, ledger: ledger);
+      await _pump(t, ViewerTripScreen(tripId: tripId, api: api, ledger: ledger));
+      expect(find.byKey(const ValueKey('viewer_taxi_card')), findsNothing);
+      expect(find.byKey(const ValueKey('viewer_stay_card')), findsNothing);
+      expect(find.text(SocialStringsB.detailsLocked, skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const ValueKey('viewer_expenses_card'), skipOffstage: false), findsOneWidget);
+      expect(t.widget<TripProgressRing>(find.byType(TripProgressRing)).percent, 33);
+      await _tap(t, find.byKey(const ValueKey('viewer_expenses_button')));
+      expect(opened.last.$1, AppRoutes.tripExpenses);
+    });
+
+    testWidgets('a confirmed stay shows on its own while the taxi is still hidden', (t) async {
+      final j = s14Json()
+        ..['taxi'] = null
+        ..['detailsLocked'] = true;
+      final api = FakeViewerApi()..queueViews([viewOk(ViewerTrip.fromJson(j))]);
+      registerViewerFakes(api: api, ledger: FakeViewerLedger());
+      await _pump(t, ViewerTripScreen(tripId: tripId, api: api));
+      expect(find.byKey(const ValueKey('viewer_stay_card')), findsOneWidget);
+      expect(find.byKey(const ValueKey('viewer_taxi_card')), findsNothing);
+      expect(find.byKey(const ValueKey('viewer_details_locked'), skipOffstage: false), findsOneWidget);
+      expect(t.widget<TripProgressRing>(find.byType(TripProgressRing)).percent, 67);
     });
 
     testWidgets('304 keeps the copy and sends If-None-Match; offline shows the saved line', (t) async {

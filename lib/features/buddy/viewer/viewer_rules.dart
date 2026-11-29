@@ -1,3 +1,4 @@
+import '../../trip/utils/trip_parts.dart';
 import '../shared/buddy_format.dart';
 import 'models/viewer_models.dart';
 import 'viewer_strings.dart';
@@ -50,6 +51,15 @@ abstract final class ViewerRules {
     if (d == null) return time;
     return time.isEmpty ? BuddyFormat.dayMonth(d) : '${BuddyFormat.dayMonth(d)}, $time';
   }
+
+  static bool _booked(String? state) => state == ViewerBookingState.booked || state == ViewerBookingState.completed;
+
+  // A hidden stay or taxi is null and counts as not done.
+  static TripParts parts(ViewerTrip t) => TripParts(
+        itinerary: t.spotCount > 0 ? TripPartState.arranged : TripPartState.open,
+        taxi: _booked(t.taxi?.state) ? TripPartState.arranged : TripPartState.open,
+        stay: _booked(t.stay?.state) ? TripPartState.arranged : TripPartState.open,
+      );
 
   static String moneyLine(int myNet, String? owesToName) {
     if (myNet < 0) return ViewerStrings.youOwe(owesToName ?? '', -myNet);

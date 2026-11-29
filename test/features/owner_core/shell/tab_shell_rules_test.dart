@@ -65,6 +65,11 @@ void main() {
       expect(TabShell.slots(ShellKind.seeker).map((s) => s.label), ['Home', 'Stays', 'Trips', 'Taxi', 'Profile']);
     });
 
+    test('seeker Taxi tab uses the yellow taxi icon', () {
+      expect(TabShell.slots(ShellKind.seeker)[AppTabs.taxi].image, 'assets/images/design/hub/yellow_taxi.png');
+      expect(TabShell.taxiNavIcon, 'assets/images/design/hub/yellow_taxi.png');
+    });
+
     test('stay Jobs slot only with JOBS on, STAYS on and a stay', () {
       for (final jobs in [true, false]) {
         for (final stays in [true, false]) {

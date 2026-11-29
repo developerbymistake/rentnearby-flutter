@@ -175,16 +175,15 @@ void main() {
   });
 
   group('screen', () {
-    testWidgets('About: Notify travellers near me row, OFF by default, says it is sent at 7 am to travellers near you; ON is sent', (t) async {
+    testWidgets('About: Notify travellers near me row, OFF by default, with no 7 am tip; ON is sent', (t) async {
       final server = installServer();
       putSocialMe(server, _me());
       server.on('POST', '/social/trips', publicTripJson(id: 'n1', isMine: true, cities: ['Manali']));
       final c = await _toAbout(t);
       expect(find.text(SocialStringsB.notifyNearby), findsOneWidget);
-      expect(SocialStringsB.notifyNearbyLine, 'Sent at 7 am to travellers near you');
-      expect(find.text(SocialStringsB.notifyNearbyLine), findsOneWidget);
+      expect(find.textContaining('7 am'), findsNothing);
       expect(find.textContaining('this week'), findsNothing);
-      expect(find.text(SocialStringsB.aboutNote(c.limits), skipOffstage: false), findsOneWidget);
+      expect(find.text(SocialStringsB.aboutNote, skipOffstage: false), findsOneWidget);
       expect(_switch(t).value, isFalse);
       expect(_switch(t).onChanged, isNotNull);
       await t.tap(find.byKey(PostAboutStep.notifyKey));
@@ -202,7 +201,7 @@ void main() {
       final server = installServer();
       putSocialMe(server, _me(limits: {'notifyPosts': {'limit': 2, 'used': 2}, 'notifyNextAt': '2026-12-02T04:00:00Z'}));
       await _toAbout(t);
-      expect(find.text(SocialStringsB.notifyNearbyLine), findsOneWidget);
+      expect(find.textContaining('7 am'), findsNothing);
       expect(_switch(t).onChanged, isNotNull);
       expect(find.textContaining('this week'), findsNothing);
       expect(find.textContaining('used up'), findsNothing);

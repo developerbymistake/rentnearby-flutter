@@ -110,7 +110,6 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
   Widget build(BuildContext context) {
     final t = widget.trip;
     final first = t.owner.name.trim().split(RegExp(r'\s+')).first;
-    final limits = SocialMeController.maybe?.me.value?.limits;
     final tone = BuddyLook.teal;
     final seed = SocialLookB.seedOf(t.cityKey, t.tripId);
     return Sheet3D(
@@ -185,10 +184,6 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
               Text(SocialStringsB.counter(_note.text.characters.length, JoinApi.noteMax), style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
             ],
           ),
-          if (limits != null && !limits.isPlus) ...[
-            Gap.v(8),
-            Text(SocialStringsB.joinFreeLine(limits.joinRequests), style: Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
-          ],
           if (_error != null) ...[
             Gap.v(10),
             Text(_error!, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, BuddyLook.dangerText, height: 1.4, letterSpacing: 0)),

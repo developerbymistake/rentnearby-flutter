@@ -29,9 +29,6 @@ abstract final class SeekerHomeStrings {
   static String placesSeen(int seen, int total) => '$seen of $total places seen';
   static const String todayPlan = 'Today’s plan';
 
-  static String plansFull(int count, int limit) => '$count of $limit plans used. Delete one to plan more.';
-  static const String myTrips = 'My trips';
-
   static const String stepTaxi = 'book a taxi';
   static String stepStay(String city) => 'find a stay in $city';
   static const String stepStayAny = 'find a stay';

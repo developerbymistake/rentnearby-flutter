@@ -344,9 +344,10 @@ class TripPlanHeader extends StatelessWidget {
 }
 
 class TripFlowHeader extends StatelessWidget {
-  const TripFlowHeader({super.key, required this.title, this.subtitle, this.onBack, this.trailing = const [], this.subtitleLeading});
+  const TripFlowHeader({super.key, required this.title, this.subtitle, this.onBack, this.trailing = const [], this.subtitleLeading, this.bottom});
 
   final String title;
+  final Widget? bottom;
   final String? subtitle;
   final Widget? subtitleLeading;
   final VoidCallback? onBack;
@@ -366,24 +367,31 @@ class TripFlowHeader extends StatelessWidget {
           boxShadow: DS.shadows(TripLook.headerShadow),
         ),
         padding: EdgeInsets.fromLTRB(DS.s(14), MediaQuery.paddingOf(context).top, DS.s(14), DS.s(16)),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: DS.s(44)),
-          child: Row(
-            children: [
-              if (onBack != null) ...[_BackCircle(onTap: onBack!), Gap.h(12)],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(20, FontWeight.w700, white, height: 1.25, letterSpacing: 0)),
-                    if (sub != null && sub.isNotEmpty) _subtitle(sub, white),
-                  ],
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: DS.s(44)),
+              child: Row(
+                children: [
+                  if (onBack != null) ...[_BackCircle(onTap: onBack!), Gap.h(12)],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(20, FontWeight.w700, white, height: 1.25, letterSpacing: 0)),
+                        if (sub != null && sub.isNotEmpty) _subtitle(sub, white),
+                      ],
+                    ),
+                  ),
+                  ...trailing,
+                ],
               ),
-              ...trailing,
-            ],
-          ),
+            ),
+            if (bottom != null) ...[Gap.v(14), bottom!],
+          ],
         ),
       ),
     );

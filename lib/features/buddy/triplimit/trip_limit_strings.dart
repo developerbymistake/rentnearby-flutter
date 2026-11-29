@@ -7,7 +7,6 @@ abstract final class TripLimitStrings {
   static const String delete = 'Delete';
   static const String leave = 'Leave';
   static const String ended = 'Ended';
-  static const String notNow = 'Not now';
   static const String inviteWaits = 'Your invite stays waiting.';
   static const String noDates = 'No dates yet';
 

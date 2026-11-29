@@ -1,87 +1,35 @@
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../design/design.dart';
-import '../../../trip/widgets/trip_plan_header.dart';
 import '../viewer_strings.dart';
 
 class ViewerOverviewHeader extends StatelessWidget {
-  const ViewerOverviewHeader({super.key, required this.title, this.subtitle, required this.onBack, this.trailing = const [], this.tripTitle, this.tripLine});
+  const ViewerOverviewHeader({super.key, required this.title, this.subtitle, required this.onBack, this.trailing = const []});
 
   final String title;
   final String? subtitle;
   final VoidCallback onBack;
   final List<Widget> trailing;
-  final String? tripTitle;
-  final String? tripLine;
 
   @override
-  Widget build(BuildContext context) {
-    final name = tripTitle;
-    if (name == null) return TripFlowHeader(title: title, subtitle: subtitle, onBack: onBack, trailing: trailing);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: ModuleHeader.lightIcons,
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: ListingTone.indigo.gradient,
-          borderRadius: DS.br(CardRadius.header),
-          boxShadow: DS.shadows(TripLook.headerShadow),
-        ),
-        padding: EdgeInsets.fromLTRB(DS.s(14), MediaQuery.paddingOf(context).top, DS.s(14), DS.s(16)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TripFlowHeaderRow(title: title, subtitle: subtitle, onBack: onBack, trailing: trailing),
-            Padding(
-              padding: EdgeInsets.only(top: DS.gv(16)),
-              child: Container(
-                key: const ValueKey('viewer_trip_line'),
-                padding: DS.sym(h: 16, v: 14),
-                decoration: BoxDecoration(
-                  gradient: TripCustomizeLook.tripCardGradient,
-                  border: Border.all(color: TripCustomizeLook.tripCardBorder, width: DS.s(1)),
-                  borderRadius: DS.br(TripCustomizeLook.tripLineRadius),
-                  boxShadow: DS.shadows(TripCustomizeLook.tripCardShadow),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: DS.s(72),
-                      height: DS.s(72),
-                      child: Center(
-                        child: Art3D(
-                          asset: ListingArt.luggage,
-                          size: 50,
-                          halo: 72,
-                          haloColor: DesignColors.surface,
-                          shadowBlur: 4,
-                          shadowOffset: const Offset(2, 3),
-                        ),
-                      ),
-                    ),
-                    Gap.h(14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, TripCustomizeLook.tripCardName)),
-                          if (tripLine != null)
-                            Text(tripLine!, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, TripCustomizeLook.tripCardSub, height: 1.5)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: ModuleHeader.lightIcons,
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: ListingTone.indigo.gradient,
+              borderRadius: DS.br(CardRadius.header),
+              boxShadow: DS.shadows(TripLook.headerShadow),
             ),
-          ],
+            padding: EdgeInsets.fromLTRB(DS.s(14), MediaQuery.paddingOf(context).top, DS.s(14), DS.s(16)),
+            child: TripFlowHeaderRow(title: title, subtitle: subtitle, onBack: onBack, trailing: trailing),
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class TripFlowHeaderRow extends StatelessWidget {

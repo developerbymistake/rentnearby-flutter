@@ -136,6 +136,16 @@ void main() {
       expect(s.isFull, isTrue);
     });
 
+    test('cityKey is read for the row photo and defaults to 0', () {
+      final s = TripSlots.fromRefusal({
+        'trips': [
+          {'id': 'a', 'cityKey': 42},
+          {'id': 'b'},
+        ],
+      });
+      expect(s.trips.map((t) => t.cityKey), [42, 0]);
+    });
+
     test('fromRefusal is tolerant of missing fields', () {
       final s = TripSlots.fromRefusal(const {});
       expect((s.limit, s.count, s.trips.length), (3, 0, 0));
@@ -182,7 +192,8 @@ void main() {
       expect(find.text('Aman’s trip · 4 – 8 Jun'), findsOneWidget);
       expect(find.text('Delete'), findsNWidgets(2));
       expect(find.text('Leave'), findsOneWidget);
-      expect(find.text('Not now'), findsOneWidget);
+      expect(find.text('Not now'), findsNothing);
+      expect(find.byKey(const ValueKey('trip_limit_plus')), findsNothing);
       expect(find.text(TripLimitStrings.inviteWaits), findsNothing);
     });
 
@@ -225,10 +236,10 @@ void main() {
       expect(_closed, isNull);
     });
 
-    testWidgets('not now closes with false', (t) async {
+    testWidgets('the close button closes with false', (t) async {
       await _pumpApp(t, _opener(TripSlots.fromRefusal(_planData()), TripLimitReason.plan, _Actions()));
       await _open(t);
-      await t.tap(find.byKey(const ValueKey('trip_limit_not_now')));
+      await t.tap(find.byIcon(Icons.close_rounded));
       await _settle(t);
       expect(_closed, isFalse);
     });
@@ -317,7 +328,7 @@ void main() {
       expect(await TripLimitGate.ensureSlot(), isTrue);
     });
 
-    testWidgets('full: shows the sheet and Not now blocks the caller', (t) async {
+    testWidgets('full: shows the sheet and closing it blocks the caller', (t) async {
       TripLimitGate.api = _FakeLimitApi(BuddyOk(TripSlots.fromRefusal(_planData())));
       await _pumpApp(
         t,
@@ -335,7 +346,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('go')));
       await _settle(t);
       expect(find.text('Trip limit reached'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('trip_limit_not_now')));
+      await t.tap(find.byIcon(Icons.close_rounded));
       await _settle(t);
       expect(_closed, isFalse);
     });

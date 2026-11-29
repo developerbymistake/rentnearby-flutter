@@ -58,13 +58,13 @@ class _Sent {
   final List<TaxiRequest> requests = [];
 }
 
-TripTaxiRequestScreen _screen(TripTaxiRequestController c, {_Sent? sent, VoidCallback? onTryAnotherCity}) => TripTaxiRequestScreen(
+TripTaxiRequestScreen _screen(TripTaxiRequestController c, {_Sent? sent, VoidCallback? onTryAnotherCity, VoidCallback? onBack}) => TripTaxiRequestScreen(
       controller: c,
       tripId: 't1',
       rows: _rows,
       onSent: (r) => (sent ?? _Sent()).requests.add(r),
       onTryAnotherCity: onTryAnotherCity ?? () {},
-      onBack: () {},
+      onBack: onBack ?? () {},
     );
 
 Future<void> _settle(WidgetTester tester) async {
@@ -73,8 +73,8 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 500));
 }
 
-Future<void> _pump(WidgetTester tester, TripTaxiRequestController c, {_Sent? sent, Size size = phoneSize, VoidCallback? onTryAnotherCity}) async {
-  await pumpAtSize(tester, _screen(c, sent: sent, onTryAnotherCity: onTryAnotherCity), size);
+Future<void> _pump(WidgetTester tester, TripTaxiRequestController c, {_Sent? sent, Size size = phoneSize, VoidCallback? onTryAnotherCity, VoidCallback? onBack}) async {
+  await pumpAtSize(tester, _screen(c, sent: sent, onTryAnotherCity: onTryAnotherCity, onBack: onBack), size);
   await _settle(tester);
 }
 
@@ -93,11 +93,35 @@ Future<void> _offDays(WidgetTester tester, List<int> days) async {
   }
 }
 
+const _allDays = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 Future<void> _pickKathgodam(WidgetTester tester) => _tapKey(tester, 'taxi_pickup_6377270');
 
-String _summary(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('taxi_request_summary'))).data!;
+Future<void> _next(WidgetTester tester) => _tapKey(tester, 'taxi_step_next');
 
-bool _sendEnabled(WidgetTester tester) => tester.widget<GradientPillButton>(find.byKey(const ValueKey('taxi_request_send'))).enabled;
+Future<void> _nextTimes(WidgetTester tester, int n) async {
+  for (var i = 0; i < n; i++) {
+    await _next(tester);
+  }
+}
+
+Future<void> _toCar(WidgetTester tester) async {
+  await _pickKathgodam(tester);
+  await _nextTimes(tester, 3);
+}
+
+String? _hint(WidgetTester tester) {
+  final f = find.byKey(const ValueKey('taxi_request_summary'));
+  return f.evaluate().isEmpty ? null : tester.widget<Text>(f).data;
+}
+
+String _row(WidgetTester tester, String name) => tester.widget<Text>(find.byKey(ValueKey('taxi_sum_$name'))).data!;
+
+bool _enabled(WidgetTester tester, String key) => tester.widget<GradientPillButton>(find.byKey(ValueKey(key))).enabled;
+
+bool _sendEnabled(WidgetTester tester) => _enabled(tester, 'taxi_request_send');
+
+bool _nextEnabled(WidgetTester tester) => _enabled(tester, 'taxi_step_next');
 
 Future<TripTaxiRequestController> _ready(WidgetTester tester, {FakeTaxiRepo? repo, _Sent? sent}) async {
   final c = _controller(repo ?? FakeTaxiRepo());
@@ -106,107 +130,149 @@ Future<TripTaxiRequestController> _ready(WidgetTester tester, {FakeTaxiRepo? rep
 }
 
 void main() {
-  testWidgets('frame_21_all_on', (tester) async {
-    await _ready(tester);
-    await _offDays(tester, [3, 7, 9]);
-    expect(find.text('Request taxi'), findsWidgets);
-    expect(find.text('Choose what you need, then send'), findsOneWidget);
-    expect(find.text('Turn a section on or off. Only turned-on sections are sent.'), findsOneWidget);
-    expect(find.text('Pickup from hub'), findsOneWidget);
-    expect(find.text('Choose pickup'), findsOneWidget);
+  testWidgets('frame_21_steps_all_on', (tester) async {
+    final c = await _ready(tester);
+    expect(find.text('Request taxi'), findsOneWidget);
+    expect(find.text('Step 1 of 4 · Pickup'), findsOneWidget);
+    expect(find.byKey(const ValueKey('taxi_step_dots')), findsOneWidget);
+    expect(find.text('Do you need a pickup from a hub?'), findsOneWidget);
+    expect(find.text('Yes, pick me up'), findsOneWidget);
+    expect(find.text('No, I will reach'), findsOneWidget);
+    expect(find.text('CHOOSE PICKUP'), findsOneWidget);
     expect(find.text('Kathgodam'), findsOneWidget);
     expect(find.text('6 drivers'), findsOneWidget);
     expect(find.text('Haldwani'), findsOneWidget);
     expect(find.text('9 drivers'), findsOneWidget);
-    expect(find.text('Sightseeing taxi'), findsOneWidget);
+    expect(find.byKey(const ValueKey('taxi_step_back')), findsNothing);
+    expect(_hint(tester), 'Choose a pickup');
+    expect(_nextEnabled(tester), isFalse);
+    await _pickKathgodam(tester);
+    expect(_hint(tester), isNull);
+    expect(_nextEnabled(tester), isTrue);
+
+    await _next(tester);
+    expect(find.text('Step 2 of 4 · Sightseeing'), findsOneWidget);
+    expect(find.text('Which days do you need a taxi for sightseeing?'), findsOneWidget);
     expect(find.text('3 days'), findsOneWidget);
     expect(find.text('Day 1 · Nainital'), findsOneWidget);
-    expect(find.text('About 20 km'), findsOneWidget);
-    expect(find.text('Drop to hub'), findsOneWidget);
+    expect(find.text('About 20 km'), findsNothing);
+    expect(find.textContaining(' km'), findsNothing);
+    expect(_hint(tester), '9 sightseeing days');
+    await _offDays(tester, [3, 7, 9]);
+    expect(_hint(tester), '6 sightseeing days');
+    expect(find.byKey(const ValueKey('taxi_step_back')), findsOneWidget);
+
+    await _next(tester);
+    expect(find.text('Step 3 of 4 · Drop'), findsOneWidget);
+    expect(find.text('Where should the taxi drop you at the end?'), findsOneWidget);
+    expect(find.text('Yes, drop me'), findsOneWidget);
     expect(find.text('Same as pickup'), findsOneWidget);
-    expect(find.text('Change'), findsOneWidget);
-    expect(find.text('Your car'), findsOneWidget);
+    expect(find.text('Choose another place'), findsOneWidget);
+    expect(find.text('CHOOSE DROP'), findsNothing);
+    expect(_nextEnabled(tester), isTrue);
+
+    await _next(tester);
+    expect(find.text('Step 4 of 4 · Your car'), findsOneWidget);
+    expect(find.text('Choose your car'), findsOneWidget);
     expect(find.text('Set from 2 travellers'), findsOneWidget);
-    expect(find.text('4 seater'), findsOneWidget);
+    expect(find.text('4 seater'), findsWidgets);
     expect(find.text('6 seater'), findsOneWidget);
     expect(find.text('7 seater'), findsOneWidget);
     expect(find.text('12 seater'), findsOneWidget);
-    expect(_summary(tester), 'Choose a pickup, 6 sightseeing days, drop same as pickup');
-    expect(_sendEnabled(tester), isFalse);
+    expect(_row(tester, 'pickup'), 'Kathgodam');
+    expect(_row(tester, 'sightseeing'), '6 days');
+    expect(_row(tester, 'drop'), 'Same as pickup');
+    expect(_row(tester, 'car'), '4 seater');
+    expect(find.byKey(const ValueKey('taxi_step_next')), findsNothing);
+    expect(_hint(tester), isNull);
+    expect(_sendEnabled(tester), isTrue);
+    expect(c.form.value!.summary, 'Pickup at Kathgodam, 6 sightseeing days, drop same as pickup');
   });
 
   testWidgets('frame_22_all_off_disables_send', (tester) async {
     await _ready(tester);
-    await _tapKey(tester, 'taxi_pickup_switch');
-    await _tapKey(tester, 'taxi_sightseeing_switch');
-    await _tapKey(tester, 'taxi_drop_switch');
-    expect(_summary(tester), 'Turn on at least one section');
+    await _tapKey(tester, 'taxi_pickup_no');
+    expect(find.text('CHOOSE PICKUP'), findsNothing);
+    expect(_nextEnabled(tester), isTrue);
+    await _next(tester);
+    await _offDays(tester, _allDays);
+    expect(_hint(tester), 'No sightseeing taxi');
+    expect(_nextEnabled(tester), isTrue);
+    await _next(tester);
+    await _tapKey(tester, 'taxi_drop_no');
+    expect(find.text('Same as pickup'), findsNothing);
+    await _next(tester);
+    expect(_hint(tester), 'Turn on at least one section');
     expect(_sendEnabled(tester), isFalse);
-    expect(find.byKey(const ValueKey('taxi_day_1')), findsNothing);
-    expect(find.text('Choose pickup'), findsNothing);
-    expect(find.text('Your car'), findsOneWidget);
+    expect(_row(tester, 'pickup'), 'Not needed');
+    expect(_row(tester, 'sightseeing'), 'Not needed');
+    expect(_row(tester, 'drop'), 'Not needed');
   });
 
   testWidgets('frame_23_pickup_only', (tester) async {
-    await _ready(tester);
-    await _tapKey(tester, 'taxi_sightseeing_switch');
-    await _tapKey(tester, 'taxi_drop_switch');
+    final c = await _ready(tester);
     await _pickKathgodam(tester);
-    expect(_summary(tester), 'Pickup at Kathgodam');
+    await _next(tester);
+    await _offDays(tester, _allDays);
+    await _next(tester);
+    await _tapKey(tester, 'taxi_drop_no');
+    await _next(tester);
+    expect(c.form.value!.summary, 'Pickup at Kathgodam');
     expect(_sendEnabled(tester), isTrue);
-    expect(find.text('Haldwani'), findsNothing);
   });
 
   testWidgets('frame_24_sightseeing_only', (tester) async {
-    await _ready(tester);
-    await _tapKey(tester, 'taxi_pickup_switch');
-    await _tapKey(tester, 'taxi_drop_switch');
+    final c = await _ready(tester);
+    await _tapKey(tester, 'taxi_pickup_no');
+    await _next(tester);
     await _offDays(tester, [3, 7, 9]);
-    expect(_summary(tester), '6 sightseeing days');
+    await _next(tester);
+    await _tapKey(tester, 'taxi_drop_no');
+    await _next(tester);
+    expect(c.form.value!.summary, '6 sightseeing days');
+    expect(_row(tester, 'sightseeing'), '6 days');
     expect(_sendEnabled(tester), isTrue);
   });
 
-  testWidgets('frame_25_drop_only', (tester) async {
-    await _ready(tester);
-    await _tapKey(tester, 'taxi_pickup_switch');
-    await _tapKey(tester, 'taxi_sightseeing_switch');
-    expect(_summary(tester), 'Choose a drop');
-    expect(_sendEnabled(tester), isFalse);
-    expect(find.text('Choose drop'), findsOneWidget);
+  testWidgets('frame_25_drop_only_shows_the_list_without_same_as_pickup', (tester) async {
+    final c = await _ready(tester);
+    await _tapKey(tester, 'taxi_pickup_no');
+    await _next(tester);
+    await _offDays(tester, _allDays);
+    await _next(tester);
     expect(find.text('Same as pickup'), findsNothing);
+    expect(find.text('Choose another place'), findsNothing);
+    expect(find.text('CHOOSE DROP'), findsOneWidget);
     expect(find.text('Ramnagar'), findsOneWidget);
     expect(find.text('5 drivers'), findsOneWidget);
+    expect(_hint(tester), 'Choose a drop');
+    expect(_nextEnabled(tester), isFalse);
     await _tapKey(tester, 'taxi_drop_2738820');
-    expect(_summary(tester), 'Drop at Ramnagar');
+    expect(_nextEnabled(tester), isTrue);
+    await _next(tester);
+    expect(c.form.value!.summary, 'Drop at Ramnagar');
+    expect(_row(tester, 'drop'), 'Ramnagar');
     expect(_sendEnabled(tester), isTrue);
   });
 
-  testWidgets('frame_26_pickup_and_drop', (tester) async {
-    await _ready(tester);
-    await _tapKey(tester, 'taxi_sightseeing_switch');
+  testWidgets('frame_26_choose_another_drop_keeps_next_off_until_picked', (tester) async {
+    final c = await _ready(tester);
     await _pickKathgodam(tester);
-    expect(_summary(tester), 'Pickup at Kathgodam, drop same as pickup');
-    expect(_sendEnabled(tester), isTrue);
-    await _tapKey(tester, 'taxi_drop_change');
-    expect(find.byKey(const ValueKey('taxi_drop_same')), findsOneWidget);
-    expect(find.text('Same as pickup'), findsOneWidget);
-    expect(find.text('Choose drop'), findsNothing);
+    await _nextTimes(tester, 2);
+    expect(c.form.value!.summary, 'Pickup at Kathgodam, 9 sightseeing days, drop same as pickup');
+    await _tapKey(tester, 'taxi_drop_other');
+    expect(find.text('CHOOSE DROP'), findsOneWidget);
     expect(find.text('Ramnagar'), findsOneWidget);
     expect(find.text('Kashipur'), findsOneWidget);
+    expect(_hint(tester), 'Choose a drop');
+    expect(_nextEnabled(tester), isFalse);
     await _tapKey(tester, 'taxi_drop_1525290');
-    expect(_summary(tester), 'Pickup at Kathgodam, drop at Kashipur');
-    await _tapKey(tester, 'taxi_drop_field');
-    await _tapKey(tester, 'taxi_drop_same_row');
-    expect(_summary(tester), 'Pickup at Kathgodam, drop same as pickup');
-    expect(find.byKey(const ValueKey('taxi_drop_same')), findsOneWidget);
-  });
-
-  testWidgets('frame_27_ready_send_enabled', (tester) async {
-    await _ready(tester);
-    await _offDays(tester, [3, 7, 9]);
-    await _pickKathgodam(tester);
-    expect(_summary(tester), 'Pickup at Kathgodam, 6 sightseeing days, drop same as pickup');
-    expect(_sendEnabled(tester), isTrue);
+    expect(_nextEnabled(tester), isTrue);
+    expect(c.form.value!.summary, 'Pickup at Kathgodam, 9 sightseeing days, drop at Kashipur');
+    await _tapKey(tester, 'taxi_drop_same');
+    expect(c.form.value!.summary, 'Pickup at Kathgodam, 9 sightseeing days, drop same as pickup');
+    expect(find.text('Ramnagar'), findsNothing);
+    expect(_nextEnabled(tester), isTrue);
   });
 
   testWidgets('frame_28_empty_pickup_list', (tester) async {
@@ -214,46 +280,67 @@ void main() {
     final repo = FakeTaxiRepo()..placesAnswer = TaxiOk(_emptyPickup());
     final c = _controller(repo);
     await _pump(tester, c, onTryAnotherCity: () => tried++);
-    await _tapKey(tester, 'taxi_sightseeing_switch');
-    await _tapKey(tester, 'taxi_drop_switch');
     expect(find.text('No taxi drivers registered near here yet'), findsOneWidget);
     expect(find.text('Pickup is not available for Mukteshwar right now.'), findsOneWidget);
     expect(find.text('Skip taxi'), findsOneWidget);
     expect(find.text('Try another city'), findsOneWidget);
     expect(find.text('Kathgodam'), findsNothing);
     expect(find.text('Haldwani'), findsNothing);
-    expect(_summary(tester), 'No pickup available here');
-    expect(_sendEnabled(tester), isFalse);
+    expect(_hint(tester), 'No pickup available here');
+    expect(_nextEnabled(tester), isFalse);
     await _tapKey(tester, 'taxi_pickup_try_another');
     expect(tried, 1);
     await _tapKey(tester, 'taxi_pickup_skip');
     expect(c.form.value!.pickupOn, isFalse);
     expect(find.text('No taxi drivers registered near here yet'), findsNothing);
+    expect(_nextEnabled(tester), isTrue);
   });
 
   testWidgets('empty pickup list shows no fallback list with every section on', (tester) async {
     final repo = FakeTaxiRepo()..placesAnswer = TaxiOk(_emptyPickup());
-    await _pump(tester, _controller(repo));
-    expect(_summary(tester), 'No pickup available here');
+    final c = _controller(repo);
+    await _pump(tester, c);
+    expect(c.form.value!.summary, 'No pickup available here');
     expect(find.text('No taxi drivers registered near here yet'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d+ drivers?$')), findsNothing);
-    expect(_sendEnabled(tester), isFalse);
+    expect(_nextEnabled(tester), isFalse);
   });
 
-  testWidgets('day toggle changes summary', (tester) async {
+  testWidgets('day toggle changes the step line', (tester) async {
     await _ready(tester);
     await _pickKathgodam(tester);
-    expect(_summary(tester), 'Pickup at Kathgodam, 9 sightseeing days, drop same as pickup');
+    await _next(tester);
+    expect(_hint(tester), '9 sightseeing days');
     await _tapKey(tester, 'taxi_day_switch_2');
-    expect(_summary(tester), 'Pickup at Kathgodam, 8 sightseeing days, drop same as pickup');
+    expect(_hint(tester), '8 sightseeing days');
     await _tapKey(tester, 'taxi_day_switch_2');
-    expect(_summary(tester), 'Pickup at Kathgodam, 9 sightseeing days, drop same as pickup');
+    expect(_hint(tester), '9 sightseeing days');
   });
 
-  testWidgets('paused banner disables send', (tester) async {
+  testWidgets('back button and system back go to the previous step, then leave', (tester) async {
+    var left = 0;
+    final c = _controller(FakeTaxiRepo());
+    await _pump(tester, c, onBack: () => left++);
+    await _toCar(tester);
+    expect(find.text('Step 4 of 4 · Your car'), findsOneWidget);
+    await _tapKey(tester, 'taxi_step_back');
+    expect(find.text('Step 3 of 4 · Drop'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.text('Step 2 of 4 · Sightseeing'), findsOneWidget);
+    await _tap(tester, find.text('‹'));
+    expect(find.text('Step 1 of 4 · Pickup'), findsOneWidget);
+    expect(left, 0);
+    expect(c.form.value!.pickupCityKey, 6377270);
+    await _tap(tester, find.text('‹'));
+    expect(left, 1);
+  });
+
+  testWidgets('paused banner shows on every step and disables send', (tester) async {
     final repo = FakeTaxiRepo()..placesAnswer = TaxiOk(TaxiPickupPlaces.fromJson({...sampleJson('pickup_places.json'), 'paused': true}));
     await _pump(tester, _controller(repo));
-    await _pickKathgodam(tester);
+    expect(find.text('Requests are paused right now'), findsOneWidget);
+    await _toCar(tester);
     expect(find.text('Requests are paused right now'), findsOneWidget);
     expect(_sendEnabled(tester), isFalse);
   });
@@ -262,20 +349,36 @@ void main() {
     final repo = FakeTaxiRepo()..createAnswers.add(TaxiOk(sampleRequest('taxi_request_finding.json')));
     final sent = _Sent();
     await _ready(tester, repo: repo, sent: sent);
-    await _pickKathgodam(tester);
+    await _toCar(tester);
     await _tapKey(tester, 'taxi_request_send');
     expect(repo.createBodies, hasLength(1));
     expect(repo.createBodies.single['pickup'], {'on': true, 'cityKey': 6377270});
     expect(sent.requests, hasLength(1));
   });
 
-  testWidgets('PickupNotAvailable reloads the list', (tester) async {
+  testWidgets('an off section is not sent', (tester) async {
+    final repo = FakeTaxiRepo()..createAnswers.add(TaxiOk(sampleRequest('taxi_request_finding.json')));
+    await _ready(tester, repo: repo);
+    await _tapKey(tester, 'taxi_pickup_no');
+    await _next(tester);
+    await _offDays(tester, _allDays);
+    await _next(tester);
+    await _tapKey(tester, 'taxi_drop_2738820');
+    await _next(tester);
+    await _tapKey(tester, 'taxi_request_send');
+    final body = repo.createBodies.single;
+    expect(body['pickup'], {'on': false, 'cityKey': null});
+    expect(body['sightseeing'], {'on': false, 'days': <int>[]});
+    expect(body['drop'], {'on': true, 'sameAsPickup': false, 'cityKey': 2738820});
+  });
+
+  testWidgets('PickupNotAvailable reloads the list and goes back to the pickup step', (tester) async {
     final repo = _CountingRepo()
       ..createAnswers.add(const TaxiRefused(type: 'PickupNotAvailable', statusCode: 409, message: 'Pickup changed'));
     final sent = _Sent();
     final c = await _ready(tester, repo: repo, sent: sent);
     expect(repo.placeCalls, 1);
-    await _pickKathgodam(tester);
+    await _toCar(tester);
     repo.placesAnswer = TaxiOk(TaxiPickupPlaces.fromJson({
       ...sampleJson('pickup_places.json'),
       'pickup': [
@@ -286,9 +389,37 @@ void main() {
     expect(repo.placeCalls, 2);
     expect(sent.requests, isEmpty);
     expect(c.places.value!.pickup.map((p) => p.name), ['Haldwani']);
+    expect(find.text('Step 1 of 4 · Pickup'), findsOneWidget);
     expect(find.text('Kathgodam'), findsNothing);
-    expect(_summary(tester), startsWith('Choose a pickup'));
-    expect(_sendEnabled(tester), isFalse);
+    expect(c.form.value!.summary, startsWith('Choose a pickup'));
+    expect(_hint(tester), 'Choose a pickup');
+    expect(_nextEnabled(tester), isFalse);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('DropNotAvailable reloads the list and goes back to the drop step', (tester) async {
+    final repo = _CountingRepo()
+      ..createAnswers.add(const TaxiRefused(type: 'DropNotAvailable', statusCode: 409, message: 'Drop changed'));
+    final c = await _ready(tester, repo: repo);
+    await _pickKathgodam(tester);
+    await _nextTimes(tester, 2);
+    await _tapKey(tester, 'taxi_drop_other');
+    await _tapKey(tester, 'taxi_drop_1525290');
+    await _next(tester);
+    repo.placesAnswer = TaxiOk(TaxiPickupPlaces.fromJson({
+      ...sampleJson('pickup_places.json'),
+      'drop': [
+        {'cityKey': 2738820, 'name': 'Ramnagar', 'drivers': 5},
+      ],
+    }));
+    await _tapKey(tester, 'taxi_request_send');
+    expect(repo.placeCalls, 2);
+    expect(find.text('Step 3 of 4 · Drop'), findsOneWidget);
+    expect(find.text('Kashipur'), findsNothing);
+    expect(find.text('Ramnagar'), findsOneWidget);
+    expect(c.form.value!.dropPlace, isNull);
+    expect(_hint(tester), 'Choose a drop');
+    expect(_nextEnabled(tester), isFalse);
     await tester.pump(const Duration(seconds: 5));
   });
 
@@ -301,7 +432,7 @@ void main() {
       final c = _controller(repo, enquiries: enquiries);
       final sent = _Sent();
       await _pump(tester, c, sent: sent);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       await _tapKey(tester, 'taxi_request_send');
       expect(find.text('Taxi already asked'), findsOneWidget);
       expect(find.text('This trip has a taxi ask from an older app version. Cancel it to send a new request.'), findsOneWidget);
@@ -321,7 +452,7 @@ void main() {
       final c = _controller(repo, enquiries: enquiries);
       final sent = _Sent();
       await _pump(tester, c, sent: sent);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       final before = c.form.value!.summary;
       await _tapKey(tester, 'taxi_request_send');
       await _tapKey(tester, 'taxi_legacy_keep');
@@ -331,6 +462,7 @@ void main() {
       expect(repo.createBodies, hasLength(1));
       expect(sent.requests, isEmpty);
       expect(c.form.value!.summary, before);
+      expect(find.text('Step 4 of 4 · Your car'), findsOneWidget);
       expect(_sendEnabled(tester), isTrue);
     });
 
@@ -339,7 +471,7 @@ void main() {
         final repo = FakeTaxiRepo()..createAnswers.add(legacy());
         final c = _controller(repo);
         await _pump(tester, c, size: size);
-        await _pickKathgodam(tester);
+        await _toCar(tester);
         await _tapKey(tester, 'taxi_request_send');
         expect(find.text('Taxi already asked'), findsOneWidget, reason: sizeLabel(size));
         expect(tester.takeException(), isNull, reason: sizeLabel(size));
@@ -358,10 +490,24 @@ void main() {
     bool seatOn(WidgetTester tester, int s) =>
         tester.widget<Opacity>(find.ancestor(of: find.byKey(ValueKey('taxi_seat_$s')), matching: find.byType(Opacity)).first).opacity == 1;
 
+    bool seatSelected(WidgetTester tester, int s) =>
+        tester.widget<Tap3D>(find.ancestor(of: find.byKey(ValueKey('taxi_seat_$s')), matching: find.byType(Tap3D)).first).selected == true;
+
+    testWidgets('car step starts with the seat size from the form rules', (tester) async {
+      final c = withTravellers(FakeTaxiRepo(), 5);
+      await _pump(tester, c);
+      await _toCar(tester);
+      expect(c.form.value!.seats, 6);
+      expect(seatSelected(tester, 6), isTrue);
+      expect(seatSelected(tester, 4), isFalse);
+      expect(_row(tester, 'car'), '6 seater');
+    });
+
     testWidgets('six travellers disable the 4 seater', (tester) async {
       final repo = FakeTaxiRepo();
       final c = withTravellers(repo, 6);
       await _pump(tester, c);
+      await _toCar(tester);
       expect(seatOn(tester, 4), isFalse);
       expect(seatOn(tester, 6), isTrue);
       expect(c.form.value!.seats, 6);
@@ -369,14 +515,16 @@ void main() {
       expect(c.form.value!.seats, 6);
       await _tapKey(tester, 'taxi_seat_12');
       expect(c.form.value!.seats, 12);
+      expect(seatSelected(tester, 12), isTrue);
+      expect(_row(tester, 'car'), '12 seater');
     });
 
     testWidgets('above 12 travellers send stays off with the group line', (tester) async {
       final c = withTravellers(FakeTaxiRepo(), 13);
       await _pump(tester, c);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       expect(_sendEnabled(tester), isFalse);
-      expect(_summary(tester), 'For groups above 12, please send separate requests.');
+      expect(_hint(tester), 'For groups above 12, please send separate requests.');
     });
 
     testWidgets('overlap error names the other trip and keeps the form', (tester) async {
@@ -384,7 +532,7 @@ void main() {
         ..createAnswers.add(const TaxiOverlap(tripId: 't9', tripName: 'Goa Trip', message: 'x'));
       final sent = _Sent();
       await _ready(tester, repo: repo, sent: sent);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       await _tapKey(tester, 'taxi_request_send');
       expect(find.text('You already have a taxi request for these dates in Goa Trip.'), findsOneWidget);
       expect(sent.requests, isEmpty);
@@ -396,7 +544,7 @@ void main() {
       final repo = FakeTaxiRepo()..createAnswers.add(const TaxiOverlap(tripId: 't9', tripName: '  ', message: 'x'));
       final sent = _Sent();
       await _ready(tester, repo: repo, sent: sent);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       await _tapKey(tester, 'taxi_request_send');
       expect(find.text('You already have a taxi request for these dates in another trip.'), findsOneWidget);
       expect(sent.requests, isEmpty);
@@ -408,7 +556,7 @@ void main() {
       final repo = FakeTaxiRepo()..createAnswers.add(const TaxiNoReadyDriver(message: 'server text'));
       final sent = _Sent();
       await _ready(tester, repo: repo, sent: sent);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       await _tapKey(tester, 'taxi_request_send');
       expect(find.text('No driver is ready for this route right now. Please try again in a little while.'), findsOneWidget);
       expect(find.textContaining('busy'), findsNothing);
@@ -420,7 +568,7 @@ void main() {
     testWidgets('AllDriversBusy on send says all drivers are busy', (tester) async {
       final repo = FakeTaxiRepo()..createAnswers.add(const TaxiAllDriversBusy(message: 'server text'));
       await _ready(tester, repo: repo);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       await _tapKey(tester, 'taxi_request_send');
       expect(find.text('All drivers are busy right now. Please try again in a little while.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
@@ -438,17 +586,18 @@ void main() {
       expect(tried, 1);
       expect(find.text('Try another city'), findsNothing);
       expect(c.form.value!.summary, before);
-      expect(_summary(tester), before);
-      expect(_sendEnabled(tester), isTrue);
+      expect(find.text('Step 1 of 4 · Pickup'), findsOneWidget);
+      expect(_nextEnabled(tester), isTrue);
     });
 
     testWidgets('SeatsTooFew shows the message and reloads places', (tester) async {
       final repo = _CountingRepo()..createAnswers.add(const TaxiRefused(type: 'SeatsTooFew', statusCode: 400, message: 'm'));
       await _ready(tester, repo: repo);
-      await _pickKathgodam(tester);
+      await _toCar(tester);
       await _tapKey(tester, 'taxi_request_send');
       expect(repo.placeCalls, 2);
       expect(find.text('Choose a taxi with a seat for everyone.'), findsOneWidget);
+      expect(find.text('Step 4 of 4 · Your car'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
     });
 
@@ -457,10 +606,11 @@ void main() {
         for (final size in fiveSizes) {
           final c = withTravellers(FakeTaxiRepo(), n);
           await _pump(tester, c, size: size);
-          await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -4000));
+          await _toCar(tester);
+          await tester.drag(find.byKey(const ValueKey('taxi_step_car')), const Offset(0, -4000));
           await tester.pump();
           expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} travellers=$n');
-          expect(find.text('12 seater'), findsOneWidget);
+          expect(find.text('12 seater'), findsAtLeastNWidgets(1), reason: '${sizeLabel(size)} travellers=$n');
         }
       }
     });
@@ -474,14 +624,23 @@ void main() {
         final c = _controller(repo);
         await _pump(tester, c, size: size);
         expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} empty=$empty');
-        if (!empty) {
+        if (empty) {
+          await _tapKey(tester, 'taxi_pickup_skip');
+        } else {
           await _pickKathgodam(tester);
-          await _tapKey(tester, 'taxi_drop_change');
-          expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} drop picker');
         }
-        await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -4000));
+        await _next(tester);
+        await tester.drag(find.byKey(const ValueKey('taxi_step_sightseeing')), const Offset(0, -4000));
         await tester.pump();
-        expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} scrolled empty=$empty');
+        expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} sightseeing empty=$empty');
+        await _next(tester);
+        if (!empty) await _tapKey(tester, 'taxi_drop_other');
+        expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} drop picker');
+        await _tapKey(tester, 'taxi_drop_2738820');
+        await _next(tester);
+        await tester.drag(find.byKey(const ValueKey('taxi_step_car')), const Offset(0, -4000));
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} car empty=$empty');
         expect(find.byKey(const ValueKey('taxi_request_send')), findsOneWidget);
       }
     }

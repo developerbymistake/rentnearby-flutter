@@ -40,7 +40,7 @@ void main() {
   useBuddyRenderScale();
   tearDown(Get.reset);
 
-  testWidgets('a free seeker at the trip limit sees the Plus line with the Plus trip count from the catalog', (t) async {
+  testWidgets('a free seeker at the trip limit sees the Plus button with the Plus trip count from the catalog', (t) async {
     Get.put<PlanController>(FakePlanController());
     Get.put<SocialMeController>(FakeSocialMeController(freeLimits()));
     await _open(t);
@@ -50,7 +50,7 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('a Plus member at the limit gets no Plus line', (t) async {
+  testWidgets('a Plus member at the limit gets no Plus button', (t) async {
     Get.put<PlanController>(FakePlanController(paid: true));
     Get.put<SocialMeController>(FakeSocialMeController(plusLimits()));
     await _open(t);

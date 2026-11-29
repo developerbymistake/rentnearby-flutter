@@ -14,6 +14,7 @@ import '../features/taxi/taxi_status_sync.dart';
 import '../features/taxi_driver/taxi_driver_bindings.dart';
 import '../features/taxi_driver/taxi_driver_tabs.dart';
 import '../features/trip/screens/trips_discovery_screen.dart';
+import '../features/trip/widgets/hub/hub_art.dart';
 import '../screens/home_screen.dart';
 import 'app_tabs.dart';
 import 'shell_kind.dart';
@@ -27,6 +28,7 @@ abstract final class TabShell {
   static const Set<String> shellStatuses = {'PendingReview', 'Approved', 'Rejected'};
 
   static const String _t3d = 'assets/images/design/travel3d/';
+  static const String taxiNavIcon = HubArt.yellowTaxi;
 
   static ShellKind kindFor({required String roleKey, String? stayStatus, String? taxiStatus, required bool emptyShell}) {
     final caps = RoleCapabilities.of(roleKey);
@@ -98,7 +100,7 @@ abstract final class TabShell {
         TabSlot(
           index: AppTabs.taxi,
           label: _tabs.displayNameForIndex(AppTabs.taxi, 'Taxi'),
-          image: '${_t3d}taxi.png',
+          image: taxiNavIcon,
           activeColor: ListingPalette.coral.text,
           rootTag: 'taxi',
           root: () => const TaxiListScreenV2(root: true),

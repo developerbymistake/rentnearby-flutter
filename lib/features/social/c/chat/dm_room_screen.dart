@@ -41,7 +41,7 @@ import 'open_room_tracker.dart';
 import 'report_message_dialog.dart';
 import 'room_controller.dart';
 import 'rooms_controller.dart';
-import 'social_rooms_tabs.dart';
+import 'social_room_rows.dart';
 import 'who_can_send_sheet.dart';
 
 class DmRoomScreen extends StatefulWidget {
@@ -319,19 +319,11 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
 
   Widget _pinnedSafety() {
     final r = _c.room.value;
-    final safety = !_c.isTrip && (r == null || r.isRequest);
-    final actions = r != null && r.isIncomingRequest;
-    if (!safety && !actions) return const SizedBox.shrink();
+    if (_c.isTrip || r != null && !r.isRequest) return const SizedBox.shrink();
     return Padding(
       key: const ValueKey('dm_pinned_safety'),
       padding: DS.gapInsets(l: 18, r: 18, b: 10) + EdgeInsets.only(bottom: _noticeShown ? DS.s(ChatNoticePanel3D.overhang) : 0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (safety) ChatSafetyNote3D(text: SocialStringsC.safety, margin: EdgeInsets.zero),
-          if (actions) _receiverActions(),
-        ],
-      ),
+      child: ChatSafetyNote3D(text: SocialStringsC.safety, margin: EdgeInsets.zero),
     );
   }
 
@@ -428,37 +420,6 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     if (ok) AppToast.success(SocialStringsC.reported);
   }
 
-  Widget _receiverActions() {
-    final peer = _peer;
-    return Padding(
-      padding: DS.gapInsets(t: 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _link(SocialStringsC.delete, BuddyLook.subText, BuddyLook.subText.withValues(alpha: Alpha.v10), _deleteRequest, const ValueKey('dm_receiver_delete')),
-          if (peer != null) ...[
-            Gap.h(10),
-            _link(SocialStrings.report, BuddyLook.dangerText, BuddyLook.note[NoteToneColor.danger]!.$1, () => _report(), const ValueKey('dm_receiver_report')),
-            Gap.h(10),
-            _link(SocialStrings.block, BuddyLook.dangerText, BuddyLook.note[NoteToneColor.danger]!.$1, () => _block(), const ValueKey('dm_receiver_block')),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _link(String label, Color color, Color bg, VoidCallback onTap, Key key) => Tap3D(
-        key: key,
-        onTap: onTap,
-        label: label,
-        exclude: true,
-        child: Container(
-          padding: DS.sym(h: 16, v: 8),
-          decoration: BoxDecoration(color: bg, borderRadius: DS.circular(18)),
-          child: Text(label, style: Ink3D.text(13.5, FontWeight.w600, color, letterSpacing: 0)),
-        ),
-      );
-
   Future<void> _deleteRequest() async {
     final ok = await BuddyConfirmBox.ask(context,
         art: ListingArt.memo, title: SocialStringsC.deleteRequestTitle, body: SocialStringsC.deleteRequestBody, confirmLabel: SocialStringsC.delete, confirmKind: ConfirmKind.danger);
@@ -495,8 +456,10 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   void _directMenu(Rect anchor) {
     final peer = _peer;
     if (peer == null) return;
+    final incoming = _c.room.value?.isIncomingRequest ?? false;
     showMenu3D(context, anchor: anchor, width: 220, items: [
       MenuItem3D(label: SocialStringsC.viewProfile, art: ListingArt.panda, onTap: () => SocialNav.openTraveller(peer.userId)),
+      if (incoming) MenuItem3D(label: SocialStringsC.delete, art: ListingArt.memo, danger: true, onTap: _deleteRequest),
       MenuItem3D(label: SocialStringsC.reportName(peer.shortName), art: ListingArt.warning, danger: true, onTap: _report),
       MenuItem3D(label: SocialStringsC.blockName(peer.shortName), art: ListingArt.locked, danger: true, onTap: _block),
     ]);
@@ -552,7 +515,6 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
 
   Widget _bottom() {
     final r = _c.room.value;
-    final p = _c.preflight.value;
     final notice = _noticeText;
     if (notice != null) {
       final ownerOnly = _c.ownerOnlyShown && !_c.cannotMessageNow.value;
@@ -566,8 +528,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       return _lockBar(SocialStringsC.limitTitle, SocialStringsC.limitLine(newChats), 'dm_lock_limit');
     }
     final incoming = r != null && r.isIncomingRequest;
-    final showFree = r == null && p != null && !p.isFree && !(SocialMeController.maybe?.me.value?.limits.isPlus ?? false);
-    return _composer(hint: incoming ? SocialStringsC.replyFree : SocialStringsC.writeMessage, freeLine: showFree ? SocialStringsC.firstFreeLine(newChats) : null);
+    return _composer(hint: incoming ? SocialStringsC.replyFree : SocialStringsC.writeMessage);
   }
 
   LimitLine _newChats() {
@@ -620,7 +581,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     if (mounted) await _c.refreshLock();
   }
 
-  Widget _composer({required String hint, String? freeLine}) {
+  Widget _composer({required String hint}) {
     final canSend = _c.canSend;
     return Container(
       padding: DS.insets(l: 16, t: 10, r: 16, b: 12) + EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
@@ -628,11 +589,6 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (freeLine != null)
-            Padding(
-              padding: DS.insets(b: 8),
-              child: Text(freeLine, key: const ValueKey('dm_free_line'), textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w400, BuddyLook.subText, letterSpacing: 0)),
-            ),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: _input,
             builder: (_, v, _) {

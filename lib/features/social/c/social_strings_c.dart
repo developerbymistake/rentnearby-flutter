@@ -1,7 +1,4 @@
 abstract final class SocialStringsC {
-  static const String people = 'Inbox';
-  static const String trips = 'Trip - Group';
-  static const String requests = 'Requests';
   static const String traveller = 'TRAVELLER';
   static const String newToYou = 'New to you';
   static const String sayHi = 'Say hi';
@@ -10,12 +7,9 @@ abstract final class SocialStringsC {
   static const String findBuddies = 'Find buddies';
   static const String noTripChats = 'No trip chats yet';
   static const String noTripChatsLine = 'A trip chat starts when the first person joins your trip.';
-  static const String noRequests = 'No message requests';
-  static const String repliesFree = 'On Free you can send 1 message in each chat.';
-  static const String reply = 'Reply';
+  static const String noRequests = 'No chat requests';
   static const String delete = 'Delete';
-  static const String reportBlock = 'Report · Block';
-  static String requestCount(int n) => n == 1 ? '1 message request' : '$n message requests';
+  static String requestCount(int n) => n == 1 ? '1 chat request' : '$n chat requests';
   static String members(int n) => n == 1 ? '1 member' : '$n members';
 
   static const String disappear = 'Messages disappear after 24 hours';
@@ -33,11 +27,10 @@ abstract final class SocialStringsC {
   static const String freeMessageUsedLine = 'Get Plus to keep chatting.';
   static const String awaitingTitle = 'Waiting for a reply';
   static String awaitingLine(String peer) => '$peer can reply to your message.';
-  static String firstFreeLine(LimitLine l) => 'Your first message to a new person is free · ${l.left} of ${l.limit} left this month';
   static const String limitTitle = 'You have used your new chats';
   static String limitLine(LimitLine l) => 'Free: first message to ${l.limit} new people a month.';
   static String receiverInfo(String peer) => '$peer is new to you. Reply for free, or delete.';
-  static const String movedToPeople = 'Moved to Inbox.';
+  static const String movedToPeople = 'Moved to Chats.';
   static const String cannotMessage = 'You cannot message this person.';
   static const String leftTrip = 'You left this trip chat.';
   static const String notAvailable = 'This person is not available';

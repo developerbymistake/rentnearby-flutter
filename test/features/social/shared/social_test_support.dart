@@ -156,7 +156,7 @@ Map<String, dynamic> socialMeJson({Map<String, dynamic>? profile, bool isPlus = 
         'isPlus': isPlus,
         'canUpgrade': true,
         'resetsAt': '2026-12-01T00:00:00Z',
-        'activeTrips': {'limit': 1, 'used': 0},
+        'activeTrips': {'limit': 2, 'used': 0},
         'publicTrips': {'limit': 1, 'used': 0},
         'joinRequests': {'limit': 1, 'used': 0},
         'newChats': {'limit': 3, 'used': 1},

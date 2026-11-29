@@ -453,54 +453,71 @@ class OnboardingStepYou extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OnboardingCard(
+    final gap = SizedBox(height: DS.gv(16));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OnboardingPhotoRow(controller: photo, onTap: onPhoto, url: photoUrl),
-        const OnboardingFieldLabel(SocialStringsA.fullName),
-        AuthPillInput(
-          tone: ListingTone.indigo,
-          focusNode: nameFocus,
-          leadingArt: ListingArt.profile,
-          child: TextField(
-            key: const ValueKey('ob_name'),
-            controller: nameCtrl,
-            focusNode: nameFocus,
-            textCapitalization: TextCapitalization.words,
-            maxLength: ProfileRules.nameMax,
-            inputFormatters: noEmojiInputFormatters,
-            style: AuthPillInput.nameStyle,
-            cursorColor: ListingTone.indigo.g2,
-            decoration: AuthPillInput.decoration(SocialStringsA.fullNameHint),
-            onChanged: (v) => c.name.value = v,
-          ),
+        OnboardingCard(children: [OnboardingPhotoRow(controller: photo, onTap: onPhoto, url: photoUrl)]),
+        gap,
+        OnboardingCard(
+          children: [
+            const OnboardingFieldLabel(SocialStringsA.fullName, top: false),
+            AuthPillInput(
+              tone: ListingTone.indigo,
+              focusNode: nameFocus,
+              leadingArt: ListingArt.profile,
+              child: TextField(
+                key: const ValueKey('ob_name'),
+                controller: nameCtrl,
+                focusNode: nameFocus,
+                textCapitalization: TextCapitalization.words,
+                maxLength: ProfileRules.nameMax,
+                inputFormatters: noEmojiInputFormatters,
+                style: AuthPillInput.nameStyle,
+                cursorColor: ListingTone.indigo.g2,
+                decoration: AuthPillInput.decoration(SocialStringsA.fullNameHint),
+                onChanged: (v) => c.name.value = v,
+              ),
+            ),
+          ],
         ),
-        const OnboardingFieldLabel(SocialStringsA.gender),
-        Obx(() => GenderCards(selected: c.gender.value, onPick: (g) => c.gender.value = g)),
-        const OnboardingFieldLabel(SocialStringsA.birth),
-        Obx(() => Row(
-              children: [
-                Expanded(
-                  child: SelectPill(
-                    pillKey: const ValueKey('ob_month'),
-                    text: c.birthMonth.value == null ? null : SocialFormats.monthName(c.birthMonth.value!),
-                    hint: SocialStringsA.month,
-                    onTap: () => _pickMonth(context),
-                  ),
-                ),
-                Gap.h(12),
-                Expanded(
-                  child: SelectPill(
-                    pillKey: const ValueKey('ob_year'),
-                    text: c.birthYear.value?.toString(),
-                    hint: SocialStringsA.year,
-                    onTap: () => _pickYear(context),
-                  ),
-                ),
-              ],
-            )),
-        Padding(
-          padding: EdgeInsets.fromLTRB(DS.s(4), DS.gv(8), 0, 0),
-          child: Text(SocialStringsA.birthHelp, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+        gap,
+        OnboardingCard(
+          children: [
+            const OnboardingFieldLabel(SocialStringsA.gender, top: false),
+            Obx(() => GenderCards(selected: c.gender.value, onPick: (g) => c.gender.value = g)),
+          ],
+        ),
+        gap,
+        OnboardingCard(
+          children: [
+            const OnboardingFieldLabel(SocialStringsA.birth, top: false),
+            Obx(() => Row(
+                  children: [
+                    Expanded(
+                      child: SelectPill(
+                        pillKey: const ValueKey('ob_month'),
+                        text: c.birthMonth.value == null ? null : SocialFormats.monthName(c.birthMonth.value!),
+                        hint: SocialStringsA.month,
+                        onTap: () => _pickMonth(context),
+                      ),
+                    ),
+                    Gap.h(12),
+                    Expanded(
+                      child: SelectPill(
+                        pillKey: const ValueKey('ob_year'),
+                        text: c.birthYear.value?.toString(),
+                        hint: SocialStringsA.year,
+                        onTap: () => _pickYear(context),
+                      ),
+                    ),
+                  ],
+                )),
+            Padding(
+              padding: EdgeInsets.fromLTRB(DS.s(4), DS.gv(8), 0, 0),
+              child: Text(SocialStringsA.birthHelp, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+            ),
+          ],
         ),
       ],
     );

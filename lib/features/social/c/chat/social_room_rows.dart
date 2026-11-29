@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+
+import '../../../../design/design.dart';
+import '../../../../design/extra/ext_chat.dart';
+import '../../../buddy/shared/buddy_look.dart';
+import '../../../buddy/shared/widgets/buddy_avatar.dart';
+import '../../b/widgets/social_widgets_b.dart';
+import '../../shared/social_nav.dart';
+import '../../shared/social_strings.dart';
+import '../../shared/widgets/social_avatar_stack.dart';
+import '../social_strings_c.dart';
+import 'chats_strings.dart';
+import 'models/chat_models.dart';
+
+abstract final class SocialChatTime {
+  static String ago(DateTime? at, {DateTime? now}) {
+    if (at == null) return '';
+    final diff = (now ?? DateTime.now()).toUtc().difference(at.toUtc());
+    if (diff.inMinutes < 1) return 'now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+    if (diff.inHours < 24) return '${diff.inHours}h';
+    if (diff.inDays < 7) return '${diff.inDays}d';
+    final l = at.toLocal();
+    return '${l.day}/${l.month}';
+  }
+
+  static String badge(int n) => n <= 0 ? '' : (n > 99 ? '99+' : '$n');
+}
+
+class SocialPersonRoomRow extends StatelessWidget {
+  const SocialPersonRoomRow({super.key, required this.room, required this.index});
+
+  final ChatRoomModel room;
+  final int index;
+
+  static final List<ListingTone> _tones = [ListingTone.teal, ListingTone.indigo, ListingTone.cD];
+
+  static String subtitleOf(ChatRoomModel r) {
+    if (r.peerFollowsMe && r.iFollowPeer) return SocialStrings.followEachOther;
+    final s = r.subtitle;
+    if (s != null && s.isNotEmpty) return s;
+    if (r.peerFollowsMe) return SocialStrings.followsYou;
+    return r.peer?.homeCity ?? SocialStringsC.newToYou;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final peer = room.peer;
+    final name = peer?.name ?? '';
+    return ChatThreadCard(
+      key: ValueKey('social_room_${room.roomId}'),
+      tone: _tones[index % _tones.length],
+      initial: peer?.initial.isNotEmpty == true ? peer!.initial : ChatLook3D.initialOf(name),
+      sticker: null,
+      avatarGradient: BuddyLook.avatarGradient(peer?.userId ?? room.roomId),
+      compactTop: true,
+      tag: SocialStringsC.traveller,
+      title: peer?.shortName ?? '',
+      subtitle: subtitleOf(room),
+      time: SocialChatTime.ago(room.lastMessageAt),
+      unread: SocialChatTime.badge(room.unread),
+      preview: room.preview ?? SocialStringsC.sayHi,
+      onTap: () => SocialNav.openRoom(room.roomId),
+      photoUrl: peer?.photoUrl,
+    );
+  }
+}
+
+class SocialTripRoomRow extends StatelessWidget {
+  const SocialTripRoomRow({super.key, required this.room, required this.index, this.showTag = false});
+
+  final ChatRoomModel room;
+  final int index;
+  final bool showTag;
+
+  static final List<(String, ListingTone)> _looks = [
+    (ListingArt.mountain, ListingTone.indigo),
+    (ListingArt.canoe, ListingTone.cA),
+    (ListingArt.camping, ListingTone.teal),
+    (ListingArt.beach, ListingTone.cF),
+  ];
+
+  static (String, ListingTone) lookOf(String tripId, {int cityKey = 0}) {
+    if (cityKey != 0) {
+      final seed = SocialLookB.seedOf(cityKey, tripId);
+      return (SocialLookB.artOf(seed), SocialLookB.toneOf(seed));
+    }
+    var h = 0;
+    for (final c in tripId.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return _looks[h % _looks.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = room.trip;
+    final (art, tone) = lookOf(trip?.tripId ?? room.roomId, cityKey: trip?.cityKey ?? 0);
+    final stackHasFaces = (trip?.photoUrls.isNotEmpty ?? false) || (trip?.initials.isNotEmpty ?? false);
+    return Padding(
+      padding: DS.gapInsets(l: 18, r: 18, b: 14),
+      child: Tap3D(
+        key: ValueKey('social_trip_room_${room.roomId}'),
+        onTap: () => SocialNav.openRoom(room.roomId),
+        label: [trip?.title ?? '', SocialStringsC.members(trip?.memberCount ?? 0), room.preview ?? ''].join(', '),
+        exclude: true,
+        child: Container(
+          padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
+          decoration: BoxDecoration(
+            color: DesignColors.surface,
+            borderRadius: DS.br(CardRadius.card),
+            boxShadow: BuddyLook.cardShadows(DS.size),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: DS.s(64),
+                height: DS.s(64),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(16)),
+                child: Image.asset(art, width: DS.s(44), height: DS.s(44)),
+              ),
+              Gap.h(14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Flexible(child: Text(trip?.title ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
+                      if (showTag) ...[
+                        Gap.h(6),
+                        Text(ChatsStrings.groupTag, key: const ValueKey('social_trip_room_tag'), maxLines: 1, style: Ink3D.text(10, FontWeight.w700, tone.g2, letterSpacing: 0.4)),
+                      ],
+                    ]),
+                    Gap.v(3),
+                    Row(children: [
+                      if (stackHasFaces) ...[
+                        SocialAvatarStack(photoUrls: trip?.photoUrls ?? const [], initials: trip?.initials ?? const []),
+                        Gap.h(6),
+                      ],
+                      Flexible(child: Text(SocialStringsC.members(trip?.memberCount ?? 0), maxLines: 1, style: Ink3D.text(12.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),
+                    ]),
+                    if ((room.preview ?? '').isNotEmpty) ...[
+                      Gap.v(4),
+                      Text(room.preview!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w400, Ink3D.body, letterSpacing: 0)),
+                    ],
+                  ],
+                ),
+              ),
+              Gap.h(8),
+              _TimeAndCount(at: room.lastMessageAt, unread: room.unread),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SocialRequestRow extends StatelessWidget {
+  const SocialRequestRow({super.key, required this.room});
+
+  final ChatRoomModel room;
+
+  @override
+  Widget build(BuildContext context) {
+    final peer = room.peer;
+    final name = peer?.name ?? '';
+    final preview = room.preview ?? '';
+    return Padding(
+      padding: DS.gapInsets(l: 18, r: 18, b: 12),
+      child: Tap3D(
+        key: ValueKey('social_request_${room.roomId}'),
+        onTap: () => SocialNav.openRoom(room.roomId),
+        label: [peer?.shortName ?? '', preview, SocialChatTime.ago(room.lastMessageAt), if (room.unread > 0) '${room.unread} unread'].join(', '),
+        exclude: true,
+        child: Container(
+          padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
+          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
+          child: Row(
+            children: [
+              BuddyAvatar(initial: peer?.initial ?? ChatLook3D.initialOf(name), seed: peer?.userId ?? room.roomId, photoUrl: peer?.photoUrl),
+              Gap.h(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(peer?.shortName ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15.5, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                    Gap.v(4),
+                    Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, Ink3D.body, letterSpacing: 0)),
+                  ],
+                ),
+              ),
+              Gap.h(8),
+              _TimeAndCount(at: room.lastMessageAt, unread: room.unread),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimeAndCount extends StatelessWidget {
+  const _TimeAndCount({required this.at, required this.unread});
+
+  final DateTime? at;
+  final int unread;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = SocialChatTime.badge(unread);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(SocialChatTime.ago(at), style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
+        if (badge.isNotEmpty) ...[
+          Gap.v(8),
+          Container(
+            constraints: BoxConstraints(minWidth: DS.s(26), minHeight: DS.s(26)),
+            padding: DS.sym(h: 7),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: BuddyLook.countBadge, borderRadius: DS.circular(13)),
+            child: Text(badge, textScaler: TextScaler.noScaling, style: Ink3D.text(12.5, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+          ),
+        ],
+      ],
+    );
+  }
+}

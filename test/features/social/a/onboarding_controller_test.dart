@@ -60,15 +60,18 @@ void main() {
   });
   tearDown(Get.reset);
 
-  test('step 1 stays off with a hint per missing field', () {
+  test('step 1 stays off with a hint per missing field, and gender starts as Male', () {
     final c = _make();
+    expect(c.gender.value, 'Male');
     c.name.value = '';
     expect(c.canNext, isFalse);
-    expect(c.missingHint, 'Add your name, gender and birth month and year');
+    expect(c.missingHint, 'Add your name and birth month and year');
     c.name.value = 'Rahul Verma';
+    expect(c.missingHint, 'Pick your birth month and year');
+    c.gender.value = null;
+    expect(c.canNext, isFalse);
     expect(c.missingHint, 'Pick your gender and birth month and year');
     c.gender.value = 'Male';
-    expect(c.missingHint, 'Pick your birth month and year');
     c.birthMonth.value = 8;
     expect(c.canNext, isFalse);
     c.birthYear.value = 1998;
@@ -219,7 +222,7 @@ void main() {
     Get.find<AuthController>().user.value = UserModel(id: 'me', phoneNumber: '9897012345', createdAt: DateTime(2026), roleConfirmed: true, profileCompleted: false);
     final c = _make();
     expect(c.name.value, isEmpty);
-    expect(c.missingHint, 'Add your name, gender and birth month and year');
+    expect(c.missingHint, 'Add your name and birth month and year');
   });
   group('I-29 home city from the GPS city', () {
     test('no area prefill from autoCity: home city stays empty until the GPS city resolves', () {
