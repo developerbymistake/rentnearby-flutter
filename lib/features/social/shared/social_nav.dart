@@ -21,9 +21,29 @@ abstract final class SocialNav {
     return _go(AppRoutes.traveller, {'userId': userId});
   }
 
-  static Future<dynamic>? openPeople({String tab = 'discover'}) => _go(AppRoutes.people, {'tab': tab});
+  // Old list tabs open their own pages; People itself is Discover only.
+  static Future<dynamic>? openPeople({String tab = 'discover'}) => switch (tab) {
+        tabFollowers || tabFollowing => openFollowList(tab: tab),
+        tabBuddies => openCloseFriends(),
+        tabRequests => openFollowRequests(),
+        _ => _go(AppRoutes.people, {'tab': 'discover'}),
+      };
+
+  static const String tabBuddies = 'buddies';
+  static const String tabRequests = 'requests';
 
   static Future<dynamic>? openAddBuddies() => _go(AppRoutes.addBuddies);
+
+  static const String tabFollowers = 'followers';
+  static const String tabFollowing = 'following';
+  static const String tabReceived = 'received';
+  static const String tabSent = 'sent';
+
+  static Future<dynamic>? openFollowList({String tab = tabFollowers}) => _go(AppRoutes.followList, {'tab': tab});
+
+  static Future<dynamic>? openCloseFriends() => _go(AppRoutes.closeFriends);
+
+  static Future<dynamic>? openFollowRequests({String tab = tabReceived}) => _go(AppRoutes.followRequests, {'tab': tab});
 
   static Future<dynamic>? openTravelLevels() => _go(AppRoutes.travelLevels);
 

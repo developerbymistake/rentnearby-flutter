@@ -219,11 +219,11 @@ void main() {
       expect(ProfileBuddiesRow.subtitleOf(const BuddySummary()), 'Friends you travel with');
     });
 
-    testWidgets('row badge and tap opens People on Requests', (t) async {
+    testWidgets('row badge and tap opens Follow requests', (t) async {
       Get.put(BuddySummaryController(api: api..summaryResult = const BuddyOk(BuddySummary(receivedPending: 1, buddies: 2))), permanent: true);
       Map<dynamic, dynamic>? args;
       await pump(t, const Scaffold(body: Column(children: [ProfileBuddiesRow()])), pages: [
-        GetPage(name: AppRoutes.people, page: () {
+        GetPage(name: AppRoutes.followRequests, page: () {
           args = Get.arguments as Map?;
           return const Scaffold();
         }),
@@ -233,21 +233,21 @@ void main() {
       expect(find.text('1'), findsOneWidget);
       await t.tap(find.text('Buddies'));
       await t.pumpAndSettle();
-      expect(args?['tab'], 'requests');
+      expect(args?['tab'], 'received');
     });
 
-    testWidgets('Bug 8: row with no pending request opens People on My Buddies', (t) async {
+    testWidgets('Bug 8: row with no pending request opens Close friends', (t) async {
       Get.put(BuddySummaryController(api: api..summaryResult = const BuddyOk(BuddySummary(buddies: 2))), permanent: true);
-      Map<dynamic, dynamic>? args;
+      var opened = 0;
       await pump(t, const Scaffold(body: Column(children: [ProfileBuddiesRow()])), pages: [
-        GetPage(name: AppRoutes.people, page: () {
-          args = Get.arguments as Map?;
+        GetPage(name: AppRoutes.closeFriends, page: () {
+          opened++;
           return const Scaffold();
         }),
       ]);
       await t.tap(find.text('Buddies'));
       await t.pumpAndSettle();
-      expect(args?['tab'], 'buddies');
+      expect(opened, 1);
     });
   });
 }

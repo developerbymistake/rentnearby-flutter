@@ -21,6 +21,7 @@ class FollowButton extends StatefulWidget {
     this.onSettled,
     this.compact = false,
     this.light = false,
+    this.wide,
     this.api = const FollowApi(),
   });
 
@@ -34,6 +35,9 @@ class FollowButton extends StatefulWidget {
   final void Function(bool iFollow, bool requested)? onSettled;
   final bool compact;
   final bool light;
+
+  /// Full width; null = full width only when not compact.
+  final bool? wide;
   final FollowApi api;
 
   static String labelOf({required bool iFollow, required bool requested, required bool followsMe}) {
@@ -134,13 +138,14 @@ class _FollowButtonState extends State<FollowButton> {
     final label = FollowButton.labelOf(iFollow: _iFollow, requested: _requested, followsMe: widget.followsMe);
     final height = widget.compact ? 36.0 : 50.0;
     final font = widget.compact ? 13.0 : 15.0;
+    final expand = widget.wide ?? !widget.compact;
     final Widget pill;
     if (_iFollow || _requested) {
-      pill = WhitePillButton(tone: BuddyLook.indigo, label: label, onTap: _tap, neutral: true, height: height, fontSize: font, expand: !widget.compact);
+      pill = WhitePillButton(tone: BuddyLook.indigo, label: label, onTap: _tap, neutral: true, height: height, fontSize: font, expand: expand);
     } else if (widget.light) {
-      pill = WhitePillButton(tone: BuddyLook.indigo, label: label, onTap: _tap, height: height, fontSize: font, expand: !widget.compact);
+      pill = WhitePillButton(tone: BuddyLook.indigo, label: label, onTap: _tap, height: height, fontSize: font, expand: expand);
     } else {
-      pill = GradientPillButton(tone: BuddyLook.teal, label: label, onTap: _tap, height: height, fontSize: font, expand: !widget.compact);
+      pill = GradientPillButton(tone: BuddyLook.teal, label: label, onTap: _tap, height: height, fontSize: font, expand: expand);
     }
     // Busy keeps the live look; IgnorePointer only blocks a second tap.
     return IgnorePointer(ignoring: _busy, child: pill);

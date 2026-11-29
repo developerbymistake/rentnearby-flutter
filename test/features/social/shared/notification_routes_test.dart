@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('buddy list and trip view sit on top of main, so a push keeps a half-filled page below', () {
-    for (final route in [AppRoutes.buddies, AppRoutes.tripView, AppRoutes.settings, AppRoutes.editProfile, AppRoutes.people, AppRoutes.dmRoom]) {
+    for (final route in [AppRoutes.buddies, AppRoutes.tripView, AppRoutes.settings, AppRoutes.editProfile, AppRoutes.people, AppRoutes.followList, AppRoutes.closeFriends, AppRoutes.followRequests, AppRoutes.dmRoom]) {
       expect(NotificationService.isOnTopOfMain(route), isTrue, reason: route);
     }
   });

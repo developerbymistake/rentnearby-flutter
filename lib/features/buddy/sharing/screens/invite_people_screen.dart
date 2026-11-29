@@ -282,7 +282,7 @@ class _InvitePeopleScreenState extends State<InvitePeopleScreen> {
                 key: const ValueKey('invite_find_people'),
                 tone: BuddyLook.teal,
                 label: SharingStrings.findPeople,
-                onTap: () => SocialNav.openPeople(tab: 'following'),
+                onTap: () => SocialNav.openFollowList(tab: SocialNav.tabFollowing),
               ),
             ),
           ],

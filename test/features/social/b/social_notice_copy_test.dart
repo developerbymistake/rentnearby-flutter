@@ -40,7 +40,7 @@ void main() {
   });
 
   final cases = <(Notice, String, String, String, Map<String, dynamic>)>[
-    (_n(NoticeKinds.followRequest), 'Rohan M. wants to follow you', '', AppRoutes.people, {'tab': 'requests'}),
+    (_n(NoticeKinds.followRequest), 'Rohan M. wants to follow you', '', AppRoutes.followRequests, {'tab': 'received'}),
     (_n(NoticeKinds.newFollower), 'Rohan M. started following you', '', AppRoutes.traveller, {'userId': 'rohan'}),
     (_n(NoticeKinds.followAccepted), 'Rohan M. accepted your follow request', '', AppRoutes.traveller, {'userId': 'rohan'}),
     (

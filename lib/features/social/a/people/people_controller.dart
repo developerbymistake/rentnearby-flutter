@@ -70,11 +70,12 @@ class PeopleController extends GetxController {
     if (requestsOnly) {
       loadRequests();
     } else {
-      loadRequests();
       loadTab(selected.value);
     }
     _workers.add(ever<int>(SocialLive.followers, (_) => _onFollowsChanged()));
-    _workers.add(ever<int>(SocialLive.followRequests, (_) => loadRequests()));
+    _workers.add(ever<int>(SocialLive.followRequests, (_) {
+      if (requests.state.value != ListLoad.idle) loadRequests();
+    }));
     _workers.add(ever<(String, bool, bool)?>(SocialLive.followChange, (e) {
       if (e != null) discover.onFollowChanged(e.$1, e.$2, e.$3);
     }));
@@ -102,7 +103,7 @@ class PeopleController extends GetxController {
         _ => followers,
       };
 
-  // Discover never reloads after a follow (the card flips itself); the other lists reload when opened.
+  // Discover never reloads after a follow (the card flips itself); only the counts on top refresh.
   void _onFollowsChanged() {
     if (requestsOnly || selectedTab != tabDiscover) {
       refreshCurrent();
@@ -110,6 +111,7 @@ class PeopleController extends GetxController {
     }
     followers.clear();
     following.clear();
+    SocialMeController.maybe?.refreshQuiet();
   }
 
   Future<void> refreshCurrent() async {
@@ -117,10 +119,11 @@ class PeopleController extends GetxController {
     await loadTab(selected.value);
   }
 
-  /// Pull to refresh: Discover asks the server to rebuild its suggestions.
+  /// Pull to refresh: Discover asks the server to rebuild its suggestions and the counts on top reload.
   Future<void> pullRefresh() async {
     if (requestsOnly) return loadRequests();
-    await Future.wait([selectedTab == tabDiscover ? discover.refresh() : loadTab(selected.value), loadRequests()]);
+    if (selectedTab != tabDiscover) return loadTab(selected.value);
+    await Future.wait([discover.refresh(), SocialMeController.maybe?.refreshQuiet() ?? Future<void>.value()]);
   }
 
   Future<void> loadTab(int i, {bool more = false}) => loadKey(tabs[i], more: more);

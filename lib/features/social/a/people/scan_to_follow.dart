@@ -47,6 +47,16 @@ class ScanToFollow {
         source = BuddySource.search;
     }
     if (username == null) return;
+    await _finish(username, source);
+  }
+
+  Future<void> findByUsername(BuildContext context) async {
+    final username = await typeUsername(context);
+    if (username == null) return;
+    await _finish(username, BuddySource.search);
+  }
+
+  Future<void> _finish(String username, String source) async {
     final result = await lookup(username, source: source);
     final line = messageOf(result);
     if (line == null) return;

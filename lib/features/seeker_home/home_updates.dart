@@ -16,7 +16,7 @@ import 'strings/seeker_home_strings.dart';
 abstract final class HomeUpdateTargets {
   static void tripInvites() => Get.toNamed(AppRoutes.myTrips, arguments: {'tab': 'joined'});
 
-  static void followRequests() => SocialNav.openPeople(tab: 'requests');
+  static void followRequests() => SocialNav.openFollowRequests();
 
   static void joinRequests() => SocialNav.openTravelBuddies(tab: SocialNav.groupsMine);
 }

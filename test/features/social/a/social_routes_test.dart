@@ -56,8 +56,8 @@ void main() {
     }
   });
 
-  test('lane A owns settings, notificationSettings, editProfile, traveller, people, addBuddies and travelLevels', () {
-    expect({for (final p in socialPagesA) p.name}, {AppRoutes.settings, AppRoutes.notificationSettings, AppRoutes.editProfile, AppRoutes.traveller, AppRoutes.people, AppRoutes.addBuddies, AppRoutes.travelLevels});
+  test('lane A owns settings, notificationSettings, editProfile, traveller, people, addBuddies, followList, closeFriends, followRequests and travelLevels', () {
+    expect({for (final p in socialPagesA) p.name}, {AppRoutes.settings, AppRoutes.notificationSettings, AppRoutes.editProfile, AppRoutes.traveller, AppRoutes.people, AppRoutes.addBuddies, AppRoutes.followList, AppRoutes.closeFriends, AppRoutes.followRequests, AppRoutes.travelLevels});
   });
 
   test('a seeker opens every social route; owner shells cannot', () {

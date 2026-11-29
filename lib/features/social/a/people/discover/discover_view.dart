@@ -8,12 +8,13 @@ import '../../../shared/social_me_controller.dart';
 import '../../../shared/social_models.dart';
 import '../../../shared/social_nav.dart';
 import '../../social_strings_a.dart';
+import '../people_strings.dart';
 import '../people_widgets.dart';
 import 'discover_card.dart';
 import 'discover_chips.dart';
 import 'discover_controller.dart';
 
-/// Discover tab body as slivers: chips, header (or the Plus card of a locked Near you), 2-column cards, footer.
+/// Discover body as slivers: chips, header (or the Plus card of a locked Near you), 2-column cards, footer.
 class DiscoverSliver extends StatelessWidget {
   const DiscoverSliver({super.key, required this.c, this.api = const FollowApi()});
 
@@ -56,7 +57,7 @@ class DiscoverSliver extends StatelessWidget {
       return DiscoverCard(
         key: ValueKey('discover_card_${p.userId}'),
         item: p,
-        reason: SocialStringsA.reasonLine(p.reason),
+        reason: PeopleStrings.reasonPill(p.reason),
         api: api,
         onHide: () => _hide(context, p.userId),
         onFollowChanged: (f, q) => c.onFollowChanged(p.userId, f, q),

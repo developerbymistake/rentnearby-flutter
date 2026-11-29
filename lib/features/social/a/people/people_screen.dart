@@ -1,39 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../../controllers/auth_controller.dart';
 import '../../../../design/design.dart';
-import '../../../buddy/buddies/models/buddy_models.dart';
 import '../../../buddy/shared/buddy_look.dart';
-import '../../../buddy/shared/widgets/buddy_avatar.dart';
 import '../../../buddy/shared/widgets/buddy_page.dart';
-import '../../../buddy/shared/widgets/buddy_snack.dart';
-import '../../../buddy/shared/widgets/note_banner.dart';
-import '../../../buddy/shared/widgets/segment_tabs.dart';
+import '../../shared/social_me_controller.dart';
 import '../../shared/social_models.dart';
 import '../../shared/social_nav.dart';
-import '../../shared/social_strings.dart';
-import '../../shared/widgets/follow_button.dart';
-import '../../shared/widgets/person_actions.dart';
 import '../social_strings_a.dart';
-import '../widgets/social_chips_a.dart';
 import 'discover/discover_view.dart';
-import 'follow_requests_view.dart';
 import 'people_controller.dart';
-import 'people_find.dart';
-import 'people_widgets.dart';
+import 'people_strings.dart';
 import 'scan_to_follow.dart';
 
+/// People = Discover only: header Search, Scan QR, Follow requests; Followers / Following / Close friends boxes; chips and cards.
 class PeopleScreen extends StatefulWidget {
-  const PeopleScreen({super.key, this.tab = PeopleController.tabDiscover, this.scanToFollow = const ScanToFollow()});
+  const PeopleScreen({super.key, this.scanToFollow = const ScanToFollow()});
 
-  final String tab;
   final ScanToFollow scanToFollow;
 
-  static const Key requestsRowKey = ValueKey('people_requests_row');
-  static const Key scanQrKey = PeopleFindSection.scanKey;
-  static const Key addFromFollowersKey = ValueKey('people_add_from_followers');
-  static const List<String> tabLabels = [SocialStringsA.discoverTab, ...SocialStringsA.peopleTabs];
+  static const Key searchKey = ValueKey('people_search');
+  static const Key scanQrKey = ValueKey('people_scan_qr');
+  static const Key requestsKey = ValueKey('people_follow_requests');
+  static const Key requestsBadgeKey = ValueKey('people_follow_requests_badge');
+  static const Key followersKey = ValueKey('people_box_followers');
+  static const Key followingKey = ValueKey('people_box_following');
+  static const Key closeFriendsKey = ValueKey('people_box_close_friends');
 
   @override
   State<PeopleScreen> createState() => _PeopleScreenState();
@@ -41,7 +33,7 @@ class PeopleScreen extends StatefulWidget {
 
 class _PeopleScreenState extends State<PeopleScreen> {
   late final String _tag = 'people-${identityHashCode(this)}';
-  late final PeopleController c = Get.put(PeopleController(tab: widget.tab), tag: _tag);
+  late final PeopleController c = Get.put(PeopleController(), tag: _tag);
 
   @override
   void dispose() {
@@ -51,291 +43,211 @@ class _PeopleScreenState extends State<PeopleScreen> {
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0) return false;
-    if (n.metrics.pixels >= n.metrics.maxScrollExtent - DS.s(300)) {
-      if (c.requestsOnly) {
-        c.loadRequests(more: true);
-      } else {
-        c.loadTab(c.selected.value, more: true);
-      }
-    }
+    if (n.metrics.pixels >= n.metrics.maxScrollExtent - DS.s(300)) c.loadTab(c.selected.value, more: true);
     return false;
   }
 
-  void _snack(String? error) {
-    if (error != null && mounted) BuddySnack.show(context, error, danger: true);
+  // Counts come from the shared /social/me snapshot; 0 until it loads.
+  static Widget _me(Widget Function(SocialMe? me) build) {
+    final me = SocialMeController.maybe;
+    if (me == null) return build(null);
+    return Obx(() => build(me.me.value));
   }
 
-  String get _myName => Get.isRegistered<AuthController>() ? Get.find<AuthController>().profileName.value : '';
+  static Future<void> _openThenRefresh(Future<dynamic>? Function() open) async {
+    await open();
+    SocialMeController.maybe?.refreshQuiet();
+  }
 
   @override
-  Widget build(BuildContext context) {
-    if (c.requestsOnly) {
-      return Obx(() => BuddyPage(
-            title: SocialStringsA.requests,
-            subtitle: SocialStringsA.waiting(c.requests.total.value),
-            body: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: SingleChildScrollView(padding: EdgeInsets.only(bottom: DS.s(24)), child: FollowRequestsView(c: c)),
-            ),
-            scroll: false,
-          ));
-    }
-    return BuddyPage(
-      title: SocialStringsA.peopleTitle,
-      subtitle: _myName,
-      scroll: false,
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: RefreshIndicator(
-          onRefresh: c.pullRefresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(child: PeopleFindSection(api: widget.scanToFollow.api, onScan: () => widget.scanToFollow.start(context))),
-              SliverToBoxAdapter(child: _requestsRow()),
-              SliverToBoxAdapter(
-                child: Obx(() => SegmentTabs(
-                      labels: PeopleScreen.tabLabels,
-                      selected: c.selected.value,
-                      onTap: c.select,
-                      tone: ListingTone.indigo,
-                      margin: DS.gapInsets(l: 18, t: 22, r: 18),
-                    )),
-              ),
-              Obx(() => switch (c.selectedTab) {
-                    PeopleController.tabDiscover => DiscoverSliver(c: c.discover),
-                    PeopleController.tabFollowing => SliverToBoxAdapter(child: _following()),
-                    PeopleController.tabBuddies => SliverToBoxAdapter(child: _buddies()),
-                    _ => SliverToBoxAdapter(child: _followers()),
-                  }),
-              SliverToBoxAdapter(child: SizedBox(height: DS.s(24))),
-            ],
+  Widget build(BuildContext context) => BuddyPage(
+        title: SocialStringsA.peopleTitle,
+        subtitle: SocialStringsA.findTravellers,
+        scroll: false,
+        trailing: [
+          _HeaderButton(
+            buttonKey: PeopleScreen.searchKey,
+            icon: Icons.search_rounded,
+            label: SocialStringsA.findByUsername,
+            onTap: () => widget.scanToFollow.findByUsername(context),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _requestsRow() => Obx(() {
-        final total = c.requests.total.value;
-        final items = c.requests.items.toList();
-        if (total <= 0 || items.isEmpty) return const SizedBox.shrink();
-        final first = items.first.person.shortName;
-        return Padding(
-          padding: DS.gapInsets(l: 18, t: 16, r: 18),
-          child: Tap3D(
-            tapKey: PeopleScreen.requestsRowKey,
-            onTap: () => SocialNav.openPeople(tab: PeopleController.tabRequests),
-            label: '${SocialStringsA.requests} $total',
-            exclude: true,
-            child: Container(
-              padding: DS.sym(h: 16, v: 14),
-              decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
-              child: Row(
-                children: [
-                  BuddyAvatarStack(
-                    people: [for (final r in items.take(2)) (initial: r.person.initial, seed: r.person.userId, photoUrl: r.person.photoUrl)],
-                    max: 2,
-                  ),
-                  Gap.h(14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          Text(SocialStringsA.requests, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                          Gap.h(8),
-                          Container(
-                            padding: DS.sym(h: 7, v: 1),
-                            constraints: BoxConstraints(minWidth: DS.s(24)),
-                            decoration: BoxDecoration(color: BuddyLook.countBadge, borderRadius: DS.circular(12)),
-                            child: Text('$total', textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
-                          ),
-                        ]),
-                        Text(SocialStringsA.requestsLine(first, total),
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, size: DS.s(22), color: BuddyLook.chevron),
-                ],
-              ),
-            ),
+          _HeaderButton(
+            buttonKey: PeopleScreen.scanQrKey,
+            icon: Icons.qr_code_scanner_rounded,
+            label: SocialStringsA.scanQr,
+            onTap: () => widget.scanToFollow.start(context),
           ),
-        );
-      });
-
-  Future<void> _rowMenu(PersonRow r, {required bool follower}) => PersonActions.showMenu(
-        context,
-        person: r.person,
-        contextName: BuddyContext.profile,
-        onBlocked: () => c.onBlocked(r.person.userId),
-        extra: [
-          if (follower)
-            PersonMenuItem(
-              art: BuddyArt.panda,
-              title: SocialStringsA.removeFollower,
-              subtitle: SocialStringsA.removeFollowerLine,
-              onSelected: () async => _snack(await c.removeFollower(r.person.userId)),
-            ),
-          if (r.isBuddy)
-            PersonMenuItem(
-              art: ListingArt.star,
-              title: SocialStringsA.removeBuddy,
-              subtitle: SocialStringsA.removeBuddyLine,
-              onSelected: () async => _snack(await c.removeBuddy(r.person.userId)),
-            ),
+          _me((me) {
+            final n = me?.followRequests ?? 0;
+            return _HeaderButton(
+              buttonKey: PeopleScreen.requestsKey,
+              icon: Icons.person_add_alt_1_rounded,
+              label: PeopleStrings.requestsLabel(n),
+              badge: n,
+              onTap: () => _openThenRefresh(SocialNav.openFollowRequests),
+            );
+          }),
         ],
-      );
-
-  Widget _personRows(List<PersonRow> items, {required bool follower}) => PeopleCard(children: [
-        for (final r in items)
-          SocialPersonTile(
-            key: ValueKey('${follower ? 'follower' : 'following'}_${r.person.userId}'),
-            person: r.person,
-            subtitle: SocialPersonTile.relationLine(followsMe: r.followsMe, iFollow: r.iFollow),
-            mutualText: SocialPersonTile.mutualOf(r),
-            star: r.isBuddy,
-            onTap: () => SocialNav.openTraveller(r.person.userId),
-            onMenu: () => _rowMenu(r, follower: follower),
-            actions: Align(
-              alignment: Alignment.centerLeft,
-              child: FollowButton(
-                userId: r.person.userId,
-                iFollow: r.iFollow,
-                followRequested: r.followRequested,
-                followsMe: r.followsMe,
-                compact: true,
-                onChanged: (f, q) => c.onFollowChanged(r.person.userId, f, q),
-              ),
-            ),
-          ),
-      ]);
-
-  Widget _followers() => Obx(() {
-        final list = c.followers;
-        final items = list.items.toList();
-        final state = PeopleStates.of(list.state.value,
-            empty: items.isEmpty, emptyTitle: SocialStringsA.noFollowers, emptyLine: SocialStringsA.noFollowersLine, onRetry: () => c.loadKey(PeopleController.tabFollowers));
-        if (state != null) return state;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PeopleLabel(SocialStringsA.followersCount(list.total.value)),
-          _personRows(items, follower: true),
-          LoadMoreFooter(loading: list.loadingMore.value),
-        ]);
-      });
-
-  Widget _following() => Obx(() {
-        final list = c.following;
-        final items = list.items.toList();
-        final state = PeopleStates.of(list.state.value,
-            empty: items.isEmpty, emptyTitle: SocialStringsA.noFollowing, emptyLine: SocialStringsA.noFollowingLine, onRetry: () => c.loadKey(PeopleController.tabFollowing));
-        if (state != null) return state;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PeopleLabel(SocialStringsA.followingCount(list.total.value)),
-          _personRows(items, follower: false),
-          LoadMoreFooter(loading: list.loadingMore.value),
-        ]);
-      });
-
-  Widget _addRow() => _actionRow(
-        key: PeopleScreen.addFromFollowersKey,
-        icon: Icons.add_rounded,
-        title: SocialStringsA.addFromFollowers,
-        line: SocialStringsA.onlyYouSee,
-        top: 24,
-        onTap: () async {
-          await SocialNav.openAddBuddies();
-          c.loadKey(PeopleController.tabBuddies);
-        },
-      );
-
-  Widget _actionRow({required Key key, required IconData icon, required String title, required String line, required double top, required VoidCallback onTap}) => Padding(
-        padding: DS.gapInsets(l: 18, t: top, r: 18),
-        child: Tap3D(
-          tapKey: key,
-          onTap: onTap,
-          label: title,
-          exclude: true,
-          child: Container(
-            padding: DS.sym(h: 16, v: 14),
-            decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
-            child: Row(
-              children: [
-                Container(
-                  width: DS.s(44),
-                  height: DS.s(44),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: BuddyLook.snackAction.withValues(alpha: Alpha.v40)),
-                  child: Icon(icon, size: DS.s(24), color: BuddyLook.amberText),
-                ),
-                Gap.h(14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                      Text(line, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, size: DS.s(22), color: BuddyLook.chevron),
+        body: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: RefreshIndicator(
+            onRefresh: c.pullRefresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: _me(_boxes)),
+                DiscoverSliver(c: c.discover),
+                SliverToBoxAdapter(child: SizedBox(height: DS.s(24))),
               ],
             ),
           ),
         ),
       );
 
-  Widget _buddies() => Obx(() {
-        final list = c.buddies;
-        final items = list.items.toList();
-        final state = PeopleStates.of(list.state.value,
-            empty: items.isEmpty, emptyTitle: SocialStringsA.noBuddies, emptyLine: SocialStringsA.noBuddiesLine, onRetry: () => c.loadKey(PeopleController.tabBuddies));
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _addRow(),
-          if (state != null)
-            state
-          else ...[
-            PeopleLabel(SocialStringsA.buddiesCount(list.total.value)),
-            PeopleCard(children: [
-              for (final b in items)
-                SocialPersonTile(
-                  key: ValueKey('buddy_${b.userId}'),
-                  person: SocialPerson(userId: b.userId, name: b.name, username: b.username, photoUrl: b.photoUrl, initial: b.initial, gender: b.gender),
-                  subtitle: SocialStrings.buddyLine(b.tripsTogether),
-                  mutualText: b.mutualCount > 0 ? SocialStrings.mutualCount(b.mutualCount) : null,
-                  star: true,
-                  onTap: () => SocialNav.openTraveller(b.userId),
-                  onMenu: () => PersonActions.showMenu(
-                    context,
-                    person: SocialPerson(userId: b.userId, name: b.name, username: b.username, photoUrl: b.photoUrl, initial: b.initial),
-                    contextName: BuddyContext.buddy,
-                    onBlocked: () => c.onBlocked(b.userId),
-                    extra: [
-                      PersonMenuItem(
-                        art: ListingArt.star,
-                        title: SocialStringsA.removeBuddy,
-                        subtitle: SocialStringsA.removeBuddyLine,
-                        onSelected: () async => _snack(await c.removeBuddy(b.userId)),
-                      ),
-                    ],
-                  ),
-                  actions: Align(
-                    alignment: Alignment.centerLeft,
-                    child: WhitePillButton(
-                      tone: ListingTone.indigo,
-                      label: SocialStrings.message,
-                      height: SocialButtonsA.smallHeight,
-                      fontSize: SocialButtonsA.smallFont,
-                      expand: false,
-                      onTap: () => SocialNav.openDirectChat(userId: b.userId, name: b.name, photoUrl: b.photoUrl),
-                    ),
+  Widget _boxes(SocialMe? me) {
+    final p = me?.profile;
+    return Padding(
+      padding: DS.gapInsets(l: 18, t: 16, r: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _QuickBox(
+              boxKey: PeopleScreen.followersKey,
+              count: p?.followers ?? 0,
+              label: SocialStringsA.followers,
+              icon: Icons.group_rounded,
+              iconColor: BuddyLook.indigoText,
+              background: ListingPalette.indigo.tint,
+              onTap: () => _openThenRefresh(() => SocialNav.openFollowList(tab: SocialNav.tabFollowers)),
+            ),
+          ),
+          Gap.h(10),
+          Expanded(
+            child: _QuickBox(
+              boxKey: PeopleScreen.followingKey,
+              count: p?.following ?? 0,
+              label: SocialStringsA.followingTab,
+              icon: Icons.how_to_reg_rounded,
+              iconColor: ListingPalette.teal.text,
+              background: ListingPalette.teal.tint,
+              onTap: () => _openThenRefresh(() => SocialNav.openFollowList(tab: SocialNav.tabFollowing)),
+            ),
+          ),
+          Gap.h(10),
+          Expanded(
+            child: _QuickBox(
+              boxKey: PeopleScreen.closeFriendsKey,
+              count: p?.buddies ?? 0,
+              label: PeopleStrings.closeFriends,
+              icon: Icons.star_rounded,
+              iconColor: DesignColors.onPrimary,
+              gradient: ListingPalette.forest.gradient,
+              onTap: () => _openThenRefresh(SocialNav.openCloseFriends),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({required this.buttonKey, required this.icon, required this.label, required this.onTap, this.badge = 0});
+
+  final Key buttonKey;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) => Tap3D(
+        tapKey: buttonKey,
+        onTap: onTap,
+        label: label,
+        exclude: true,
+        child: SizedBox(
+          width: DS.s(KitMetrics.touch),
+          height: DS.s(KitMetrics.touch),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: DS.s(40),
+                height: DS.s(40),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: DesignColors.whiteSoft,
+                  border: Border.all(color: DesignColors.tint(DesignColors.surface, Alpha.half)),
+                ),
+                child: Icon(icon, size: DS.s(22), color: DesignColors.textInverse),
+              ),
+              if (badge > 0)
+                Positioned(
+                  top: -DS.s(2),
+                  right: -DS.s(2),
+                  child: Container(
+                    key: PeopleScreen.requestsBadgeKey,
+                    padding: DS.sym(h: 5, v: 0),
+                    constraints: BoxConstraints(minWidth: DS.s(20)),
+                    decoration: BoxDecoration(color: BuddyLook.countBadge, borderRadius: DS.circular(10)),
+                    child: Text(badge > 99 ? '99+' : '$badge',
+                        textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
                   ),
                 ),
-            ]),
-            LoadMoreFooter(loading: list.loadingMore.value),
-          ],
-          const NoteBanner(art: BuddyArt.panda, text: SocialStringsA.buddiesNote),
-        ]);
-      });
+            ],
+          ),
+        ),
+      );
+}
+
+class _QuickBox extends StatelessWidget {
+  const _QuickBox({
+    required this.boxKey,
+    required this.count,
+    required this.label,
+    required this.icon,
+    required this.iconColor,
+    required this.onTap,
+    this.background,
+    this.gradient,
+  });
+
+  final Key boxKey;
+  final int count;
+  final String label;
+  final IconData icon;
+  final Color iconColor;
+  final Color? background;
+  final Gradient? gradient;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tap3D(
+        tapKey: boxKey,
+        onTap: onTap,
+        label: PeopleStrings.countLabel(count, label),
+        exclude: true,
+        child: Container(
+          padding: DS.sym(h: 4, v: 10),
+          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
+          child: Column(
+            children: [
+              Container(
+                width: DS.s(34),
+                height: DS.s(34),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: gradient == null ? background : null, gradient: gradient),
+                child: Icon(icon, size: DS.s(20), color: iconColor),
+              ),
+              Gap.v(6),
+              Text('$count', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, ProfileStatColors.label, letterSpacing: 0)),
+            ],
+          ),
+        ),
+      );
 }

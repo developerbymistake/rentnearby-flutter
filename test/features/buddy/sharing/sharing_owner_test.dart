@@ -517,7 +517,7 @@ void main() {
       await _drain(t);
     });
 
-    testWidgets('nobody followed: empty state, Find people opens People on Following', (t) async {
+    testWidgets('nobody followed: empty state, Find people opens the Following page', (t) async {
       api(const []);
       await open(t);
       expect(find.text('No one to invite yet'), findsOneWidget);
@@ -525,7 +525,7 @@ void main() {
       expect(find.byKey(InvitePeopleScreen.sendKey), findsNothing);
       expect(find.byKey(InvitePeopleScreen.backKey), findsOneWidget);
       await _tapText(t, 'Find people');
-      expect(opened.last.$1, AppRoutes.people);
+      expect(opened.last.$1, AppRoutes.followList);
       expect((opened.last.$2 as Map)['tab'], 'following');
     });
 

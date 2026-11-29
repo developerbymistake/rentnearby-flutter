@@ -126,6 +126,9 @@ class AppRoutes {
   static const String traveller = '/traveller';
   static const String people = '/people';
   static const String addBuddies = '/add-buddies';
+  static const String followList = '/follow-list';
+  static const String closeFriends = '/close-friends';
+  static const String followRequests = '/follow-requests';
   static const String travelBuddies = '/travel-buddies';
   static const String tripPost = '/trip-post';
   static const String postTrip = '/post-trip';
@@ -226,6 +229,9 @@ class AppRoutes {
     traveller,
     people,
     addBuddies,
+    followList,
+    closeFriends,
+    followRequests,
     travelBuddies,
     tripPost,
     postTrip,

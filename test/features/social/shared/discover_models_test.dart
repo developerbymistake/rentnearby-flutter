@@ -1,3 +1,4 @@
+import 'package:bakhli/features/social/a/people/people_strings.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/social/shared/social_error_types.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
@@ -54,17 +55,19 @@ void main() {
   });
 
   group('reason lines', () {
-    String line(Map<String, dynamic> j) => SocialStringsA.reasonLine(DiscoverReason.fromJson(j));
+    String pill(Map<String, dynamic> j) => PeopleStrings.reasonPill(DiscoverReason.fromJson(j));
 
-    test('full lines of the mock', () {
-      expect(line({'kind': 'sameTrip', 'cityName': 'Manali', 'month': 202612}), 'Going to Manali in Dec, like you');
-      expect(line({'kind': 'mutual', 'mutualName': 'Aman', 'mutualCount': 4}), 'Followed by Aman + 3 others');
-      expect(line({'kind': 'mutual', 'mutualName': 'Aman', 'mutualCount': 1}), 'Followed by Aman');
-      expect(line({'kind': 'mutual', 'mutualCount': 4}), 'Followed by 4 people you follow');
-      expect(line({'kind': 'near', 'tags': ['Treks', 'Camping']}), 'Near you · Treks, Camping');
-      expect(line({'kind': 'travelledWith', 'cityName': 'Rishikesh'}), 'Travelled with you · Rishikesh');
-      expect(line({'kind': 'followsYou'}), SocialStrings.followsYou);
-      expect(line({'kind': 'interests', 'tags': ['Treks', 'Camping']}), 'Treks, Camping');
+    test('one short pill per card, never a long sentence', () {
+      expect(pill({'kind': 'sameTrip', 'cityName': 'Bhimtal', 'month': 202612}), 'Also Bhimtal');
+      expect(pill({'kind': 'mutual', 'mutualName': 'Aman', 'mutualCount': 3}), '3 mutual');
+      expect(pill({'kind': 'mutual', 'mutualCount': 0}), SocialStringsA.chipMutual);
+      expect(pill({'kind': 'near', 'tags': ['Treks', 'Camping']}), SocialStringsA.nearYou);
+      expect(pill({'kind': 'travelledWith', 'cityName': 'Rishikesh'}), SocialStringsA.travelledWithYou);
+      expect(pill({'kind': 'followsYou'}), SocialStrings.followsYou);
+      expect(pill({'kind': 'interests', 'tags': ['Trekking', 'Camping']}), 'Trekking');
+      expect(pill({'kind': 'places', 'tags': []}), PeopleStrings.newTraveller);
+      expect(pill({'kind': 'newTraveller'}), PeopleStrings.newTraveller);
+      expect(pill({}), PeopleStrings.newTraveller);
     });
 
     test('short lines and headers', () {
