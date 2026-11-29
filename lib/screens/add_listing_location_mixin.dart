@@ -367,9 +367,10 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     ctrl.updateCircle(dot, CircleOptions(geometry: loc));
   }
 
+  // Before the style loads the annotation manager does not exist; _onStyleLoaded places the pin then.
   Future<void> _setNativePin(LatLng latLng) async {
     final ctrl = _mapController;
-    if (ctrl == null || !mounted) return;
+    if (ctrl == null || !mounted || !_mapReady) return;
     if (_nativePin != null) {
       await ctrl.updateSymbol(_nativePin!, SymbolOptions(geometry: latLng));
     } else {

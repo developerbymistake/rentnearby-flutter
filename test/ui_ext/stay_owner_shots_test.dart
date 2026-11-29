@@ -771,8 +771,6 @@ void main() {
       await capture(t, () => basicScreen(stay: stayJson(s1: true)..['address'] = 'Near Anasakti Ashram, Kausani'), 'bd_stale', after: () async {
         await tapText(t, 'Next: Location');
         await t.pump(const Duration(seconds: 1));
-        await tapText(t, 'Next: Photos');
-        await t.pump(const Duration(milliseconds: 600));
         Get.find<LocationController>().resumeLocationRefreshedTrigger.value++;
         await t.pump(const Duration(milliseconds: 400));
       }, height: 1000, variants: false, expectText: 'Your location may have changed — please recheck your pin.');
