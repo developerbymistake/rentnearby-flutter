@@ -61,7 +61,7 @@ abstract final class HubTiles {
       status: HubTileStatus.live,
       textWidthFactor: 0.46,
       route: AppRoutes.tripWhere,
-      art: [HubArtItem(HubArt.trekking, 190, right: -8, bottom: 0)],
+      art: [HubArtItem(HubArt.travelingCouple, 190, right: -8, bottom: 0)],
     ),
     HubTileConfig(
       id: 'groups',
@@ -121,9 +121,12 @@ abstract final class HubTiles {
       c1: Color(0xFFFFF4DD),
       c2: Color(0xFFFFDDA0),
       text: Color(0xFF6B3A00),
-      textWidthFactor: 0.46,
+      textWidthFactor: 0.40,
       status: HubTileStatus.soon,
-      art: [HubArtItem(HubArt.guide, 190, left: -12, bottom: 0)],
+      art: [
+        HubArtItem(HubArt.trekking, 190, left: -49, bottom: 0),
+        HubArtItem(HubArt.guide, 190, left: 52, bottom: 0),
+      ],
     ),
   ];
 

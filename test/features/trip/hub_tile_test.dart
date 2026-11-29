@@ -41,15 +41,15 @@ void main() {
   test('each tile shows one big new picture', () {
     final art = {for (final t in HubTiles.all) t.id: t.art.map((a) => a.asset).toList()};
     expect(art, {
-      'where': [HubArt.trekking],
+      'where': [HubArt.travelingCouple],
       'groups': [HubArt.buddies],
       'buddy': [HubArt.finder],
       'adventures': [HubArt.adventure],
       'rentals': [HubArt.rentals],
-      'guide': [HubArt.guide],
+      'guide': [HubArt.trekking, HubArt.guide],
     });
     for (final t in HubTiles.all) {
-      expect(t.art.single.size, 190);
+      expect(t.art.every((a) => a.size == 190), isTrue);
       expect(t.textWidthFactor, lessThan(0.52));
     }
   });
