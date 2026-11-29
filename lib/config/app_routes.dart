@@ -63,6 +63,7 @@ class AppRoutes {
   static const String stayRules = '/stay-rules';
   static const String myStays = '/my-stays';
   static const String stayDetail = '/stay-detail';
+  static const String stayBrowse = '/stay-browse';
 
   static const String jobs = '/jobs';
   static const String myJobs = '/my-jobs';
@@ -75,6 +76,7 @@ class AppRoutes {
   static const String myTaxi = '/my-taxi';
   static const String taxiDetail = '/taxi-detail';
   static const String taxiList = '/taxi-list';
+  static const String taxiBrowse = '/taxi-browse';
   static const String taxiWays = '/taxi-ways';
   static const String journeyPlan = '/journey-plan';
   static const String journeyRoad = '/journey-road';
@@ -267,6 +269,7 @@ class AppRoutes {
     stayShareDetails: AppTabKeys.stays,
     myStays: AppTabKeys.stays,
     stayDetail: AppTabKeys.stays,
+    stayBrowse: AppTabKeys.stays,
     jobs: AppTabKeys.jobs,
     myJobs: AppTabKeys.jobs,
     postJob: AppTabKeys.jobs,
@@ -277,6 +280,7 @@ class AppRoutes {
     myTaxi: AppTabKeys.taxi,
     taxiDetail: AppTabKeys.taxi,
     taxiList: AppTabKeys.taxi,
+    taxiBrowse: AppTabKeys.taxi,
     taxiWays: AppTabKeys.taxi,
     taxiRouteResults: AppTabKeys.taxi,
     journeyPlan: AppTabKeys.taxi,

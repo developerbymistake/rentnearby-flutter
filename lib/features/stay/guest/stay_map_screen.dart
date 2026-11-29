@@ -57,7 +57,8 @@ final ModulePalette _forestPalette = ModulePalette(
 final String _forestHex = DesignHex.of(ListingPalette.forest.g2);
 
 class StayMapScreen extends StatefulWidget {
-  const StayMapScreen({super.key});
+  final bool inTab;
+  const StayMapScreen({super.key, this.inTab = true});
   @override
   State<StayMapScreen> createState() => _StayMapScreenState();
 }
@@ -127,10 +128,11 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
     return box is RenderBox && box.hasSize ? box.size.height : DS.s(220);
   }
 
-  double get _discBottomInset =>
-      BarMetrics.bodyBottomOf(context) - BarMetrics.bodyGap + DS.s(24) + DS.s(KitMetrics.touch + 2);
+  double get _floor => widget.inTab ? BarMetrics.bodyBottomOf(context) : MediaQuery.paddingOf(context).bottom + BarMetrics.bodyGap;
 
-  bool get _onStaysTab => _auth.tabIndex.value == AppTabs.stays;
+  double get _discBottomInset => _floor - BarMetrics.bodyGap + DS.s(24) + DS.s(KitMetrics.touch + 2);
+
+  bool get _onStaysTab => !widget.inTab || _auth.tabIndex.value == AppTabs.stays;
 
   @override
   void initState() {
@@ -267,7 +269,8 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
       }
     });
 
-    _workers.add(
+    if (widget.inTab) {
+      _workers.add(
       ever(_auth.tabIndex, (index) {
       if (index == AppTabs.stays) {
         if (_stale && !mapShouldPause.value) {
@@ -286,6 +289,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
       }
       }),
     );
+    }
 
     _workers.add(
       ever(_guest.nearestActive, (bool active) {
@@ -913,7 +917,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
       body: LayoutBuilder(
         builder: (context, constraints) {
           _screenSize = constraints.biggest;
-          final lift = BarMetrics.bodyBottomOf(context) - BarMetrics.bodyGap;
+          final lift = _floor - BarMetrics.bodyGap;
           return Stack(
             children: [
               if (_mapActive)

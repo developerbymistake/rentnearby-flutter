@@ -6,6 +6,7 @@ import '../../../../models/browse_item.dart';
 import '../../../../config/app_routes.dart';
 import '../../../../config/app_tabs.dart';
 import '../../../../controllers/auth_controller.dart';
+import '../../../../controllers/location_controller.dart';
 import '../../../../controllers/tab_config_controller.dart';
 import '../../../../widgets/tab_header.dart';
 import '../../../jobs/controllers/my_jobs_controller.dart';
@@ -34,7 +35,8 @@ List<ListingTone> get _typeTones => [ListingTone.cA, ListingTone.cB, ListingTone
 void _openMyStays() => Get.toNamed(AppRoutes.myStays);
 
 class StayLandingScreenV2 extends StatefulWidget {
-  const StayLandingScreenV2({super.key});
+  final bool root;
+  const StayLandingScreenV2({super.key, this.root = true});
 
   @override
   State<StayLandingScreenV2> createState() => _StayLandingScreenV2State();
@@ -50,7 +52,7 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
     super.initState();
     _ctrl = Get.isRegistered<StayLandingControllerV2>(tag: StayLandingControllerV2.tag)
         ? Get.find<StayLandingControllerV2>(tag: StayLandingControllerV2.tag)
-        : Get.put(StayLandingControllerV2(), tag: StayLandingControllerV2.tag);
+        : Get.put(StayLandingControllerV2(root: widget.root), tag: StayLandingControllerV2.tag);
     _types.ensureLoaded();
     _ctrl.refreshOwnerStatus();
   }
@@ -58,6 +60,7 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
   @override
   void dispose() {
     Get.delete<StayLandingControllerV2>(tag: StayLandingControllerV2.tag);
+    if (!widget.root && Get.isRegistered<LocationController>()) Get.find<LocationController>().resetBrowsing();
     super.dispose();
   }
 
@@ -65,8 +68,32 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
 
   Widget _section(int i, Widget child) => StaggerItem(index: i, child: child);
 
+  double get _pushedBottom => MediaQuery.paddingOf(context).bottom + BarMetrics.bodyGap;
+
+  String get _title => Get.find<TabConfigController>().displayNameForIndex(AppTabs.stays, 'Stays');
+
+  String get _subtitle => (_ctrl.header.value?.farAway ?? false) ? 'Find the nearest stays' : 'Find stays near you';
+
   @override
   Widget build(BuildContext context) {
+    if (!widget.root) {
+      final page = _buildPage(_pushedBottom);
+      return Scaffold(
+        backgroundColor: ListingPalette.forest.page,
+        body: KitStatusBar(
+          lightIcons: false,
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Obx(() => TopBar3D(tone: _page, title: _title, subtitle: _subtitle, onBack: () => Get.back())),
+                Expanded(child: page),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final page = _buildPage(BarMetrics.bodyBottomOf(context));
     return TabEntrance(
       tab: AppTabs.stays,
@@ -74,8 +101,8 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
         backgroundColor: ListingPalette.forest.page,
         body: Obx(
           () => TabHeaderFrame(
-            title: Get.find<TabConfigController>().displayNameForIndex(AppTabs.stays, 'Stays'),
-            subtitle: (_ctrl.header.value?.farAway ?? false) ? 'Find the nearest stays' : 'Find stays near you',
+            title: _title,
+            subtitle: _subtitle,
             color: ListingPalette.forest.page,
             child: page,
           ),
@@ -115,12 +142,12 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: OverlayInsets.pillBottom(context),
+            bottom: widget.root ? OverlayInsets.pillBottom(context) : _pushedBottom,
             child: Center(
               child: EntranceOnce(
                 index: 3,
                 offset: 24,
-                child: MapPill3D(tone: _page, label: 'Map view', onTap: StayNavigation.openMap),
+                child: MapPill3D(tone: _page, label: 'Map view', onTap: () => StayNavigation.openMap(inTab: widget.root)),
               ),
             ),
           ),

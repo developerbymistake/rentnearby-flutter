@@ -1,6 +1,7 @@
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/nearby/controllers/nearby_centre_controller.dart';
 import 'package:bakhli/features/nearby/models/nearby_models.dart';
 import 'package:bakhli/features/stay/guest/v2/stay_feed_item.dart';
@@ -55,12 +56,21 @@ class _Stays extends StayLandingControllerV2 {
   }
 }
 
-late JLoc _loc;
+class _SpyLoc extends JLoc {
+  int resets = 0;
+  @override
+  void resetBrowsing() {
+    resets++;
+    super.resetBrowsing();
+  }
+}
+
+late _SpyLoc _loc;
 late _Stays _ctrl;
 
 void _setUpApp({LatLng gps = const LatLng(29.2, 79.5)}) {
   Get.reset();
-  _loc = Get.put<LocationController>(JLoc()) as JLoc;
+  _loc = Get.put<LocationController>(_SpyLoc()) as _SpyLoc;
   _loc.userLocation.value = gps;
   Get.put<AuthController>(JAuth());
   Get.put<TabConfigController>(JTabs());
@@ -276,4 +286,41 @@ void main() {
       });
     }
   }
+
+  for (final w in [320.0, 412.0]) {
+    for (final s in [1.0, 1.3]) {
+      testWidgets('pushed stays page from Trips: back header, list loads, fits at ${w.toInt()} dp, text scale $s', (t) async {
+        _setUpApp();
+        _ctrl.answer = (_, _) => NearbyPage(items: [_item('a', km: 1, label: 'inCity', city: 'Haldwani'), _item('b', km: 12, city: 'Kathgodam')]);
+        _ctrl.reload();
+        await pumpJourney(t, const StayLandingScreenV2(root: false), width: w, scale: s, height: 2600);
+        expect(find.byType(TopBar3D), findsOneWidget);
+        expect(find.text('Stays'), findsOneWidget);
+        expect(find.text('Stays near you'), findsOneWidget);
+        expect(find.text('In Haldwani'), findsOneWidget);
+        expect(find.text('Map view'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('leaving the pushed stays page resets the browsed place once, the tab copy does not', (t) async {
+    _setUpApp();
+    setGoldenView(t, const Size(360, 1600));
+    await t.pumpWidget(GetMaterialApp(home: const Scaffold(body: Text('trips'))));
+    Get.to(() => const StayLandingScreenV2(root: false));
+    await t.pump(const Duration(milliseconds: 700));
+    await t.pump(const Duration(milliseconds: 700));
+    expect(_loc.resets, 0);
+    Get.back();
+    await t.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('trips'), findsOneWidget);
+    expect(_loc.resets, 1);
+    expect(t.takeException(), isNull);
+
+    _setUpApp();
+    await _open(t);
+    await t.pumpWidget(const SizedBox());
+    expect(_loc.resets, 0);
+  });
 }

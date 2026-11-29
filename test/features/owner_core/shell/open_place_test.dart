@@ -19,6 +19,8 @@ Future<void> _pumpApp(WidgetTester t) => pumpPhone(
       pages: [
         GetPage(name: AppRoutes.tripWhere, page: () => const Scaffold(body: Text('where'))),
         GetPage(name: AppRoutes.taxiList, page: () => const Scaffold(body: Text('taxi list'))),
+        GetPage(name: AppRoutes.stayBrowse, page: () => const Scaffold(body: Text('stays page'))),
+        GetPage(name: AppRoutes.taxiBrowse, page: () => const Scaffold(body: Text('taxi page'))),
       ],
     );
 
@@ -72,15 +74,64 @@ void main() {
     expect(auth.tabIndex.value, AppTabs.home);
   });
 
-  testWidgets('seeker shell: places are tab switches as today', (tester) async {
+  testWidgets('seeker shell: Trips is a tab switch, Stays and Taxi push their pages', (tester) async {
     auth.signIn(role: UserRoleKeys.seeker);
     await _pumpApp(tester);
     auth.openPlace(AppPlace.trips);
     await tester.pump();
     expect(auth.tabIndex.value, AppTabs.trips);
     auth.openPlace(AppPlace.taxi);
-    expect(auth.tabIndex.value, AppTabs.taxi);
+    await tester.pumpAndSettle();
+    expect(Get.currentRoute, AppRoutes.taxiBrowse);
+    expect(find.text('taxi page'), findsOneWidget);
+    expect(auth.tabIndex.value, AppTabs.trips);
     expect(find.text('where'), findsNothing);
+  });
+
+  testWidgets('seeker shell: an old openTab or switchToTab to Stays or Taxi lands on the pushed page', (tester) async {
+    auth.signIn(role: UserRoleKeys.seeker);
+    await _pumpApp(tester);
+    auth.openTab(AppTabs.stays);
+    await tester.pumpAndSettle();
+    expect(Get.currentRoute, AppRoutes.stayBrowse);
+    expect(auth.tabIndex.value, AppTabs.home);
+    auth.switchToTab(AppTabs.stays);
+    await tester.pumpAndSettle();
+    expect(Get.currentRoute, AppRoutes.stayBrowse);
+    Get.back();
+    await tester.pumpAndSettle();
+    auth.switchToTab(AppTabs.taxi);
+    await tester.pumpAndSettle();
+    expect(Get.currentRoute, AppRoutes.taxiBrowse);
+    Get.back();
+    await tester.pumpAndSettle();
+    expect(find.text('taxi page'), findsNothing);
+    expect(auth.tabIndex.value, AppTabs.home);
+  });
+
+  testWidgets('seeker shell: a kind turned off by admin goes Home and pushes nothing', (tester) async {
+    auth.signIn(role: UserRoleKeys.seeker);
+    (Get.find<TabConfigController>() as FakeTabs).setOff({'STAYS', 'TAXI'});
+    await _pumpApp(tester);
+    auth.tabIndex.value = AppTabs.trips;
+    auth.openTab(AppTabs.stays);
+    await tester.pumpAndSettle();
+    expect(find.text('stays page'), findsNothing);
+    expect(auth.tabIndex.value, AppTabs.home);
+    auth.openPlace(AppPlace.taxi);
+    await tester.pumpAndSettle();
+    expect(find.text('taxi page'), findsNothing);
+    expect(auth.canOpenRoute(AppRoutes.stayBrowse), isFalse);
+    expect(auth.canOpenRoute(AppRoutes.taxiBrowse), isFalse);
+  });
+
+  testWidgets('seeker shell without traveller features keeps the Stays and Taxi tabs', (tester) async {
+    auth.signIn(role: UserRoleKeys.stayOwner, stayStatus: 'Draft');
+    await _pumpApp(tester);
+    auth.switchToTab(AppTabs.stays);
+    await tester.pumpAndSettle();
+    expect(auth.tabIndex.value, AppTabs.stays);
+    expect(find.text('stays page'), findsNothing);
   });
 
   test('openTab sets an intent the root takes once', () {

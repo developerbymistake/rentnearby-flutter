@@ -62,7 +62,7 @@ void main() {
     test('labels follow the frames', () {
       expect(TabShell.slots(ShellKind.stayOwner).map((s) => s.label), ['Home', 'My Stay', 'Enquiries', 'Jobs', 'Profile']);
       expect(TabShell.slots(ShellKind.taxiDriver).map((s) => s.label), ['Home', 'My Taxi', 'Requests', 'Bookings', 'Profile']);
-      expect(TabShell.slots(ShellKind.seeker).map((s) => s.label), ['Home', 'Stays', 'Trips', 'Taxi', 'Profile']);
+      expect(TabShell.slots(ShellKind.seeker).map((s) => s.label), ['Explore', 'Stays', 'Trips', 'Taxi', 'Profile']);
     });
 
     test('seeker Taxi tab uses the yellow taxi icon', () {
@@ -93,11 +93,26 @@ void main() {
       }
     });
 
-    test('seeker activity equals isActiveForIndex', () {
+    test('traveller seeker bar: Home, Trips, Profile; Stays and Taxi live on the Trips page', () {
+      auth.signIn(role: UserRoleKeys.seeker);
       for (final off in [<String>{}, {AppTabKeys.stays}, {AppTabKeys.taxi}, {AppTabKeys.stays, AppTabKeys.taxi}]) {
         tabs.setOff(off);
         for (var i = 0; i < AppTabs.count; i++) {
-          expect(TabShell.isActive(ShellKind.seeker, i), tabs.isActiveForIndex(i), reason: '$off $i');
+          final want = i == AppTabs.stays || i == AppTabs.taxi ? false : tabs.isActiveForIndex(i);
+          expect(TabShell.isActive(ShellKind.seeker, i), want, reason: '$off $i');
+        }
+      }
+      expect([for (final s in TabShell.slots(ShellKind.seeker)) if (s.active()) s.index], [AppTabs.home, AppTabs.trips, AppTabs.profile]);
+    });
+
+    test('seeker shell without traveller features keeps the Stays and Taxi tabs', () {
+      auth.signIn(role: UserRoleKeys.stayOwner, stayStatus: 'Draft');
+      expect(auth.shellKind.value, ShellKind.seeker);
+      for (final off in [<String>{}, {AppTabKeys.stays}, {AppTabKeys.taxi}, {AppTabKeys.stays, AppTabKeys.taxi}]) {
+        tabs.setOff(off);
+        for (var i = 0; i < AppTabs.count; i++) {
+          final want = i == AppTabs.trips ? false : tabs.isActiveForIndex(i);
+          expect(TabShell.isActive(ShellKind.seeker, i), want, reason: '$off $i');
         }
       }
     });

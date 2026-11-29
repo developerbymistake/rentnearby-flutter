@@ -32,6 +32,7 @@ import '../features/owner_core/plan/plan_bindings.dart';
 import '../features/owner_core/session/owner_session_hooks.dart';
 import '../features/stay_owner/quotation/data/quote_wipe.dart';
 import '../features/trip/traveller_session.dart';
+import '../navigation/seeker_places.dart';
 import '../navigation/traveller_gate.dart';
 
 /// What triggered a logout — decides whether the server-side revoke call fires and which (if
@@ -89,6 +90,10 @@ class AuthController extends GetxController {
   /// can never land the user on a tab whose entire API surface is now server-rejected.
   /// Home/Profile are always active so they're never redirected.
   void switchToTab(int index) {
+    if (SeekerPlaces.isPlaceTab(index) && SeekerPlaces.usesHub(this)) {
+      SeekerPlaces.open(index);
+      return;
+    }
     if (!TabShell.isActive(shellKind.value, index)) {
       tabIndex.value = AppTabs.home;
       return;
@@ -195,6 +200,9 @@ class AuthController extends GetxController {
   bool get jobsBrowseEnabled => _tabs.isStaysActive && _tabs.isJobsActive;
   bool get effectiveIsOwner => staysEnabled || taxisEnabled;
   bool get tripsEnabled => canUseTravellerFeatures && _tabs.isActiveForIndex(AppTabs.trips);
+
+  // The tab the app opens on: Trips for a traveller (owner 2026-11-29), Home for every other shell.
+  int get landingTab => shellKind.value == ShellKind.seeker && tripsEnabled ? AppTabs.trips : AppTabs.home;
 
   bool get roleTabActive {
     final key = UserRoleKeys.tabKeyOf(roleKey.value);

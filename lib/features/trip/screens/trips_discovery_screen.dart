@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
+import '../../../controllers/tab_config_controller.dart';
+import '../../../navigation/seeker_places.dart';
 import '../../../navigation/tour_keys.dart';
 import '../../../widgets/tab_header.dart';
 import '../../social/shared/social_nav.dart';
@@ -73,6 +75,10 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
         SocialNav.openTravelBuddies();
       case AppRoutes.people:
         SocialNav.openPeople(tab: 'discover');
+      case AppRoutes.stayBrowse:
+        SeekerPlaces.openStays();
+      case AppRoutes.taxiBrowse:
+        SeekerPlaces.openTaxi();
     }
   }
 
@@ -116,7 +122,6 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
   }
 
   Widget _content(BuildContext context) {
-    final tiles = HubTiles.visible();
     return _center(
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -133,6 +138,20 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
                 sub: TripStringsHub.needSub,
                 top: _trips.continueTrips.isEmpty ? 2 : 22,
               )),
+          _tiles(),
+          SizedBox(height: BarMetrics.bodyBottomOf(context)),
+        ],
+      ),
+    );
+  }
+
+  Widget _tiles() {
+    Widget column() {
+      final tiles = HubTiles.visible();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           for (final (i, t) in tiles.indexed)
             Padding(
               padding: EdgeInsets.fromLTRB(DS.s(16), DS.gv(i == 0 ? 20 : 34), DS.s(16), 0),
@@ -145,10 +164,15 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
                 ),
               ),
             ),
-          SizedBox(height: BarMetrics.bodyBottomOf(context)),
         ],
-      ),
-    );
+      );
+    }
+
+    if (!Get.isRegistered<TabConfigController>()) return column();
+    return Obx(() {
+      TabConfigController.to.version.value;
+      return column();
+    });
   }
 
   Widget _tourTarget(String id, Widget tile) => switch (id) {

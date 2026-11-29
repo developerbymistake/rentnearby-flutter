@@ -38,6 +38,7 @@ import '../widgets/app_loading_overlay.dart';
 import '../widgets/district_banner_overlay.dart';
 import '../widgets/global_location_gates.dart';
 import '../navigation/app_bottom_dock.dart';
+import '../navigation/seeker_places.dart';
 import '../navigation/tab_router.dart';
 import '../navigation/tab_keys.dart';
 import '../controllers/tour_controller.dart';
@@ -99,6 +100,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     BuddyBindings.ensure(traveller: traveller);
     SocialBindings.ensure(traveller: traveller);
     OwnerShellBindings.ensure(_shellKind);
+    if (_auth.tabIndex.value == AppTabs.home) _auth.switchToTab(_auth.landingTab);
     _chatCtrl = Get.put(ChatController());
     Get.put(ChatHubService());
     // Persistent for the whole session (like BannerHubService below) — not scoped to any one
@@ -167,7 +169,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _tabConfigWorker = ever<int>(_tabConfigCtrl.version, (_) {
       if (!TabShell.isActive(_shellKind, _auth.tabIndex.value)) _auth.switchToTab(AppTabs.home);
       final route = Get.currentRoute;
-      if (AppRoutes.tabKeyForRoute(route) != null && !_auth.canOpenRoute(route)) {
+      if (SeekerPlaces.closesOnTabChange(_auth, route)) {
         Get.until((r) => r.settings.name == AppRoutes.main);
       }
     });
@@ -211,7 +213,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     }
     _previousTabIndex = AppTabs.home;
     _auth.tabIntent.value = null;
-    _auth.switchToTab(AppTabs.home);
+    _auth.switchToTab(_auth.landingTab);
     _auth.resetVisitedTabs();
     ShellTeardown.run(old);
     OwnerShellBindings.ensure(next);
@@ -339,8 +341,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           tabNav.maybePop();
           return;
         }
-        if (_auth.tabIndex.value != AppTabs.home) {
-          _auth.switchToTab(AppTabs.home);
+        if (_auth.tabIndex.value != _auth.landingTab) {
+          _auth.switchToTab(_auth.landingTab);
         } else {
           _showExitConfirmation();
         }

@@ -12,10 +12,14 @@ abstract final class TripStringsHub {
 
   static const String whereLine = 'Pick a city and plan your journey';
   static const String whereTitle = 'WHERE TO NEXT?';
+  static const String staysLine = 'Homestays, villas and more';
+  static const String staysTitle = 'STAYS';
+  static const String taxiLine = 'Local taxis for your trip';
+  static const String taxiTitle = 'TAXI';
   static const String guideLine = 'Real locals who know the way';
   static const String guideTitle = 'BOOK A GUIDE';
   static const String rentalsLine = 'Bikes and scooters';
-  static const String rentalsTitle = 'RENTALS';
+  static const String rentalsTitle = 'RENT A BIKE';
   static const String adventuresLine = 'Rafting, trekking, paragliding and more';
   static const String adventuresTitle = 'ADVENTURES';
   static const String buddyLine = 'Find your perfect';
