@@ -11,6 +11,9 @@ import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/a/edit/edit_profile_screen.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/features/social/a/people/add_buddies_screen.dart';
+import 'package:bakhli/features/social/a/connections/close_friends_screen.dart';
+import 'package:bakhli/features/social/a/connections/follow_list_screen.dart';
+import 'package:bakhli/features/social/a/connections/follow_requests_screen.dart';
 import 'package:bakhli/features/social/a/people/people_screen.dart';
 import 'package:bakhli/features/social/a/profile/seeker_profile_screen.dart';
 import 'package:bakhli/features/social/a/profile/traveller_profile_screen.dart';
@@ -425,10 +428,10 @@ void main() {
       await _end(t);
     });
 
-    testWidgets('C8 People: Followers', (t) async {
+    testWidgets('C8 Followers page', (t) async {
       putSeeker();
       _peopleServer();
-      await _open(t, const PeopleScreen(tab: 'followers'));
+      await _open(t, const FollowListScreen());
       await _snap(t, 'C8_people_followers');
       await _end(t);
     });
@@ -436,16 +439,30 @@ void main() {
     testWidgets('C8b Requests', (t) async {
       putSeeker();
       _peopleServer();
-      await _open(t, const PeopleScreen(tab: 'requests'));
+      await _open(t, const FollowRequestsScreen());
       await _snap(t, 'C8b_people_requests');
       await _end(t);
     });
 
-    testWidgets('C8c My Buddies', (t) async {
+    testWidgets('C8c Close friends', (t) async {
       putSeeker();
       _peopleServer();
-      await _open(t, const PeopleScreen(tab: 'buddies'));
+      await _open(t, const CloseFriendsScreen());
       await _snap(t, 'C8c_people_my_buddies');
+      await _end(t);
+    });
+
+    testWidgets('C8e People: Discover only', (t) async {
+      putSeeker();
+      _peopleServer().on('GET', '/social/discover', {
+        'items': [
+          {...personJson('kavya', 'Kavya Sharma', city: 'Pune', level: 2), 'followsMe': false, 'iFollow': false, 'followRequested': false, 'isPrivate': false, 'reason': {'kind': 'mutual', 'mutualCount': 3}},
+          {...personJson('arjun', 'Arjun Negi', city: 'Jaipur', level: 1), 'followsMe': true, 'iFollow': false, 'followRequested': false, 'isPrivate': false, 'reason': {'kind': 'followsYou'}},
+        ],
+        'nextCursor': null,
+      });
+      await _open(t, const PeopleScreen());
+      await _snap(t, 'C8e_people_discover');
       await _end(t);
     });
 

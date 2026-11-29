@@ -10,7 +10,7 @@ abstract final class BuddyNavigation {
       replace ? Get.offNamed(route, arguments: args) : Get.toNamed(route, arguments: args);
 
   static Future<dynamic>? openBuddies({String tab = 'find'}) =>
-      SocialNav.openPeople(tab: tab == 'requests' ? 'requests' : 'buddies');
+      tab == 'requests' ? SocialNav.openFollowRequests() : SocialNav.openCloseFriends();
 
   static Future<ScanOutcome?> openScan() async {
     final r = await Get.toNamed(AppRoutes.buddyScan);

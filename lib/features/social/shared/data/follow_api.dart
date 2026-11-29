@@ -37,14 +37,18 @@ class FollowApi {
   Future<BuddyResult<PeoplePage>> followers({String? cursor, String? q}) => BuddyApiBase.run(() async => PeoplePage.fromJson(BuddyApiBase.dataOf(
       await BuddyApiBase.read(() => ApiService.get('/social/followers', params: BuddyApiBase.query({'cursor': cursor, 'q': q}))))));
 
-  Future<BuddyResult<PeoplePage>> following({String? cursor}) => BuddyApiBase.run(() async => PeoplePage.fromJson(BuddyApiBase.dataOf(
-      await BuddyApiBase.read(() => ApiService.get('/social/following', params: BuddyApiBase.query({'cursor': cursor}))))));
+  Future<BuddyResult<PeoplePage>> following({String? cursor, String? q}) => BuddyApiBase.run(() async => PeoplePage.fromJson(BuddyApiBase.dataOf(
+      await BuddyApiBase.read(() => ApiService.get('/social/following', params: BuddyApiBase.query({'cursor': cursor, 'q': q}))))));
 
   Future<BuddyResult<void>> removeFollower(String userId) =>
       BuddyApiBase.run(() async => ApiService.deleteJson('/social/followers/$userId'));
 
   Future<BuddyResult<PeoplePage>> requests({String? cursor}) => BuddyApiBase.run(() async => PeoplePage.fromJson(BuddyApiBase.dataOf(
       await BuddyApiBase.read(() => ApiService.get('/social/follow-requests', params: BuddyApiBase.query({'cursor': cursor}))))));
+
+  /// Pending requests I sent; cancel one with [unfollow].
+  Future<BuddyResult<PeoplePage>> sentRequests({String? cursor}) => BuddyApiBase.run(() async => PeoplePage.fromJson(BuddyApiBase.dataOf(
+      await BuddyApiBase.read(() => ApiService.get('/social/follow-requests/sent', params: BuddyApiBase.query({'cursor': cursor}))))));
 
   Future<BuddyResult<void>> acceptRequest(String userId) =>
       BuddyApiBase.run(() async => ApiService.post('/social/follow-requests/$userId/accept', const {}));

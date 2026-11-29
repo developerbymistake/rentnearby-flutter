@@ -31,7 +31,7 @@ void main() {
         _Who.unknown => auth.signIn(role: 'SOMETHING_NEW'),
       };
 
-  test('travellerOnly is exactly the trip pages, the buddy pages, the two journey pages and the 14 social pages', () {
+  test('travellerOnly is exactly the trip pages, the buddy pages, the two journey pages and the 17 social pages', () {
     const social = {
       AppRoutes.settings,
       AppRoutes.notificationSettings,
@@ -39,6 +39,9 @@ void main() {
       AppRoutes.traveller,
       AppRoutes.people,
       AppRoutes.addBuddies,
+      AppRoutes.followList,
+      AppRoutes.closeFriends,
+      AppRoutes.followRequests,
       AppRoutes.travelBuddies,
       AppRoutes.tripPost,
       AppRoutes.postTrip,
@@ -57,7 +60,7 @@ void main() {
     };
     expect(AppRoutes.travellerOnly, want);
     expect(tripPages.map((p) => p.name), contains(AppRoutes.tripArchived), reason: 'the archived trip page is a seeker trip page');
-    expect(AppRoutes.travellerOnly, hasLength(43));
+    expect(AppRoutes.travellerOnly, hasLength(46));
   });
 
   test('every traveller route opens for a seeker only', () {

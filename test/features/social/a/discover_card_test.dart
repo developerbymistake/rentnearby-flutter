@@ -1,10 +1,12 @@
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/a/people/discover/discover_card.dart';
 import 'package:bakhli/features/social/a/people/discover/discover_rail.dart';
+import 'package:bakhli/features/social/a/people/people_strings.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/social/shared/data/follow_api.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
 import 'package:bakhli/features/social/shared/social_strings.dart';
+import 'package:bakhli/features/social/shared/widgets/follow_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -26,7 +28,7 @@ class _Api extends FollowApi {
 }
 
 DiscoverPerson _person({DiscoverReason reason = const DiscoverReason(kind: DiscoverReasonKinds.followsYou), bool followsMe = false, bool isPrivate = false}) => DiscoverPerson(
-      person: const SocialPerson(userId: 'kavya', name: 'Kavya Sharma', username: 'Bakhli#123', initial: 'K', level: 3),
+      person: const SocialPerson(userId: 'kavya', name: 'Kavya Sharma', username: 'Bakhli#123', initial: 'K', homeCity: 'Pune', level: 3),
       followsMe: followsMe,
       isPrivate: isPrivate,
       reason: reason,
@@ -43,29 +45,59 @@ void main() {
   });
   tearDown(Get.reset);
 
-  group('reason line of each kind', () {
+  group('one short reason pill of each kind', () {
     final cases = <(DiscoverReason, String)>[
-      (const DiscoverReason(kind: DiscoverReasonKinds.sameTrip, cityName: 'Manali', month: 202612), 'Going to Manali in Dec, like you'),
-      (const DiscoverReason(kind: DiscoverReasonKinds.travelledWith, cityName: 'Rishikesh'), 'Travelled with you · Rishikesh'),
+      (const DiscoverReason(kind: DiscoverReasonKinds.sameTrip, cityName: 'Bhimtal', month: 202612), 'Also Bhimtal'),
+      (const DiscoverReason(kind: DiscoverReasonKinds.travelledWith, cityName: 'Rishikesh'), SocialStringsA.travelledWithYou),
       (const DiscoverReason(kind: DiscoverReasonKinds.followsYou), SocialStrings.followsYou),
-      (const DiscoverReason(kind: DiscoverReasonKinds.mutual, mutualName: 'Aman', mutualCount: 4), 'Followed by Aman + 3 others'),
-      (const DiscoverReason(kind: DiscoverReasonKinds.mutual, mutualCount: 2), 'Followed by 2 people you follow'),
-      (const DiscoverReason(kind: DiscoverReasonKinds.near, tags: ['Treks', 'Camping']), 'Near you · Treks, Camping'),
-      (const DiscoverReason(kind: DiscoverReasonKinds.interests, tags: ['Treks', 'Camping', 'Food']), 'Treks, Camping'),
+      (const DiscoverReason(kind: DiscoverReasonKinds.mutual, mutualName: 'Aman', mutualCount: 3), '3 mutual'),
+      (const DiscoverReason(kind: DiscoverReasonKinds.near, tags: ['Treks', 'Camping']), SocialStringsA.nearYou),
+      (const DiscoverReason(kind: DiscoverReasonKinds.interests, tags: ['Trekking', 'Camping', 'Food']), 'Trekking'),
       (const DiscoverReason(kind: DiscoverReasonKinds.places, tags: ['Auli']), 'Auli'),
+      (const DiscoverReason(kind: 'newTraveller'), PeopleStrings.newTraveller),
     ];
-    for (final (reason, line) in cases) {
-      testWidgets('${reason.kind}: $line', (t) async {
+    for (final (reason, pill) in cases) {
+      testWidgets('${reason.kind}: $pill', (t) async {
         installServer();
-        await pumpSocial(t, _host(DiscoverCard(item: _person(reason: reason), reason: SocialStringsA.reasonLine(reason), onHide: () {})));
-        expect(find.text(line), findsOneWidget);
+        await pumpSocial(t, _host(DiscoverCard(item: _person(reason: reason), reason: PeopleStrings.reasonPill(reason), onHide: () {})));
+        expect(find.descendant(of: find.byKey(DiscoverCard.pillKeyOf('kavya')), matching: find.text(pill)), findsOneWidget);
         expect(find.text('Kavya S.'), findsOneWidget);
-        expect(find.text('Bakhli#123'), findsOneWidget);
+        expect(find.text('Bakhli#123 · Pune'), findsOneWidget);
         expect(find.byKey(DiscoverCard.hideKeyOf('kavya')), findsOneWidget);
         await drain(t);
         expect(t.takeException(), isNull);
       });
     }
+  });
+
+  testWidgets('Follow is full width; cards of one row keep the same size', (t) async {
+    installServer();
+    const other = DiscoverPerson(
+      person: SocialPerson(userId: 'rohit', name: 'Rohit Rana With A Very Long Name', initial: 'R'),
+      reason: DiscoverReason(kind: DiscoverReasonKinds.interests, tags: ['Mountains and long winter treks']),
+    );
+    await pumpSocial(
+        t,
+        Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: DiscoverCard(item: _person(), reason: SocialStrings.followsYou, onHide: () {})),
+                const SizedBox(width: 10),
+                Expanded(child: DiscoverCard(item: other, reason: PeopleStrings.reasonPill(other.reason), onHide: () {})),
+              ]),
+            ),
+          ),
+        ));
+    final a = t.getRect(find.byKey(DiscoverCard.keyOf('kavya')));
+    final b = t.getRect(find.byKey(DiscoverCard.keyOf('rohit')));
+    expect(b.width, closeTo(a.width, 0.5));
+    expect(b.height, closeTo(a.height, 0.5));
+    final button = t.getRect(find.descendant(of: find.byKey(DiscoverCard.keyOf('kavya')), matching: find.byType(FollowButton)));
+    expect(button.width, greaterThan(a.width * 0.8));
+    await drain(t);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('a person who follows me gets Follow back', (t) async {

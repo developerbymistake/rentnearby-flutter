@@ -1,4 +1,5 @@
 import '../../../config/app_routes.dart';
+import '../../social/shared/social_nav.dart';
 import '../shared/buddy_format.dart';
 import '../shared/buddy_look.dart';
 import 'models/notice_models.dart';
@@ -142,7 +143,7 @@ abstract final class NoticeCopy {
           BuddyArt.taxi,
         );
       case NoticeKinds.followRequest:
-        return _social(n, NoticeStrings.followRequest(actor), null, AppRoutes.people, const {'tab': 'requests'});
+        return _social(n, NoticeStrings.followRequest(actor), null, AppRoutes.followRequests, const {'tab': SocialNav.tabReceived});
       case NoticeKinds.newFollower:
         return _social(n, NoticeStrings.newFollower(actor), null, AppRoutes.traveller, {'userId': ?n.actorUserId});
       case NoticeKinds.followAccepted:

@@ -234,37 +234,6 @@ abstract final class SocialStringsA {
     return m.isEmpty ? city : '$city · $m';
   }
 
-  static String followedBy(String? name, int count) {
-    if (name == null || name.isEmpty) return count == 1 ? 'Followed by 1 person you follow' : 'Followed by $count people you follow';
-    final others = count - 1;
-    if (others <= 0) return 'Followed by $name';
-    return 'Followed by $name + $others ${others == 1 ? 'other' : 'others'}';
-  }
-
-  // Full reason line of a Discover card (A1).
-  static String reasonLine(DiscoverReason r) {
-    final city = r.cityName ?? '';
-    switch (r.kind) {
-      case DiscoverReasonKinds.sameTrip:
-        final m = monthShort(r.month);
-        if (city.isEmpty) return m.isEmpty ? 'Going on a trip like you' : 'Travelling in $m, like you';
-        return m.isEmpty ? 'Going to $city, like you' : 'Going to $city in $m, like you';
-      case DiscoverReasonKinds.travelledWith:
-        return city.isEmpty ? travelledWithYou : '$travelledWithYou · $city';
-      case DiscoverReasonKinds.followsYou:
-        return SocialStrings.followsYou;
-      case DiscoverReasonKinds.mutual:
-        return followedBy(r.mutualName, r.mutualCount);
-      case DiscoverReasonKinds.near:
-        return r.tags.isEmpty ? nearYou : '$nearYou · ${r.tags.take(2).join(', ')}';
-      case DiscoverReasonKinds.interests:
-      case DiscoverReasonKinds.places:
-        return r.tags.take(2).join(', ');
-      default:
-        return '';
-    }
-  }
-
   // Short reason of a rail card (B1) and of the similar strip (B2, sameTrip = "Also Manali", mutual = "Kavya follows").
   static String reasonShort(DiscoverReason r, {String? viewedName}) {
     switch (r.kind) {

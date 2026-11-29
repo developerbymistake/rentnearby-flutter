@@ -165,6 +165,7 @@ List<GetPage<dynamic>> routeStubs() => [
         AppRoutes.buddies,
         AppRoutes.travelBuddies,
         AppRoutes.people,
+        AppRoutes.followRequests,
         AppRoutes.tripOverview,
         AppRoutes.tripReplies,
         AppRoutes.tripDayPlan,

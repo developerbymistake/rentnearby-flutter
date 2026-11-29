@@ -46,7 +46,7 @@ void _putMe(SocialMe? me) {
 final List<String> _visited = [];
 
 List<GetPage<dynamic>> _pages() => [
-      for (final r in [AppRoutes.myTrips, AppRoutes.people, AppRoutes.joinRequests, AppRoutes.travelBuddies])
+      for (final r in [AppRoutes.myTrips, AppRoutes.people, AppRoutes.followRequests, AppRoutes.joinRequests, AppRoutes.travelBuddies])
         GetPage(
           name: r,
           page: () {
@@ -118,7 +118,7 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('taps open My trips Joined and People Requests', (t) async {
+  testWidgets('taps open My trips Joined and Follow requests', (t) async {
     _putMe(_me());
     await pumpSocial(t, _host(), pages: _pages());
     await t.tap(find.byKey(const ValueKey('home-upd-invites')));
@@ -128,8 +128,8 @@ void main() {
     await settle(t);
     await t.tap(find.byKey(const ValueKey('home-upd-follow')));
     await settle(t);
-    expect(Get.arguments, {'tab': 'requests'});
-    expect(_visited, [AppRoutes.myTrips, AppRoutes.people]);
+    expect(Get.arguments, {'tab': 'received'});
+    expect(_visited, [AppRoutes.myTrips, AppRoutes.followRequests]);
     await drain(t);
   });
 

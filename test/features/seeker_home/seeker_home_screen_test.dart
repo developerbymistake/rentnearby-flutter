@@ -159,12 +159,12 @@ void main() {
       await _settle(t);
       await t.tap(find.byKey(const ValueKey('home-upd-follow')));
       await _settle(t);
-      expect(Get.arguments, {'tab': 'requests'});
+      expect(Get.arguments, {'tab': 'received'});
       Get.back();
       await _settle(t);
       await t.tap(find.byKey(const ValueKey('home-upd-join')));
       await _settle(t);
-      expect(visitedRoutes, [AppRoutes.myTrips, AppRoutes.people, AppRoutes.travelBuddies]);
+      expect(visitedRoutes, [AppRoutes.myTrips, AppRoutes.followRequests, AppRoutes.travelBuddies]);
     });
 
     testWidgets('o_sk_1_noOwnerTilesNoPlanNudge', (t) async {

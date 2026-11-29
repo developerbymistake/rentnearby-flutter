@@ -20,6 +20,7 @@ import '../shared/social_test_support.dart';
 
 final _pages = [
   GetPage(name: AppRoutes.people, page: () => Scaffold(body: Text('PEOPLE ${(Get.arguments as Map)['tab']}'))),
+  GetPage(name: AppRoutes.followList, page: () => Scaffold(body: Text('FOLLOW ${(Get.arguments as Map)['tab']}'))),
   GetPage(name: AppRoutes.settings, page: () => const Scaffold(body: Text('SETTINGS'))),
   GetPage(name: AppRoutes.editProfile, page: () => const Scaffold(body: Text('EDIT'))),
   GetPage(name: AppRoutes.myFiledReports, page: () => const Scaffold(body: Text('REPORTS'))),
@@ -59,7 +60,7 @@ void main() {
     }
   }
 
-  testWidgets('counters open People, the gear opens Settings, Edit Profile opens the editor', (t) async {
+  testWidgets('counters open the Followers/Following page, the gear opens Settings, Edit Profile opens the editor', (t) async {
     final server = installServer();
     server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
     putSeeker();
@@ -67,7 +68,13 @@ void main() {
     await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
     await t.tap(find.text(SocialStringsA.followers));
     await settle(t);
-    expect(find.text('PEOPLE followers'), findsOneWidget);
+    expect(find.text('FOLLOW followers'), findsOneWidget);
+    expect(find.textContaining('PEOPLE'), findsNothing);
+    Get.back();
+    await settle(t);
+    await t.tap(find.descendant(of: find.byType(ProfileCounters), matching: find.text(SocialStringsA.followingTab)));
+    await settle(t);
+    expect(find.text('FOLLOW following'), findsOneWidget);
     Get.back();
     await settle(t);
     await t.tap(find.byKey(SeekerProfileScreen.settingsKey));
