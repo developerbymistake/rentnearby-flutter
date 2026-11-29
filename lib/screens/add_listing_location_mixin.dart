@@ -105,6 +105,17 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
 
   void focusAddressField() => _addressFocusNode.requestFocus();
 
+  // Opt-in hooks (taxi keeps the defaults).
+  void onPinChanged({bool manual = true}) {}
+  Widget? get mapOverlay => null;
+
+  bool canPinAt(LatLng p) {
+    final geojson = _districtBoundaryGeoJson;
+    return geojson == null || isPointInGeoJsonFeatureCollection(p.latitude, p.longitude, geojson);
+  }
+
+  void moveMapTo(LatLng target, {double zoom = 14.0}) => _animateTo(target, zoom);
+
   // Edit flows: call after initLocationTracking to restore a saved pin and address.
   void prefillLocation(LatLng pin, String? address) {
     _pinManuallyPlaced = true;
@@ -200,6 +211,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     _setNativePin(newLoc);
     _updateNativeUserDot(newLoc);
     _animateTo(newLoc, _currentZoom);
+    onPinChanged(manual: false);
   }
 
   void _onAddressChanged() {
@@ -478,7 +490,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
           else
             MapFrame3D(
               onMyLocation: () { if (_userLocation != null) _animateTo(_userLocation!, 15.0); },
-              child: MapLibreMap(
+              child: _withOverlay(MapLibreMap(
                 styleString: 'assets/map_style.json',
                 initialCameraPosition: CameraPosition(
                   target: _userLocation ?? const LatLng(AppConstants.fallbackLat, AppConstants.fallbackLng),
@@ -518,8 +530,9 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
                   _pinManuallyPlaced = true;
                   setState(() => _selectedLocation = latLng);
                   _setNativePin(latLng);
+                  onPinChanged();
                 },
-              ),
+              )),
             ),
           Visibility(
             visible: pinned != null,
@@ -535,6 +548,12 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
         ]),
       ),
     );
+  }
+
+  Widget _withOverlay(Widget map) {
+    final overlay = mapOverlay;
+    if (overlay == null) return map;
+    return Stack(children: [Positioned.fill(child: map), Positioned(left: DS.s(10), top: DS.s(10), right: DS.s(10), child: overlay)]);
   }
 
   Widget _placeField(String label, String art, String? value, {bool first = true}) {
@@ -553,7 +572,10 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
   Widget addressStepWidget() => SingleChildScrollView(
     key: const ValueKey(2),
     padding: EdgeInsets.only(bottom: DS.s(24)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    child: addressFieldsWidget(),
+  );
+
+  Widget addressFieldsWidget() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _card(
         art: ListingArt.worldMap,
         title: 'District & City',
@@ -578,6 +600,5 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
               : null,
         ),
       ),
-    ]),
-  );
+    ]);
 }

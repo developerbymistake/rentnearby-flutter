@@ -9,13 +9,14 @@ import 'pill_field.dart';
 import '../tokens/card_tokens.dart';
 
 class OptionTileItem {
-  const OptionTileItem({required this.label, required this.art, this.big});
+  const OptionTileItem({required this.label, this.art, this.big});
 
   final String label;
-  final String art;
+  final String? art;
   final String? big;
 }
 
+// Stay onboarding options: icon-free chips in a wrap (art is ignored).
 class OptionTileGrid extends StatelessWidget {
   const OptionTileGrid({
     super.key,
@@ -25,7 +26,7 @@ class OptionTileGrid extends StatelessWidget {
     required this.onTap,
     this.columns = 3,
     this.errorText,
-    this.tileHeight = 62,
+    this.tileHeight = 44,
   });
 
   final ListingTone tone;
@@ -36,94 +37,50 @@ class OptionTileGrid extends StatelessWidget {
   final String? errorText;
   final double tileHeight;
 
-  static const double topRoom = 38;
-  static const double rowGap = 44;
-
-  Widget _tile(int i, double height, bool bad) {
+  Widget _chip(int i, bool bad) {
     final item = items[i];
     final on = isSelected(i);
-    final small = columns >= 4;
-    final art = small ? 48.0 : 56.0;
-    final halo = small ? 46.0 : 52.0;
     final big = item.big;
+    final text = big == null ? item.label : '$big ${item.label}';
+    final h = DS.s(tileHeight, scaled: false);
     return Tap3D(
       onTap: onTap == null ? null : () => onTap!(i),
-      label: big == null ? item.label : '$big ${item.label}',
+      label: text,
       selected: on,
       exclude: true,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          Container(
-            height: height,
-            alignment: Alignment.bottomCenter,
-            padding: DS.insets(l: 4, r: 4, b: 10),
-            decoration: BoxDecoration(
-              borderRadius: DS.br(CardRadius.card),
-              color: on ? null : Form3D.wash(tone, 0.11),
-              gradient: on ? tone.gradient : null,
-              border: bad ? Border.all(color: Form3D.error, width: 1.5) : null,
-              boxShadow: on ? DS.shadows([BoxShadow(color: tone.shadow, offset: const Offset(1.1, 4), blurRadius: 8)]) : null,
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(item.label, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w700, on ? Colors.white : tone.text, letterSpacing: 0, height: 1.1)),
-            ),
-          ),
-          Positioned(
-            top: DS.s(-32),
-            child: Art3D(asset: item.art, size: art, halo: halo, haloColor: Form3D.wash(tone, 0.14), haloDy: 2, shadowBlur: 4, shadowOffset: const Offset(3, 5)),
-          ),
-          if (big != null)
-            Positioned(
-              top: DS.s(20),
-              left: 0,
-              right: 0,
-              child: Center(child: Text(big, maxLines: 1, style: Ink3D.text(22, FontWeight.w700, on ? Colors.white : tone.text, letterSpacing: 0, height: 1.2))),
-            ),
-          if (on)
-            Positioned(
-              right: DS.s(-7),
-              top: DS.s(-7),
-              child: Container(
-                width: DS.s(22),
-                height: DS.s(22),
-                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: DS.shadows(Form3D.knob)),
-                child: Icon(Icons.check_rounded, size: DS.s(15), color: tone.button),
-              ),
-            ),
-        ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        constraints: BoxConstraints(minHeight: h),
+        padding: DS.sym(h: 18, v: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(h / 2),
+          color: on ? null : Form3D.wash(tone, 0.11),
+          gradient: on ? tone.gradient : null,
+          border: Border.all(color: bad ? Form3D.error : Colors.transparent, width: 1.5),
+          boxShadow: on ? DS.shadows([BoxShadow(color: tone.shadow, offset: const Offset(1.1, 3), blurRadius: 6)]) : null,
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w600, on ? Colors.white : tone.text, letterSpacing: 0)),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final hasBig = items.any((e) => e.big != null);
-    final f13 = DS.f(13);
-    final f22 = DS.f(22);
-    final height = DS.s(hasBig ? tileHeight + 20 : tileHeight) + (scaler.scale(f13) - f13) * 1.4 + (hasBig ? (scaler.scale(f22) - f22) * 1.2 : 0);
     final e = errorText;
     final bad = e != null && e.isNotEmpty;
-    final rows = (items.length / columns).ceil();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var r = 0; r < rows; r++)
-          Padding(
-            padding: EdgeInsets.only(top: r == 0 ? DS.s(topRoom) : DS.gv(rowGap)),
-            child: Row(
-              children: [
-                for (var c = 0; c < columns; c++) ...[
-                  if (c > 0) Gap.h(10),
-                  Expanded(child: r * columns + c < items.length ? _tile(r * columns + c, height, bad) : const SizedBox.shrink()),
-                ],
-              ],
-            ),
-          ),
+        Wrap(
+          spacing: DS.gh(10),
+          runSpacing: DS.gv(10),
+          children: [for (var i = 0; i < items.length; i++) _chip(i, bad)],
+        ),
         if (bad) FieldMessage(error: e),
       ],
     );

@@ -21,6 +21,7 @@ import '../pdf/quote_page_image.dart';
 import '../pdf/quote_templates.dart';
 import '../widgets/quote_calm_limit_sheet.dart';
 import '../widgets/quote_line_card.dart';
+import '../widgets/quote_plain_rows.dart';
 import '../widgets/quote_usage_line.dart';
 
 // Q6 / Q7: the A4 page as an image (offline, no PDF, no count), then Download PDF.
@@ -157,7 +158,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   }
 
   Widget _page() {
-    if (_error != null) return StayErrorCard(art: ListingArt.warning, title: _error!);
+    if (_error != null) return QuoteMessageCard(title: _error!);
     if (_pages.isEmpty) return Padding(padding: DS.all(18), child: const SkeletonFormCard());
     return ValueListenableBuilder<bool>(
       valueListenable: _zoomed,
@@ -255,7 +256,6 @@ class QuoteSavedSheet extends StatelessWidget {
     final u = result.usage;
     return SheetFrame(
       tone: ListingTone.forest,
-      art: ListingArt.memo,
       title: StayQuoteStrings.savedTitle,
       subtitle: StayQuoteStrings.savedSub(f.displayName, f.pages),
       footer: Column(mainAxisSize: MainAxisSize.min, children: [

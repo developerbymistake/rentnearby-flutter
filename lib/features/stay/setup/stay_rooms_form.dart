@@ -364,7 +364,6 @@ class StayRoomsForm extends StatelessWidget {
             label: 'Room Type',
             value: value,
             hint: 'Select',
-            leadingArt: ListingArt.bed,
             onTap: () => _pickRoomType(context, current: roomName, onPicked: onName),
           ),
           PillField(

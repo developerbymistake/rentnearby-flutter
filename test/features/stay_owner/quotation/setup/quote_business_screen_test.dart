@@ -1,3 +1,4 @@
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_hub_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_image_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/data/quote_asset_store.dart';
@@ -46,6 +47,11 @@ void main() {
     expect(find.text(QuoteSetupStrings.nameLocked), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline_rounded), findsWidgets);
     expect(find.widgetWithText(EditableText, 'The Banyan Retreat'), findsNothing);
+  });
+
+  testWidgets('no decorative 3D art: header, logo box and terms row are plain (owner 2026-11-29)', (tester) async {
+    await pump(tester);
+    expect(find.byType(Art3D), findsNothing);
   });
 
   testWidgets('Request change opens the admin request sheet', (tester) async {

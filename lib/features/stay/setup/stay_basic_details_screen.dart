@@ -34,7 +34,9 @@ import '../../stay_owner/stay_owner_deps.dart';
 import '../../stay_owner/widgets/stay_widgets.dart';
 import '../../stay_owner/strings/stay_gate_strings.dart';
 import '../../stay_owner/strings/stay_setup_strings.dart';
+import '../../trip/models/trip_city_model.dart';
 import 'stay_option_sets.dart';
+import 'stay_city_search.dart';
 import 'stay_option_tiles.dart';
 import 'stay_registration_validators.dart';
 import 'stay_rooms_form.dart';
@@ -108,12 +110,60 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   String? _savedRoomsKey;
   String? _savedRulesKey;
   bool _submitting = false;
+  TripCityModel? _pickedCity;
+  bool _autoResolveTried = false;
+  LatLng? _resolvedPin;
 
   @override
   int? get addressMaxLength => 500;
 
+  @override
+  void onPinChanged({bool manual = true}) {
+    if (!mounted || _step != 1) return;
+    if (!manual && (_autoResolveTried || isResolvingDistrict || selectedDistrictId != null)) return;
+    _autoResolveTried = true;
+    _resolveCurrentPin();
+  }
+
+  void _resolveCurrentPin() {
+    _resolvedPin = selectedLocation;
+    resolveAddressIfNeeded();
+  }
+
+  @override
+  Widget? get mapOverlay => StayCitySearchBar(
+        label: _pickedCity?.name,
+        onTap: _searchCity,
+        onClear: () {
+          setState(() => _pickedCity = null);
+          final me = userLocation;
+          if (me != null) moveMapTo(me, zoom: 15);
+        },
+      );
+
+  Future<void> _searchCity() async {
+    FocusScope.of(context).unfocus();
+    final city = await StayCitySearchSheet.pick(
+      context,
+      allow: (c) => canPinAt(LatLng(c.latitude, c.longitude)),
+      selectedKey: _pickedCity?.cityKey,
+    );
+    if (city == null || !mounted) return;
+    setState(() => _pickedCity = city);
+    moveMapTo(LatLng(city.latitude, city.longitude));
+  }
+
+  void _enterLocationStep() {
+    _autoResolveTried = false;
+    final pin = selectedLocation;
+    if (pin == null || isResolvingDistrict) return;
+    if (selectedDistrictId != null && pin == _resolvedPin) return;
+    _autoResolveTried = true;
+    _resolveCurrentPin();
+  }
+
   bool get _onboarding => widget.onboarding;
-  int get _lastStep => _onboarding ? 5 : 3;
+  int get _lastStep => _onboarding ? 4 : 2;
   bool get _busy => _isUploading || _isFinalizing || _submitting || _ctrl.isSaving.value;
 
   static void _planTick() {
@@ -160,9 +210,12 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     final args = _onboarding ? null : Get.arguments;
     if (widget.photosOnly || (args is Map && args['section'] == 'photos')) {
       _photosOnly = true;
-      _step = 3;
+      _step = 2;
     } else if (args is Map && args['section'] == 'location') {
       _step = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _step == 1) _enterLocationStep();
+      });
     }
     final s = _ctrl.stay.value;
     if (s != null) {
@@ -184,7 +237,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       if (s != null && s.roomsDone) _savedRoomsKey = _rooms.key;
       if (s != null && s.rulesDone) _savedRulesKey = _rules.key;
       if (s != null && s.isDraft && s.step1Done) {
-        _step = s.rooms.length >= _rooms.max ? 5 : 4;
+        _step = s.rooms.length >= _rooms.max ? 4 : 3;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) resolveAddressIfNeeded();
         });
@@ -329,7 +382,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   }
 
   void _onResolveOnboardingClosed() {
-    if (_step < 1 || (_onboarding && _step > 3)) return;
+    if (_step < 1 || (_onboarding && _step > 2)) return;
     _showOnboardingClosed();
   }
 
@@ -343,9 +396,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   }
 
   void _handleLocationStale() {
-    if (!mounted || _step <= 1) return;
-    if (_onboarding && _step > 3) return;
-    setState(() => _step = 1);
+    if (!mounted || _step < 1) return;
+    if (_onboarding && _step > 2) return;
+    if (_step != 1) setState(() => _step = 1);
     AppToast.info('Your location may have changed — please recheck your pin.');
   }
 
@@ -535,9 +588,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         return;
       }
       snapLocationToUserIfUnset();
-      setLocationStepActive(false);
-    }
-    if (_step == 2) {
       if (selectedDistrictId == null) {
         AppToast.error('Please select a district to continue');
         return;
@@ -547,17 +597,18 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         focusAddressField();
         return;
       }
+      setLocationStepActive(false);
     }
-    if (_step == 3 && _photos.isEmpty) {
+    if (_step == 2 && _photos.isEmpty) {
       AppToast.error('Please add at least 1 photo of your stay');
       return;
     }
-    if (_step < 3) {
+    if (_step < 2) {
       setState(() => _step++);
-      if (_step == 2) resolveAddressIfNeeded();
-    } else if (_step == 3) {
+      if (_step == 1) _enterLocationStep();
+    } else if (_step == 2) {
       _save();
-    } else if (_step == 4) {
+    } else if (_step == 3) {
       _roomsPrimary();
     } else {
       _submit();
@@ -570,9 +621,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     if (!mounted) return;
     final s = _ctrl.stay.value;
     if (s == null || !s.step1Done) {
-      setState(() => _step = 3);
+      setState(() => _step = 2);
     } else if (!s.roomsDone) {
-      setState(() => _step = 4);
+      setState(() => _step = 3);
     }
   }
 
@@ -604,7 +655,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       _rooms.seed(_ctrl.stay.value);
       _savedRoomsKey = _rooms.key;
     }
-    setState(() => _step = 5);
+    setState(() => _step = 4);
   }
 
   Future<void> _submit() async {
@@ -722,7 +773,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         _photos.every((p) => p.local == null) &&
         (_ctrl.stay.value?.step1Done ?? false)) {
       _dirty = false;
-      setState(() => _step = 4);
+      setState(() => _step = 3);
       return;
     }
     final ok = await _ctrl.saveBasic(body);
@@ -813,7 +864,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           ..addAll(serverPhotos.map(_PhotoEntry.remote));
         _sentPaths.clear();
         _dirty = false;
-        _step = 4;
+        _step = 3;
       });
       return;
     }
@@ -919,16 +970,15 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     OnboardingExit.openMenu(context, isDraft: s == null || s.isDraft, hasDraft: s != null);
   }
 
-  String get _title => !_onboarding || _step < 4 ? 'Basic Details' : (_step == 4 ? 'Rooms' : 'Rules');
+  String get _title => !_onboarding || _step < 3 ? 'Basic Details' : (_step == 3 ? 'Rooms' : 'Rules');
 
-  String get _asset => !_onboarding || _step < 4 ? SetupAssets.hotel : (_step == 4 ? SetupAssets.bed : SetupAssets.clipboard);
+  String get _asset => !_onboarding || _step < 3 ? SetupAssets.hotel : (_step == 3 ? SetupAssets.bed : SetupAssets.clipboard);
 
   String get _primaryLabel => switch (_step) {
         0 => 'Next: Location',
-        1 => 'Next: Address',
-        2 => 'Next: Photos',
-        3 => _onboarding ? 'Next: Rooms' : 'Save',
-        4 => switch (_rooms.action) {
+        1 => 'Next: Photos',
+        2 => _onboarding ? 'Next: Rooms' : 'Save',
+        3 => switch (_rooms.action) {
             StayRoomsAction.add => StayRoomsFormController.addLabel,
             StayRoomsAction.save => StayRoomsFormController.saveLabel,
             StayRoomsAction.next => 'Next: Rules',
@@ -944,16 +994,15 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   Widget _page() => switch (_step) {
         0 => _detailsStep(),
-        1 => _pageScroll(1, locationStepWidget()),
-        2 => addressStepWidget(),
-        3 => Obx(key: const ValueKey(3), () => _photosStep()),
-        4 => _pageScroll(4, StayRoomsForm(controller: _rooms, tone: _tone)),
-        _ => _pageScroll(5, StayRulesForm(controller: _rules, tone: _tone)),
+        1 => _pageScroll(1, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [locationStepWidget(), addressFieldsWidget()])),
+        2 => Obx(key: const ValueKey(2), () => _photosStep()),
+        3 => _pageScroll(3, StayRoomsForm(controller: _rooms, tone: _tone)),
+        _ => _pageScroll(4, StayRulesForm(controller: _rules, tone: _tone)),
       };
 
   StayBusy _savingBusy() => switch (_step) {
-        4 => const StayBusy(message: 'Saving rooms...', art: SetupAssets.bed),
-        5 => const StayBusy(message: 'Submitting...', art: SetupAssets.key),
+        3 => const StayBusy(message: 'Saving rooms...', art: SetupAssets.bed),
+        4 => const StayBusy(message: 'Submitting...', art: SetupAssets.key),
         _ => const StayBusy(message: 'Saving your stay...'),
       };
 
@@ -975,7 +1024,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           body: Column(children: [
             StayPageHeader(
               title: _title,
-              subtitle: _onboarding ? 'Step ${_step + 1} of 6' : 'Step 1 of 4',
+              subtitle: _onboarding ? 'Step ${_step + 1} of 5' : 'Step 1 of 3',
               onBack: _isUploading ? null : _handleBack,
               asset: _asset,
               leadingIcon: _gatedFirstPage ? Icons.more_vert_rounded : null,
@@ -984,7 +1033,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
             ),
             StepProgressHeader(
               tone: _tone,
-              labels: _onboarding ? const ['Details', 'Location', 'Address', 'Photos', 'Rooms', 'Rules'] : const ['Details', 'Location', 'Address', 'Photos'],
+              labels: _onboarding ? const ['Details', 'Location', 'Photos', 'Rooms', 'Rules'] : const ['Details', 'Location', 'Photos'],
               current: _step,
             ),
             Expanded(
@@ -1011,7 +1060,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                   _isFinalizing ||
                   _isUploading ||
                   _submitting ||
-                  (_step == 2 && (isResolvingDistrict || selectedDistrictId == null || !hasAddressText));
+                  (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || !hasAddressText));
               return FormFooter(
                 tone: _tone,
                 primaryLabel: _primaryLabel,
@@ -1033,7 +1082,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           ),
         Obx(() => _ctrl.isSaving.value || _submitting ? _savingBusy() : const SizedBox.shrink()),
         if (_isFinalizing) const StayBusy(message: 'Please wait...'),
-        if (_step == 2 && showAddressResolveOverlay) const StayBusy(message: 'Please wait...', art: ListingArt.compass),
+        if (_step == 1 && showAddressResolveOverlay) const StayBusy(message: 'Please wait...', art: ListingArt.compass),
       ]),
     );
   }

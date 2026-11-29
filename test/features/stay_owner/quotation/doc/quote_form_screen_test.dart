@@ -67,6 +67,17 @@ void main() {
     expect(engine.calls, contains('warmUp'));
   });
 
+  testWidgets('New quotation from Home: blank form, no enquiry asked, guest typed by hand', (t) async {
+    await pump(t);
+    expect(find.text(StayQuoteStrings.newQuotation), findsOneWidget);
+    expect(find.text(StayQuoteStrings.chooseEnquiry), findsNothing);
+    final name = find.descendant(of: find.byWidgetPredicate((w) => w is PillField && w.label == StayQuoteStrings.guestName), matching: find.byType(EditableText));
+    expect(t.widget<EditableText>(name).controller.text, isEmpty);
+    await t.enterText(name, 'Walk-in guest');
+    await t.pump();
+    expect(find.text('Walk-in guest'), findsWidgets);
+  });
+
   testWidgets('Q9 / I5 no GSTIN: hint line; after Business details saves a GSTIN the GST field shows at once', (t) async {
     await pump(t);
     expect(find.text(StayQuoteStrings.gst), findsNothing);

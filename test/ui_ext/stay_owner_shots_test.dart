@@ -364,7 +364,6 @@ void main() {
     testWidgets('bd_address', (t) async {
       await capture(t, () => basicScreen(stay: stayJson(s1: true)..['address'] = 'Near Anasakti Ashram, Kausani'), 'bd_address', after: () async {
         await tapText(t, 'Next: Location');
-        await tapText(t, 'Next: Address');
         await t.pump(const Duration(seconds: 1));
       }, variants: false);
       expect(find.text('Next: Photos'), findsOneWidget);
@@ -653,7 +652,6 @@ void main() {
 
     Future<void> toPhotos(WidgetTester t) async {
       await tapText(t, 'Next: Location');
-      await tapText(t, 'Next: Address');
       await t.pump(const Duration(seconds: 1));
       await tapText(t, 'Next: Photos');
       await t.pump(const Duration(milliseconds: 600));
@@ -772,8 +770,9 @@ void main() {
     testWidgets('bd_stale', (t) async {
       await capture(t, () => basicScreen(stay: stayJson(s1: true)..['address'] = 'Near Anasakti Ashram, Kausani'), 'bd_stale', after: () async {
         await tapText(t, 'Next: Location');
-        await tapText(t, 'Next: Address');
         await t.pump(const Duration(seconds: 1));
+        await tapText(t, 'Next: Photos');
+        await t.pump(const Duration(milliseconds: 600));
         Get.find<LocationController>().resumeLocationRefreshedTrigger.value++;
         await t.pump(const Duration(milliseconds: 400));
       }, height: 1000, variants: false, expectText: 'Your location may have changed — please recheck your pin.');
@@ -786,7 +785,6 @@ void main() {
         return w;
       }, 'bd_closed', after: () async {
         await tapText(t, 'Next: Location');
-        await tapText(t, 'Next: Address');
         await t.pump(const Duration(seconds: 1));
       }, height: 1000, variants: false);
       expect(find.text('Not open here yet'), findsOneWidget);

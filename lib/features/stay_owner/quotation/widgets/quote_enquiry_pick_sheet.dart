@@ -8,9 +8,9 @@ import '../../../trip/models/trip_enquiry_model.dart';
 import '../../enquiries_tab/stay_work_format.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../../strings/stay_work_strings.dart';
-import '../../widgets/stay_widgets.dart';
 import '../model/quote_prefill.dart';
 import 'quote_line_card.dart';
+import 'quote_plain_rows.dart';
 
 typedef QuoteEnquiryLoader = Future<List<TripEnquiryModel>> Function(String bucket);
 
@@ -90,12 +90,11 @@ class _QuoteEnquiryPickSheetState extends State<QuoteEnquiryPickSheet> {
       );
     }
     if (items.isEmpty) return Padding(padding: DS.sym(v: 16), child: Text(StayQuoteStrings.noEnquiries, style: QuoteText.body.copyWith(color: Ink3D.sub)));
-    return StayRowsCard(
+    return QuotePlainRowsCard(
       margin: DS.insets(t: 10, b: 8),
       rows: [
         for (final e in items)
-          StayRowData(
-            art: ListingArt.speechBalloon,
+          QuotePlainRow(
             title: StayEnquiryFormat.guest(e),
             sub: _sub(e),
             semantics: StayEnquiryFormat.guest(e),

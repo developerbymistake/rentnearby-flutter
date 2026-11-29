@@ -85,8 +85,6 @@ class QuoteUsageHero extends StatelessWidget {
               ],
             ),
           ),
-          Gap.h(10),
-          ExcludeSemantics(child: Art3D(asset: ListingArt.memo, size: 56)),
         ],
       ),
     );

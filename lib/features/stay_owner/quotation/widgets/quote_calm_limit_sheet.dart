@@ -51,7 +51,6 @@ class QuoteCalmLimitSheet extends StatelessWidget {
     final r = resetsAt;
     return SheetFrame(
       tone: ListingTone.forest,
-      art: ListingArt.calendar,
       title: StayQuoteStrings.allUsed(limit),
       subtitle: r == null ? StayQuoteStrings.calmBodyNoDate(limit) : StayQuoteStrings.calmBody(limit, QuoteTime.toIst(r)),
       footer: PrimaryButton(label: StayQuoteStrings.ok, tone: StayCalKit.green, onPressed: () => Navigator.of(context).pop()),
