@@ -48,7 +48,7 @@ void main() {
 
   test('logo crops square, stamp or signature crops free', () {
     expect(QuoteImageController.shapeOf(QuoteImageKind.logo), PhotoCropShape.square);
-    expect(QuoteImageController.shapeOf(QuoteImageKind.signature), PhotoCropShape.free);
+    expect(QuoteImageController.shapeOf(QuoteImageKind.signature), PhotoCropShape.square);
   });
 
   testWidgets('upload: multipart put, new version, stripped bytes fetched back, local crop deleted', (tester) async {

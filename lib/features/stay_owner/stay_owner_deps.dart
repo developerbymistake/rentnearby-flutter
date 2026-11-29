@@ -8,11 +8,12 @@ import '../owner_core/data/owner_args.dart';
 
 abstract final class StayOwnerDeps {
   static Widget _none() => const SizedBox.shrink();
+  static Widget _noneFor(bool _) => const SizedBox.shrink();
   static Future<void> _noRefresh() async {}
 
   static Widget Function() upcomingCard = _none;
   static Widget Function() planCard = _none;
-  static Widget Function() quotationsCard = _none;
+  static Widget Function(bool approved) quotationsCard = _noneFor;
   static Widget Function() hubCalendarRow = _none;
   static Widget Function() hubSpecialPricesRow = _none;
   static Widget Function() reminderRow = _none;
@@ -43,7 +44,7 @@ abstract final class StayOwnerDeps {
   static void debugReset() {
     upcomingCard = _none;
     planCard = _none;
-    quotationsCard = _none;
+    quotationsCard = _noneFor;
     hubCalendarRow = _none;
     hubSpecialPricesRow = _none;
     reminderRow = _none;

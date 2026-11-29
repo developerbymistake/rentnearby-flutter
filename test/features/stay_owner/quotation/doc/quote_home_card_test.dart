@@ -42,6 +42,6 @@ void main() {
 
   test('the Home hook is empty until the bindings assign it', () {
     StayOwnerDeps.debugReset();
-    expect(StayOwnerDeps.quotationsCard(), isA<SizedBox>());
+    expect(StayOwnerDeps.quotationsCard(true), isA<SizedBox>());
   });
 }

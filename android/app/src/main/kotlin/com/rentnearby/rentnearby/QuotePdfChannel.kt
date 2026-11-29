@@ -26,6 +26,7 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.os.Environment
 import android.os.Handler
+import android.util.Log
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.print.PrintAttributes
@@ -75,6 +76,8 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         private const val MAX_NAME = 76
         private const val LOW_RAM_WIDTH = 720
         private const val JS_TIMEOUT_MS = 8000L
+        private const val DRAW_FALLBACK_MS = 1200L
+        private const val TAG = "QuotePdf"
         private const val RENDER_TIMEOUT_MS = 30_000L
         private const val STEP_TIMEOUT_MS = 12_000L
         private const val RASTER_SCALE = 2.5f
@@ -108,7 +111,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         private val watchdog = Runnable {
             if (!answered) {
                 destroyWebView()
-                done(null, Fail("RenderFailed", "timeout"))
+                done(null, Fail("RenderFailed", "watchdog"))
             }
         }
 
@@ -139,7 +142,12 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 current = null
                 running = false
             }
-            if (fail != null) result.error(fail.code, fail.message, null) else result.success(value)
+            if (fail != null) {
+                Log.w(TAG, "quote job failed: ${fail.code} ${fail.message}")
+                result.error(fail.code, fail.message, null)
+            } else {
+                result.success(value)
+            }
             main.post { next() }
         }
 
@@ -402,9 +410,9 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 return true
             }
         }
-        // Attached far off-screen so the renderer draws it like a real view; never visible, never focusable.
+        // Attached at (0,0) under the Flutter view (index 0): drawn by the system, covered by Flutter, never focusable.
         val box = FrameLayout(activity)
-        box.translationX = -100_000f
+        box.clipChildren = false
         box.isClickable = false
         box.isFocusable = false
         box.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -526,13 +534,9 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 }
                 if (state != null && state.optInt("id") == id) {
                     val layout = Layout(state.optBoolean("ok"), state.optInt("pages"), state.optInt("fit"), state.optString("reason").ifEmpty { null })
-                    view.postVisualStateCallback(id.toLong(), object : WebView.VisualStateCallback() {
-                        override fun onComplete(requestId: Long) {
-                            if (view === webView) job.guard { then(layout) }
-                        }
-                    })
+                    afterDraw(job, view, id) { then(layout) }
                 } else if (System.currentTimeMillis() > until) {
-                    job.done(null, Fail("RenderFailed", "timeout"))
+                    job.done(null, Fail("RenderFailed", "js-timeout"))
                 } else {
                     main.postDelayed({ poll(job, view, id, until, then) }, 16)
                 }
@@ -553,12 +557,24 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         val id = ++seq
         view.post {
             if (view !== webView || !job.alive) return@post
-            view.postVisualStateCallback(id.toLong(), object : WebView.VisualStateCallback() {
-                override fun onComplete(requestId: Long) {
-                    if (view === webView) job.guard(then)
-                }
-            })
+            afterDraw(job, view, id, then)
         }
+    }
+
+    // VisualStateCallback may never fire for a view the system does not draw; a short fallback keeps the job moving.
+    private fun afterDraw(job: Job, view: WebView, id: Int, then: () -> Unit) {
+        var fired = false
+        val go = {
+            if (!fired && view === webView) {
+                fired = true
+                job.guard(then)
+            }
+        }
+        view.postVisualStateCallback(id.toLong(), object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) = go()
+        })
+        view.invalidate()
+        main.postDelayed({ go() }, DRAW_FALLBACK_MS)
     }
 
     private fun watermark(bitmap: Bitmap, label: String) {
