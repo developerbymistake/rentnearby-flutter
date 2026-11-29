@@ -758,7 +758,7 @@ class TaxiRingDevice {
     final raw = await channel.invokeMapMethod<String, dynamic>(deviceInfoMethod);
     if (raw == null) return null;
     final manufacturer = raw['manufacturer']?.toString();
-    final sdk = raw['androidSdk'];
+    final sdk = raw['androidSdk'] ?? raw['sdk'];
     return (
       manufacturer: manufacturer == null || manufacturer.isEmpty ? null : manufacturer,
       androidSdk: sdk is int ? sdk : int.tryParse(sdk?.toString() ?? '') ?? 0,

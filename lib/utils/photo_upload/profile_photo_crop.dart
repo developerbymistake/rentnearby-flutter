@@ -6,7 +6,7 @@ import '../../config/profile_photo_strings.dart';
 import '../../design/design.dart';
 import 'app_photo_pick.dart';
 
-// profile = round profile photo; square = business logo; free = stamp or signature, any wide box.
+// profile = round profile photo; square = business logo and stamp/signature; free = any box (not used by quotations).
 enum PhotoCropShape { profile, square, free }
 
 abstract final class ProfilePhotoCrop {

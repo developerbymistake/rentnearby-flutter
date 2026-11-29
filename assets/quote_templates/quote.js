@@ -304,9 +304,14 @@
     return JSON.parse(new TextDecoder('utf-8').decode(bytes));
   }
 
+  // A wait that never settles must not hold the answer: it ends after ms.
+  function capped(p, ms) {
+    return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]);
+  }
+
   function fontsReady() {
     document.body.getBoundingClientRect();
-    return document.fonts ? document.fonts.ready : Promise.resolve();
+    return document.fonts ? capped(document.fonts.ready, 2500) : Promise.resolve();
   }
 
   // Image boxes have fixed sizes in quote.css, so the fit never depends on them; draw and print wait for them.
@@ -314,7 +319,7 @@
     var waits = [];
     each(pagesEl(), 'img[src]', function (img) {
       if (!visible(img)) return;
-      waits.push(img.decode ? img.decode().catch(function () { hideRow(img); }) : Promise.resolve());
+      waits.push(img.decode ? capped(img.decode().catch(function () { hideRow(img); }), 2000) : Promise.resolve());
     });
     return Promise.all(waits);
   }

@@ -116,10 +116,13 @@ void main() {
       '@Volatile private var imgUser',
       'offsetByCodePoints',
       'LOW_RAM_WIDTH',
+      'DRAW_FALLBACK_MS',
+      'afterDraw(job, view, id)',
     ]) {
       expect(kt, contains(rule), reason: rule);
     }
     expect(kt.contains('onGone'), isFalse);
+    expect(kt.contains('translationX'), isFalse, reason: 'an off-screen view is never drawn, so the visual state callback never comes');
     expect(kt.contains('if (!running) destroyWebView()'), isFalse, reason: 'dispose during a job is deferred, never dropped');
   });
 

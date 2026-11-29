@@ -22,6 +22,6 @@ abstract final class StayOwnerBindings {
     PlanCopies.stay = const StayPlanCopy();
     StayOwnerDeps.planCard = () => const StayHomePlanCard();
     // end A8
-    StayOwnerDeps.quotationsCard = () => const QuoteHomeCard();
+    StayOwnerDeps.quotationsCard = (approved) => QuoteHomeCard(approved: () => approved);
   }
 }

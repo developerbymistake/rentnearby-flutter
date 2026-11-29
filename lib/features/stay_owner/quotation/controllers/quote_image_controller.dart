@@ -40,7 +40,8 @@ class QuoteImageController extends GetxController {
     }
   }
 
-  static PhotoCropShape shapeOf(QuoteImageKind kind) => kind == QuoteImageKind.logo ? PhotoCropShape.square : PhotoCropShape.free;
+  // Logo and stamp are both square only (owner 2026-11-29), like the profile photo crop.
+  static PhotoCropShape shapeOf(QuoteImageKind kind) => PhotoCropShape.square;
 
   void _say(String m) => _tell?.call(m);
 

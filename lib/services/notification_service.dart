@@ -219,7 +219,8 @@ class NotificationService extends GetxService {
       if (StorageService.isLoggedIn) await StorageService.saveFcmToken(token);
     },
     isLoggedIn: () => StorageService.isLoggedIn,
-    isDriver: () => Get.isRegistered<AuthController>() && Get.find<AuthController>().canListTaxis.value,
+    isDriver: () =>
+        Get.isRegistered<AuthController>() && (Get.find<AuthController>().canListTaxis.value || Get.find<AuthController>().canListStays.value),
     fetchToken: () => FirebaseMessaging.instance.getToken(),
   );
 
@@ -1042,13 +1043,11 @@ class NotificationService extends GetxService {
     // completes first — prevents two system dialogs overlapping on Android 13+.
     await Future.delayed(const Duration(seconds: 3));
 
-    final settings = await FirebaseMessaging.instance.requestPermission(
+    await FirebaseMessaging.instance.requestPermission(
       alert: true,
       badge: true,
       sound: true,
     );
-    if (settings.authorizationStatus == AuthorizationStatus.denied) return;
-
     final pending = _remoteClear;
     if (pending != null) await pending;
     final token = await FirebaseMessaging.instance.getToken();
