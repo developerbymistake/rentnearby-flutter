@@ -8,9 +8,10 @@ import '../../../stay/setup/stay_setup_controller.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../../widgets/stay_widgets.dart';
 import 'quote_line_card.dart';
+import 'quote_plain_rows.dart';
 import 'quote_usage_line.dart';
 
-// Home entry (mock Q1): only for an approved stay, count from /plans/me (no hub call).
+// Home entry: New quotation opens a blank form for any guest; only for an approved stay, count from /plans/me.
 class QuoteHomeCard extends StatelessWidget {
   const QuoteHomeCard({super.key, this.approved});
 
@@ -36,52 +37,29 @@ class QuoteHomeCard extends StatelessWidget {
       final view = QuoteUsageSource.view();
       return Container(
         margin: DS.insets(l: 18, t: 22, r: 18),
+        padding: DS.all(14),
         decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.hero), boxShadow: DS.shadows(Ink3D.softShadow)),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: DS.br(CardRadius.hero),
-            onTap: openList,
-            child: Padding(
-              padding: DS.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(children: [
-                    Container(
-                      width: DS.s(52),
-                      height: DS.s(52),
-                      decoration: BoxDecoration(color: StayLook.greenSoft, borderRadius: DS.circular(14)),
-                      child: Center(child: ExcludeSemantics(child: Art3D(asset: ListingArt.memo, size: 40))),
-                    ),
-                    Gap.h(12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(StayQuoteStrings.title, style: QuoteText.head),
-                        Text(StayQuoteStrings.homeSub, style: QuoteText.small),
-                      ]),
-                    ),
-                    Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint),
-                  ]),
-                  Gap.v(12),
-                  Divider(height: DS.s(1), thickness: DS.s(1), color: StayLook.rowLine),
-                  Gap.v(4),
-                  Row(children: [
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(children: [
-                          TextSpan(text: '${StayQuoteStrings.thisMonth} '),
-                          TextSpan(text: view.countLine, style: QuoteText.label),
-                        ]),
-                        style: QuoteText.small.copyWith(color: Ink3D.sub),
-                      ),
-                    ),
-                    StayPill(label: StayQuoteStrings.newQuotation, kind: StayPillKind.forest, onTap: newQuotation),
-                  ]),
-                ],
-              ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text(StayQuoteStrings.title, style: QuoteText.head)),
+            Text(StayQuoteStrings.homeSub, style: QuoteText.small),
+            Text(QuoteHomeStrings.anyGuest, style: QuoteText.small),
+            Gap.v(8),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${StayQuoteStrings.thisMonth} '),
+                TextSpan(text: view.countLine, style: QuoteText.label),
+              ]),
+              style: QuoteText.small.copyWith(color: Ink3D.sub),
             ),
-          ),
+            Gap.v(10),
+            Row(children: [
+              Expanded(flex: 2, child: StayPill(label: StayQuoteStrings.newQuotation, kind: StayPillKind.forest, expand: true, onTap: newQuotation)),
+              Gap.h(10),
+              Expanded(child: StayPill(label: QuoteHomeStrings.seeAll, kind: StayPillKind.outline, expand: true, onTap: openList)),
+            ]),
+          ],
         ),
       );
     });

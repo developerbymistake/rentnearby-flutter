@@ -79,7 +79,6 @@ class _QuoteTermsSheetState extends State<QuoteTermsSheet> {
       final at = widget.acceptedAt;
       return SheetFrame(
         tone: _tone,
-        art: ListingArt.shield,
         title: QuoteTermsStrings.reReadTitle,
         subtitle: at == null ? null : QuoteSetupStrings.agreedOn(QuoteTermsSheet.dateText(at)),
         footer: SecondaryButton(label: QuoteTermsStrings.close, neutral: true, onPressed: () => Navigator.of(context).pop()),
@@ -88,7 +87,6 @@ class _QuoteTermsSheetState extends State<QuoteTermsSheet> {
     }
     return SheetFrame(
         tone: _tone,
-        art: ListingArt.shield,
         title: QuoteTermsStrings.title,
         subtitle: QuoteTermsStrings.subtitle,
         showClose: false,

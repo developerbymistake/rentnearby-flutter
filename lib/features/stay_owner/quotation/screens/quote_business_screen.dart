@@ -21,6 +21,7 @@ import '../controllers/quote_profile_controller.dart';
 import '../data/quote_models.dart';
 import '../widgets/quote_bank_sheet.dart';
 import '../widgets/quote_name_change_sheet.dart';
+import '../widgets/quote_plain_rows.dart';
 import '../widgets/quote_terms_sheet.dart';
 
 // Mock Q2 (three frames): Business details, filled once and used on every quotation.
@@ -118,7 +119,7 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
         backgroundColor: ListingPalette.forest.page,
         body: Column(
           children: [
-            StayPageHeader(title: QuoteSetupStrings.title, subtitle: QuoteSetupStrings.subtitle, onBack: _back, asset: SetupAssets.hotel),
+            StayPageHeader(title: QuoteSetupStrings.title, subtitle: QuoteSetupStrings.subtitle, onBack: _back, asset: ''),
             Expanded(
               child: Obx(() {
                 final h = _hub.hub.value;
@@ -190,7 +191,7 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
               decoration: BoxDecoration(color: StayLook.lockedRow, borderRadius: DS.circular(12)),
               clipBehavior: Clip.antiAlias,
               child: path == null
-                  ? Center(child: ExcludeSemantics(child: Art3D(asset: ListingArt.framedPicture, size: 30)))
+                  ? null
                   : Image.file(File(path), fit: BoxFit.contain, cacheWidth: DS.s(156).round(), gaplessPlayback: true),
             ),
             Gap.h(12),
@@ -314,9 +315,8 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
 
   Widget _termsRow(QuoteHub h) {
     final at = h.terms.acceptedAt;
-    return StayRowsCard(rows: [
-      StayRowData(
-        art: ListingArt.shield,
+    return QuotePlainRowsCard(rows: [
+      QuotePlainRow(
         title: QuoteSetupStrings.termsRow,
         sub: at == null ? null : QuoteSetupStrings.agreedOn(QuoteTermsSheet.dateText(at)),
         trailing: Icon(Icons.chevron_right_rounded, size: DS.s(24), color: _tone.text),
@@ -398,8 +398,6 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
         padding: DS.insets(l: 8, t: 6, r: 8),
         child: Row(
           children: [
-            Icon(Icons.lock_outline_rounded, size: DS.s(14), color: Ink3D.grey),
-            Gap.h(6),
             Expanded(child: Text(QuoteSetupStrings.shownOnDocs, style: FieldMessage.helperStyle)),
           ],
         ),

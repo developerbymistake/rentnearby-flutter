@@ -78,7 +78,7 @@ void main() {
   testWidgets('a resumed draft opens on Rooms with 0 or 1 saved room and on Rules with 2', (t) async {
     setupFor(stayModel(draftJson(step1: true)));
     await _open(t);
-    expect(find.text('Step 5 of 6'), findsOneWidget);
+    expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
     expect(find.byType(RoomCard3D), findsNothing);
     expect(find.text('Add room'), findsOneWidget);
@@ -89,7 +89,7 @@ void main() {
 
     setupFor(stayModel(draftJson(step1: true, roomCount: 1)));
     await _open(t);
-    expect(find.text('Step 5 of 6'), findsOneWidget);
+    expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(find.text('Deluxe'), findsOneWidget);
     expect(find.byType(RoomCard3D), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
@@ -102,7 +102,7 @@ void main() {
 
     setupFor(stayModel(draftJson(step1: true, rooms: true)));
     await _open(t);
-    expect(find.text('Step 6 of 6'), findsOneWidget);
+    expect(find.text('Step 5 of 5'), findsOneWidget);
     await _close(t);
   });
 
@@ -111,7 +111,7 @@ void main() {
     await _open(t);
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text('Step 5 of 6'), findsOneWidget);
+    expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(find.byType(RoomCard3D), findsNWidgets(2));
     expect(find.text('Next: Rules'), findsOneWidget);
     expect(find.text('Add room'), findsNothing);
@@ -133,12 +133,12 @@ void main() {
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rooms']);
     expect(FakeStayRepo.last!.lastRooms!.last['pricePerNight'], 5000);
-    expect(find.text('Step 6 of 6'), findsOneWidget);
+    expect(find.text('Step 5 of 5'), findsOneWidget);
     await t.tap(find.text('Pets allowed'));
     await t.pump();
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text('Step 5 of 6'), findsOneWidget);
+    expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(find.text('Deluxe'), findsOneWidget);
     expect(find.text('Family Room'), findsOneWidget);
     expect(find.byType(DashedAddRow3D), findsNothing);
@@ -156,7 +156,7 @@ void main() {
   testWidgets('Submit saves rules then submits and opens main', (t) async {
     setupFor(stayModel(draftJson(step1: true, rooms: true)));
     await _open(t);
-    expect(find.text('Step 6 of 6'), findsOneWidget);
+    expect(find.text('Step 5 of 5'), findsOneWidget);
     expect(find.text('Dashboard opens after submit'), findsOneWidget);
     await t.tap(find.text('Submit').last);
     await _settle(t);
@@ -174,7 +174,7 @@ void main() {
     await t.tap(find.text('Submit').last);
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rules']);
-    expect(find.text('Step 6 of 6'), findsOneWidget);
+    expect(find.text('Step 5 of 5'), findsOneWidget);
     await t.tap(find.text('Submit').last);
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rules', 'rules', 'submit']);
@@ -185,12 +185,12 @@ void main() {
   testWidgets('Back on page 1 opens role correction only when allowed', (t) async {
     setupFor(null, canCorrect: false);
     await _open(t);
-    expect(find.text('Step 1 of 6'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
     await t.binding.handlePopRoute();
     await _settle(t);
     expect(find.text('role page'), findsNothing);
-    expect(find.text('Step 1 of 6'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
     await _close(t);
 
     setupFor(null);
@@ -284,7 +284,7 @@ void main() {
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rooms']);
     expect([for (final r in FakeStayRepo.last!.lastRooms!) r['roomName']], ['Standard', 'Suite']);
-    expect(find.text('Step 6 of 6'), findsOneWidget);
+    expect(find.text('Step 5 of 5'), findsOneWidget);
     await _close(t);
   });
 
@@ -328,7 +328,7 @@ void main() {
     await _open(t, home: const Scaffold(body: Text('below')));
     Get.to<void>(() => const StayBasicDetailsScreen(onboarding: true));
     await _settle(t);
-    expect(find.text('Step 1 of 6'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
     await t.binding.handlePopRoute();
     await _settle(t);
     expect(find.text('Discard changes?'), findsNothing);

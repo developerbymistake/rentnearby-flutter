@@ -18,6 +18,7 @@ import '../model/quote_source.dart';
 import '../pdf/quote_templates.dart';
 import '../widgets/quote_enquiry_pick_sheet.dart';
 import '../widgets/quote_line_card.dart';
+import '../widgets/quote_plain_rows.dart';
 import '../widgets/quote_usage_line.dart';
 
 // Q3: this month's count, documents on this phone (drafts first), New quotation / From an enquiry.
@@ -96,12 +97,10 @@ class _QuoteListScreenState extends State<QuoteListScreen> {
     return at.year == now.year && at.month == now.month && at.day == now.day ? StayQuoteStrings.today : StayQuoteStrings.dayMonth(at);
   }
 
-  StayRowData _row(QuoteIndexRow r) {
+  QuotePlainRow _row(QuoteIndexRow r) {
     final name = r.guest.isEmpty ? StayQuoteDocStrings.guest : r.guest;
     final title = r.downloaded && r.number != null ? '${r.number} · $name' : '${StayQuoteStrings.draft} · $name';
-    return StayRowData(
-      art: ListingArt.memo,
-      tint: StayLook.greenSoft,
+    return QuotePlainRow(
       title: title,
       sub: _sub(r),
       semantics: title,
@@ -128,18 +127,18 @@ class _QuoteListScreenState extends State<QuoteListScreen> {
       return ListView(
         padding: DS.insets(b: 24),
         children: [
-          if (_source.offline) StaySmallLine(text: StayQuoteStrings.offline, art: ListingArt.antenna),
+          if (_source.offline) StaySmallLine(text: StayQuoteStrings.offline),
           QuoteUsageHero(view: QuoteUsageSource.view(hub: usage)),
           if (c != null && c.loaded.value && rows.isEmpty)
-            StayErrorCard(art: ListingArt.memo, title: StayQuoteStrings.emptyTitle, message: StayQuoteStrings.emptyBody),
+            QuoteMessageCard(title: StayQuoteStrings.emptyTitle, message: StayQuoteStrings.emptyBody),
           if (drafts.isNotEmpty) ...[
             const StaySectionTitle(title: StayQuoteStrings.notDownloaded),
-            StayRowsCard(rows: [for (final r in drafts) _row(r)]),
+            QuotePlainRowsCard(rows: [for (final r in drafts) _row(r)]),
           ],
           if (downloaded.isNotEmpty) ...[
             const StaySectionTitle(title: StayQuoteStrings.downloadedHere),
             StaySmallLine(text: StayQuoteStrings.nothingOnline),
-            StayRowsCard(rows: [for (final r in downloaded) _row(r)]),
+            QuotePlainRowsCard(rows: [for (final r in downloaded) _row(r)]),
           ],
         ],
       );

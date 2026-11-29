@@ -114,11 +114,11 @@ class StayRulesForm extends StatelessWidget {
               title: 'House Rules',
               tag: 'Required',
               child: Column(children: [
-                _switchRow('Pets allowed', 'pets', c.pets, (v) => c.pets = v),
-                _switchRow('Smoking allowed', 'smoking', c.smoking, (v) => c.smoking = v),
-                _switchRow('Alcohol allowed', 'alcohol', c.alcohol, (v) => c.alcohol = v),
-                _switchRow('Unmarried couples allowed', 'couples', c.couples, (v) => c.couples = v),
-                _switchRow('ID proof required', 'idProof', c.idProof, (v) => c.idProof = v),
+                _switchRow('Pets allowed', c.pets, (v) => c.pets = v),
+                _switchRow('Smoking allowed', c.smoking, (v) => c.smoking = v),
+                _switchRow('Alcohol allowed', c.alcohol, (v) => c.alcohol = v),
+                _switchRow('Unmarried couples allowed', c.couples, (v) => c.couples = v),
+                _switchRow('ID proof required', c.idProof, (v) => c.idProof = v),
               ]),
             ),
             FormSectionCard(
@@ -143,15 +143,13 @@ class StayRulesForm extends StatelessWidget {
         tone: tone,
         label: label,
         value: StayOptionSets.time12(StayRulesFormController.hhmm(value)),
-        leadingArt: ListingArt.key,
         trailing: const SizedBox.shrink(),
         onTap: onTap,
       );
 
-  Widget _switchRow(String label, String rule, bool value, void Function(bool) apply) => ToggleRow(
+  Widget _switchRow(String label, bool value, void Function(bool) apply) => ToggleRow(
         tone: tone,
         label: label,
-        art: StayOptionTiles.houseRuleArt(rule),
         value: value,
         divider: true,
         onChanged: (v) => controller.update(() => apply(v)),
