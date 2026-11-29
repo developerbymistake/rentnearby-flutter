@@ -7,12 +7,25 @@ import 'package:bakhli/config/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('hub shows six tiles in order, where, groups and buddy are live', () {
+  test('hub shows the eight mock tiles in order; where, stays, taxi, groups and buddy are live', () {
     final v = HubTiles.visible();
-    expect(v.map((t) => t.id).toList(), ['where', 'groups', 'buddy', 'adventures', 'rentals', 'guide']);
-    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['where', 'groups', 'buddy']);
+    expect(v.map((t) => t.id).toList(), ['where', 'stays', 'taxi', 'groups', 'buddy', 'rentals', 'adventures', 'guide']);
+    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['where', 'stays', 'taxi', 'groups', 'buddy']);
+    expect(v.where((t) => t.status == HubTileStatus.soon).map((t) => t.id).toList(), ['rentals', 'adventures', 'guide']);
+    expect(v.firstWhere((t) => t.id == 'stays').route, AppRoutes.stayBrowse);
+    expect(v.firstWhere((t) => t.id == 'taxi').route, AppRoutes.taxiBrowse);
     expect(v.firstWhere((t) => t.id == 'groups').route, AppRoutes.travelBuddies);
     expect(v.firstWhere((t) => t.id == 'buddy').route, AppRoutes.people);
+  });
+
+  test('stays, taxi and rent a bike tiles carry the mock copy', () {
+    HubTileConfig tile(String id) => HubTiles.all.firstWhere((t) => t.id == id);
+    expect(tile('stays').line, 'Homestays, villas and more');
+    expect(tile('stays').title, 'STAYS');
+    expect(tile('taxi').line, 'Local taxis for your trip');
+    expect(tile('taxi').title, 'TAXI');
+    expect(tile('rentals').line, 'Bikes and scooters');
+    expect(tile('rentals').title, 'RENT A BIKE');
   });
 
   test('tile sides alternate left and right', () {
@@ -38,19 +51,32 @@ void main() {
     expect(groupsArt.any(buddy.art.map((a) => a.asset).contains), isFalse);
   });
 
-  test('each tile shows one big new picture', () {
+  test('each tile shows its mock picture', () {
     final art = {for (final t in HubTiles.all) t.id: t.art.map((a) => a.asset).toList()};
     expect(art, {
       'where': [HubArt.travelingCouple],
+      'stays': [HubArt.camping, HubArt.childStay],
+      'taxi': ['assets/images/design/hub/yellow_taxi.png'],
       'groups': [HubArt.buddies],
       'buddy': [HubArt.finder],
-      'adventures': [HubArt.adventure],
       'rentals': [HubArt.rentals],
+      'adventures': [HubArt.adventure],
       'guide': [HubArt.trekking, HubArt.guide],
     });
+    final size = {for (final t in HubTiles.all) t.id: t.art.first.size};
+    expect(size['stays'], 165);
+    expect(size['taxi'], 205);
+    for (final id in ['where', 'groups', 'buddy', 'rentals', 'adventures', 'guide']) {
+      expect(HubTiles.all.firstWhere((t) => t.id == id).art.every((a) => a.size == 190), isTrue, reason: id);
+    }
     for (final t in HubTiles.all) {
-      expect(t.art.every((a) => a.size == 190), isTrue);
       expect(t.textWidthFactor, lessThan(0.52));
+      final a = t.art.first;
+      if (t.side == HubTileSide.textLeft) {
+        expect(a.right, t.id == 'taxi' ? -14 : -8, reason: t.id);
+      } else {
+        expect(a.left, isNotNull, reason: t.id);
+      }
     }
   });
 

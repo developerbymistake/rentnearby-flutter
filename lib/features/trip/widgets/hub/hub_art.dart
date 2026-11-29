@@ -12,4 +12,6 @@ abstract final class HubArt {
   static const String adventure = '${_dir}adventure.png';
   static const String yellowTaxi = '${_dir}yellow_taxi.png';
   static const String travelingCouple = '${_dir}traveling_couple.png';
+  static const String camping = '${_dir}camping.png';
+  static const String childStay = '${_dir}child_stay.png';
 }

@@ -64,7 +64,7 @@ route table: `MainScreen` renders them as an `IndexedStack` of `TabNavigator` wi
 keyed via `lib/navigation/tab_keys.dart`. This isolates keyboard/layout/MediaQuery changes per tab.
 The root sits in an `Obx` and is a `SizedBox.shrink()` while `TabConfigController.isActiveForIndex` is false, so an
 admin-disabled tab is never built and makes no API call.
-The bottom-nav row order is Home, Stays, Trips, Taxi, Profile and matches the index order (Trips root = `MyTripsScreen(root: true)`, always active, not in the backend master table). `_screens` must list the TabNavigators in index order.
+The bottom-nav slots are Home, Stays, Trips, Taxi, Profile in index order; a traveller (seeker shell + `canUseTravellerFeatures`) sees only Home, Trips, Profile and opens Stays/Taxi from Trips page tiles as pushed `/stay-browse`, `/taxi-browse` (`SeekerPlaces`; old stays/taxi tab switches land there) (Trips root = `MyTripsScreen(root: true)`, always active, not in the backend master table). `_screens` must list the TabNavigators in index order.
 Deep/detail screens (payment, chat conversation, etc.) still go through
 the global `Get.toNamed` navigator on top of everything, unaffected by which tab is active.
 

@@ -4,6 +4,7 @@ import '../../config/app_routes.dart';
 import '../../design/design.dart';
 import 'guest/taxi_detail_screen.dart';
 import 'guest/taxi_list_screen.dart';
+import 'guest/v2/taxi_list_screen_v2.dart';
 import 'guest/v2/taxi_results_routes.dart';
 import 'leads/trip_leads_screen.dart';
 import 'requests/driver_bookings_screen.dart';
@@ -100,6 +101,12 @@ final List<GetPage> taxiPages = [
   GetPage(
     name: AppRoutes.taxiList,
     page: () => const TaxiListScreen(),
+    customTransition: TemplateTransition(),
+    transitionDuration: templateTransitionDuration,
+  ),
+  GetPage(
+    name: AppRoutes.taxiBrowse,
+    page: () => const TaxiListScreenV2(root: false),
     customTransition: TemplateTransition(),
     transitionDuration: templateTransitionDuration,
   ),

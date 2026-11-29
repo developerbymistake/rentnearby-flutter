@@ -76,7 +76,7 @@ class HubTile extends StatelessWidget {
       left: _textLeft ? null : DS.s(12),
       right: _textLeft ? DS.s(12) : null,
       child: ClipRect(
-        clipper: _ArtClipper(),
+        clipper: _ArtClipper(config.artReach),
         child: Stack(clipBehavior: Clip.none, children: items),
       ),
     );
@@ -162,13 +162,15 @@ class HubTile extends StatelessWidget {
 }
 
 class _ArtClipper extends CustomClipper<Rect> {
-  _ArtClipper();
+  _ArtClipper(this.reach);
+
+  final double reach;
 
   @override
-  Rect getClip(Size size) => Rect.fromLTRB(DS.s(-90), DS.s(-60), size.width + DS.s(30), size.height - DS.s(8));
+  Rect getClip(Size size) => Rect.fromLTRB(DS.s(-90), DS.s(-60), size.width + DS.s(reach), size.height - DS.s(8));
 
   @override
-  bool shouldReclip(_ArtClipper old) => false;
+  bool shouldReclip(_ArtClipper old) => old.reach != reach;
 }
 
 class HubTileShapePainter extends CustomPainter {

@@ -503,7 +503,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     _goTo(_step - 1);
   }
 
-  void _advance(int next) => _goTo(_backToReview ? _reviewStep : next);
+  void _goForward(int next) => _goTo(_backToReview ? _reviewStep : next);
 
   void _edit(int step) {
     if (_blocked) return;
@@ -599,7 +599,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         _busy = false;
       }
     }
-    if (mounted) _advance(4);
+    if (mounted) _goForward(4);
   }
 
   Future<bool> _persistRate() async {
@@ -812,7 +812,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         _localDisplay == null &&
         (_ctrl.taxi.value?.step1Done ?? false) &&
         _savedBasicKey == _basicBody(pinnedOrLiveLocation!).toString()) {
-      _advance(3);
+      _goForward(3);
       return;
     }
     final review = _wasApproved && _needsReview;
@@ -869,7 +869,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       TaxiDriverDeps.refreshHome().ignore();
       if (widget.onboarding) {
         _routes.refreshDefaultFrom();
-        _advance(3);
+        _goForward(3);
         return;
       }
       Get.back();

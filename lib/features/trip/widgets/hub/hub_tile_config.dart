@@ -1,6 +1,8 @@
 import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import '../../../../config/app_routes.dart';
+import '../../../../controllers/tab_config_controller.dart';
 import '../../trip_strings_hub.dart';
 import 'hub_art.dart';
 
@@ -33,6 +35,7 @@ class HubTileConfig {
     required this.status,
     this.textWidthFactor = 0.52,
     this.route,
+    this.artReach = 30,
   });
 
   final String id;
@@ -46,6 +49,8 @@ class HubTileConfig {
   final List<HubArtItem> art;
   final HubTileStatus status;
   final String? route;
+  // How far art may spill past its box towards the text before it is clipped.
+  final double artReach;
 }
 
 abstract final class HubTiles {
@@ -62,6 +67,36 @@ abstract final class HubTiles {
       textWidthFactor: 0.46,
       route: AppRoutes.tripWhere,
       art: [HubArtItem(HubArt.travelingCouple, 190, right: -8, bottom: 0)],
+    ),
+    HubTileConfig(
+      id: 'stays',
+      line: TripStringsHub.staysLine,
+      title: TripStringsHub.staysTitle,
+      side: HubTileSide.textRight,
+      c1: Color(0xFFE6F6E8),
+      c2: Color(0xFFBFE5C6),
+      text: Color(0xFF1B5E20),
+      status: HubTileStatus.live,
+      textWidthFactor: 0.31,
+      route: AppRoutes.stayBrowse,
+      artReach: 60,
+      art: [
+        HubArtItem(HubArt.camping, 165, left: 40, bottom: 6),
+        HubArtItem(HubArt.childStay, 190, left: -66, bottom: 0),
+      ],
+    ),
+    HubTileConfig(
+      id: 'taxi',
+      line: TripStringsHub.taxiLine,
+      title: TripStringsHub.taxiTitle,
+      side: HubTileSide.textLeft,
+      c1: Color(0xFFFFF6D6),
+      c2: Color(0xFFFFE08A),
+      text: Color(0xFF6B4A00),
+      status: HubTileStatus.live,
+      textWidthFactor: 0.31,
+      route: AppRoutes.taxiBrowse,
+      art: [HubArtItem(HubArt.yellowTaxi, 205, right: -14, bottom: 0)],
     ),
     HubTileConfig(
       id: 'groups',
@@ -90,28 +125,28 @@ abstract final class HubTiles {
       art: [HubArtItem(HubArt.finder, 190, right: -8, bottom: 0)],
     ),
     HubTileConfig(
-      id: 'adventures',
-      line: TripStringsHub.adventuresLine,
-      title: TripStringsHub.adventuresTitle,
-      side: HubTileSide.textRight,
-      c1: Color(0xFFE3F8F5),
-      c2: Color(0xFFB8EAE2),
-      text: Color(0xFF0B5A52),
-      textWidthFactor: 0.46,
-      status: HubTileStatus.soon,
-      art: [HubArtItem(HubArt.adventure, 190, left: -12, bottom: 0)],
-    ),
-    HubTileConfig(
       id: 'rentals',
       line: TripStringsHub.rentalsLine,
       title: TripStringsHub.rentalsTitle,
-      side: HubTileSide.textLeft,
+      side: HubTileSide.textRight,
       c1: Color(0xFFFFE7EF),
       c2: Color(0xFFFFC4D8),
       text: Color(0xFF8C1747),
       textWidthFactor: 0.46,
       status: HubTileStatus.soon,
-      art: [HubArtItem(HubArt.rentals, 190, right: -8, bottom: 0)],
+      art: [HubArtItem(HubArt.rentals, 190, left: -12, bottom: 0)],
+    ),
+    HubTileConfig(
+      id: 'adventures',
+      line: TripStringsHub.adventuresLine,
+      title: TripStringsHub.adventuresTitle,
+      side: HubTileSide.textLeft,
+      c1: Color(0xFFE3F8F5),
+      c2: Color(0xFFB8EAE2),
+      text: Color(0xFF0B5A52),
+      textWidthFactor: 0.46,
+      status: HubTileStatus.soon,
+      art: [HubArtItem(HubArt.adventure, 190, right: -8, bottom: 0)],
     ),
     HubTileConfig(
       id: 'guide',
@@ -130,8 +165,16 @@ abstract final class HubTiles {
     ),
   ];
 
-  static List<HubTileConfig> visible() => [
-        for (final t in all)
-          if (t.status != HubTileStatus.off) t,
-      ];
+  static List<HubTileConfig> visible() {
+    final tabs = Get.isRegistered<TabConfigController>() ? TabConfigController.to : null;
+    bool on(HubTileConfig t) => switch (t.id) {
+          'stays' => tabs?.isStaysActive ?? true,
+          'taxi' => tabs?.isTaxiActive ?? true,
+          _ => true,
+        };
+    return [
+      for (final t in all)
+        if (t.status != HubTileStatus.off && on(t)) t,
+    ];
+  }
 }

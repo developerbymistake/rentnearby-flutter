@@ -12,6 +12,10 @@ class StayLandingControllerV2 extends NearbyFeedController<StayFeedItem> {
   static const tag = 'stays-v2';
   static const defaultSort = 'nearest';
 
+  StayLandingControllerV2({this.root = true});
+
+  final bool root;
+
   final selectedStayTypeId = Rxn<String>();
   final selectedMeals = Rxn<String>();
   final sortBy = defaultSort.obs;
@@ -21,7 +25,7 @@ class StayLandingControllerV2 extends NearbyFeedController<StayFeedItem> {
   final _workers = <Worker>[];
 
   @override
-  int? get tabIndex => AppTabs.stays;
+  int? get tabIndex => root ? AppTabs.stays : null;
 
   @override
   String idOf(StayFeedItem item) => item.id;
@@ -38,7 +42,7 @@ class StayLandingControllerV2 extends NearbyFeedController<StayFeedItem> {
   void onInit() {
     super.onInit();
     _workers.add(ever(stayPostedTrigger, (_) => markDirty()));
-    final rx = tabRx;
+    final rx = root ? tabRx : null;
     if (rx != null) {
       var previous = rx.value;
       _workers.add(ever<int>(rx, (i) {

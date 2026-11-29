@@ -15,6 +15,7 @@ const _pauseRoutes = {
   '/stay-rooms',
   '/stay-rules',
   '/stay-detail',
+  '/stay-browse',
   '/my-stays',
   '/taxi-setup',
   '/taxi-vehicle',
@@ -22,6 +23,7 @@ const _pauseRoutes = {
   '/my-taxi',
   '/taxi-detail',
   '/taxi-list',
+  '/taxi-browse',
   '/trip-spots',
   '/trip-plan',
   '/trip-stay',
@@ -45,6 +47,7 @@ class MapPauseObserver extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (_pauseRoutes.contains(route.settings.name)) mapShouldPause.value = true;
+    if (route.settings.name == '/stay-map') mapShouldPause.value = false;
   }
 
   @override
@@ -57,6 +60,7 @@ class MapPauseObserver extends NavigatorObserver {
         !_pauseRoutes.contains(previousRoute?.settings.name)) {
       mapShouldPause.value = false;
     }
+    if (route.settings.name == '/stay-map' && _pauseRoutes.contains(previousRoute?.settings.name)) mapShouldPause.value = true;
   }
 
   @override

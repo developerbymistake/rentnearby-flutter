@@ -85,13 +85,20 @@ void main() {
   );
 
   testOwnerSizes(
-    'seeker bar unchanged',
+    'seeker bar has Explore, Trips and Profile',
     () => _bar(ShellKind.seeker),
     setUpEach: () => setUpShell(role: UserRoleKeys.seeker),
     check: (tester, size, scale) async {
-      for (final l in ['Home', 'Stays', 'Trips', 'Taxi', 'Profile']) {
+      for (final l in ['Explore', 'Trips', 'Profile']) {
         expect(find.text(l), findsOneWidget);
       }
+      for (final l in ['Stays', 'Taxi']) {
+        expect(find.text(l), findsNothing);
+      }
+      final items = tester.widget<TemplateBottomBar>(find.byType(TemplateBottomBar)).items;
+      expect(items.map((i) => i.index), [AppTabs.home, AppTabs.trips, AppTabs.profile]);
+      expect(items.where((i) => i.center).map((i) => i.index), [AppTabs.trips]);
+      expect(items[1].image, 'assets/images/design/travel3d/luggage.png');
     },
   );
 }

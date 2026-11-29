@@ -82,7 +82,7 @@ void main() {
       testWidgets('hub shows without overflow @${w.toInt()} x$scale', (t) async {
         await _pump(t, w, scale, trips: _Trips([_trip(1), _trip(2)]));
         expect(find.text('Trips'), findsOneWidget);
-        expect(find.byType(HubTile, skipOffstage: false), findsNWidgets(6));
+        expect(find.byType(HubTile, skipOffstage: false), findsNWidgets(8));
         expect(find.text('Continue your trip'), findsOneWidget);
         expect(t.takeException(), isNull);
       });

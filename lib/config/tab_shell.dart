@@ -15,6 +15,7 @@ import '../features/taxi_driver/taxi_driver_bindings.dart';
 import '../features/taxi_driver/taxi_driver_tabs.dart';
 import '../features/trip/screens/trips_discovery_screen.dart';
 import '../features/trip/widgets/hub/hub_art.dart';
+import '../navigation/seeker_places.dart';
 import '../screens/home_screen.dart';
 import 'app_tabs.dart';
 import 'shell_kind.dart';
@@ -61,10 +62,11 @@ abstract final class TabShell {
 
   static void _seekerCommonTap() => _stays?.filterResetTrigger.value++;
 
+  // A traveller finds Stays and Taxi on the Trips page; only a seeker-shell owner keeps those tabs.
   static List<TabSlot> seekerSlots() => [
         TabSlot(
           index: AppTabs.home,
-          label: _tabs.displayNameForIndex(AppTabs.home, 'Home'),
+          label: 'Explore',
           image: '${_t3d}compass.png',
           rootTag: 'home',
           root: () => const HomeScreen(),
@@ -78,7 +80,7 @@ abstract final class TabShell {
           activeColor: ListingPalette.forest.text,
           rootTag: 'stays',
           root: () => const StayLandingScreenV2(),
-          active: () => _tabs.isActiveForIndex(AppTabs.stays),
+          active: () => !SeekerPlaces.hubActive && _tabs.isActiveForIndex(AppTabs.stays),
           onTap: (wasSelected) {
             if (!wasSelected) _stays?.exploreRefreshTrigger.value++;
             _seekerCommonTap();
@@ -104,7 +106,7 @@ abstract final class TabShell {
           activeColor: ListingPalette.coral.text,
           rootTag: 'taxi',
           root: () => const TaxiListScreenV2(root: true),
-          active: () => _tabs.isActiveForIndex(AppTabs.taxi),
+          active: () => !SeekerPlaces.hubActive && _tabs.isActiveForIndex(AppTabs.taxi),
           onTap: (_) {
             TaxiStatusSync.onTaxiTabTap();
             _seekerCommonTap();

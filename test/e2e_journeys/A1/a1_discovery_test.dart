@@ -212,14 +212,14 @@ void main() {
     testWidgets('bar shows the heading, the trip name and the saved step', (t) async {
       await _pump(t, [_city(1, 'Nainital')], 360, trip: _trip(title: 'Hills with family'));
       expect(find.textContaining('Hills with family'), findsOneWidget);
-      expect(find.textContaining('Local taxi'), findsOneWidget);
+      expect(find.textContaining('Next: Local taxi'), findsOneWidget);
       expect(find.text('Continue your trip'), findsOneWidget);
     });
 
     testWidgets('no title falls back to the route', (t) async {
       await _pump(t, [_city(1, 'Nainital')], 360, trip: _trip());
       expect(find.textContaining('Nainital'), findsWidgets);
-      expect(find.textContaining('Local taxi'), findsOneWidget);
+      expect(find.textContaining('Next: Local taxi'), findsOneWidget);
     });
 
     for (final w in [300.0, 360.0]) {
