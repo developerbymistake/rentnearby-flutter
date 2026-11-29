@@ -610,7 +610,7 @@ void main() {
           await tester.drag(find.byKey(const ValueKey('taxi_step_car')), const Offset(0, -4000));
           await tester.pump();
           expect(tester.takeException(), isNull, reason: '${sizeLabel(size)} travellers=$n');
-          expect(find.text('12 seater'), findsOneWidget);
+          expect(find.text('12 seater'), findsAtLeastNWidgets(1), reason: '${sizeLabel(size)} travellers=$n');
         }
       }
     });

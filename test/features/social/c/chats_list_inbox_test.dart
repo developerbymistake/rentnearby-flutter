@@ -228,6 +228,7 @@ void main() {
     expect(find.descendant(of: badge, matching: find.text('1')), findsOneWidget);
     expect((t.widget<Container>(find.descendant(of: badge, matching: find.byType(Container)).first).decoration! as BoxDecoration).color, BuddyLook.countBadge);
     await t.tap(find.byKey(const ValueKey('chat_requests_button')));
+    await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     expect(find.byType(ChatRequestsScreen), findsOneWidget);
     expect(find.text(ChatsStrings.requestsTitle), findsOneWidget);

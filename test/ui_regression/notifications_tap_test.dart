@@ -1,3 +1,4 @@
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +50,7 @@ void main() {
     final card = find.text('Title 0');
     expect(card, findsOneWidget);
     final before = t.getSize(find.ancestor(of: card, matching: find.byType(InboxFlatRow)).first);
-    final rowFinder = find.ancestor(of: card, matching: find.byType(InkWell)).first;
+    final rowFinder = find.ancestor(of: card, matching: find.byType(Tap3D)).first;
     final rb = t.getSize(rowFinder);
     await t.tap(card);
     await t.pump();

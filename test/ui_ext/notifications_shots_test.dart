@@ -340,7 +340,7 @@ void main() {
     expect(find.text('This is no longer available.'), findsOneWidget);
     toastification.dismissAll(delayForAnimation: false);
     await settlePhone(t);
-    toast.value = t.getRect(find.ancestor(of: gone, matching: find.byType(InkWell)).first);
+    toast.value = t.getRect(find.ancestor(of: gone, matching: find.byType(Tap3D)).first);
     await t.pump();
     await settlePhone(t);
     expect(find.text('This is no longer available.'), findsOneWidget);

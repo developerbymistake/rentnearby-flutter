@@ -81,7 +81,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
 
-    Size rowSize(int i) => t.getSize(find.ancestor(of: find.text('Title $i'), matching: find.byType(InkWell)).first);
+    Size rowSize(int i) => t.getSize(find.ancestor(of: find.text('Title $i'), matching: find.byType(Tap3D)).first);
     double opacityOf(Finder f) {
       var o = 1.0;
       for (final w in t.widgetList<FadeTransition>(find.ancestor(of: f, matching: find.byType(FadeTransition)))) {
