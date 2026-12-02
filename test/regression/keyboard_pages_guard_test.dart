@@ -34,7 +34,15 @@ const _stillPages = [
   'lib/screens/chats_list_screen.dart',
   'lib/features/social/a/settings/pages/send_feedback_screen.dart',
   'lib/features/outings/edit/outing_edit_screen.dart',
+  'lib/features/explore/search/explore_search_screen.dart',
+  'lib/features/explore/search/place_search_page.dart',
+  'lib/features/friends/screens/friends_screen.dart',
+  'lib/features/friends/screens/new_chat_screen.dart',
+  'lib/features/social/a/edit/edit_profile_screen.dart',
 ];
+
+// A still page may build on a shared still host (both hosts' own files are listed above) instead of its own Scaffold.
+const _stillHosts = {'BuddyPage(': 'lib/features/buddy/shared/widgets/buddy_page.dart', 'OnboardingShell(': 'lib/features/social/a/onboarding/onboarding_steps.dart'};
 
 // The only places that may read the live keyboard inset: the shared keyboard widgets and the sheet host.
 const _insetReaders = {
@@ -74,7 +82,8 @@ void main() {
       final scaffolds = lines!.where((l) => RegExp(r'\bScaffold\(').hasMatch(_code(l))).length;
       final still = lines.where((l) => _code(l).contains('resizeToAvoidBottomInset: false')).length;
       expect(still, greaterThanOrEqualTo(scaffolds), reason: '$path: every Scaffold keeps resizeToAvoidBottomInset: false');
-      expect(scaffolds, greaterThan(0), reason: path);
+      final hosted = _stillHosts.entries.any((h) => _stillPages.contains(h.value) && lines.any((l) => _code(l).contains(h.key)));
+      expect(scaffolds > 0 || hosted, isTrue, reason: '$path: own Scaffold or a shared still host (${_stillHosts.keys.join(', ')})');
     }
   });
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
@@ -11,18 +13,32 @@ import '../page/sections/outing_cover.dart';
 /// Feed card (mock `.fcard`): cover 104 with the kind badge and the 3D art, then name, place and two chips (when,
 /// going and seats). `locked` = the T1 card of another city (grey cover, lock art, "Locked").
 class FeedCard extends StatelessWidget {
-  const FeedCard({super.key, required this.outing, required this.onTap});
+  const FeedCard({super.key, required this.outing, required this.onTap, this.coverHeight, this.width});
 
   final Outing outing;
   final VoidCallback onTap;
 
+  /// Logical pixels (pass `DS.s(...)`); null = the feed cover `DS.s(104)`.
+  final double? coverHeight;
+
+  /// Fixed card width for a horizontal rail; null = the width of the parent.
+  final double? width;
+
+  static String placeOf(Outing o) => o.isEvent ? ((o.placeName ?? '').isEmpty ? o.city.name : o.placeName!) : o.city.name;
+
+  static List<String> chipsOf(Outing o) => [OutingFormat.when(o.when), OutingFormat.goingLine(o)];
+
+  /// Height of the card of [o] at [width] and the current text scale, for fixed-height rails.
+  static double heightOf(BuildContext context, Outing o, {required double width, double? coverHeight}) =>
+      FeedCardFrame.heightOf(context, width: width, title: o.title, line: placeOf(o), chips: chipsOf(o), coverHeight: coverHeight);
+
   @override
   Widget build(BuildContext context) {
     final o = outing;
-    final place = o.isEvent ? ((o.placeName ?? '').isEmpty ? o.city.name : o.placeName!) : o.city.name;
+    final place = placeOf(o);
     final when = OutingFormat.when(o.when);
     final going = OutingFormat.goingLine(o);
-    return RepaintBoundary(
+    final card = RepaintBoundary(
       child: Semantics(
         button: true,
         label: '${OutingStrings.wordCap(o.kind)}. ${o.title}. $place. $when. $going',
@@ -36,10 +52,13 @@ class FeedCard extends StatelessWidget {
             title: o.title,
             line: place,
             chips: [when, going],
+            coverHeight: coverHeight,
           ),
         ),
       ),
     );
+    final w = width;
+    return w == null ? card : SizedBox(width: w, child: card);
   }
 }
 
@@ -70,7 +89,7 @@ class FeedLockedCard extends StatelessWidget {
 }
 
 class FeedCardFrame extends StatelessWidget {
-  const FeedCardFrame({super.key, required this.badge, required this.gradient, required this.art, required this.title, required this.line, required this.chips});
+  const FeedCardFrame({super.key, required this.badge, required this.gradient, required this.art, required this.title, required this.line, required this.chips, this.coverHeight});
 
   final String badge;
   final Gradient gradient;
@@ -78,6 +97,62 @@ class FeedCardFrame extends StatelessWidget {
   final String title;
   final String line;
   final List<String> chips;
+
+  /// Logical pixels; null = `DS.s(104)`.
+  final double? coverHeight;
+
+  static TextStyle get titleStyle => Ink3D.text(16.5, FontWeight.w700, Ink3D.title, letterSpacing: 0);
+  static TextStyle get lineStyle => Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0);
+  static TextStyle chipStyle(Color ink) => Ink3D.text(11, FontWeight.w600, ink, letterSpacing: 0);
+
+  /// Laid-out height of a frame with this text at [width] (same styles, paddings and chip wrap as [build]).
+  static double heightOf(BuildContext context, {required double width, required String title, required String line, required List<String> chips, double? coverHeight}) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final dts = DefaultTextStyle.of(context);
+    final bold = MediaQuery.boldTextOf(context);
+    final heightBehavior = dts.textHeightBehavior ?? DefaultTextHeightBehavior.maybeOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final pad = DS.sym(h: 16, v: 12);
+    final chipPad = DS.sym(h: 10, v: 3);
+    final room = math.max(0.0, width - pad.horizontal);
+    Size laid(String text, TextStyle style, int? lines, double maxWidth) {
+      var s = dts.style.merge(style);
+      if (bold) s = s.merge(const TextStyle(fontWeight: FontWeight.bold));
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: s),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: lines,
+        ellipsis: lines == null ? null : '…',
+        locale: locale,
+        textHeightBehavior: heightBehavior,
+      )..layout(maxWidth: math.max(0.0, maxWidth));
+      final size = tp.size;
+      tp.dispose();
+      return size;
+    }
+
+    var chipsH = 0.0;
+    var rowW = 0.0;
+    var rowH = 0.0;
+    var rows = 0;
+    for (final c in chips) {
+      final t = laid(c, chipStyle(Ink3D.title), null, room - chipPad.horizontal);
+      final w = math.min(room, t.width + chipPad.horizontal);
+      final h = t.height + chipPad.vertical;
+      if (rows > 0 && rowW + DS.gh(6) + w > room) {
+        chipsH += rowH + DS.gv(6);
+        rowW = w;
+        rowH = h;
+      } else {
+        rowW += (rows > 0 ? DS.gh(6) : 0) + w;
+        rowH = math.max(rowH, h);
+        if (rows == 0) rows = 1;
+      }
+    }
+    chipsH += rowH;
+    return (coverHeight ?? DS.s(104)) + pad.vertical + laid(title, titleStyle, 2, room).height + laid(line, lineStyle, 1, room).height + DS.gv(8) + chipsH;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +165,7 @@ class FeedCardFrame extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: DS.s(104),
+            height: coverHeight ?? DS.s(104),
             child: DecoratedBox(
               decoration: BoxDecoration(gradient: gradient),
               child: Stack(
@@ -119,8 +194,8 @@ class FeedCardFrame extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
+                Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: lineStyle),
                 Gap.v(8),
                 Wrap(
                   spacing: DS.gh(6),
@@ -130,7 +205,7 @@ class FeedCardFrame extends StatelessWidget {
                       Container(
                         padding: DS.sym(h: 10, v: 3),
                         decoration: BoxDecoration(color: OutingLook.tagFill(OutingKind.plan), borderRadius: DS.circular(12)),
-                        child: Text(c, style: Ink3D.text(11, FontWeight.w600, ink, letterSpacing: 0)),
+                        child: Text(c, style: chipStyle(ink)),
                       ),
                   ],
                 ),

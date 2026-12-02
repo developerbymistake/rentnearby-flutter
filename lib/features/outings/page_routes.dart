@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../design/design.dart';
 import 'edit/outing_edit_screen.dart';
 import 'feed/outing_feed_screen.dart';
+import 'hub/outing_hub_page.dart';
 import 'list/my_outings_screen.dart';
 import 'outing_nav.dart';
 import 'outing_route_names.dart';
@@ -39,4 +40,6 @@ final List<GetPage> outingPagePages = [
   _page(OutingRouteNames.days, () => _withTrip((id) => OutingDaysBoard(tripId: id))),
   _page(OutingRouteNames.edit, () => _withTrip((id) => OutingEditScreen(tripId: id))),
   _page(OutingRouteNames.feed, () => const OutingFeedScreen()),
+  _page(OutingRouteNames.plansHub, () => const OutingHubPage(kind: OutingKind.plan)),
+  _page(OutingRouteNames.eventsHub, () => const OutingHubPage(kind: OutingKind.event)),
 ];

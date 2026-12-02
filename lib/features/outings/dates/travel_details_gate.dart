@@ -11,7 +11,11 @@ typedef TravelMode = TravelPurpose;
 abstract final class TravelDetailsGate {
   static Future<bool?> Function(String tripId, TravelMode mode) open = _openScreen;
 
-  static Future<bool?> _openScreen(String tripId, TravelMode mode) async => await OutingNav.openTravelDetails<bool>(tripId, mode);
+  // GetX builds the named route as GetPageRoute<dynamic>: push untyped and type-check the popped value here.
+  static Future<bool?> _openScreen(String tripId, TravelMode mode) async {
+    final Object? saved = await OutingNav.openTravelDetails(tripId, mode);
+    return saved is bool ? saved : null;
+  }
 
   /// True when the flow may go on: exact dates (and for an event, a taxi). A stay never runs for an event.
   static Future<bool> ensureExact(BuildContext context, Outing outing, TravelMode mode) async {

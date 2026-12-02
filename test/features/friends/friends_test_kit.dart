@@ -61,6 +61,8 @@ Map<String, dynamic> meJson({
   bool? canUpgrade,
   int plansUsed = 3,
   int eventsUsed = 1,
+  int joinedPlans = 0,
+  int joinedEvents = 0,
 }) {
   final j = sample('social_me.json');
   final p = Map<String, dynamic>.from(j['profile'] as Map);
@@ -82,7 +84,7 @@ Map<String, dynamic> meJson({
     ...j,
     'profile': p,
     'limits': limits,
-    'counts': {...(j['counts'] as Map), 'profileViews': profileViews, 'friends': friends, 'friendRequests': friendRequests},
+    'counts': {...(j['counts'] as Map), 'profileViews': profileViews, 'friends': friends, 'friendRequests': friendRequests, 'joinedPlans': joinedPlans, 'joinedEvents': joinedEvents},
     'plus': {'isPlus': isPlus, 'showBadge': showBadge},
   };
 }

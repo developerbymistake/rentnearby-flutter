@@ -75,6 +75,14 @@ Future<void> pumpPhone(
   await tester.pump(const Duration(milliseconds: 300));
 }
 
+// The one toast helper: lets the call finish ([work]); toastification adds the item in a post-frame callback and it
+// enters at height 0 (offstage for finders) until its insert animation has ticked.
+Future<void> pumpToast(WidgetTester tester, [Duration work = const Duration(milliseconds: 300)]) async {
+  await tester.pump(work);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+}
+
 // Lets images decode and animations finish before a capture.
 Future<void> settlePhone(WidgetTester tester) async {
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));

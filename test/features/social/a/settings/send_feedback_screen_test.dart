@@ -38,11 +38,13 @@ void main() {
     await t.tap(find.text('go'));
     await settle(t);
     await t.enterText(find.byKey(SendFeedbackScreen.fieldKey), 'short');
+    await t.pump();
     await t.tap(find.byKey(SendFeedbackScreen.submitKey));
     await settle(t);
     expect(find.text(SettingsStrings.feedbackTooShort(OutingRules.feedbackMin)), findsOneWidget);
     expect(server.calls('POST', '/social/feedback'), isEmpty);
     await t.enterText(find.byKey(SendFeedbackScreen.fieldKey), 'The plan page is clear and easy to use.');
+    await t.pump();
     await t.tap(find.byKey(SendFeedbackScreen.submitKey));
     await settle(t);
     final body = server.calls('POST', '/social/feedback').single.data as Map;
@@ -58,6 +60,7 @@ void main() {
     server.refuse('POST', '/social/feedback', status: 429, type: 'TooManyRequests');
     await pumpSocial(t, const SendFeedbackScreen());
     await t.enterText(find.byKey(SendFeedbackScreen.fieldKey), 'The plan page is clear and easy to use.');
+    await t.pump();
     await t.tap(find.byKey(SendFeedbackScreen.submitKey));
     await settle(t);
     expect(find.text(SettingsStrings.feedbackTooMany), findsOneWidget);

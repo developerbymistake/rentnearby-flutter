@@ -1,0 +1,15 @@
+import '../../people/people_strings.dart';
+
+// Explore home copy (explore_tab_mock.html E-B1, E-L0, E-L1, E-D1). English, short, heading first.
+abstract final class ExploreStrings {
+  static const String searchHint = 'Search plans, events or places';
+  static const String recommendedTitle = PeopleStrings.recommendedTitle;
+  static const String trendingTitle = 'Trending Plans';
+  static const String upcomingTitle = 'Upcoming Plans';
+  static const String destinationsTitle = 'Popular Destinations';
+
+  static const String followEyebrow = 'Instagram';
+  static const String followTitle = 'Follow us';
+  static const String followAction = 'Follow';
+  static const String followSemantics = 'Follow us on Instagram';
+}

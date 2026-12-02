@@ -155,7 +155,7 @@ class TaxiSetupController extends GetxController {
     displayUploading.value = true;
     try {
       final old = taxi.value?.displayPhotoUrl;
-      final added = await _retry(() => _repo.addPhoto(filePath, onProgress: onProgress));
+      final added = await _retry(() => _repo.addPhoto(filePath, onProgress: onProgress), quietTypes: const {photoLimitType});
       final id = added?.createdId;
       if (added == null || id == null) return null;
       final covered = added.photos.isNotEmpty && added.photos.first.id == id ? added : await _retry(() => _repo.makeCover(id));

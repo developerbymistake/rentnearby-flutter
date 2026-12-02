@@ -25,6 +25,7 @@ Map<String, dynamic> roomJson({
   String? peerGender,
   bool muted = false,
   bool peerIsFriend = false,
+  Map<String, dynamic>? freeText,
 }) =>
     {
       'roomId': roomId,
@@ -42,6 +43,7 @@ Map<String, dynamic> roomJson({
       'preview': preview,
       'canSend': canSend,
       'lock': lock,
+      'freeText': freeText,
     };
 
 Map<String, dynamic> messageJson(int seq, {String sender = peerId, String text = 'Hi', String? cid, bool masked = false, String? system, String? senderName, String expires = '2099-01-01T00:00:00Z'}) => {
@@ -77,8 +79,12 @@ Map<String, dynamic> tripJson({
       'readOnly': readOnly,
     };
 
-ChatRoomModel roomOf({String roomId = 'r1', String kind = 'D', String status = 'Active', bool iStarted = true, String lock = 'none', bool canSend = true, Map<String, dynamic>? trip, int unread = 0, String? preview, String? peerGender}) =>
-    ChatRoomModel.fromJson(roomJson(roomId: roomId, kind: kind, status: status, iStarted: iStarted, lock: lock, canSend: canSend, trip: trip, unread: unread, preview: preview, peerGender: peerGender));
+ChatRoomModel roomOf({String roomId = 'r1', String kind = 'D', String status = 'Active', bool iStarted = true, String lock = 'none', bool canSend = true, Map<String, dynamic>? trip, int unread = 0, String? preview, String? peerGender, int lastSeq = 0, Map<String, dynamic>? freeText}) =>
+    ChatRoomModel.fromJson(roomJson(roomId: roomId, kind: kind, status: status, iStarted: iStarted, lock: lock, canSend: canSend, trip: trip, unread: unread, preview: preview, peerGender: peerGender, lastSeq: lastSeq, freeText: freeText));
+
+/// The free Direct text day fact of the room read (contract: freeText {limit, used, resetsAt}).
+Map<String, dynamic> freeTextJson({int used = 1, int limit = 1, DateTime? resetsAt}) =>
+    {'limit': limit, 'used': used, 'resetsAt': (resetsAt ?? DateTime.utc(2099, 1, 1, 18, 30)).toIso8601String()};
 
 ChatMessageModel msgOf(int seq, {String sender = peerId, String text = 'Hi', String? cid, bool masked = false, String? system, String? senderName, String expires = '2099-01-01T00:00:00Z'}) =>
     ChatMessageModel.fromJson(messageJson(seq, sender: sender, text: text, cid: cid, masked: masked, system: system, senderName: senderName, expires: expires));

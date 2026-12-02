@@ -34,9 +34,12 @@ class FakeStayRepo extends StayRepository {
     return model;
   }
 
+  Map<String, dynamic>? lastBasic;
+
   @override
   Future<StayOwnerModel?> saveBasic(Map<String, dynamic> body) async {
     calls.add('basic');
+    lastBasic = body;
     if (error != null) throw error!;
     return model;
   }

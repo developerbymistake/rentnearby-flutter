@@ -22,6 +22,7 @@ class FriendsScreen extends StatefulWidget {
 
   static const Key searchKey = ValueKey('friends_search');
   static const Key listKey = ValueKey('friends_list');
+  static const Key bodyKey = ValueKey('friends_body');
   static Key messageKey(String userId) => ValueKey('friend_message_$userId');
 
   @override
@@ -88,13 +89,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
         final state = PeopleStates.of(
           list.state.value,
           empty: items.isEmpty,
-          emptyTitle: searching ? FriendsStrings.noFriendFound : FriendsStrings.noFriends,
-          emptyLine: searching ? FriendsStrings.noFriendFoundLine : FriendsStrings.noFriendsLine,
+          emptyTitle: null,
           onRetry: c.refreshList,
         );
         final more = list.loadingMore.value;
-        final label = searching ? null : PeopleLabel(FriendsStrings.friendsCount(c.count.value));
+        final label = searching || items.isEmpty ? null : PeopleLabel(FriendsStrings.friendsCount(c.count.value));
         return NotificationListener<ScrollNotification>(
+          key: FriendsScreen.bodyKey,
           onNotification: _onScroll,
           child: RefreshIndicator(
             onRefresh: c.refreshList,

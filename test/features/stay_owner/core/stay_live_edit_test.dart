@@ -59,6 +59,8 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     final repo = FakeStayRepo.last!;
     expect(repo.calls, ['basic']);
+    expect(repo.lastBasic!.containsKey('vehicleAccess'), isFalse);
+    expect(repo.lastBasic!.containsKey('hostLivesHere'), isFalse);
     await t.pump(const Duration(seconds: 6));
   });
 

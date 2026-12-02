@@ -551,14 +551,15 @@ void main() {
       await _close(t);
     });
 
-    testWidgets('TDP1 Taxi photos empty: label, quiet Skip, 0 of 6, drop zone; Skip opens Driver details', (t) async {
+    testWidgets('TDP1 Taxi photos empty: label, quiet Skip, 0 of 4, drop zone; Skip opens Driver details', (t) async {
       _setUp(vehicleDone());
       await _open(t);
       await _next(t);
       for (final s in [TaxiPhotoStrings.photosTitle, TaxiPhotoStrings.photosSub, TaxiPhotoStrings.photosLabel, TaxiSetupStrings.skip, TaxiPhotoStrings.addTaxiPhotos, TaxiPhotoStrings.cameraOrGallery]) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
-      expect(find.text('0 of ${TaxiOptionSets.maxPhotos}'), findsOneWidget);
+      expect(TaxiOptionSets.maxPhotos, 4);
+      expect(find.text('0 of 4'), findsOneWidget);
       expect(find.byKey(TaxiWizardKeys.photosDrop), findsOneWidget);
       await t.tap(find.byKey(TaxiWizardKeys.photosSkip));
       await _settle(t);
@@ -566,7 +567,7 @@ void main() {
       await _close(t);
     });
 
-    testWidgets('TDP2 Taxi photos saved: first is the Cover, remove on each, Add tile, N of 6; remove updates the meter', (t) async {
+    testWidgets('TDP2 Taxi photos saved: first is the Cover, remove on each, Add tile, N of 4; remove updates the meter', (t) async {
       final c = _setUp(vehicleDone(photos: const [photo1, photo2]));
       await _open(t);
       await _next(t);
@@ -574,12 +575,30 @@ void main() {
       expect(find.text(TaxiPhotoStrings.cover), findsOneWidget);
       expect(find.byTooltip(TaxiPhotoStrings.removePhoto), findsNWidgets(2));
       expect(find.byKey(TaxiWizardKeys.photosAdd), findsOneWidget);
-      expect(find.text('2 of 6'), findsOneWidget);
+      expect(find.text('2 of 4'), findsOneWidget);
       await t.tap(find.byTooltip(TaxiPhotoStrings.removePhoto).first);
       await _settle(t);
-      expect(find.text('1 of 6'), findsOneWidget);
+      expect(find.text('1 of 4'), findsOneWidget);
       expect(find.text(TaxiPhotoStrings.cover), findsOneWidget, reason: 'the next photo becomes the cover');
       expect(c.calls, isEmpty, reason: 'nothing is saved before the base save point');
+      await _close(t);
+    });
+
+    testWidgets('TDP3 Taxi photos at the limit: 4 of 4, no Add tile, the first is still the Cover', (t) async {
+      const full = [
+        photo1,
+        photo2,
+        TaxiPhotoItem(id: 'p3', url: 'https://res.cloudinary.com/x/p3.jpg'),
+        TaxiPhotoItem(id: 'p4', url: 'https://res.cloudinary.com/x/p4.jpg'),
+      ];
+      _setUp(vehicleDone(photos: full));
+      await _open(t);
+      await _next(t);
+      expect(find.byType(PhotoTile3D), findsNWidgets(4));
+      expect(find.text('4 of 4'), findsOneWidget);
+      expect(find.byKey(TaxiWizardKeys.photosAdd), findsNothing);
+      expect(find.text(TaxiPhotoStrings.cover), findsOneWidget);
+      expect(TaxiPhotoStrings.upTo(TaxiOptionSets.maxPhotos), 'You can add up to 4 photos.');
       await _close(t);
     });
 

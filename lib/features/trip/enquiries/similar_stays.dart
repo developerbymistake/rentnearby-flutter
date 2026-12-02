@@ -230,7 +230,7 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
         value: price == null ? '' : BrowseItem.inr(price),
         unit: price == null ? '' : TripStringsRc.perNight,
         palette: ModulePalette.stays,
-        placeholderIcon: Icons.hotel_rounded,
+        placeholderIcon: Icons.festival_rounded,
         elevated: true,
         onTap: () => _toggle(s),
         trailing: Icon(on ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: DS.s(22), color: tone.g2),

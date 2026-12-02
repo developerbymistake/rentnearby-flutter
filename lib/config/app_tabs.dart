@@ -6,7 +6,9 @@ class AppTabs {
   static const int trips = 2;
   static const int taxi = 3;
   static const int profile = 4;
-  static const int count = 5;
+  // Index 1 is never reused: switchToTab(1) opens /stay-browse for hub users.
+  static const int happening = 5;
+  static const int count = 6;
 
   // Owner shells name the slots by place, never by the Seeker meaning.
   static const int hub = 1;
@@ -22,5 +24,6 @@ class AppTabs {
     trips: 'TRIPS',
     taxi: 'TAXI',
     profile: 'PROFILE',
+    happening: 'HAPPENING',
   };
 }

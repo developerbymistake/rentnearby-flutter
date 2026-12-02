@@ -3,12 +3,16 @@ import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/friends/models/friend_models.dart';
 import 'package:bakhli/features/friends/widgets/countdown_text.dart';
 import 'package:bakhli/features/friends/widgets/friend_limit_sheet.dart';
+import 'package:bakhli/features/plan_limits/item_limit_actions.dart';
+import 'package:bakhli/features/plan_limits/item_limit_strings.dart';
+import 'package:bakhli/features/plan_limits/plus_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import '../../support/buddy_render.dart';
 import '../../support/five_sizes.dart';
+import '../plan_limits/plan_limits_kit.dart' as kit;
 import '../social/shared/social_test_support.dart';
 
 final _server = DateTime.utc(2026, 12, 2, 6, 15);
@@ -49,6 +53,55 @@ void main() {
     expect(find.byKey(FriendLimitSheet.plusKey), findsOneWidget);
     expect(find.text(FriendsStrings.notNow), findsOneWidget);
     expect(t.widget<Sheet3D>(find.byKey(FriendLimitSheet.sheetKey)).art, ListingArt.alarmClock);
+  });
+
+  group('X1-23 P7 button through PlusEntry', () {
+    late kit.RecordingActions actions;
+    setUp(() {
+      actions = kit.RecordingActions();
+      PlusGate.actions = actions;
+    });
+    tearDown(() => PlusGate.actions = const DefaultItemLimitActions());
+
+    testWidgets('payment off: no Get Plus, OK only', (t) async {
+      kit.installSeeker(kit.SeekerMe.off());
+      kit.installMe(kit.seekerLimits(state: 'PaymentOff', canUpgrade: false));
+      final d = _daily(canUpgrade: false);
+      expect(FriendLimitSheet.dailyVariantOf(d), FriendLimitVariant.dailyPlus);
+      await pumpSocial(t, _sheet(FriendLimitVariant.dailyFree, d));
+      expect(find.byKey(FriendLimitSheet.plusKey), findsNothing);
+      expect(find.text(FriendsStrings.getPlus), findsNothing);
+      expect(find.text(FriendsStrings.rowViews), findsNothing);
+      expect(find.byKey(FriendLimitSheet.closeKey), findsOneWidget);
+    });
+
+    testWidgets('free with Plus on sale: Get Plus opens Plans & Billing', (t) async {
+      kit.installSeeker(kit.SeekerMe.free());
+      kit.installMe(kit.seekerLimits());
+      await pumpSocial(t, _sheet(FriendLimitSheet.dailyVariantOf(_daily()), _daily()));
+      expect(find.descendant(of: find.byKey(FriendLimitSheet.plusKey), matching: find.text(FriendsStrings.getPlus)), findsOneWidget);
+      await t.tap(find.byKey(FriendLimitSheet.plusKey));
+      await settle(t);
+      expect(actions.calls, ['plans']);
+    });
+
+    for (final paused in [false, true]) {
+      testWidgets('${paused ? 'paused: Resume in Google Play' : 'on hold: Fix payment'}, no Plus perks, opens Google Play', (t) async {
+        kit.installSeeker(kit.SeekerMe.onHold(paused: paused));
+        kit.installMe(kit.seekerLimits(state: 'OnHold'));
+        final d = _daily();
+        expect(FriendLimitSheet.dailyVariantOf(d), FriendLimitVariant.dailyFree);
+        await pumpSocial(t, _sheet(FriendLimitSheet.dailyVariantOf(d), d));
+        final label = paused ? ItemLimitStrings.resumeInPlay : ItemLimitStrings.fixPayment;
+        expect(find.descendant(of: find.byKey(FriendLimitSheet.plusKey), matching: find.text(label)), findsOneWidget);
+        expect(find.text(FriendsStrings.getPlus), findsNothing);
+        expect(find.text(FriendsStrings.rowViews), findsNothing);
+        expect(find.text(FriendsStrings.trySooner), findsNothing);
+        await t.tap(find.byKey(FriendLimitSheet.plusKey));
+        await settle(t);
+        expect(actions.calls, ['play']);
+      });
+    }
   });
 
   testWidgets('Plus at the cap: the cap and OK only, no Plus upsell', (t) async {

@@ -448,7 +448,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
           if (otherAccount)
             Padding(
               padding: EdgeInsets.fromLTRB(DS.s(22), DS.gv(14), DS.s(22), 0),
-              child: Text('Subscribed on another Bakhli account',
+              child: Text(PlanWords.subscribedOtherAccount,
                   style: TypeTokens.style(12.5, FontWeight.w500, color: TypeTokens.secondary)),
             ),
           if (showCoupon && _couponOpen) _couponRow(tone),

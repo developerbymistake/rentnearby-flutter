@@ -63,7 +63,7 @@ abstract final class SettingsStrings {
   static const String notifyPlans = 'Plan and event updates';
   static const String notifyPlansLine = 'Requests, accepted, changed';
   static const String notifyNear = 'Plans and events near me';
-  static const String notifyNearLine = 'New ones in your city';
+  static const String notifyNearLine = 'New ones near you';
   static const String notifyViews = 'Profile views';
   static const String notifyViewsLine = 'When someone views you';
   static const String notifyFooter = 'You always get messages from people you are in a plan or event with.';

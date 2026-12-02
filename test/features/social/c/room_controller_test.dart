@@ -161,6 +161,35 @@ void main() {
     expect(c.canSend, isFalse);
   });
 
+  test('X2-02 day text used: the midnight fact holds until resetsAt, then the lock clears and the room is read again', () async {
+    Get.put<SocialMeController>(FakeSocialMeController(freeLimits()));
+    api.roomResult = BuddyOk(roomOf(lock: RoomLock.plus, canSend: false, lastSeq: 1, freeText: freeTextJson(resetsAt: clock.add(const Duration(milliseconds: 40)))));
+    final c = await open();
+    c.plusLocked.value = true;
+    expect(c.plusLockShown, isTrue);
+    expect(c.waitsOnRequest, isFalse);
+    expect(c.dayTextUsed, isTrue);
+    final reads = api.roomCalls;
+    api.roomResult = BuddyOk(roomOf(lastSeq: 1, freeText: freeTextJson(used: 0, resetsAt: clock.add(const Duration(days: 1)))));
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await settle();
+    expect(api.roomCalls, reads + 1);
+    expect(c.plusLocked.value, isFalse);
+    expect(c.plusLockShown, isFalse);
+    expect(c.dayTextUsed, isFalse);
+    expect(c.canSend, isTrue);
+  });
+
+  test('X2-02 Free starter, request room, new IST day: the plus lock is the request wait, not the day text', () async {
+    Get.put<SocialMeController>(FakeSocialMeController(freeLimits()));
+    api.roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true, lock: RoomLock.plus, canSend: false, lastSeq: 1, freeText: freeTextJson(used: 0)));
+    final c = await open();
+    expect(c.plusLockShown, isTrue);
+    expect(c.waitsOnRequest, isTrue);
+    expect(c.dayTextUsed, isFalse);
+    expect(c.freeText?.used, 0);
+  });
+
   test('I-9 a Plus sender keeps chatting: no room re-read after his message', () async {
     Get.put<SocialMeController>(FakeSocialMeController(plusLimits()));
     final c = await open();

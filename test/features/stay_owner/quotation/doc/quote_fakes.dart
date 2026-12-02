@@ -94,6 +94,9 @@ class FakeEngine implements QuoteEngineApi {
   final calls = <String>[];
   QuoteLayout layoutResult = const QuoteLayout(ok: true, pages: 1, fit: 0);
   final renderFailures = <QuoteEngineFailure>[];
+  final layoutFailures = <QuoteEngineFailure>[];
+  final layoutResults = <QuoteLayout>[];
+  final renderErrors = <Object>[];
   QuoteDoc? lastRendered;
   String? lastFileName;
   final deleted = <String>[];
@@ -119,6 +122,8 @@ class FakeEngine implements QuoteEngineApi {
   @override
   Future<QuoteLayout> layout(String template, QuoteDoc doc) async {
     calls.add('layout');
+    if (layoutFailures.isNotEmpty) throw QuoteEngineException(layoutFailures.removeAt(0));
+    if (layoutResults.isNotEmpty) return layoutResults.removeAt(0);
     return layoutResult;
   }
 
@@ -133,6 +138,7 @@ class FakeEngine implements QuoteEngineApi {
   Future<QuoteFile> render(String template, QuoteDoc doc, {required String fileName}) async {
     calls.add('render');
     if (renderFailures.isNotEmpty) throw QuoteEngineException(renderFailures.removeAt(0));
+    if (renderErrors.isNotEmpty) throw renderErrors.removeAt(0);
     lastRendered = doc;
     lastFileName = fileName;
     _n++;
@@ -162,6 +168,7 @@ class FakeSource implements QuoteSource {
   QuoteBank? bank0;
   bool bankSaved0;
   bool offline0;
+  Object? bankError;
   int refreshes = 0;
   final watchers = <void Function()>[];
 
@@ -216,7 +223,11 @@ class FakeSource implements QuoteSource {
   Future<bool> ensureReady(BuildContext context, {int? appTemplateVersion}) async => true;
 
   @override
-  Future<QuoteBank?> bank() async => bank0;
+  Future<QuoteBank?> bank() async {
+    final e = bankError;
+    if (e != null) throw e;
+    return bank0;
+  }
 
   @override
   Future<bool> hasImage(QuoteImageKind kind, int version) async => kind == QuoteImageKind.logo;

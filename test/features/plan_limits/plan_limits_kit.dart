@@ -85,6 +85,7 @@ PlanModel seekerFreePlan() => PlanModel.fromJson({
         'SeekerGenderOnlyTrips': 0,
         'SeekerTravelMode': 0,
         'SeekerProfileViews': 0,
+        'SeekerNearMe': 0,
       },
       'prices': [],
     }, 'Seeker');
@@ -104,6 +105,7 @@ PlanModel seekerPlusPlan({int trialDays = 0}) => PlanModel.fromJson({
         'SeekerGenderOnlyTrips': 1,
         'SeekerTravelMode': 1,
         'SeekerProfileViews': 1,
+        'SeekerNearMe': 1,
       },
       'prices': [
         {'cycleMonths': 1, 'priceInr': 200, 'playBasePlanId': 'cycle-1m', 'playTrialOfferId': trialDays > 0 ? 'trial' : null},

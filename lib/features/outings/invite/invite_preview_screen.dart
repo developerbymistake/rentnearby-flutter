@@ -136,7 +136,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
 
   Widget _header(InvitePreview p, double cover) {
     final o = p.outing;
-    final about = p.about.trim();
+    final about = (p.about ?? '').trim();
     return Stack(
         clipBehavior: Clip.none,
         children: [

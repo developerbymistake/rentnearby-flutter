@@ -47,6 +47,7 @@ void main() {
               TabNavigator(tabId: AppTabs.trips),
               TabNavigator(tabId: AppTabs.taxi),
               TabNavigator(tabId: AppTabs.profile),
+              TabNavigator(tabId: AppTabs.happening),
             ],
           )),
     ));

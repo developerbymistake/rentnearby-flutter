@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
@@ -10,8 +8,7 @@ import 'package:bakhli/controllers/notification_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/extra/template_nav.dart';
-import 'package:bakhli/features/owner_core/data/owner_result.dart';
-import 'package:bakhli/features/seeker_home/seeker_feed_controller.dart';
+import 'package:bakhli/features/explore/models/explore_models.dart';
 import 'package:bakhli/features/seeker_home/seeker_feed_model.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
@@ -19,7 +16,7 @@ import 'package:bakhli/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'seeker_fakes.dart';
+import '../explore/home/explore_home_kit.dart';
 
 class HTabs extends TabConfigController {
   @override
@@ -112,9 +109,11 @@ SeekerFeed fixtureOnTrip() => SeekerFeed(
 
 final List<String> visitedRoutes = <String>[];
 
-/// Registers the Home controllers with fixture popular cities. [feed] null = the feed call never completes (first open).
+/// Registers the Home controllers with fixture popular cities and a still Explore controller showing [explore]
+/// (default: the contract sample without photos). [feed] is no longer read by Home (kept for old callers).
 HHome registerHome({
   SeekerFeed? feed,
+  ExploreHome? explore,
   bool railsLoading = false,
   bool railsFailed = false,
   bool cities = true,
@@ -132,8 +131,7 @@ HHome registerHome({
   TripCityCatalog.to.seedForTest(cities && !railsFailed && !railsLoading ? fixtureCities : const []);
   home.popularFailed.value = railsFailed;
   home.popularLoading.value = railsLoading;
-  final api = ScriptedFeedApi(() => feed == null ? Completer<OwnerResult<SeekerFeed>>().future : Future.value(OwnerOk<SeekerFeed>(feed)));
-  Get.put(SeekerFeedController(api: api, userIdOf: () => 'user-a'));
+  putExplore(home: explore ?? fullHome());
   return home;
 }
 

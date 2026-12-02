@@ -562,22 +562,24 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   bool get _noticeShown => _noticeText != null;
 
   Widget _bottom() {
-    final r = _c.room.value;
     final notice = _noticeText;
     if (notice != null) return ChatNoticePanel3D(key: const ValueKey('dm_notice'), tone: _tone, text: notice);
     if (_c.isTrip) {
       final bar = _tripBar();
       if (bar != null) return bar;
     }
-    if (_c.plusLockShown) return _lockBar(ChatStrings.freeMessageUsedTitle, ChatStrings.freeMessageUsedLine, 'dm_lock_plus');
     final lock = _c.lock;
-    if (lock == RoomLock.awaitingReply) return _lockBar(ChatStrings.awaitingTitle, ChatStrings.awaitingLine(_peerFirst), 'dm_lock_awaiting');
+    if (lock == RoomLock.awaitingReply || _c.plusLockShown && _c.waitsOnRequest) {
+      return _lockBar(ChatStrings.awaitingTitle, ChatStrings.awaitingLine(_peerFirst), 'dm_lock_awaiting');
+    }
+    if (_c.plusLockShown) {
+      return _lockBar(ChatStrings.freeMessageUsedTitle, ChatStrings.freeMessageUsedLine, 'dm_lock_plus', note: _c.dayTextUsed ? ChatStrings.freeMessageTodayLine : null);
+    }
     if (lock == RoomLock.limit) {
       final free = _canUpgrade && !(SocialMeController.maybe?.plus.isPlus ?? false);
       return _lockBar(ChatStrings.limitTitle, ChatStrings.limitLine(_newChatsLimit(), free: free), 'dm_lock_limit');
     }
-    final incoming = r != null && r.isIncomingRequest;
-    return _composer(hint: incoming ? ChatStrings.replyFree : ChatStrings.writeMessage);
+    return _composer(hint: ChatStrings.writeMessage);
   }
 
   /// Frames C4b, X5, L5: the one-line bar of a plan chat that takes no message from this person now.
@@ -656,7 +658,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
 
   bool get _canUpgrade => SocialMeController.maybe?.me.value?.itemLimits.canUpgrade ?? true;
 
-  Widget _lockBar(String title, String line, String key, {String button = ChatStrings.chatMorePlus}) {
+  Widget _lockBar(String title, String line, String key, {String button = ChatStrings.chatMorePlus, String? note}) {
     final canUpgrade = _canUpgrade;
     return _panel(
       child: Column(
@@ -671,6 +673,10 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
               Flexible(child: Text(title, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
             ],
           ),
+          if (note != null) ...[
+            Gap.v(4),
+            Text(note, key: const ValueKey('dm_lock_note'), textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0, height: 1.4)),
+          ],
           Gap.v(4),
           Text(line, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0, height: 1.4)),
           if (canUpgrade) ...[

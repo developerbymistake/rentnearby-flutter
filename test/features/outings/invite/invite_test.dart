@@ -1,5 +1,4 @@
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/invite/invite_friends_screen.dart';
 import 'package:bakhli/features/outings/invite/invite_link_sheet.dart';
@@ -117,18 +116,19 @@ void main() {
         expect(t.state<EditableTextState>(field), same(state), reason: 'the same field stays mounted ($q)');
         expect(state.widget.focusNode.hasFocus, isTrue, reason: 'the field keeps focus ($q)');
         expect(find.byKey(InviteFriendsScreen.noResultKey), findsOneWidget, reason: q);
-        expect(find.text(FriendsStrings.noFriendFound), findsOneWidget, reason: q);
+        expect(find.text('No friend found'), findsNothing, reason: 'D2: an empty search result draws nothing ($q)');
         expect(find.byType(SkeletonBox), findsNothing, reason: 'a reload after the first load never swaps the body ($q)');
       }
       expect(kit.callsTo('GET', OutingPaths.inviteCandidates(tripId)).map((c) => c.params?['q']).toList(), [null, 'zz', 'zzz']);
       expect(t.testTextInput.isVisible, isTrue);
     });
 
-    testWidgets('V1b: no friends shows the empty state and Share invite link; no Find travellers (RC-12)', (t) async {
+    testWidgets('V1b: no friends draws no empty text, only Share invite link; no Find travellers (RC-12)', (t) async {
       friends(const []);
       await pumpRequests(t, friendsScreen());
       expect(find.byKey(InviteFriendsScreen.emptyKey), findsOneWidget);
-      expect(find.text(OutingStrings.noFriendsTitle), findsOneWidget);
+      expect(find.textContaining('No friends'), findsNothing);
+      expect(find.byType(Art3D), findsNothing);
       expect(find.text(OutingStrings.shareInviteLink), findsOneWidget);
       expect(find.textContaining('Find travellers'), findsNothing);
     });

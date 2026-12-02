@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import '../../features/explore/home/explore_home_kit.dart' show putExplore, fullHome;
 import '../golden_support.dart';
 
 class _Tabs extends TabConfigController {
@@ -90,6 +91,7 @@ void _registerHome() {
   Get.put<NotificationController>(_Notif());
   Get.put<ChatController>(_Chat());
   Get.put<PlanController>(_Plan());
+  putExplore(home: fullHome());
 }
 
 Widget _homeHost(double scale) => GetMaterialApp(
@@ -199,6 +201,7 @@ void main() {
       });
 
       testWidgets('SH golden home_loading @${_s(scale)}', (t) async {
+        putExplore(loading: true);
         setGoldenView(t, const Size(360, 1500));
         await t.pumpWidget(_homeHost(scale));
         await settleGolden(t);

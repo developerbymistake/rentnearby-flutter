@@ -8,11 +8,26 @@ import '../trip_navigation.dart';
 import '../trip_strings.dart';
 import 'trip_city_tile.dart';
 
+/// One Explore destination tile of [TripPopularRail.cities].
+typedef PopularRailCity = ({TripCityModel city, int activePlans});
+
 class TripPopularRail extends StatefulWidget {
-  const TripPopularRail({super.key, this.revision = 0});
+  const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title});
 
   /// Bumped by the host after it reloads the catalog, so the rail rebuilds without being recreated.
   final int revision;
+
+  /// Explore: these cities with their "N active plans" instead of the catalog's popular cities (no catalog load then).
+  final List<PopularRailCity>? cities;
+
+  /// Null = the plan create flow (today's tap).
+  final void Function(TripCityModel city)? onTileTap;
+
+  /// Title trailing (the Explore chevron); with [cities] given and no trailing the title stands alone.
+  final Widget? trailing;
+
+  /// Null = "Popular Destinations".
+  final String? title;
 
   @override
   State<TripPopularRail> createState() => _TripPopularRailState();
@@ -25,6 +40,7 @@ class _TripPopularRailState extends State<TripPopularRail> {
   void initState() {
     super.initState();
     _catalog = TripCityCatalog.to;
+    if (widget.cities != null) return;
     _catalog.warmFromDisk();
     _load();
   }
@@ -60,23 +76,38 @@ class _TripPopularRailState extends State<TripPopularRail> {
 
   @override
   Widget build(BuildContext context) {
+    final given = widget.cities;
+    if (given != null) return _list([for (final c in given) c.city], [for (final c in given) c.activePlans]);
     if (!Get.isRegistered<LocationController>()) return _rail(null);
     final loc = Get.find<LocationController>();
     return Obx(() => _rail(loc.effectiveDistrict?.stateName));
   }
 
-  Widget _rail(String? stateName) {
-    final cities = _ordered(stateName);
+  Widget _rail(String? stateName) => _list(_ordered(stateName), null);
+
+  void _tap(TripCityModel city) {
+    final tap = widget.onTileTap;
+    if (tap == null) {
+      TripNavigation.openWhereToNext();
+    } else {
+      tap(city);
+    }
+  }
+
+  Widget _list(List<TripCityModel> cities, List<int>? plans) {
     if (cities.isEmpty) return const SizedBox.shrink();
+    final trailing = widget.trailing;
+    final oldAction = trailing == null && widget.cities == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
           header: true,
           child: TitleRow3D(
-            title: TripStrings.popularDestinations,
-            action: 'See all',
-            onAction: TripNavigation.openWhereToNext,
+            title: widget.title ?? TripStrings.popularDestinations,
+            action: oldAction ? 'See all' : null,
+            onAction: oldAction ? TripNavigation.openWhereToNext : null,
+            trailing: trailing,
           ),
         ),
         LayoutBuilder(builder: (context, box) {
@@ -99,7 +130,8 @@ class _TripPopularRailState extends State<TripPopularRail> {
                   index: i,
                   width: width,
                   hub: true,
-                  onTap: TripNavigation.openWhereToNext,
+                  activePlans: plans?[i],
+                  onTap: () => _tap(cities[i]),
                 ),
               ),
             ),

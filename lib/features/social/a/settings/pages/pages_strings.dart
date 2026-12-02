@@ -1,8 +1,5 @@
-// G3 Community Guidelines, G5 Help and Support, G6 About (COPY_FOR_OWNER.md section 14). DRAFT text: the owner confirms it.
+// G3 Community Guidelines, G5 Help and Support, G6 About.
 abstract final class PagesStrings {
-  static const String draft = 'Draft text, to be checked by a lawyer';
-  static const String draftOwner = 'Draft text, waiting for the owner';
-
   static const String guidelinesTitle = 'Community Guidelines';
   static const String guidelinesIntro = 'We want every plan and event to feel safe and friendly. These simple rules apply to everyone.';
   static const List<({String title, String line, bool danger})> guidelines = [

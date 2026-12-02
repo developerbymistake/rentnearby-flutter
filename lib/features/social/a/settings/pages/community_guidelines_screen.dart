@@ -6,7 +6,7 @@ import '../../profile/profile_look.dart';
 import 'page_parts.dart';
 import 'pages_strings.dart';
 
-/// G3: the feature rules (not in the Terms), one card per rule; money and selling rules are red. Draft text.
+/// G3: the feature rules (not in the Terms), one card per rule; money and selling rules are red.
 class CommunityGuidelinesScreen extends StatelessWidget {
   const CommunityGuidelinesScreen({super.key});
 
@@ -38,7 +38,6 @@ class CommunityGuidelinesScreen extends StatelessWidget {
               line: PagesStrings.guidelines[i].line,
               danger: PagesStrings.guidelines[i].danger,
             ),
-          const DraftLine(PagesStrings.draftOwner),
           Gap.v(16),
         ],
       ),

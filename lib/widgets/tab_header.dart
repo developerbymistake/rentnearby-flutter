@@ -121,14 +121,28 @@ class _TabHeaderIcon extends StatelessWidget {
 }
 
 class TabHeader extends StatelessWidget {
-  const TabHeader({super.key, required this.title, required this.subtitle, required this.color, this.onSettings, this.settingsOnly = false, this.eyePill});
+  const TabHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    this.onSettings,
+    this.settingsOnly = false,
+    this.eyePill,
+    this.subtitleChild,
+  }) : assert(subtitle == null || subtitleChild == null);
 
   final String title;
   final String? subtitle;
+
+  /// A widget in the subtitle place (instead of the [subtitle] line).
+  final Widget? subtitleChild;
   final Color color;
   final VoidCallback? onSettings;
   final bool settingsOnly;
   final Widget? eyePill;
+
+  static TextStyle get subtitleStyle => Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0, scaled: false);
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +171,12 @@ class TabHeader extends StatelessWidget {
                     if (subtitle case final line?)
                       Padding(
                         padding: EdgeInsets.only(top: _u(3)),
-                        child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0, scaled: false)),
+                        child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: subtitleStyle),
+                      )
+                    else if (subtitleChild case final slot?)
+                      Padding(
+                        padding: EdgeInsets.only(top: _u(3)),
+                        child: DefaultTextStyle.merge(style: subtitleStyle, maxLines: 1, overflow: TextOverflow.ellipsis, child: slot),
                       ),
                   ],
                 ),
@@ -182,10 +201,12 @@ class TabHeaderFrame extends StatelessWidget {
     this.onSettings,
     this.settingsOnly = false,
     this.eyePill,
-  });
+    this.subtitleChild,
+  }) : assert(subtitle == null || subtitleChild == null);
 
   final String title;
   final String? subtitle;
+  final Widget? subtitleChild;
   final Color color;
   final Widget child;
   final VoidCallback? onSettings;
@@ -198,7 +219,15 @@ class TabHeaderFrame extends StatelessWidget {
       lightIcons: false,
       child: Column(
         children: [
-          TabHeader(title: title, subtitle: subtitle, color: color, onSettings: onSettings, settingsOnly: settingsOnly, eyePill: eyePill),
+          TabHeader(
+            title: title,
+            subtitle: subtitle,
+            subtitleChild: subtitleChild,
+            color: color,
+            onSettings: onSettings,
+            settingsOnly: settingsOnly,
+            eyePill: eyePill,
+          ),
           Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: child)),
         ],
       ),

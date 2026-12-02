@@ -224,12 +224,12 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 20)));
 
     test('limit 409 TaxiPhotoLimit: 1 attempt, type and message set', () async {
-      final repo = _Repo()..addError = _server(409, TaxiSetupController.photoLimitType, 'You can add up to 6 taxi photos.');
+      final repo = _Repo()..addError = _server(409, TaxiSetupController.photoLimitType, 'You can add up to 4 taxi photos.');
       final c = _ctrl(repo);
       expect(await c.uploadDisplayPhoto('/tmp/a.jpg'), isNull);
       expect(repo.addCalls, 1);
       expect(c.lastErrorType, TaxiSetupController.photoLimitType);
-      expect(c.lastErrorMessage, 'You can add up to 6 taxi photos.');
+      expect(c.lastErrorMessage, 'You can add up to 4 taxi photos.');
     });
 
     test('a second call while the first runs returns null without calling the repo', () async {
@@ -248,7 +248,7 @@ void main() {
 
   group('TaxiSetupController photo list', () {
     test('addPhoto limit error is typed', () async {
-      final repo = _Repo()..addError = _server(409, TaxiSetupController.photoLimitType, 'You can add up to 6 taxi photos.');
+      final repo = _Repo()..addError = _server(409, TaxiSetupController.photoLimitType, 'You can add up to 4 taxi photos.');
       final c = _ctrl(repo);
       expect(await c.addPhoto('/tmp/a.jpg'), isNull);
       expect(c.lastErrorType, TaxiSetupController.photoLimitType);

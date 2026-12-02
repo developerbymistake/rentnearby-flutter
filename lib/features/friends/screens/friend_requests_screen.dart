@@ -74,9 +74,9 @@ class _FriendRequestsScreenState extends State<FriendRequestsScreen> {
     );
   }
 
-  Widget _list<T>(PeopleList<T> list, Widget Function(T) row, {required String emptyTitle, String? emptyLine}) => Obx(() {
+  Widget _list<T>(PeopleList<T> list, Widget Function(T) row) => Obx(() {
         final items = list.items.toList();
-        final state = PeopleStates.of(list.state.value, empty: items.isEmpty, emptyTitle: emptyTitle, emptyLine: emptyLine, onRetry: c.refreshList);
+        final state = PeopleStates.of(list.state.value, empty: items.isEmpty, emptyTitle: null, onRetry: c.refreshList);
         final more = list.loadingMore.value;
         return NotificationListener<ScrollNotification>(
           onNotification: _onScroll,
@@ -103,8 +103,8 @@ class _FriendRequestsScreenState extends State<FriendRequestsScreen> {
       title: received ? FriendsStrings.friendRequests : FriendsStrings.sentRequests,
       scroll: false,
       body: received
-          ? _list<ReceivedFriendRequest>(c.received, _received, emptyTitle: FriendsStrings.noRequests, emptyLine: FriendsStrings.noRequestsLine)
-          : _list<SentFriendRequest>(c.sent, _sent, emptyTitle: FriendsStrings.noSent),
+          ? _list<ReceivedFriendRequest>(c.received, _received)
+          : _list<SentFriendRequest>(c.sent, _sent),
     );
   }
 }

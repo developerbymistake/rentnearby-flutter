@@ -76,7 +76,7 @@ final List<GetPage> taxiPages = [
   ),
   GetPage(
     name: AppRoutes.taxiVehicle,
-    page: () => const TaxiVehicleScreen(),
+    page: () => TaxiVehicleScreen(photosOnly: Get.arguments == TaxiVehicleScreen.managePhotosArg),
     customTransition: TemplateTransition(),
     transitionDuration: templateTransitionDuration,
   ),

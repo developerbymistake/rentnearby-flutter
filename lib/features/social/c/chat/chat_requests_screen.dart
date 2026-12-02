@@ -93,9 +93,7 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + AppInsets.bottomViewPadding(context)),
             children: [
-              if (items.isEmpty)
-                ChatStateCard3D(key: const ValueKey('chat_requests_empty'), tone: _tone, art: ListingArt.speechBalloon, title: ChatStrings.noRequests)
-              else ...[
+              if (items.isNotEmpty) ...[
                 Padding(
                   padding: DS.gapInsets(l: 22, r: 22, b: 10),
                   child: Text(ChatStrings.requestCount(items.length),

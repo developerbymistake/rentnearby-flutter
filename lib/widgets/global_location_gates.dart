@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:geolocator/geolocator.dart';
 import '../design/design.dart';
 import '../config/app_routes.dart';
 import '../config/app_tabs.dart';
+import '../config/offline_copy.dart';
 import '../controllers/app_version_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/location_controller.dart';
@@ -12,6 +12,7 @@ import '../services/top_route_observer.dart';
 import '../utils/update_decision.dart';
 import 'force_update_screen.dart';
 import 'gradient_button.dart';
+import 'location_gate_actions.dart';
 
 /// Wraps the whole app (via GetMaterialApp's `builder:`) so the Offline/
 /// District/GPS gates block every route, not just MainScreen's own Stack —
@@ -36,6 +37,8 @@ class GlobalLocationGates extends StatelessWidget {
   // Trip pages work from the saved copy, so no connection never blocks them.
   static const Set<String> _offlineRoutes = {
     OutingRouteNames.myOutings,
+    OutingRouteNames.plansHub,
+    OutingRouteNames.eventsHub,
     OutingRouteNames.page,
     OutingRouteNames.places,
     OutingRouteNames.days,
@@ -59,16 +62,27 @@ class GlobalLocationGates extends StatelessWidget {
     AppRoutes.chatConversation,
   };
 
-  // A trip is planned for another place, so district and GPS never block it.
+  static const Set<int> _locationExemptTabs = {AppTabs.trips, AppTabs.happening};
+
+  static int? _mainTab(String? top) =>
+      top == AppRoutes.main && Get.isRegistered<AuthController>() ? Get.find<AuthController>().tabIndex.value : null;
+
+  // A trip is planned for another place, so district and GPS never block it; Happening shows its own location cards.
   static bool _locationExempt(String? top) {
-    if (top == AppRoutes.main && Get.isRegistered<AuthController>() && Get.find<AuthController>().tabIndex.value == AppTabs.trips) {
-      return true;
-    }
+    if (_locationExemptTabs.contains(_mainTab(top))) return true;
     return _tripRoutes.contains(top) || (_tripChildRoutes.contains(top) && TopRouteObserver.hasAny(_tripRoutes));
+  }
+
+  static bool _offlineExempt(String? top) {
+    if (_offlineRoutes.contains(top)) return true;
+    return _mainTab(top) == AppTabs.happening && OfflineCopy.has(AppTabs.happening);
   }
 
   @visibleForTesting
   static bool locationExempt(String? top) => _locationExempt(top);
+
+  @visibleForTesting
+  static bool offlineExempt(String? top) => _offlineExempt(top);
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +120,7 @@ class GlobalLocationGates extends StatelessWidget {
         return Stack(
           children: [
             Positioned.fill(child: child),
-            Obx(() => locationCtrl.isOffline.value && !_offlineRoutes.contains(TopRouteObserver.top.value)
+            Obx(() => locationCtrl.isOffline.value && !_offlineExempt(TopRouteObserver.top.value)
                 ? _buildOfflineGate()
                 : const SizedBox.shrink()),
             Obx(() => !locationCtrl.isOffline.value &&
@@ -155,33 +169,28 @@ class GlobalLocationGates extends StatelessWidget {
   }
 
   Widget _buildDistrictGate(LocationController locationCtrl) {
+    final recheck = LocationGateActions.recheckArea(locationCtrl);
     return Positioned.fill(
       child: GateStatusPage(
         asset: TravelIcon.route,
-        title: 'Area Not Supported Yet',
-        body: "Bakhli hasn't reached your area yet. Contact admin to register your district.",
-        secondary: _gateButton('Check Again', () => locationCtrl.refreshOnResume(force: true)),
+        title: LocationGateActions.areaTitle,
+        body: LocationGateActions.areaLine,
+        secondary: _gateButton(recheck.label, recheck.onTap),
       ),
     );
   }
 
   Widget _buildGpsGate(LocationController locationCtrl) {
-    final permissionIssue = locationCtrl.gpsEnabled.value && !locationCtrl.locationPermissionGranted.value;
+    final permissionIssue = LocationGateActions.permissionIssue(locationCtrl);
+    final enable = LocationGateActions.enable(locationCtrl);
+    final recheck = LocationGateActions.recheckGps(locationCtrl);
     return Positioned.fill(
       child: GateStatusPage(
         asset: permissionIssue ? TravelIcon.checkout : TravelIcon.place,
-        title: permissionIssue ? 'Location Permission Required' : 'Location Required',
-        body: permissionIssue
-            ? 'Bakhli needs permission to access your location to show stays and taxis near you. Please allow location access in Settings.'
-            : 'Bakhli uses your location to show stays and taxis near you. Please enable GPS to continue.',
-        primary: GradientButton(
-          label: permissionIssue ? 'Open Settings' : 'Enable Location',
-          onPressed: () => permissionIssue ? Geolocator.openAppSettings() : Geolocator.openLocationSettings(),
-        ),
-        secondary: _gateButton(
-          'Check Again',
-          () => permissionIssue ? locationCtrl.recheckLocationPermission() : locationCtrl.recheckGps(),
-        ),
+        title: permissionIssue ? LocationGateActions.permissionTitle : LocationGateActions.gpsTitle,
+        body: permissionIssue ? LocationGateActions.permissionLine : LocationGateActions.gpsLine,
+        primary: GradientButton(label: enable.label, onPressed: enable.onTap),
+        secondary: _gateButton(recheck.label, recheck.onTap),
       ),
     );
   }

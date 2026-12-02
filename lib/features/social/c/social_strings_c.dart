@@ -2,7 +2,6 @@ abstract final class SocialStringsC {
   static const String traveller = 'TRAVELLER';
   static const String newToYou = 'New to you';
   static const String sayHi = 'Say hi';
-  static const String noRequests = 'No chat requests';
   static const String delete = 'Delete';
   static String requestCount(int n) => n == 1 ? '1 chat request' : '$n chat requests';
   static String members(int n) => n == 1 ? '1 member' : '$n members';
@@ -11,7 +10,6 @@ abstract final class SocialStringsC {
   static const String today = 'Today';
   static const String yesterday = 'Yesterday';
   static const String writeMessage = 'Write a message';
-  static const String replyFree = 'Reply for free';
   static const String send = 'Send';
   static const String masked = 'Numbers are hidden for your safety';
   static const String maskToken = '•••• hidden';
@@ -23,7 +21,7 @@ abstract final class SocialStringsC {
   static const String awaitingTitle = 'Waiting for a reply';
   static String awaitingLine(String peer) => '$peer can reply to your message.';
   static const String limitTitle = 'You have used your new chats';
-  static String receiverInfo(String peer) => '$peer is new to you. Reply for free, or delete.';
+  static String receiverInfo(String peer) => '$peer is new to you. Reply or delete.';
   static const String movedToPeople = 'Moved to Chats.';
   static const String cannotMessage = 'You cannot message this person.';
   static const String leftTrip = 'You left this trip chat.';

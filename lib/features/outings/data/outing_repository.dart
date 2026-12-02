@@ -1,6 +1,7 @@
 import '../../../services/api_service.dart';
 import '../../buddy/shared/buddy_api_base.dart';
 import '../../buddy/shared/buddy_json.dart';
+import '../../explore/models/explore_models.dart';
 import '../../plan_limits/item_limit_models.dart';
 import '../models/outing_join_models.dart';
 import '../models/outing_models.dart';
@@ -182,9 +183,77 @@ class OutingRepository {
 
   static String _mineSnapshot(String tab, OutingKind? kind) => 'mine:$tab:${kind?.wire ?? 'all'}';
 
-  Future<OutingResult<OutingPageOf<Outing>>> feed({OutingKind? kind, int? cityKey, String? who, bool? near, String? cursor, int? limit, bool force = false}) =>
-      read(OutingPaths.feed, (j) => OutingPageOf.fromJson(j, Outing.parse),
-          params: {'kind': kind?.wire, 'cityKey': cityKey, 'who': who, 'near': near, 'cursor': cursor, 'limit': limit}, force: force);
+  /// [all] = plans and events in one page (`kind=all`, [kind] must be null); dates go as `yyyy-MM-dd`. An old call sends today's query.
+  Future<OutingResult<OutingPageOf<Outing>>> feed({
+    OutingKind? kind,
+    bool all = false,
+    int? cityKey,
+    String? who,
+    bool? near,
+    String? cursor,
+    int? limit,
+    FeedSort? sort,
+    DateTime? from,
+    DateTime? to,
+    String? districtId,
+    bool force = false,
+  }) {
+    assert(!all || kind == null);
+    return read(OutingPaths.feed, (j) => OutingPageOf.fromJson(j, Outing.parse),
+        params: {
+          'kind': all ? 'all' : kind?.wire,
+          'cityKey': cityKey,
+          'who': who,
+          'near': near,
+          'cursor': cursor,
+          'limit': limit,
+          'sort': sort?.wire,
+          'from': BuddyJson.dateText(from),
+          'to': BuddyJson.dateText(to),
+          'districtId': districtId,
+        },
+        force: force);
+  }
+
+  // Explore and What's Happening (EXPLORE_ARCH 4.3 to 4.7).
+
+  Future<OutingResult<ExploreHome>> exploreHome({bool force = false}) => read(OutingPaths.explore, ExploreHome.fromJson, force: force);
+
+  Future<OutingResult<List<Destination>>> destinations({int? limit, bool force = false}) =>
+      read(OutingPaths.destinations, Destination.listOf, params: {'limit': limit}, force: force);
+
+  /// Advanced values ([sort], [active], [gender], [ageMin], [ageMax]) are sent only while `limits.peopleSearch` is on (the server refuses them otherwise).
+  Future<OutingResult<PeopleGoing>> peopleGoing({
+    required int cityKey,
+    DateTime? from,
+    DateTime? to,
+    PeopleSort? sort,
+    PeopleActive? active,
+    PeopleGender? gender,
+    int? ageMin,
+    int? ageMax,
+    bool force = false,
+  }) =>
+      read(OutingPaths.people, PeopleGoing.fromJson,
+          params: {
+            'cityKey': cityKey,
+            'from': BuddyJson.dateText(from),
+            'to': BuddyJson.dateText(to),
+            'sort': sort?.wire,
+            'active': active?.wire,
+            'gender': gender?.wire,
+            'ageMin': ageMin,
+            'ageMax': ageMax,
+          },
+          force: force);
+
+  /// [cityKey] null = the viewer's own district; another district is a teleport (Travel mode).
+  Future<OutingResult<HappeningHome>> happening({int? cityKey, bool force = false}) =>
+      read(OutingPaths.happening, HappeningHome.fromJson, params: {'cityKey': cityKey}, force: force);
+
+  Future<OutingResult<OutingPageOf<PersonCard>>> peopleNear({int? cityKey, String? cursor, int? limit, bool force = false}) =>
+      read(OutingPaths.peopleNear, (j) => OutingPageOf.fromJson(j, PersonCard.fromJson),
+          params: {'cityKey': cityKey, 'cursor': cursor, 'limit': limit}, force: force);
 
   Future<OutingResult<LockedItems>> locked({bool force = false}) => read(OutingPaths.locked, LockedItems.fromJson, force: force);
 

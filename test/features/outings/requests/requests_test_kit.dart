@@ -13,6 +13,7 @@ import '../../../support/real_phone.dart';
 import '../data/fake_outing_transport.dart';
 
 export '../data/fake_outing_transport.dart';
+export '../../../support/real_phone.dart' show pumpToast;
 
 const String tripId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
@@ -50,16 +51,7 @@ Future<void> pumpRequests(WidgetTester tester, Widget child, {Size size = const 
   }
 }
 
-const Duration _toastIn = Duration(milliseconds: 600);
 const Duration _toastGone = Duration(seconds: 5);
-
-/// After a tap whose end may be an `AppToast`: lets the call finish ([work]), then the frame toastification adds the
-/// toast in (one frame after it is shown) and its entry, so the toast text is findable.
-Future<void> pumpToast(WidgetTester tester, [Duration work = const Duration(milliseconds: 300)]) async {
-  await tester.pump(work);
-  await tester.pump();
-  await tester.pump(_toastIn);
-}
 
 /// Runs every shown toast past its 4 s auto-close, its exit and its dispose, so no toast timer outlives the test.
 Future<void> drainToasts(WidgetTester tester) async {

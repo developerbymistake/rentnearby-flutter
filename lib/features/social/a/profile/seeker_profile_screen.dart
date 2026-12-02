@@ -23,6 +23,7 @@ import '../../../friends/controllers/friend_quota_controller.dart';
 import '../../../friends/models/friend_models.dart';
 import '../../../outings/outing_nav.dart';
 import '../../../outings/outing_route_names.dart';
+import '../../../plan_limits/item_limit_models.dart';
 import '../../../plan_limits/locked_items_banner.dart';
 import '../../../plan_limits/plan_state_strip.dart';
 import '../../../profile_views/profile_views_pill.dart';
@@ -56,6 +57,10 @@ class SeekerProfileScreen extends StatelessWidget {
   static const Key levelsKey = ValueKey('seeker_profile_travel_levels');
   static const Key chatsKey = ValueKey('seeker_profile_chats');
   static const Key plusKey = ValueKey('plus_banner');
+
+  /// Trips tile: open plans and events I created plus the ones I joined.
+  static int tripsCount(SeekerItemLimits limits, MeCounts counts) =>
+      (limits.isUnknown ? 0 : limits.plans.used + limits.events.used) + counts.joinedPlans + counts.joinedEvents;
 
   /// Age from birth month and year (the profile has no day).
   static int? ageOf(int birthMonth, int birthYear, [DateTime? now]) {
@@ -177,7 +182,8 @@ class _ProfileContent extends StatelessWidget {
   Widget _activity() {
     final auth = Get.find<AuthController>();
     final limits = me.itemLimits;
-    final tripsLine = limits.isUnknown ? null : ProfileStrings.tripsLine(limits.plans.used, limits.events.used);
+    final counts = me.counts;
+    final tripsLine = limits.isUnknown ? null : ProfileStrings.tripsLine(limits.plans.used + counts.joinedPlans, limits.events.used + counts.joinedEvents);
     return Obx(() {
       final waiting = FriendQuotaController.to.quota.value?.waiting;
       final rows = <Widget>[
@@ -265,7 +271,7 @@ class _ProfileContent extends StatelessWidget {
           );
         }),
         ProfileTiles(
-          trips: me.itemLimits.isUnknown ? 0 : me.itemLimits.plans.used + me.itemLimits.events.used,
+          trips: SeekerProfileScreen.tripsCount(me.itemLimits, me.counts),
           friends: me.counts.friends,
           requests: me.counts.friendRequests,
           onTrips: () => OutingNav.openMyOutings(),

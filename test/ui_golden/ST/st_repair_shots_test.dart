@@ -102,7 +102,6 @@ class _Guest extends StayGuestController {
         'slug': 'riverside',
         'name': 'Riverside Heritage Homestay',
         'stayTypeName': 'Homestay',
-        'vehicleAccess': 'CarUpToDoor',
         'facilities': ['Wifi', 'Parking'],
         'description': 'A quiet homestay by the lake with mountain views and home cooked meals.',
         'districtName': 'Nainital',

@@ -71,11 +71,5 @@ abstract final class NoticeStrings {
   static const String friendRequestKind = 'Friend request';
   static String wantsToJoin(String title) => 'Wants to join $title';
   static String invitedYouTo(String title) => 'Invited you to $title';
-  static const String noRequestsTitle = 'No pending requests';
-  static const String noRequestsLine = 'Friend and plan requests will show up here';
-  static const String noNoticesTitle = 'No notifications yet';
-  static const String noNoticesLine = 'Updates about your plans, events and friends show up here.';
-  static const String noPlanNoticesTitle = 'No updates yet';
-  static const String noPlanNoticesLine = 'News about your plans and events shows up here.';
   static const String friendAccepted = 'You are now friends';
 }

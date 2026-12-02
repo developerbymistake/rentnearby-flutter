@@ -39,7 +39,11 @@ Future<void> _tap(WidgetTester t, Finder f) async {
 
 Future<void> _pick(WidgetTester t, Key pill, String value) async {
   await _tap(t, find.byKey(pill));
-  await t.tap(find.text(value).last);
+  // The 12 months scroll inside the capped sheet at 320x568 @1.3: bring the row into view like a user would.
+  final row = find.text(value).last;
+  await t.ensureVisible(row);
+  await t.pump();
+  await t.tap(row);
   await settle(t);
 }
 
@@ -82,7 +86,8 @@ void main() {
     await _tap(t, find.byKey(const ValueKey('ob_gender_Female')));
     await _pick(t, const ValueKey('ob_month'), 'December');
     await _pick(t, const ValueKey('ob_year'), '${DateTime.now().year - 18}');
-    expect(find.text('December'), findsOneWidget);
+    expect(find.text('December'), findsOneWidget, reason: 'month sheet closed, the pill shows the pick');
+    expect(find.text('${DateTime.now().year - 18}'), findsOneWidget, reason: 'year sheet closed, the pill shows the pick');
     expect(find.byKey(OnboardingBottom.hintKey), findsNothing);
     expect(t.widget<GradientPillButton>(find.byKey(OnboardingBottom.buttonKey)).enabled, isTrue);
     expect(t.takeException(), isNull);

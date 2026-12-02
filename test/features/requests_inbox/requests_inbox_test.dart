@@ -132,19 +132,19 @@ void main() {
     testWidgets('N1b: friend and join rows with Decline and Accept', (t) async {
       kit.t.when('GET', OutingPaths.inbox, (_) => inboxPage(mockRows));
       await pumpRequests(t, view(controller()));
-      expect(find.text('Aman, 26'), findsOneWidget);
+      expect(find.text('Aman'), findsOneWidget);
       expect(find.text(NoticeStrings.friendRequestKind), findsOneWidget);
       expect(find.text(NoticeStrings.wantsToJoin('Nainital trip')), findsOneWidget);
       expect(find.text(OutingStrings.accept), findsNWidgets(2));
       expect(find.text(OutingStrings.decline), findsNWidgets(2));
     });
 
-    testWidgets('N1c: empty', (t) async {
+    testWidgets('N1c: empty list draws nothing (hide-empty rule)', (t) async {
       kit.t.when('GET', OutingPaths.inbox, (_) => inboxPage(const []));
       await pumpRequests(t, view(controller()));
       expect(find.byKey(RequestsInboxView.emptyKey), findsOneWidget);
-      expect(find.text(NoticeStrings.noRequestsTitle), findsOneWidget);
-      expect(find.text(NoticeStrings.noRequestsLine), findsOneWidget);
+      expect(find.byType(Text), findsNothing);
+      expect(find.byType(Art3D), findsNothing);
     });
 
     testWidgets('inline accept removes the row at once', (t) async {
@@ -153,7 +153,7 @@ void main() {
       await pumpRequests(t, view(controller()));
       await t.tap(find.byKey(RequestsInboxView.acceptKey('j1')));
       await pumpToast(t, const Duration(milliseconds: 400));
-      expect(find.text('Riya, 24'), findsNothing);
+      expect(find.text('Riya'), findsNothing);
       await drainToasts(t);
     });
 
@@ -231,7 +231,7 @@ void main() {
       await t.tap(find.text(NoticeStrings.chipRequests));
       await t.pump(const Duration(milliseconds: 400));
       expect(kit.callsTo('GET', OutingPaths.inbox).length, 1);
-      expect(find.text('Aman, 26'), findsOneWidget);
+      expect(find.text('Aman'), findsOneWidget);
       await t.tap(find.text(NoticeStrings.chipPlans));
       await t.pump(const Duration(milliseconds: 400));
       expect(find.text(NoticeStrings.removedRow('a plan')), findsOneWidget);

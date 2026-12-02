@@ -6,6 +6,11 @@ abstract final class OutingPaths {
   static const String locked = '/trips/locked';
   static const String resolvePlace = '/trips/places/resolve';
   static const String nearestCity = '/trips/cities/nearest';
+  static const String explore = '/trips/explore';
+  static const String destinations = '/trips/destinations';
+  static const String happening = '/trips/happening';
+  static const String people = '/trips/people';
+  static const String peopleNear = '/trips/people/near';
   static String trip(String id) => '/trips/$id';
   static String complete(String id) => '/trips/$id/complete';
   static String places(String id) => '/trips/$id/places';

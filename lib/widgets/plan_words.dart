@@ -26,6 +26,7 @@ abstract final class PlanWords {
   static const continueWithPlus = 'Continue with Plus';
   static const currentPlan = 'Current plan';
   static const useSameAccount = 'Use the Google account you subscribed with.';
+  static const subscribedOtherAccount = 'Subscribed on another Bakhli account';
   static const whatYouGet = 'What you get';
   static const freeVsPlus = 'Free vs Plus';
   static const autoRenews = 'Auto-renews. Cancel anytime in Google Play.';

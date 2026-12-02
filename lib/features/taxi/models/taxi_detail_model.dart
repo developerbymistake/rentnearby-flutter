@@ -1,4 +1,5 @@
 import '../../../utils/photo_url.dart';
+import '../taxi_option_sets.dart';
 import 'taxi_owner_model.dart';
 
 class TaxiDetailModel {
@@ -12,6 +13,7 @@ class TaxiDetailModel {
   final String? numberPlate;
   final String plateDisplay;
   final String? displayPhotoUrl;
+  final List<String> photos;
   final double? latitude;
   final double? longitude;
   final String? districtName;
@@ -37,6 +39,7 @@ class TaxiDetailModel {
         numberPlate = json['numberPlate'] as String?,
         plateDisplay = json['plateDisplay'] as String? ?? '',
         displayPhotoUrl = PhotoUrl.parse(json['displayPhotoUrl']),
+        photos = _photosOf(json),
         latitude = (json['latitude'] as num?)?.toDouble(),
         longitude = (json['longitude'] as num?)?.toDouble(),
         districtName = json['districtName'] as String?,
@@ -52,6 +55,16 @@ class TaxiDetailModel {
         createdAt = DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
         localDayRate = (json['localDayRate'] as num?)?.toInt(),
         localDayKm = (json['localDayKm'] as num?)?.toInt();
+
+  // Cover first, then the rest in server order, capped at the photo limit.
+  static List<String> _photosOf(Map<String, dynamic> json) {
+    final cover = PhotoUrl.parse(json['displayPhotoUrl']);
+    final urls = <String>[
+      ?cover,
+      for (final p in TaxiPhotoItem.listOf(json['displayPhotos'])) p.url,
+    ];
+    return urls.toSet().take(TaxiOptionSets.maxPhotos).toList(growable: false);
+  }
 
   static String? _nonEmpty(Object? v) => v is String && v.isNotEmpty ? v : null;
 

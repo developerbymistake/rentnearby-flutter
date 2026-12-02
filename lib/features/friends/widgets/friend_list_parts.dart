@@ -41,9 +41,11 @@ class PeopleLabel extends StatelessWidget {
       );
 }
 
-/// Loading, offline, failed and empty states of a list (the loading rows and StateCard the friends screens had).
+/// Loading, offline, failed and empty states of a list. A null [emptyTitle] is the hide rule: an empty list stays blank.
 abstract final class PeopleStates {
-  static Widget? of(ListLoad state, {required bool empty, required String emptyTitle, String? emptyLine, required VoidCallback onRetry, String? emptyArt}) {
+  static const Key blankKey = ValueKey('people_list_blank');
+
+  static Widget? of(ListLoad state, {required bool empty, required String? emptyTitle, String? emptyLine, required VoidCallback onRetry, String? emptyArt}) {
     switch (state) {
       case ListLoad.idle:
       case ListLoad.loading:
@@ -59,6 +61,7 @@ abstract final class PeopleStates {
         return Padding(padding: DS.gapInsets(t: 30), child: StateCard.error(title: SocialStrings.failed, actionLabel: SocialStrings.retry, onAction: onRetry));
       case ListLoad.ready:
         if (!empty) return null;
+        if (emptyTitle == null) return const SizedBox.shrink(key: blankKey);
         return Padding(padding: DS.gapInsets(t: 30), child: StateCard(title: emptyTitle, message: emptyLine, asset: emptyArt ?? ListingArt.panda));
     }
   }

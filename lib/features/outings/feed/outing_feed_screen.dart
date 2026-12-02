@@ -242,30 +242,7 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
           ]),
         );
       case FeedLoad.ready:
-        final (title, line) = _emptyCopy();
-        return Padding(
-          key: OutingFeedScreen.emptyKey,
-          padding: DS.gapInsets(l: 30, t: 50, r: 30),
-          child: Column(children: [
-            ExcludeSemantics(child: Art3D(asset: ListingArt.compass, size: 96, shadowOffset: const Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.22)),
-            Gap.v(10),
-            Text(title, textAlign: TextAlign.center, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-            Gap.v(6),
-            Text(line, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w400, Ink3D.grey, height: 1.5, letterSpacing: 0)),
-          ]),
-        );
-    }
-  }
-
-  (String, String) _emptyCopy() {
-    switch (_c.chip.value) {
-      case FeedChip.events:
-        final travel = _c.travelCity.value;
-        if (travel != null) return (OutingStrings.emptyCityTitle(travel.name), OutingStrings.emptyCityLine);
-        return (OutingStrings.emptyNearTitle, OutingStrings.emptyNearLine);
-      case FeedChip.plans:
-      case FeedChip.all:
-        return (OutingStrings.emptyFeedTitle, OutingStrings.emptyFeedLine);
+        return const SizedBox.shrink(key: OutingFeedScreen.emptyKey);
     }
   }
 }

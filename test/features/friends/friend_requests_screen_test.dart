@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/friends/models/friend_models.dart';
 import 'package:bakhli/features/friends/screens/friend_requests_screen.dart';
+import 'package:bakhli/features/friends/widgets/friend_list_parts.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -34,11 +36,11 @@ void main() {
     });
     await pumpSocial(t, const FriendRequestsScreen());
     expect(find.text(FriendsStrings.friendRequests), findsOneWidget);
-    expect(find.text('Aman Rawat, 26'), findsOneWidget);
+    expect(find.text('Aman Rawat'), findsOneWidget);
     expect(find.byKey(FriendRequestsScreen.declineKey('r1')), findsOneWidget);
     await t.tap(find.byKey(FriendRequestsScreen.acceptKey('r1')));
     await t.pump();
-    expect(find.text('Aman Rawat, 26'), findsNothing, reason: 'optimistic');
+    expect(find.text('Aman Rawat'), findsNothing, reason: 'optimistic');
     gate.complete();
     await settle(t);
     expect(find.text(FriendsStrings.nowFriends('Aman')), findsOneWidget);
@@ -51,15 +53,24 @@ void main() {
     await pumpSocial(t, const FriendRequestsScreen());
     await t.tap(find.byKey(FriendRequestsScreen.declineKey('r1')));
     await settle(t);
-    expect(find.text('Aman Rawat, 26'), findsOneWidget);
+    expect(find.text('Aman Rawat'), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('P5e: no friend requests', (t) async {
+  testWidgets('P5e: no friend requests draws nothing under the header (hide-empty rule)', (t) async {
     withBoxes();
     await pumpSocial(t, const FriendRequestsScreen());
-    expect(find.text(FriendsStrings.noRequests), findsOneWidget);
-    expect(find.text(FriendsStrings.noRequestsLine), findsOneWidget);
+    expect(find.text(FriendsStrings.friendRequests), findsOneWidget);
+    expect(find.byKey(PeopleStates.blankKey, skipOffstage: false), findsOneWidget);
+    expect(find.byType(StateCard), findsNothing);
+  });
+
+  testWidgets('P5c: no sent requests draws nothing under the header (hide-empty rule)', (t) async {
+    withBoxes();
+    await pumpSocial(t, const FriendRequestsScreen(box: FriendRequestBox.sent));
+    expect(find.text(FriendsStrings.sentRequests), findsOneWidget);
+    expect(find.byKey(PeopleStates.blankKey, skipOffstage: false), findsOneWidget);
+    expect(find.byType(StateCard), findsNothing);
   });
 
   testWidgets('P5b: sent rows "Sent 3 hours ago" and Withdraw; P5c after the last one', (t) async {
@@ -70,9 +81,9 @@ void main() {
     expect(find.text(FriendsStrings.sentAgo('3 hours ago')), findsOneWidget);
     await t.tap(find.byKey(FriendRequestsScreen.withdrawKey('s1')));
     await settle(t);
-    expect(find.text('Niharika Rao, 26'), findsNothing);
+    expect(find.text('Niharika Rao'), findsNothing);
     expect(find.text(FriendsStrings.requestWithdrawn), findsOneWidget);
-    expect(find.text(FriendsStrings.noSent), findsOneWidget);
+    expect(find.byKey(PeopleStates.blankKey, skipOffstage: false), findsOneWidget);
     await drain(t);
   });
 

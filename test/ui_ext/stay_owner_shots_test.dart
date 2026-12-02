@@ -198,8 +198,6 @@ Map<String, dynamic> stayJson({
       'registrationTypeId': reg ? 'r1' : null,
       'hasRegistrationNumber': reg,
       'hasGstin': gstin,
-      'vehicleAccess': 'CarToGate',
-      'hostLivesHere': true,
       'facilities': ['HotWater', 'Heater', 'HomeFood', 'MountainView'],
       'cityName': 'Kausani',
       'districtName': 'Bageshwar',
@@ -731,14 +729,11 @@ void main() {
     final bdToasts = <String, (Map<String, dynamic>, String, double)>{
       'bd_t_name': (stayJson(s1: true)..['name'] = 'D', 'Stay name must be 2 to 80 characters', 0),
       'bd_t_type': (stayJson(s1: true)..['stayTypeId'] = null, 'Please select a stay type', 0),
-      'bd_t_vehicle': (stayJson(s1: true)..['vehicleAccess'] = null, 'Please select vehicle access', -1),
-      'bd_t_host': (stayJson(s1: true)..['hostLivesHere'] = null, 'Please tell us if the host lives here', -1),
     };
     for (final e in bdToasts.entries) {
       testWidgets(e.key, (t) async {
         await capture(t, () => basicScreen(stay: e.value.$1), e.key, after: () async {
           await tapText(t, 'Next: Location');
-          if (e.value.$3 < 0) await t.ensureVisible(find.text(e.key == 'bd_t_host' ? 'Host Lives Here' : 'Vehicle Access').first);
         }, variants: false, expectText: e.value.$2);
       });
     }

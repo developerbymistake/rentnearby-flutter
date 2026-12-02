@@ -19,11 +19,38 @@ abstract final class PlusFeatures {
   static const String newChats = 'newChats';
   static const String joinRequests = 'joinRequests';
   static const String womenOnly = 'womenOnly';
+  static const String peopleSearch = 'peopleSearch';
 
-  static const List<String> all = [travelMode, profileViews, groupChat, nearMe, plusBadge, newChats, joinRequests];
+  static const List<String> all = [travelMode, profileViews, groupChat, nearMe, plusBadge, newChats, joinRequests, peopleSearch];
 }
 
 enum PlusAction { getPlus, fixPayment, resumeInPlay, seeMyRequests, notNow, close, ok }
+
+/// The one Plus entry of every surface (Settings card, P7, sheets, chat lock): on hold = Fix payment or Resume, Plus on sale = Get Plus, else none.
+abstract final class PlusEntry {
+  static PlusAction? of({required PlanCardState state, required bool canUpgrade, bool paused = false}) {
+    if (state == PlanCardState.onHold) return paused ? PlusAction.resumeInPlay : PlusAction.fixPayment;
+    return canUpgrade ? PlusAction.getPlus : null;
+  }
+
+  /// [limits] defaults to `/social/me.limits`; [canUpgrade] = the refusal data's flag when the server sent one.
+  static PlusAction? now({SeekerItemLimits? limits, bool? canUpgrade}) {
+    final l = limits ?? SocialMeController.maybe?.itemLimits ?? SeekerItemLimits.unknown;
+    return of(state: l.planState, canUpgrade: canUpgrade ?? l.canUpgrade, paused: LimitFacts.read().paused);
+  }
+
+  static bool held(PlusAction? a) => a == PlusAction.fixPayment || a == PlusAction.resumeInPlay;
+
+  static String shortLabel(PlusAction a) => a == PlusAction.resumeInPlay ? ItemLimitStrings.resume : PlusView.label(a);
+
+  static void open(PlusAction a) {
+    if (a == PlusAction.getPlus) {
+      PlusGate.actions.openPlans();
+    } else {
+      PlusGate.actions.openManagePlay();
+    }
+  }
+}
 
 /// One Plus sheet (frames L10, L10b, L11 and the Plus feature lines); numbers from the error data or `/social/me`, never constants.
 class PlusView {
@@ -41,7 +68,7 @@ class PlusView {
     final l = limits ?? SeekerItemLimits.unknown;
     final state = data['planState'] != null ? PlanCardStates.parse(data['planState']) : l.planState;
     final canUpgrade = BuddyJson.boolean(data['canUpgrade'], l.canUpgrade);
-    final held = state == PlanCardState.onHold;
+    final held = PlusEntry.held(PlusEntry.of(state: state, canUpgrade: canUpgrade, paused: paused));
     final heldAction = paused ? PlusAction.resumeInPlay : PlusAction.fixPayment;
     switch (feature) {
       case PlusFeatures.joinRequests:
@@ -101,14 +128,13 @@ abstract final class PlusGate {
       };
 
   /// [data] is the refusal data when the server refused (JoinRequestLimit, NewChatLimit, PlusRequired); empty for a pre-check.
-  /// [title] / [line] replace the copy for a caller with its own drawn wording (the free group-chat message, C4b).
-  static Future<void> show(BuildContext context, String feature, {Map<String, dynamic> data = const {}, String? title, String? line}) {
+  /// [title] / [line] / [art] replace the copy for a caller with its own drawn wording (the free group-chat message C4b, Teleport T1).
+  /// [single] = one button (T1); a held or paused account keeps its two buttons.
+  static Future<void> show(BuildContext context, String feature, {Map<String, dynamic> data = const {}, String? title, String? line, String? art, bool single = false}) {
     final me = SocialMeController.maybe;
     final key = _paidKey(feature);
     final base = PlusView.of(feature, data: data, limits: me?.itemLimits, paidValue: key == null ? null : SeekerPlanKeys.paid(key), paused: LimitFacts.read().paused);
-    final view = title == null && line == null
-        ? base
-        : PlusView(feature: feature, art: base.art, title: title ?? base.title, body: line ?? base.body, primary: base.primary, secondary: base.secondary);
+    final view = viewFor(base, title: title, line: line, art: art, single: single);
     return Sheet3D.show<void>(
       context,
       builder: (c) => KeyedSubtree(
@@ -125,6 +151,27 @@ abstract final class PlusGate {
         ),
       ),
     );
+  }
+
+  static PlusView viewFor(PlusView base, {String? title, String? line, String? art, bool single = false}) {
+    final held = base.primary == PlusAction.fixPayment || base.primary == PlusAction.resumeInPlay;
+    final dropSecond = single && !held;
+    if (title == null && line == null && art == null && !dropSecond) return base;
+    return PlusView(
+      feature: base.feature,
+      art: art ?? base.art,
+      title: title ?? base.title,
+      body: _bodyFor(base, line, held),
+      primary: base.primary,
+      secondary: dropSecond ? null : base.secondary,
+    );
+  }
+
+  static String _bodyFor(PlusView base, String? line, bool held) {
+    if (line == null) return base.body;
+    if (!held) return line;
+    if (base.feature == PlusFeatures.joinRequests || base.feature == PlusFeatures.newChats) return base.body;
+    return '$line ${base.primary == PlusAction.resumeInPlay ? ItemLimitStrings.resumeToUse : ItemLimitStrings.fixToUse}';
   }
 
   static void _run(BuildContext c, PlusAction a) {

@@ -21,13 +21,13 @@ void main() {
   setUp(Get.reset);
   tearDown(Get.reset);
 
-  testWidgets('G3: intro, one card per rule, the money and selling rules red, draft line', (t) async {
+  testWidgets('G3: intro, one card per rule, the money and selling rules red, no draft line', (t) async {
     await pumpSocial(t, const CommunityGuidelinesScreen(), size: const Size(392, 3000));
     expect(find.text(PagesStrings.guidelinesIntro), findsOneWidget);
     expect(find.byType(RuleCard), findsNWidgets(PagesStrings.guidelines.length));
     final red = t.widgetList<RuleCard>(find.byType(RuleCard)).where((c) => c.danger).map((c) => c.title).toList();
     expect(red, ['No payments, ever', 'No selling trips']);
-    expect(find.byType(DraftLine), findsOneWidget);
+    expect(find.textContaining('Draft text'), findsNothing);
   });
 
   testWidgets('G5: Contact support and Send feedback on top; FAQ opens one answer at a time', (t) async {
@@ -53,14 +53,16 @@ void main() {
     expect(find.text(PagesStrings.footer), findsOneWidget);
   });
 
-  test('G1 / G2: draft text flagged, generic, the profile visit line once, no follow or buddy word', () {
+  test('G1 / G2: final text, no draft or placeholder, no follow or buddy word, no promised numbers', () {
     final privacy = File('lib/screens/privacy_policy_screen.dart').readAsStringSync();
     final terms = File('lib/screens/terms_of_service_screen.dart').readAsStringSync();
-    expect(privacy, contains(PrivacyPolicyScreen.draftLine));
-    expect(terms, contains(TermsOfServiceScreen.draftLine));
-    expect('Profile visits'.allMatches(privacy).length, 1);
+    expect(privacy, contains('Last updated: December 2, 2026'));
+    expect(terms, contains('Last updated: December 2, 2026'));
     for (final src in [privacy, terms]) {
-      expect(src.contains(RegExp(r'followers?|following|budd(y|ies)', caseSensitive: false)), isFalse);
+      expect(src.contains(RegExp(r'draft|lawyer|to be confirmed|number of days', caseSensitive: false)), isFalse);
+      expect(src.contains(RegExp(r'followers?|budd(y|ies)', caseSensitive: false)), isFalse);
+      expect(src.contains(RegExp(r'24 hours|15 days|three months|90 days', caseSensitive: false)), isFalse);
+      expect('© 2026 Bakhli. All rights reserved.'.allMatches(src).length, 1);
     }
   });
 

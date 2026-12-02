@@ -15,6 +15,7 @@ import '../../../buddy/shared/widgets/buddy_page.dart';
 import '../../../outings/models/outing_models.dart';
 import '../../../outings/outing_nav.dart';
 import '../../../owner_core/plan/plan_card_state.dart';
+import '../../../plan_limits/item_limit_strings.dart';
 import '../../../plan_limits/plus_gate.dart';
 import '../../../plan_limits/seeker_plan_copy.dart';
 import '../../../plan_limits/seeker_plan_keys.dart';
@@ -147,6 +148,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _plusCard(SocialMe? me) {
     final isPlus = me?.plus.isPlus ?? false;
+    final entry = PlusEntry.now(limits: me?.itemLimits);
+    if (entry != null && PlusEntry.held(entry)) {
+      return ProfilePlusCard(
+        title: SettingsStrings.plusName,
+        line: entry == PlusAction.resumeInPlay ? ItemLimitStrings.stripPaused : ItemLimitStrings.stripOnHold,
+        action: PlusEntry.shortLabel(entry),
+        margin: DS.gapInsets(l: 20, t: 34, r: 20),
+        onTap: () => PlusEntry.open(entry),
+      );
+    }
     if (isPlus) {
       final plan = SeekerPlanKeys.seekerPlan();
       final status = plan == null ? null : const SeekerPlanCopy().profileLine(plan);
@@ -158,6 +169,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () => Get.toNamed(AppRoutes.plansBilling),
       );
     }
+    if (entry == null) return const SizedBox.shrink();
     final l = me?.itemLimits;
     final known = l != null && !l.isUnknown;
     return ProfilePlusCard(
@@ -165,7 +177,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       line: SettingsStrings.plusFreeLine(known ? l.plans.paidLimit : null, known ? l.events.paidLimit : null),
       action: SettingsStrings.getPlus,
       margin: DS.gapInsets(l: 20, t: 34, r: 20),
-      onTap: () => Get.toNamed(AppRoutes.plansBilling),
+      onTap: () => PlusEntry.open(entry),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_theme.dart';
+import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/home_controller.dart';
@@ -15,7 +16,12 @@ import 'package:get/get.dart';
 import '../../ui_golden/golden_support.dart';
 import 'nearby_support.dart';
 
-class _Auth extends JAuth {}
+// A traveller's Home is Explore (own tests under test/features/explore/home); this journey keeps the non-traveller Home.
+class _Auth extends JAuth {
+  _Auth() {
+    roleKey.value = UserRoleKeys.stayOwner;
+  }
+}
 
 class _Home extends HomeController {
   @override

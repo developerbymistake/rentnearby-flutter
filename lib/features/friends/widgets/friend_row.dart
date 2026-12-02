@@ -5,10 +5,9 @@ import '../../buddy/shared/widgets/buddy_avatar.dart';
 import '../../outings/models/outing_models.dart';
 import '../../social/a/profile/profile_look.dart';
 import '../../social/shared/social_strings.dart';
-import '../friends_strings.dart';
 import 'plus_crown.dart';
 
-/// One person card of the friends pages (mock `.frw`): photo, "name, age", a grey line and the row actions. The actions
+/// One person card of the friends pages (mock `.frw`): photo, the name with the Plus crown (no age), a grey line and the row actions. The actions
 /// move under the name on a narrow row or with large text, so nothing is clipped at 320 dp or text 1.3.
 class FriendRow extends StatelessWidget {
   const FriendRow({super.key, required this.person, this.line, this.actions = const [], this.onTap, this.onMenu});
@@ -38,7 +37,7 @@ class FriendRow extends StatelessWidget {
             Row(
               children: [
                 Flexible(
-                  child: Text(FriendsStrings.nameAge(person.name, person.age),
+                  child: Text(person.name,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
                 ),
                 if (person.plus) ...[Gap.h(4), PlusCrown(show: person.plus, size: 18)],

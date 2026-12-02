@@ -1,0 +1,192 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../config/app_frame.dart';
+import '../../../design/design.dart';
+import '../../explore/models/explore_models.dart';
+import '../../outings/list/outing_format.dart';
+import '../../outings/outing_strings.dart';
+import '../../plan_limits/plus_gate.dart';
+import '../people_strings.dart';
+import '../widgets/locked_person_card.dart';
+import '../widgets/person_portrait_card.dart';
+import 'people_filters.dart';
+import 'people_going_controller.dart';
+
+/// S9 "People going to `City`": 2-column portrait grid (pad 13, gap 13), then the locked cards of a free viewer.
+/// The header, the Plans | People switch and the filter icon belong to the results screen that hosts this tab.
+class PeopleGoingTab extends StatefulWidget {
+  const PeopleGoingTab({
+    super.key,
+    required this.cityKey,
+    required this.cityName,
+    this.range,
+    this.filters = PeopleFilters.none,
+    this.onFiltersReset,
+    this.controller,
+  });
+
+  final int cityKey;
+  final String cityName;
+  final DateTimeRange? range;
+  final PeopleFilters filters;
+
+  /// The server refused stale advanced filters (downgrade): the host drops its copy.
+  final VoidCallback? onFiltersReset;
+
+  /// Tests pass their own controller.
+  final PeopleGoingController? controller;
+
+  static const Key gridKey = ValueKey('people_going_grid');
+  static const Key loadingKey = ValueKey('people_going_loading');
+  static const Key errorKey = ValueKey('people_going_error');
+  static const Key emptyKey = ValueKey('people_going_empty');
+  static Key cardKey(String userId) => ValueKey('people_going_card_$userId');
+  static Key lockedKey(int i) => ValueKey('people_going_locked_$i');
+
+  static double get pad => DS.gh(13);
+  static double get gap => DS.gh(13);
+
+  /// Grid card width for the content width [w].
+  static double cardWidthOf(double w) => (w - pad * 2 - gap) / 2;
+
+  @override
+  State<PeopleGoingTab> createState() => _PeopleGoingTabState();
+}
+
+class _PeopleGoingTabState extends State<PeopleGoingTab> {
+  late final String _tag = 'people-going-${identityHashCode(this)}';
+  late final bool _owned = widget.controller == null;
+  late final PeopleGoingController c = widget.controller ?? Get.put(PeopleGoingController(), tag: _tag);
+
+  @override
+  void initState() {
+    super.initState();
+    c.onPlusRequired = (d) async {
+      if (!mounted) return;
+      await PlusGate.show(context, PlusFeatures.peopleSearch, data: {'canUpgrade': d.canUpgrade, if (d.planStateWire.isNotEmpty) 'planState': d.planStateWire});
+    };
+    c.onFiltersReset = () => widget.onFiltersReset?.call();
+    c.show(cityKey: widget.cityKey, range: widget.range, filters: widget.filters);
+  }
+
+  @override
+  void didUpdateWidget(PeopleGoingTab old) {
+    super.didUpdateWidget(old);
+    if (old.cityKey != widget.cityKey || old.range != widget.range || old.filters != widget.filters) {
+      c.show(cityKey: widget.cityKey, range: widget.range, filters: widget.filters);
+    }
+  }
+
+  @override
+  void dispose() {
+    c.onPlusRequired = null;
+    c.onFiltersReset = null;
+    if (_owned) Get.delete<PeopleGoingController>(tag: _tag);
+    super.dispose();
+  }
+
+  void _openGate() => PlusGate.show(context, PlusFeatures.peopleSearch);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final w = math.min(box.maxWidth, AppFrame.tabletMaxWidth);
+      final cardW = PeopleGoingTab.cardWidthOf(w);
+      return Center(
+        child: SizedBox(
+          width: w,
+          child: Obx(() {
+            final st = c.state.value;
+            final people = c.items.toList();
+            final locked = c.lockedCount.value;
+            final hasData = people.isNotEmpty || locked > 0;
+            final bottom = MediaQuery.paddingOf(context).bottom + DS.gv(20);
+            final slivers = <Widget>[
+              if (hasData)
+                _grid(people, locked, cardW, bottom)
+              else
+                SliverToBoxAdapter(child: _state(st, cardW)),
+            ];
+            return RefreshIndicator(
+              onRefresh: c.retry,
+              child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: slivers),
+            );
+          }),
+        ),
+      );
+    });
+  }
+
+  Widget _grid(List<PersonGoing> people, int locked, double cardW, double bottom) {
+    final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid, withWhen: true);
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, bottom),
+      sliver: SliverGrid.builder(
+        key: PeopleGoingTab.gridKey,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: PeopleGoingTab.gap,
+          mainAxisSpacing: PeopleGoingTab.gap,
+          mainAxisExtent: extent,
+        ),
+        itemCount: people.length + locked,
+        itemBuilder: (_, i) {
+          if (i < people.length) {
+            final p = people[i];
+            return PersonPortraitCard(
+              key: PeopleGoingTab.cardKey(p.userId),
+              person: p,
+              width: cardW,
+              size: PortraitSize.grid,
+              whenLine: OutingFormat.when(p.when),
+            );
+          }
+          final k = i - people.length;
+          return Tap3D(
+            tapKey: PeopleGoingTab.lockedKey(k),
+            onTap: _openGate,
+            label: PeopleStrings.lockedCardLabel,
+            exclude: true,
+            child: LockedPersonCard(seed: 'going_$k', radius: 17, lockSize: 52),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _state(PeopleLoad st, double cardW) {
+    switch (st) {
+      case PeopleLoad.idle || PeopleLoad.loading:
+        final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid, withWhen: true);
+        return Padding(
+          key: PeopleGoingTab.loadingKey,
+          padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, 0),
+          child: Column(children: [
+            for (var r = 0; r < 2; r++) ...[
+              if (r > 0) SizedBox(height: PeopleGoingTab.gap),
+              Row(children: [
+                SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
+                SizedBox(width: PeopleGoingTab.gap),
+                SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
+              ]),
+            ],
+          ]),
+        );
+      case PeopleLoad.failed || PeopleLoad.offline:
+        return Padding(
+          key: PeopleGoingTab.errorKey,
+          padding: DS.gapInsets(t: 40),
+          child: StateCard.error(
+            title: st == PeopleLoad.offline ? OutingStrings.offlineAction : OutingStrings.failed,
+            actionLabel: OutingStrings.retry,
+            onAction: c.retry,
+          ),
+        );
+      case PeopleLoad.ready:
+        return const SizedBox.shrink(key: PeopleGoingTab.emptyKey);
+    }
+  }
+}

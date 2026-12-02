@@ -1,3 +1,4 @@
+import 'package:bakhli/design/extra/ext_plans.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/owner_core/plan/plan_card_state.dart';
@@ -212,7 +213,7 @@ void main() {
         expect(PlusView.of(f, limits: seekerLimits(state: 'OnHold')).primary, PlusAction.fixPayment);
         expect(PlusView.of(f, limits: seekerLimits(canUpgrade: false)).primary, PlusAction.ok);
       }
-      expect(PlusFeatures.all.length, 7);
+      expect(PlusFeatures.all.length, 8);
     });
 
     test('time reads like the frame: 3 Dec, 5:44 AM', () {
@@ -297,8 +298,10 @@ void main() {
         ItemLimitStrings.rowWomenOnly,
         ItemLimitStrings.rowProfileViews,
         ItemLimitStrings.rowTravelMode,
+        ItemLimitStrings.rowPeopleNear,
         ItemLimitStrings.rowPlusBadge,
       ]);
+      expect([for (final c in rows[8].cells) c.kind], [PlanCellKind.no, PlanCellKind.yes], reason: 'People Near You: Free no, Plus yes');
       expect([for (final c in rows.first.cells) c.text], ['4', '10']);
       expect([for (final c in rows[6].cells) c.text], [ItemLimitStrings.countWord, ItemLimitStrings.seeWho]);
       expect(SeekerPlanCopy.haveLines(v).first, '10 plans and 6 events');

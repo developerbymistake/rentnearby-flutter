@@ -8,11 +8,13 @@ import 'package:bakhli/features/friends/models/friend_models.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
+import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/features/profile_views/profile_views_pill.dart';
 import 'package:bakhli/features/social/a/profile/profile_sections.dart';
 import 'package:bakhli/features/social/a/profile/profile_strings.dart';
 import 'package:bakhli/features/social/a/profile/seeker_profile_screen.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
+import 'package:bakhli/features/social/shared/social_models.dart';
 import 'package:bakhli/features/social/shared/widgets/travel_level_widgets.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/screens/profile_screen.dart';
@@ -92,6 +94,32 @@ void main() {
     await drain(t);
   });
 
+  testWidgets('G7: Trips tile and My Trips row count created AND joined (joined 3 plans, made 0 -> 3)', (t) async {
+    await putMe(installServer(), me: meJson(plansUsed: 0, eventsUsed: 0, joinedPlans: 3));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('3')), findsOneWidget);
+    expect(find.text(ProfileStrings.tripsLine(3, 0)), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('G7: created and joined of both kinds add up on the tile and the row', (t) async {
+    await putMe(installServer(), me: meJson(plansUsed: 2, eventsUsed: 1, joinedPlans: 3, joinedEvents: 2));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('8')), findsOneWidget);
+    expect(find.text(ProfileStrings.tripsLine(5, 3)), findsOneWidget);
+    await drain(t);
+  });
+
+  test('G7: MeCounts reads joinedPlans / joinedEvents, missing = 0, kept by the copy helpers', () {
+    final c = MeCounts.fromJson({'friends': 1, 'joinedPlans': 4, 'joinedEvents': 2});
+    expect((c.joinedPlans, c.joinedEvents), (4, 2));
+    expect(MeCounts.fromJson(const {}).joinedPlans, 0);
+    expect(MeCounts.fromJson(const {}).joinedEvents, 0);
+    expect(c.withFriendRequests(3).joinedPlans, 4);
+    expect(c.withChatUnread(ChatUnread.zero).joinedEvents, 2);
+    expect(SeekerProfileScreen.tripsCount(SeekerItemLimits.unknown, c), 6, reason: 'unknown limits: joined still counts');
+  });
+
   testWidgets('completion % comes from the real fields (photo, About, Interests, Skills, Places, home city)', (t) async {
     await putMe(installServer(), me: meJson(about: '', skills: const [], homeCity: null));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
@@ -112,7 +140,9 @@ void main() {
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
     expect(find.byKey(RequestLimitBanner.bannerKey), findsOneWidget);
     expect(find.text(ProfileStrings.limitTitle), findsOneWidget);
-    expect(t.getRect(find.byKey(RequestLimitBanner.bannerKey)).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).bottom));
+    // The keyed Semantics box holds the 12 gap margin: measure the drawn card, it sits under the Plus banner with a gap.
+    final card = find.descendant(of: find.byKey(RequestLimitBanner.bannerKey), matching: find.byType(DecoratedBox)).first;
+    expect(t.getRect(card).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).bottom));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 3500)));
     await t.pump(const Duration(seconds: 5));
     await t.pump();

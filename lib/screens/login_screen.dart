@@ -96,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     if (!_agreed) {
-      AppToast.warning('Please accept the Terms of Service and Privacy Policy');
+      AppToast.warning('Please agree to the Terms of Service and Privacy Policy');
       return;
     }
     FocusScope.of(context).unfocus();

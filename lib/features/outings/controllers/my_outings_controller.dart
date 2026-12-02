@@ -42,7 +42,6 @@ class MyOutingsController extends GetxController {
   static MyOutingsController? get maybe => Get.isRegistered<MyOutingsController>() ? Get.find<MyOutingsController>() : null;
 
   static const int pageSize = 20;
-  static const int homeCount = 3;
   static const Duration resumeGap = Duration(seconds: 30);
 
   final OutingRepository _repo;
@@ -65,10 +64,10 @@ class MyOutingsController extends GetxController {
   List<OutingListState> sources(MyOutingsTab tab, OutingKind? kind) =>
       tab == MyOutingsTab.joined ? [requested(kind), list(tab, kind)] : [list(tab, kind)];
 
-  /// The Trips tab section reads this list (owned, both kinds).
-  OutingListState get home => list(MyOutingsTab.mine, null);
+  /// Owned plans and events of both kinds; the offline map warm-up reads it (the hub pages load per kind).
+  OutingListState get mineAll => list(MyOutingsTab.mine, null);
 
-  List<Outing> get homeTop => home.items.take(homeCount).toList();
+  Future<void> ensureMineAll() => ensure(MyOutingsTab.mine, null);
 
   @override
   void onInit() {

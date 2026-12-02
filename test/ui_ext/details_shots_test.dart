@@ -72,7 +72,6 @@ Map<String, dynamic> _stayJson({bool min = false, bool reported = false, bool ph
       'slug': 'deodar',
       'name': min ? 'Pine Shade Rooms' : 'Deodar Cottage Homestay',
       'stayTypeName': 'Homestay',
-      if (!min) 'vehicleAccess': 'CarToGate',
       'facilities': min ? <String>[] : ['HotWater', 'Heater', 'WiFi', 'Parking', 'HomeFood', 'MountainView'],
       if (!min) 'description': 'A quiet wooden cottage above the lake. Warm rooms, home food and a short walk to Mall Road.',
       'cityName': min ? 'Bhowali' : 'Nainital',
@@ -713,6 +712,36 @@ void main() {
       await _taxi(t);
       expect(find.descendant(of: find.byType(DetailHeroArt), matching: find.byType(PhotoCircle)), findsNothing);
       expect(find.descendant(of: find.byType(DetailHeroArt), matching: find.byType(Art3D)), findsOneWidget);
+    });
+
+    _tw('t_photo: every taxi photo is a swipe gallery with dots, cover first (owner decision 5)', (t) async {
+      final urls = [photo, '$photo?2', '$photo?3', '$photo?4'];
+      final photos = [for (final (i, u) in urls.indexed) {'id': 'p$i', 'url': u}];
+      for (final (size, scale) in [(phoneSize, 1.0), (const Size(320, 640), 1.3)]) {
+        Get.reset();
+        _setup(api: api({..._taxiJson(), 'displayPhotoUrl': photo, 'displayPhotos': photos}));
+        await _taxi(t, size: size, scale: scale);
+        final gallery = find.byKey(const Key('taxi-hero-gallery'));
+        expect(gallery, findsOneWidget);
+        expect(t.widget<PageView>(gallery).childrenDelegate.estimatedChildCount, 4);
+        final dots = t.widget<DetailPhotoDots>(find.byType(DetailPhotoDots));
+        expect((dots.count, dots.index), (4, 0));
+        final first = t.widget<CachedNetworkImage>(find.descendant(of: find.byType(DetailHeroArt).first, matching: find.byType(CachedNetworkImage)));
+        expect(first.imageUrl, photo);
+        expect(t.takeException(), isNull);
+      }
+      await t.drag(find.byKey(const Key('taxi-hero-gallery')), const Offset(-300, 0));
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(t.widget<DetailPhotoDots>(find.byType(DetailPhotoDots)).index, 1);
+    });
+
+    _tw('t_photo: one taxi photo shows no gallery and no dots', (t) async {
+      _setup(api: api({..._taxiJson(), 'displayPhotoUrl': photo, 'displayPhotos': [{'id': 'p0', 'url': photo}]}));
+      await _taxi(t);
+      expect(find.byKey(const Key('taxi-hero-gallery')), findsNothing);
+      expect(find.byType(DetailPhotoDots), findsNothing);
+      expect(find.byType(DetailHeroArt), findsOneWidget);
     });
 
     _tw('t_photo: unknown photo values never throw', (t) async {

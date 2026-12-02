@@ -173,7 +173,7 @@ void main() {
   testWidgets('SO5b', (t) async {
     obSetup(stayModel(draftJson(step1: true, roomCount: 1)));
     await obOpen(t, size: _size, textScale: 1);
-    await obTapCta(t);
+    await t.tap(find.byIcon(Icons.chevron_left_rounded));
     await _shot(t, 'SO5b');
     await obClose(t);
   });

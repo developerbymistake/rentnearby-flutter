@@ -1,3 +1,4 @@
+import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../config/app_routes.dart';
@@ -54,8 +55,37 @@ class HubTileConfig {
 }
 
 abstract final class HubTiles {
-  static const List<HubTileConfig> all = [
+  static const String plansId = 'plans';
+  static const String eventsId = 'events';
+
+  static final List<HubTileConfig> all = [
+    const HubTileConfig(
+      id: plansId,
+      line: TripStringsHub.whereLine,
+      title: TripStringsHub.whereTitle,
+      side: HubTileSide.textLeft,
+      c1: DesignColors.brandTint,
+      c2: DesignColors.brandLine,
+      text: DesignColors.brandNavy,
+      status: HubTileStatus.live,
+      textWidthFactor: 0.46,
+      route: OutingRouteNames.plansHub,
+      art: [HubArtItem(HubArt.travelingCouple, 190, right: -8, bottom: 0)],
+    ),
     HubTileConfig(
+      id: eventsId,
+      line: TripStringsHub.eventLine,
+      title: TripStringsHub.eventTitle,
+      side: HubTileSide.textRight,
+      c1: ListingPalette.sunrise.tint,
+      c2: ListingPalette.sunrise.line,
+      text: DesignColors.amberTagText,
+      status: HubTileStatus.live,
+      textWidthFactor: 0.46,
+      route: OutingRouteNames.eventsHub,
+      art: const [HubArtItem(ListingArt.ferrisWheel, 165, left: -4, bottom: 4)],
+    ),
+    const HubTileConfig(
       id: 'stays',
       line: TripStringsHub.staysLine,
       title: TripStringsHub.staysTitle,
@@ -72,7 +102,7 @@ abstract final class HubTiles {
         HubArtItem(HubArt.childStay, 190, left: -66, bottom: 0),
       ],
     ),
-    HubTileConfig(
+    const HubTileConfig(
       id: 'taxi',
       line: TripStringsHub.taxiLine,
       title: TripStringsHub.taxiTitle,
@@ -85,7 +115,7 @@ abstract final class HubTiles {
       route: AppRoutes.taxiBrowse,
       art: [HubArtItem(HubArt.yellowTaxi, 205, right: -14, bottom: 0)],
     ),
-    HubTileConfig(
+    const HubTileConfig(
       id: 'groups',
       line: TripStringsHub.groupsLine,
       title: TripStringsHub.groupsTitle,
@@ -98,7 +128,7 @@ abstract final class HubTiles {
       route: OutingRouteNames.feed,
       art: [HubArtItem(HubArt.buddies, 190, left: -12, bottom: 0)],
     ),
-    HubTileConfig(
+    const HubTileConfig(
       id: 'rentals',
       line: TripStringsHub.rentalsLine,
       title: TripStringsHub.rentalsTitle,
@@ -110,7 +140,7 @@ abstract final class HubTiles {
       status: HubTileStatus.soon,
       art: [HubArtItem(HubArt.rentals, 190, left: -12, bottom: 0)],
     ),
-    HubTileConfig(
+    const HubTileConfig(
       id: 'adventures',
       line: TripStringsHub.adventuresLine,
       title: TripStringsHub.adventuresTitle,
@@ -122,7 +152,7 @@ abstract final class HubTiles {
       status: HubTileStatus.soon,
       art: [HubArtItem(HubArt.adventure, 190, right: -8, bottom: 0)],
     ),
-    HubTileConfig(
+    const HubTileConfig(
       id: 'guide',
       line: TripStringsHub.guideLine,
       title: TripStringsHub.guideTitle,

@@ -30,6 +30,24 @@ abstract final class RoomBucket {
   static const String requests = 'requests';
 }
 
+/// Day fact of a Free sender's one Direct text: used >= limit locks Direct rooms until [resetsAt] (00:00 IST).
+class FreeDirectText {
+  const FreeDirectText({required this.limit, required this.used, required this.resetsAt});
+
+  final int limit;
+  final int used;
+  final DateTime resetsAt;
+
+  bool get spent => used >= limit;
+
+  static FreeDirectText? fromJson(Map<String, dynamic>? j) {
+    if (j == null) return null;
+    final at = BuddyJson.time(j['resetsAt']);
+    if (at == null) return null;
+    return FreeDirectText(limit: BuddyJson.integer(j['limit']), used: BuddyJson.integer(j['used']), resetsAt: at);
+  }
+}
+
 class RoomTrip {
   const RoomTrip({
     required this.tripId,
@@ -105,6 +123,7 @@ class ChatRoomModel {
     this.preview,
     this.canSend = true,
     this.lock = RoomLock.none,
+    this.freeText,
   });
 
   final String roomId;
@@ -124,6 +143,7 @@ class ChatRoomModel {
   final String? preview;
   final bool canSend;
   final String lock;
+  final FreeDirectText? freeText;
 
   bool get isTrip => kind == RoomKind.trip;
   bool get isRequest => status == RoomStatus.request;
@@ -161,6 +181,7 @@ class ChatRoomModel {
         preview: preview ?? this.preview,
         canSend: canSend ?? this.canSend,
         lock: lock ?? this.lock,
+        freeText: freeText,
       );
 
   factory ChatRoomModel.fromJson(Map<String, dynamic> j) {
@@ -184,6 +205,7 @@ class ChatRoomModel {
       preview: BuddyJson.strOrNull(j['preview']),
       canSend: BuddyJson.boolean(j['canSend'], true),
       lock: BuddyJson.str(j['lock'], RoomLock.none),
+      freeText: FreeDirectText.fromJson(BuddyJson.mapOrNull(j['freeText'])),
     );
   }
 }
@@ -267,7 +289,7 @@ class RoomsPage {
 }
 
 class ChatPreflight {
-  const ChatPreflight({this.room, required this.peer, this.canMessage = false, this.lock = RoomLock.none, this.newChats = LimitUse.none, this.isFree = false});
+  const ChatPreflight({this.room, required this.peer, this.canMessage = false, this.lock = RoomLock.none, this.newChats = LimitUse.none, this.isFree = false, this.freeText});
 
   final ChatRoomModel? room;
   final SocialPerson peer;
@@ -275,6 +297,7 @@ class ChatPreflight {
   final String lock;
   final LimitUse newChats;
   final bool isFree;
+  final FreeDirectText? freeText;
 
   factory ChatPreflight.fromJson(Map<String, dynamic> j) {
     final room = BuddyJson.mapOrNull(j['room']);
@@ -285,6 +308,7 @@ class ChatPreflight {
       lock: BuddyJson.str(j['lock'], RoomLock.none),
       newChats: LimitUse.fromJson(BuddyJson.mapOrNull(j['newChats'])),
       isFree: BuddyJson.boolean(j['isFree']),
+      freeText: FreeDirectText.fromJson(BuddyJson.mapOrNull(j['freeText'])),
     );
   }
 }

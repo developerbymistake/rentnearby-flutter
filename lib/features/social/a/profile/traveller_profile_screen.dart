@@ -71,7 +71,7 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
             child: Container(
               width: DS.s(40),
               height: DS.s(40),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: ProfileLook.dark.withValues(alpha: 0.5)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: ProfileLook.dark.withValues(alpha: Alpha.half)),
               child: Icon(icon, size: DS.s(20), color: DesignColors.onPrimary),
             ),
           ),

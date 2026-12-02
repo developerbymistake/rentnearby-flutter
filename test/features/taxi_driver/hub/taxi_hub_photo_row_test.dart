@@ -1,12 +1,15 @@
+import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/owner_core/data/owner_cache.dart';
 import 'package:bakhli/features/owner_core/plan/plan_gate.dart';
 import 'package:bakhli/features/taxi/models/taxi_owner_model.dart';
+import 'package:bakhli/features/taxi/setup/taxi_vehicle_screen.dart';
 import 'package:bakhli/features/taxi_driver/hub/taxi_hub_screen.dart';
 import 'package:bakhli/features/taxi_driver/hub/taxi_preview_card.dart';
 import 'package:bakhli/features/taxi_driver/strings/taxi_hub_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
 import '../../../support/owner_fakes.dart';
 import '../../../support/owner_sizes.dart';
@@ -22,10 +25,10 @@ Future<void> _settle(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 400));
 }
 
-Future<void> _openHub(WidgetTester t, Map<String, dynamic> json) async {
+Future<void> _openHub(WidgetTester t, Map<String, dynamic> json, {List<GetPage<dynamic>>? pages}) async {
   final c = hubFor(json);
   await t.pumpWidget(const SizedBox.shrink());
-  await pumpPhone(t, TaxiHubScreen(root: true, controller: c), size: const Size(411, 2600), toastHost: true);
+  await pumpPhone(t, TaxiHubScreen(root: true, controller: c), size: const Size(411, 2600), toastHost: true, pages: pages);
   await _settle(t);
 }
 
@@ -91,12 +94,28 @@ void main() {
         await _close(t);
       });
 
-      testWidgets('under review the Manage pill opens the picker', (t) async {
-        await _openHub(t, _json(status: 'PendingReview'));
+      testWidgets('under review the Manage pill opens the photos page (remove, change, cover), never the quick picker', (t) async {
+        final args = <Object?>[];
+        final pages = [
+          GetPage(
+            name: AppRoutes.taxiVehicle,
+            page: () {
+              args.add(Get.arguments);
+              return const Scaffold(body: Text('PHOTOS PAGE'));
+            },
+          ),
+        ];
+        await _openHub(t, _json(status: 'PendingReview'), pages: pages);
         await t.ensureVisible(find.text('Manage'));
         await t.tap(find.text('Manage'));
         await _settle(t);
-        expect(find.text('Take Photo'), findsOneWidget);
+        expect(find.text('PHOTOS PAGE'), findsOneWidget);
+        expect(args, [TaxiVehicleScreen.managePhotosArg], reason: 'the vehicle route opens in photos-only mode');
+        expect(find.text('Take Photo'), findsNothing);
+        expect(find.text('Choose from Gallery'), findsNothing);
+        Get.back<void>();
+        await _settle(t);
+        expect(find.text('Taxi photo and plate proof'), findsOneWidget, reason: 'back on the hub after the photos page');
         await _close(t);
       });
 

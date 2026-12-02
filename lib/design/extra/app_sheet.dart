@@ -82,23 +82,43 @@ abstract final class AppSheet {
       if (live && node.context != null && node.canRequestFocus && !node.hasFocus) node.requestFocus();
     }
 
-    if (animation == null || animation.status == AnimationStatus.completed) {
+    if (animation == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => focus());
       return () => live = false;
     }
-    late final AnimationStatusListener onStatus;
-    onStatus = (status) {
-      if (status == AnimationStatus.completed) {
-        animation.removeStatusListener(onStatus);
+    AnimationStatusListener? onStatus;
+    void stopListening() {
+      final l = onStatus;
+      if (l != null) animation.removeStatusListener(l);
+      onStatus = null;
+    }
+
+    void listen() {
+      if (!live || onStatus != null) return;
+      if (animation.status == AnimationStatus.completed) {
         focus();
-      } else if (status == AnimationStatus.dismissed) {
-        animation.removeStatusListener(onStatus);
+        return;
       }
-    };
-    animation.addStatusListener(onStatus);
+      onStatus = (status) {
+        if (status == AnimationStatus.completed) {
+          stopListening();
+          focus();
+        } else if (status == AnimationStatus.dismissed) {
+          stopListening();
+        }
+      };
+      animation.addStatusListener(onStatus!);
+    }
+
+    if (animation.status == AnimationStatus.completed) {
+      // A pushed page is offstage for its first frame (HeroController measuring) and its animation then reads complete.
+      WidgetsBinding.instance.addPostFrameCallback((_) => listen());
+    } else {
+      listen();
+    }
     return () {
       live = false;
-      animation.removeStatusListener(onStatus);
+      stopListening();
     };
   }
 }

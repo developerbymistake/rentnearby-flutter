@@ -116,25 +116,7 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
     );
   }
 
-  Widget _empty() => Center(
-        key: PendingRequestsSheet.emptyKey,
-        child: SingleChildScrollView(
-          padding: DS.gapInsets(t: 26, b: 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: DS.s(84),
-                height: DS.s(84),
-                decoration: BoxDecoration(shape: BoxShape.circle, color: ListingTone.indigo.g2.withValues(alpha: Alpha.tint)),
-                child: Icon(Icons.check_rounded, size: DS.s(38), color: ListingTone.indigo.g2),
-              ),
-              Gap.v(14),
-              Text(OutingStrings.noPendingRequests, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w400, OutingRowLook.lightInk, letterSpacing: 0)),
-            ],
-          ),
-        ),
-      );
+  Widget _empty() => const SizedBox.shrink(key: PendingRequestsSheet.emptyKey);
 
   Widget _loading() => ListView(
         physics: const NeverScrollableScrollPhysics(),

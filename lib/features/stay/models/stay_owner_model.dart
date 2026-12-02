@@ -226,8 +226,6 @@ class StayOwnerModel {
   final String? registrationNumber;
   final bool hasRegistrationNumber;
   final bool hasGstin;
-  final String? vehicleAccess;
-  final bool? hostLivesHere;
   final List<String> facilities;
   final String? description;
   final double? latitude;
@@ -277,8 +275,6 @@ class StayOwnerModel {
     this.registrationNumber,
     this.hasRegistrationNumber = false,
     this.hasGstin = false,
-    this.vehicleAccess,
-    this.hostLivesHere,
     this.facilities = const [],
     this.description,
     this.latitude,
@@ -355,8 +351,6 @@ class StayOwnerModel {
       registrationNumber: OwnerJson.strOrNull(json['registrationNumber']),
       hasRegistrationNumber: json['hasRegistrationNumber'] == true,
       hasGstin: json['hasGstin'] == true,
-      vehicleAccess: OwnerJson.strOrNull(json['vehicleAccess']),
-      hostLivesHere: OwnerJson.boolOrNull(json['hostLivesHere']),
       facilities: OwnerJson.strings(json['facilities']),
       description: OwnerJson.strOrNull(json['description']),
       latitude: OwnerJson.doubleOrNull(json['latitude']),

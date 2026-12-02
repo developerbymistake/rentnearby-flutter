@@ -18,8 +18,6 @@ class StayDetailModel {
   final String? name;
   final String? stayTypeId;
   final String? stayTypeName;
-  final String? vehicleAccess;
-  final bool? hostLivesHere;
   final List<String> facilities;
   final String? description;
   final double? latitude;
@@ -50,8 +48,6 @@ class StayDetailModel {
     this.name,
     this.stayTypeId,
     this.stayTypeName,
-    this.vehicleAccess,
-    this.hostLivesHere,
     required this.facilities,
     this.description,
     this.latitude,
@@ -124,8 +120,6 @@ class StayDetailModel {
         name: j['name'] as String?,
         stayTypeId: j['stayTypeId']?.toString(),
         stayTypeName: j['stayTypeName'] as String?,
-        vehicleAccess: j['vehicleAccess'] as String?,
-        hostLivesHere: j['hostLivesHere'] as bool?,
         facilities: ((j['facilities'] as List?) ?? const []).map((e) => e.toString()).toList(),
         description: j['description'] as String?,
         latitude: (j['latitude'] as num?)?.toDouble(),

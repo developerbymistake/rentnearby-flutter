@@ -17,7 +17,6 @@ abstract final class StayOwnerArt {
     return ListingArt.stay;
   }
 
-  static const Map<String, String> vehicle = {'CarToGate': automobile, 'ShortWalk': ListingArt.backpack, 'LongWalk': ListingArt.mountain};
   static const Map<String, String> meals = {'RoomOnly': ListingArt.key, 'Breakfast': ListingArt.sunrise, 'AllMeals': ListingArt.star};
   static const Map<String, String> cancellation = {'Flexible': ListingArt.star, 'Moderate': ListingArt.calendar, 'Strict': ListingArt.clipboard};
 }

@@ -5,6 +5,11 @@ import '../models/notification_model.dart';
 import '../repositories/notification_repository.dart';
 import '../utils/keyset_page.dart';
 
+abstract final class NoticeClearTab {
+  static const String all = 'all';
+  static const String plans = 'plans';
+}
+
 /// Owns the Home-screen bell's unread badge and the notification inbox list. [unreadCount] is
 /// fetched once per session at onInit() and again on app resume (see main_screen.dart) — that REST
 /// anchor alone already covers cold-start/reopen-after-close correctly and is unchanged.
@@ -122,6 +127,35 @@ class NotificationController extends GetxController {
     try {
       await _repo.markAllRead();
     } catch (_) {}
+  }
+
+  Future<bool> clearAll({required String tab, required void Function() clearLocal, required void Function() restoreLocal}) async {
+    final keepRows = notifications.toList();
+    final keepMore = hasMoreNotifications.value;
+    final keepCursor = _cursor;
+    final keepUnread = unreadCount.value;
+    final all = tab == NoticeClearTab.all;
+    if (all) {
+      notifications.clear();
+      hasMoreNotifications.value = false;
+      _cursor = null;
+      unreadCount.value = 0;
+    }
+    clearLocal();
+    try {
+      await _repo.clearAll(tab);
+      if (!all) loadUnreadCount();
+      return true;
+    } catch (_) {
+      if (all) {
+        notifications.assignAll(keepRows);
+        hasMoreNotifications.value = keepMore;
+        _cursor = keepCursor;
+        unreadCount.value = keepUnread;
+      }
+      restoreLocal();
+      return false;
+    }
   }
 
   /// Driven by NotificationHubService's live "NotificationReceived" push — called unconditionally for

@@ -1205,6 +1205,7 @@ class RangeCalendarPage extends StatefulWidget {
     required this.saveLabel,
     required this.tooLongNote,
     required this.formatRange,
+    this.stacked = false,
   });
 
   final ListingTone tone;
@@ -1217,6 +1218,9 @@ class RangeCalendarPage extends StatefulWidget {
   final String saveLabel;
   final String Function(DateTime lastAllowedEnd) tooLongNote;
   final String Function(DateTime? start, DateTime? end) formatRange;
+
+  /// Search S5a-c: months [first]..[last] stacked in one scroll under a fixed header; false = frame 3b (one month, arrows).
+  final bool stacked;
 
   static const Key saveKey = ValueKey('range_save');
   static const Key noteKey = ValueKey('range_too_long');
@@ -1238,10 +1242,91 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
 
   bool get _canSave => _start != null && _end != null && !_tooLong;
 
+  Widget _top(ListingTone t) => Row(
+        children: [
+          KitRoundButton(icon: Icons.close_rounded, onTap: () => Navigator.of(context).maybePop()),
+          const Spacer(),
+          Tap3D(
+            key: RangeCalendarPage.saveKey,
+            onTap: _canSave ? () => Navigator.of(context).pop(DateTimeRange(start: _d(_start!), end: _d(_end!))) : null,
+            label: widget.saveLabel,
+            child: Padding(
+              padding: DS.sym(h: 8, v: 8),
+              child: Text(widget.saveLabel, style: Ink3D.text(16, FontWeight.w700, _canSave ? t.text : Ink3D.hint)),
+            ),
+          ),
+        ],
+      );
+
+  List<Widget> _heading() => [
+        Text(widget.title, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey)),
+        Gap.v(2),
+        Semantics(
+          liveRegion: true,
+          child: Text(widget.formatRange(_start, _end), style: Ink3D.text(30, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+        ),
+      ];
+
+  Widget? _note() {
+    final s = _start;
+    if (!_tooLong || s == null) return null;
+    return Banner3D(
+      key: RangeCalendarPage.noteKey,
+      kind: BannerKind.bad,
+      compact: true,
+      art: ListingArt.warning,
+      title: widget.tooLongNote(_d(s).add(Duration(days: widget.maxNights))),
+      margin: EdgeInsets.only(top: DS.gv(14)),
+    );
+  }
+
+  TemplateCalendarGrid _grid(ListingTone t) => TemplateCalendarGrid(
+        start: _start,
+        end: _end,
+        min: widget.first,
+        max: widget.last,
+        single: false,
+        tone: t,
+        stacked: widget.stacked,
+        onChange: (a, b) => setState(() {
+          _start = a;
+          _end = b;
+        }),
+      );
+
+  Widget _stackedBody(ListingTone t) {
+    final note = _note();
+    return Padding(
+      padding: DS.gapInsets(l: 20, t: 12, r: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _top(t),
+          Gap.v(22),
+          ..._heading(),
+          ?note,
+          Gap.v(8),
+          Expanded(child: _grid(t)),
+        ],
+      ),
+    );
+  }
+
+  Widget _pagedBody(ListingTone t) => ListView(
+        padding: DS.gapInsets(l: 20, t: 12, r: 20, b: 24),
+        children: [
+          _top(t),
+          Gap.v(22),
+          ..._heading(),
+          Gap.v(18),
+          _grid(t),
+          ?_note(),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final t = widget.tone;
-    final s = _start;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: DesignColors.scaffold,
@@ -1250,55 +1335,7 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
-            child: ListView(
-              padding: DS.gapInsets(l: 20, t: 12, r: 20, b: 24),
-              children: [
-                Row(
-                  children: [
-                    KitRoundButton(icon: Icons.close_rounded, onTap: () => Navigator.of(context).maybePop()),
-                    const Spacer(),
-                    Tap3D(
-                      key: RangeCalendarPage.saveKey,
-                      onTap: _canSave ? () => Navigator.of(context).pop(DateTimeRange(start: _d(_start!), end: _d(_end!))) : null,
-                      label: widget.saveLabel,
-                      child: Padding(
-                        padding: DS.sym(h: 8, v: 8),
-                        child: Text(widget.saveLabel, style: Ink3D.text(16, FontWeight.w700, _canSave ? t.text : Ink3D.hint)),
-                      ),
-                    ),
-                  ],
-                ),
-                Gap.v(22),
-                Text(widget.title, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey)),
-                Gap.v(2),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(widget.formatRange(_start, _end), style: Ink3D.text(30, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
-                ),
-                Gap.v(18),
-                TemplateCalendarGrid(
-                  start: _start,
-                  end: _end,
-                  min: widget.first,
-                  max: widget.last,
-                  single: false,
-                  tone: t,
-                  onChange: (a, b) => setState(() {
-                    _start = a;
-                    _end = b;
-                  }),
-                ),
-                if (_tooLong && s != null)
-                  Banner3D(
-                    key: RangeCalendarPage.noteKey,
-                    kind: BannerKind.bad,
-                    compact: true,
-                    art: ListingArt.warning,
-                    title: widget.tooLongNote(_d(s).add(Duration(days: widget.maxNights))),
-                    margin: EdgeInsets.only(top: DS.gv(14)),
-                  ),
-              ],
-            ),
+            child: widget.stacked ? _stackedBody(t) : _pagedBody(t),
           ),
         ),
       ),

@@ -34,6 +34,8 @@ abstract final class OutingNav {
   static Future<T?>? openMyOutings<T>({MyOutingsTab tab = MyOutingsTab.mine, OutingKind? kind}) =>
       Get.toNamed<T>(OutingRouteNames.myOutings, arguments: {OutingRouteArgs.tab: tab.wire, OutingRouteArgs.chip: ?kind?.wire});
 
+  static Future<T?>? openHub<T>(OutingKind kind) => Get.toNamed<T>(kind == OutingKind.event ? OutingRouteNames.eventsHub : OutingRouteNames.plansHub);
+
   static Future<T?>? openPlaces<T>(String tripId) => Get.toNamed<T>(OutingRouteNames.places, arguments: {OutingRouteArgs.tripId: tripId});
 
   static Future<T?>? openDays<T>(String tripId) => Get.toNamed<T>(OutingRouteNames.days, arguments: {OutingRouteArgs.tripId: tripId});

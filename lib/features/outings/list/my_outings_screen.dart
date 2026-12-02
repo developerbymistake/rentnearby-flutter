@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
-import '../../buddy/shared/widgets/segment_tabs.dart';
+import '../../../design/extra/tone_segment_control.dart';
 import '../../trip/widgets/hub/hub_header.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import '../controllers/my_outings_controller.dart';
@@ -112,7 +112,7 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: SegmentTabs(
+                    child: ToneSegmentControl(
                       key: MyOutingsScreen.tabsKey,
                       labels: const [OutingStrings.tabMyTrips, OutingStrings.tabJoined, OutingStrings.tabPast],
                       selected: _tabs.indexOf(_tab),
@@ -218,27 +218,6 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
         child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => _c.load(_tab, _kind, force: true)),
       );
     }
-    final (title, line) = _emptyCopy();
-    return Padding(
-      key: MyOutingsScreen.emptyKey,
-      padding: DS.gapInsets(l: 30, t: 70, r: 30),
-      child: Column(
-        children: [
-          ExcludeSemantics(child: Art3D(asset: ListingArt.compass, size: 118, shadowOffset: const Offset(5, 8), shadowBlur: 6, shadowAlpha: 0.22)),
-          Gap.v(10),
-          Text(title, textAlign: TextAlign.center, style: Ink3D.text(20, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-          Gap.v(6),
-          Text(line, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w400, Ink3D.grey, height: 1.5, letterSpacing: 0)),
-        ],
-      ),
-    );
-  }
-
-  (String, String) _emptyCopy() {
-    if (_tab == MyOutingsTab.past) return (OutingStrings.emptyPastTitle, OutingStrings.emptyPastLine);
-    if (_kind == OutingKind.event) return (OutingStrings.emptyEventsTitle, OutingStrings.emptyEventsLine);
-    if (_kind == OutingKind.plan) return (OutingStrings.emptyPlansTitle, OutingStrings.emptyPlansLine);
-    if (_tab == MyOutingsTab.joined) return (OutingStrings.emptyJoinedTitle, OutingStrings.emptyJoinedLine);
-    return (OutingStrings.emptyMineTitle, OutingStrings.emptyMineLine);
+    return const SizedBox.shrink(key: MyOutingsScreen.emptyKey);
   }
 }

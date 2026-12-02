@@ -40,6 +40,11 @@ abstract final class TaxiPhotoStrings {
   static const cover = 'Cover';
   static const removePhoto = 'Remove photo';
   static const photosUploadFailedBody = 'A taxi photo could not be uploaded. Retry?';
+  static const photosSaved = 'Taxi photos saved';
+  static const managePhotos = 'Manage photos';
+  static const cancel = 'Cancel';
+  static const limitTitle = 'Photo limit reached';
+  static String limitBody(int max) => 'You can add up to $max photos. Remove or change one to add a new photo.';
   static String meter(int n, int max) => '$n of $max';
   static String upTo(int max) => 'You can add up to $max photos.';
   static String onlyMore(int n) => 'Only $n more photo${n == 1 ? '' : 's'} allowed. Extra photos were removed.';

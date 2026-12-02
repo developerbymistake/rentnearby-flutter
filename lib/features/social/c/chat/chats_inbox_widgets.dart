@@ -1,11 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
 import '../../../../design/extra/ext_chat.dart';
 import '../../../buddy/shared/buddy_look.dart';
+import '../../../outings/page/sections/outing_fab.dart';
 import 'chats_strings.dart';
 
-enum ChatFilter { all, unread, groups }
+enum ChatFilter { all, friends, groups, unread }
 
 class ChatFilterChips extends StatelessWidget {
   const ChatFilterChips({super.key, required this.selected, required this.unread, required this.onTap});
@@ -16,6 +18,7 @@ class ChatFilterChips extends StatelessWidget {
 
   static String _label(ChatFilter f) => switch (f) {
         ChatFilter.all => ChatsStrings.all,
+        ChatFilter.friends => ChatsStrings.friends,
         ChatFilter.unread => ChatsStrings.unread,
         ChatFilter.groups => ChatsStrings.groups,
       };
@@ -29,7 +32,7 @@ class ChatFilterChips extends StatelessWidget {
           children: [
             for (final f in ChatFilter.values) ...[
               if (f != ChatFilter.all) Gap.h(8),
-              _Chip(
+              ChatFilterChip(
                 key: ValueKey('chat_filter_${f.name}'),
                 label: _label(f),
                 on: f == selected,
@@ -42,17 +45,19 @@ class ChatFilterChips extends StatelessWidget {
       );
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.on, required this.count, required this.onTap});
+class ChatFilterChip extends StatelessWidget {
+  const ChatFilterChip({super.key, required this.label, required this.on, required this.count, required this.onTap});
 
   final String label;
   final bool on;
   final int count;
   final VoidCallback onTap;
 
+  static const Color offFill = DesignColors.chipBackground;
+  static const Color onFill = BuddyLook.checkOff;
+
   @override
   Widget build(BuildContext context) {
-    final tone = ListingTone.indigo;
     return Tap3D(
       onTap: onTap,
       selected: on,
@@ -61,18 +66,11 @@ class _Chip extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(minHeight: DS.s(40)),
         padding: DS.sym(h: 16),
-        decoration: BoxDecoration(
-          gradient: on ? tone.gradient : null,
-          color: on ? null : DesignColors.surface,
-          borderRadius: DS.circular(20),
-          boxShadow: on
-              ? [BoxShadow(color: tone.shadow.withValues(alpha: Alpha.scrim), offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(8))]
-              : [BoxShadow(color: DesignColors.textStrong.withValues(alpha: Alpha.tint), offset: DS.shadowOffset(const Offset(0, 2)), blurRadius: DS.shadowBlur(8))],
-        ),
+        decoration: BoxDecoration(color: on ? onFill : offFill, borderRadius: DS.circular(20)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : BuddyLook.subText, letterSpacing: 0)),
+            Text(label, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w700, on ? Ink3D.title : BuddyLook.subText, letterSpacing: 0)),
             if (count > 0) ...[
               Gap.h(6),
               _PinkCount(count: count),
@@ -129,4 +127,21 @@ class ChatRequestsButton extends StatelessWidget {
       ],
     );
   }
+}
+
+final ValueListenable<bool> _alwaysRound = ValueNotifier<bool>(true);
+
+/// New chat (frame CH1, WhatsApp style): the round OutingFab at the bottom right, never a pill.
+class NewChatFab extends StatelessWidget {
+  const NewChatFab({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  static const Key fabKey = ValueKey('chat_new_chat_fab');
+
+  @override
+  Widget build(BuildContext context) => KeyedSubtree(
+        key: fabKey,
+        child: OutingFab(collapsed: _alwaysRound, label: ChatsStrings.newChat, icon: Icons.chat_rounded, tone: ListingTone.indigo, onTap: onTap),
+      );
 }

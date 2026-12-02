@@ -240,7 +240,7 @@ class _TripCitySheetState extends State<TripCitySheet> {
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context).height;
     final room = screen - SheetInsets.dock(context);
-    final sheetHeight = math.max(0.0, math.min(screen * 0.94, room));
+    final sheetHeight = math.max(0.0, math.max(math.min(screen * 0.94, room), AppSheet.closedRoom(context)));
     final topInset = math.max(0.0, MediaQuery.viewPaddingOf(context).top - (room - sheetHeight));
     final bare = sheetHeight < DS.s(420);
     final keyboard = AppSheet.keyboardOpen(context);

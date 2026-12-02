@@ -17,6 +17,7 @@ class TaxiSetupKit {
   static final String hexUser = DesignHex.of(DesignColors.info);
   static const Color whatsApp = DesignColors.whatsApp;
   static const String car = 'assets/images/design/travel3d/automobile.png';
+  static const List<BoxShadow> baseCardShadow = [BoxShadow(color: Color(0x29000000), offset: Offset(0, -6), blurRadius: 22)];
 }
 
 class TaxiSetupHeader extends StatelessWidget {

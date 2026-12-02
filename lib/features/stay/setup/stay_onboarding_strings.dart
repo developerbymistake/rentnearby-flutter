@@ -13,8 +13,6 @@ abstract final class StayOnboardingStrings {
 
   static const stayName = 'Stay Name';
   static const stayType = 'Stay Type';
-  static const vehicleAccess = 'Vehicle Access';
-  static const hostLivesHere = 'Host Lives Here';
   static const description = 'Description (optional)';
   static const gstin = 'GSTIN (optional)';
   static const district = 'District';

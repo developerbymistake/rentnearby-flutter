@@ -17,6 +17,7 @@ abstract final class SeekerPlanKeys {
   static const String travelMode = 'SeekerTravelMode';
   static const String profileViews = 'SeekerProfileViews';
   static const String groupChat = 'SeekerGroupChat';
+  static const String peopleSearch = 'SeekerPeopleSearch';
 
   static PlanController? get plans => Get.isRegistered<PlanController>() ? Get.find<PlanController>() : null;
 

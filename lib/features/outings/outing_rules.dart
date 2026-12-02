@@ -41,7 +41,7 @@ abstract final class OutingRules {
   static const List<String> dateModes = ['exact', 'rough'];
   static const List<String> messagePolicies = ['Everyone', 'Friends'];
   static const List<String> liveScopes = ['requests', 'members', 'page', 'places', 'limits', 'friends', 'friendRequests'];
-  static const List<String> plusFeatures = ['womenOnly', 'nearMe', 'travelMode', 'profileViews', 'groupChat'];
+  static const List<String> plusFeatures = ['womenOnly', 'nearMe', 'travelMode', 'profileViews', 'groupChat', 'peopleSearch'];
 
   static bool isValidSeats(int n) => n >= seatsMin && n <= seatsMax;
 

@@ -1,4 +1,6 @@
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/tone_segment_control.dart';
+import 'package:bakhli/features/buddy/shared/widgets/segment_tabs.dart';
 import 'package:bakhli/features/outings/controllers/my_outings_controller.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
@@ -74,11 +76,25 @@ void main() {
     _serve();
     await _pump(tester, _screen());
     expect(find.byKey(MyOutingsScreen.tabsKey), findsOneWidget);
+    expect(tester.widget(find.byKey(MyOutingsScreen.tabsKey)), isA<ToneSegmentControl>(), reason: 'G8: the broad track of the Plans / Events pages');
+    expect(find.byType(SegmentTabs), findsNothing, reason: 'G8: no old pill tabs');
+    expect(tester.widget<ToneSegmentControl>(find.byKey(MyOutingsScreen.tabsKey)).selected, 0);
     expect(find.byKey(MyOutingsScreen.chipsKey), findsOneWidget);
     expect(find.descendant(of: find.byKey(MyOutingsScreen.chipsKey), matching: find.byType(Art3D)), findsNothing, reason: 'filter chips are text only');
     for (final l in [OutingStrings.tabMyTrips, OutingStrings.tabJoined, OutingStrings.tabPast, OutingStrings.chipAll, OutingStrings.chipPlans, OutingStrings.chipEvents]) {
       expect(find.text(l), findsWidgets, reason: l);
     }
+  });
+
+  testWidgets('G8: tapping a segment selects it and loads that tab', (tester) async {
+    _serve(joined: [cardJson('j1', title: 'Joined trip', myState: 'member')]);
+    await _pump(tester, _screen());
+    await tester.tap(find.descendant(of: find.byKey(MyOutingsScreen.tabsKey), matching: find.text(OutingStrings.tabJoined)));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<ToneSegmentControl>(find.byKey(MyOutingsScreen.tabsKey)).selected, 1);
+    expect(find.text('Joined trip'), findsOneWidget);
+    expect(find.text('Nainital trip'), findsNothing);
   });
 
   testWidgets('My Trips groups: "Dates set" (exact and events) and "Dates open" (rough), frame 15', (tester) async {
@@ -108,26 +124,36 @@ void main() {
     expect(find.byKey(MyOutingsScreen.datesSetKey), findsNothing);
   });
 
-  testWidgets('empty per tab and chip: one calm line (X4 and EM1)', (tester) async {
+  void expectBlank(WidgetTester tester) {
+    final empty = find.byKey(MyOutingsScreen.emptyKey, skipOffstage: false);
+    expect(empty, findsOneWidget);
+    expect(tester.getSize(empty).height, 0);
+    expect(find.byType(OutingListCard), findsNothing);
+    expect(find.textContaining(' yet'), findsNothing);
+    expect(find.textContaining('show up here'), findsNothing);
+    expect(find.byKey(MyOutingsScreen.tabsKey), findsOneWidget);
+  }
+
+  testWidgets('empty per tab and chip: nothing drawn, tabs stay (hide-empty rule)', (tester) async {
     _serve(mine: const []);
     await _pump(tester, _screen(tab: MyOutingsTab.past));
-    expect(find.text(OutingStrings.emptyPastTitle), findsOneWidget);
+    expectBlank(tester);
     await tester.tap(find.text(OutingStrings.tabJoined));
     await tester.pump();
     await tester.pump();
-    expect(find.text(OutingStrings.emptyJoinedTitle), findsOneWidget);
+    expectBlank(tester);
     await tester.tap(find.text(OutingStrings.tabMyTrips));
     await tester.pump();
     await tester.pump();
-    expect(find.text(OutingStrings.emptyMineTitle), findsOneWidget);
+    expectBlank(tester);
     await tester.tap(find.text(OutingStrings.chipEvents));
     await tester.pump();
     await tester.pump();
-    expect(find.text(OutingStrings.emptyEventsTitle), findsOneWidget);
+    expectBlank(tester);
     await tester.tap(find.text(OutingStrings.chipPlans));
     await tester.pump();
     await tester.pump();
-    expect(find.text(OutingStrings.emptyPlansTitle), findsOneWidget);
+    expectBlank(tester);
   });
 
   testWidgets('load error: StateCard error with Retry (ER1)', (tester) async {
@@ -165,8 +191,20 @@ void main() {
     await c.load(MyOutingsTab.mine, null);
     await c.loadMore(MyOutingsTab.mine, null);
     await c.loadMore(MyOutingsTab.mine, null);
-    expect(c.home.items.map((o) => o.tripId), ['a', 'b', 'c']);
+    expect(c.mineAll.items.map((o) => o.tripId), ['a', 'b', 'c']);
     expect(n, 2);
+  });
+
+  test('G16: ensureMineAll loads the owned list of both kinds the map warm-up reads, once', () async {
+    _serve();
+    final c = MyOutingsController(repository: OutingRepository.instance);
+    await c.ensureMineAll();
+    await c.ensureMineAll();
+    final calls = t.calls.where((x) => x.path == OutingPaths.mine).toList();
+    expect(calls.length, 1);
+    expect(calls.single.params?['tab'], 'mine');
+    expect(calls.single.params?['kind'], isNull);
+    expect(c.mineAll.items.map((o) => o.tripId), containsAll(['e1', 'r1']));
   });
 
   test('card text: countdown, event time and place, rough window', () {

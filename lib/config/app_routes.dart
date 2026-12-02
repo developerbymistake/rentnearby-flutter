@@ -34,6 +34,10 @@ import '../features/outings/create_routes.dart';
 import '../features/outings/outing_route_names.dart';
 import '../features/outings/page_routes.dart';
 import '../features/outings/social_routes.dart';
+import '../features/explore/explore_route_names.dart';
+import '../features/explore/home/explore_home_routes.dart';
+import '../features/explore/search/search_routes.dart';
+import '../features/people/people_routes.dart';
 import '../navigation/traveller_gate.dart';
 
 class AppRoutes {
@@ -198,6 +202,7 @@ class AppRoutes {
     travelLevels,
     SocialRoutes.banned,
     ...OutingRouteNames.travellerOnly,
+    ...ExploreRouteNames.travellerOnly,
   };
 
   static const Set<String> stayOwnerOnly = {staySetup, stayBasicDetails, stayRooms, stayRules, myStays, myJobs, postJob, stayEnquiries, stayShareDetails, ...stayOwnerNewRoutes};
@@ -423,6 +428,9 @@ class AppRoutes {
     ...socialPagesC.map(_gate),
     ...CreateRoutes.pages,
     ...outingPagePages.map(_gate),
+    ...exploreHomePages.map(_gate),
+    ...exploreSearchPages.map(_gate),
+    ...peoplePages.map(_gate),
     ...SocialRoutes.pages,
     ...friendsPages.map(_gate),
     ...stayOwnerPages,

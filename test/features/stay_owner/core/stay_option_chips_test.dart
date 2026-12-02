@@ -36,7 +36,7 @@ void main() {
         set = s;
         return OptionTileGrid(
           tone: ListingTone.forest,
-          items: StayOptionTiles.vehicleAccess,
+          items: StayOptionTiles.cancellation,
           isSelected: (i) => i == selected,
           onTap: (i) => set(() => selected = i),
         );
@@ -44,22 +44,22 @@ void main() {
     );
     expect(find.byType(Art3D), findsNothing);
     expect(find.byType(Wrap), findsOneWidget);
-    for (final o in StayOptionSets.vehicleAccess) {
+    for (final o in StayOptionSets.cancellation) {
       expect(find.text(o.label), findsOneWidget);
       expect(t.getSize(find.ancestor(of: find.text(o.label), matching: find.byType(AnimatedContainer)).first).height, greaterThanOrEqualTo(44));
     }
-    await t.tap(find.text('Short walk'));
+    await t.tap(find.text('Moderate'));
     await t.pump();
     expect(selected, 1);
-    expect(t.getSemantics(find.bySemanticsLabel('Short walk')), isSemantics(label: 'Short walk', isSelected: true, isButton: true));
-    expect(t.getSemantics(find.bySemanticsLabel('Car to gate')), isSemantics(label: 'Car to gate', isSelected: false));
+    expect(t.getSemantics(find.bySemanticsLabel('Moderate')), isSemantics(label: 'Moderate', isSelected: true, isButton: true));
+    expect(t.getSemantics(find.bySemanticsLabel('Flexible')), isSemantics(label: 'Flexible', isSelected: false));
     handle.dispose();
   });
 
   testWidgets('option grid shows the error text', (t) async {
     await _pump(
       t,
-      OptionTileGrid(tone: ListingTone.forest, items: StayOptionTiles.hostLivesHere, isSelected: (_) => false, onTap: (_) {}, columns: 2, errorText: 'Please select'),
+      OptionTileGrid(tone: ListingTone.forest, items: const [OptionTileItem(label: 'Yes'), OptionTileItem(label: 'No')], isSelected: (_) => false, onTap: (_) {}, columns: 2, errorText: 'Please select'),
     );
     expect(find.text('Yes'), findsOneWidget);
     expect(find.text('No'), findsOneWidget);

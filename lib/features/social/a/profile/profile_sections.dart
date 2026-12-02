@@ -173,7 +173,7 @@ class ProfileHeroCard extends StatelessWidget {
         Gap.v(8),
         LevelChip(level: level),
         Gap.v(12),
-        WhitePillButton(key: editKey, tone: ProfileLook.tone, label: ProfileStrings.editProfile, onTap: onEdit, height: 36, fontSize: 13.5, expand: false),
+        WhitePillButton(key: editKey, tone: ProfileLook.tone, label: ProfileStrings.editProfile, onTap: onEdit, height: ProfileLook.headerPill, fontSize: ProfileLook.headerPillFont, expand: false),
       ],
     );
     return LayoutBuilder(builder: (context, box) {
@@ -208,17 +208,20 @@ class ProfileTile extends StatelessWidget {
       excludeSemantics: true,
       child: SectionTile(
         onTap: onTap,
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Art3D(asset: art, size: 46, shadowBlur: 4, shadowOffset: const Offset(3, 5)),
-              Gap.v(2),
-              Text('$count', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
-            ],
+        padding: EdgeInsets.zero,
+        child: Padding(
+          padding: DS.insets(l: 6, t: 8, r: 6, b: 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Art3D(asset: art, size: 46, shadowBlur: 4, shadowOffset: const Offset(3, 5)),
+                Gap.v(2),
+                Text('$count', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
+              ],
+            ),
           ),
         ),
       ),
@@ -305,7 +308,7 @@ class ProfilePlusCard extends StatelessWidget {
                 children: [
                   Text(title, style: Ink3D.text(17, FontWeight.w700, ProfileLook.gold, letterSpacing: 0)),
                   Gap.v(3),
-                  Text(line, style: Ink3D.text(12, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: 0.92), height: 1.4, letterSpacing: 0)),
+                  Text(line, style: Ink3D.text(12, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: Alpha.v92), height: 1.4, letterSpacing: 0)),
                   if (act != null) ...[
                     Gap.v(9),
                     Container(
@@ -347,7 +350,7 @@ class RequestLimitBanner extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(ProfileStrings.limitTitle, style: Ink3D.text(15, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
-              Text(ProfileStrings.availableAgain(when), style: Ink3D.text(12.5, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: 0.95), letterSpacing: 0)),
+              Text(ProfileStrings.availableAgain(when), style: Ink3D.text(12.5, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: Alpha.v95), letterSpacing: 0)),
             ],
           ),
         ),

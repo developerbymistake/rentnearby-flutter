@@ -153,8 +153,6 @@ Future<void> obToastShown(WidgetTester t, String message) async {
 Future<void> obFillAbout(WidgetTester t) async {
   await t.enterText(find.byType(TextField).first, 'Himalayan Home');
   await obTapText(t, 'Homestay');
-  await obTapText(t, 'Car to gate');
-  await obTapText(t, 'Yes');
   FocusManager.instance.primaryFocus?.unfocus();
   await obSettle(t);
 }

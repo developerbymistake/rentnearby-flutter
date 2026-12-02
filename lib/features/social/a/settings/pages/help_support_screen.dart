@@ -30,7 +30,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(PagesStrings.helpHead, style: Ink3D.text(17, FontWeight.w700, ProfileLook.gold, letterSpacing: 0)),
-            Text(PagesStrings.helpLine, style: Ink3D.text(13, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: 0.92), letterSpacing: 0)),
+            Text(PagesStrings.helpLine, style: Ink3D.text(13, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: Alpha.v92), letterSpacing: 0)),
             Gap.v(10),
             Wrap(
               spacing: DS.gh(10),

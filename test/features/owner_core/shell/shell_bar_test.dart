@@ -14,17 +14,16 @@ import '../../../support/owner_sizes.dart';
 
 Widget _bar(ShellKind kind, {int selected = AppTabs.home}) {
   final items = [
-    for (final s in TabShell.slots(kind))
-      if (s.active())
-        TemplateNavItem(
-          index: s.index,
-          image: s.image,
-          label: s.label,
-          center: s.center,
-          activeColor: s.activeColor,
-          badge: s.badge?.call(),
-          badgeColor: s.badgeColor,
-        ),
+    for (final s in TabSlots.bar(TabShell.slots(kind)))
+      TemplateNavItem(
+        index: s.index,
+        image: s.image,
+        label: s.label,
+        center: s.center,
+        activeColor: s.activeColor,
+        badge: s.badge?.call(),
+        badgeColor: s.badgeColor,
+      ),
   ];
   return Scaffold(
     body: const SizedBox.expand(),
@@ -57,6 +56,7 @@ void main() {
         for (final l in ['Home', 'My Stay', 'Enquiries', 'Jobs', 'Profile']) {
           expect(find.text(l), findsOneWidget);
         }
+        expect(find.text('Explore'), findsNothing);
         expect(find.byKey(const ValueKey('nav_badge')), badge == 0 ? findsNothing : findsOneWidget);
         if (badge > 0) expect(find.text('$badge'), findsOneWidget);
       },
@@ -81,24 +81,44 @@ void main() {
       for (final l in ['Home', 'My Taxi', 'Requests', 'Bookings', 'Profile']) {
         expect(find.text(l), findsOneWidget);
       }
+      expect(find.text('Explore'), findsNothing);
     },
   );
 
   testOwnerSizes(
-    'seeker bar has Explore, Trips and Profile',
+    'seeker bar has Home, Explore, Trips and Profile',
     () => _bar(ShellKind.seeker),
     setUpEach: () => setUpShell(role: UserRoleKeys.seeker),
     check: (tester, size, scale) async {
-      for (final l in ['Explore', 'Trips', 'Profile']) {
+      for (final l in ['Home', 'Explore', 'Trips', 'Profile']) {
         expect(find.text(l), findsOneWidget);
       }
       for (final l in ['Stays', 'Taxi']) {
         expect(find.text(l), findsNothing);
       }
       final items = tester.widget<TemplateBottomBar>(find.byType(TemplateBottomBar)).items;
-      expect(items.map((i) => i.index), [AppTabs.home, AppTabs.trips, AppTabs.profile]);
+      expect(items.map((i) => i.index), [AppTabs.home, AppTabs.happening, AppTabs.trips, AppTabs.profile]);
       expect(items.where((i) => i.center).map((i) => i.index), [AppTabs.trips]);
-      expect(items[1].image, 'assets/images/design/travel3d/luggage.png');
+      expect(items[1].image, 'assets/images/design/travel3d/round_pushpin.png');
+      expect(items[2].image, 'assets/images/design/travel3d/luggage.png');
+      expect(items.map((i) => i.badge), everyElement(isNull));
+      final home = tester.getCenter(find.text('Home')).dx;
+      final happening = tester.getCenter(find.text('Explore')).dx;
+      final profile = tester.getCenter(find.text('Profile')).dx;
+      expect(home, lessThan(happening));
+      expect(happening, lessThan(size.width / 2));
+      expect(profile, greaterThan(size.width / 2));
+    },
+  );
+
+  testOwnerSizes(
+    'seeker bar without HAPPENING keeps Home, Trips and Profile',
+    () => _bar(ShellKind.seeker),
+    setUpEach: () => setUpShell(role: UserRoleKeys.seeker, off: {AppTabKeys.happening}),
+    check: (tester, size, scale) async {
+      expect(find.text('Explore'), findsNothing);
+      final items = tester.widget<TemplateBottomBar>(find.byType(TemplateBottomBar)).items;
+      expect(items.map((i) => i.index), [AppTabs.home, AppTabs.trips, AppTabs.profile]);
     },
   );
 }

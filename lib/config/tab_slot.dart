@@ -21,9 +21,12 @@ class TabSlot {
     this.badgeColor,
     this.onTap,
     this.onLeave,
-  });
+    int? navOrder,
+  }) : navOrder = navOrder ?? index;
 
   final int index;
+  // Place in the bottom bar; the list position stays the tab index.
+  final int navOrder;
   final String label;
   final String image;
   final bool center;
@@ -47,6 +50,24 @@ class TabIntent {
 
 abstract final class TabSlots {
   static const String art = 'assets/images/design/travel3d/';
+
+  static TabSlot none(int index) => TabSlot(
+        index: index,
+        label: '',
+        image: '',
+        rootTag: 'none-$index',
+        root: () => const SizedBox.shrink(),
+        active: () => false,
+      );
+
+  static List<TabSlot> bar(List<TabSlot> slots) {
+    final shown = [for (final s in slots) if (s.active()) s];
+    shown.sort((a, b) {
+      final c = a.navOrder.compareTo(b.navOrder);
+      return c != 0 ? c : a.index.compareTo(b.index);
+    });
+    return shown;
+  }
 
   static TabSlot profile({required String label, bool Function()? active, void Function()? onTapExtra}) => TabSlot(
         index: AppTabs.profile,

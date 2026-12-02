@@ -691,7 +691,7 @@ void main() {
       await _pump(t, const TermsOfServiceScreen(), w: w, s: s);
       await _snap(t, 'tos_top_$tag');
       debugDisableShadows = false;
-      final f = find.text('8. Subscriptions');
+      final f = find.text('Plans and Subscriptions');
       expect(f, findsOneWidget, reason: 'the G2 Terms subscription heading');
       await t.ensureVisible(f);
       await t.pump(const Duration(milliseconds: 200));

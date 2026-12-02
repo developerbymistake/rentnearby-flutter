@@ -69,6 +69,20 @@ class OutingNoticesController extends GetxController {
     await _api.markRead(id);
   }
 
+  void Function() clearLocal() {
+    final keepRows = rows.toList();
+    final keepCursor = _cursor;
+    _gen++;
+    rows.clear();
+    _cursor = null;
+    loading.value = false;
+    loadingMore.value = false;
+    return () {
+      rows.assignAll(keepRows);
+      _cursor = keepCursor;
+    };
+  }
+
   void markAllReadLocal() {
     if (!rows.any((n) => !n.read)) return;
     rows.assignAll([for (final n in rows) n.read ? n : NoticeRow(id: n.id, kind: n.kind, actor: n.actor, tripId: n.tripId, tripTitle: n.tripTitle, createdAt: n.createdAt, read: true)]);

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bakhli/features/owner_core/data/owner_result.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_download_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_form_controller.dart';
@@ -19,10 +21,10 @@ void main() {
   var offline = false;
   var storageAsked = 0;
 
-  QuoteDownloadController make({QuoteDraft? draft, QuoteUsage? usage}) {
+  QuoteDownloadController make({QuoteDraft? draft, QuoteUsage? usage, int saveFailures = 0}) {
     engine = FakeEngine();
     source = FakeSource(business0: sampleBusiness(), usage0: usage ?? const QuoteUsage(used: 0, limit: 2, canUpgrade: true));
-    form = QuoteFormController(initial: draft ?? sampleDraft(), store: memoryStore(timers: TimerLog()), business: sampleBusiness(), ownerId: 'user-1', now: () => now);
+    form = _SaveFailForm(saveFailures, initial: draft ?? sampleDraft(), store: memoryStore(timers: TimerLog()), business: sampleBusiness(), ownerId: 'user-1', now: () => now);
     return QuoteDownloadController(
       form: form,
       source: source,
@@ -218,4 +220,90 @@ void main() {
     expect(form.gstAllowed, isFalse);
     expect(form.draft.value.gstBp, 0);
   });
+
+  group('G21 download hiccups', () {
+    test('layout RenderFailed is retried once automatically, then the download goes on', () async {
+      final dl = make();
+      engine.layoutFailures.add(QuoteEngineFailure.renderFailed);
+      expect(await dl.download(), isA<QuoteDownloadSaved>());
+      expect(engine.calls.where((c) => c == 'layout').length, 2);
+      expect(source.reserves.length, 1);
+    });
+
+    test('layout not ok (not TooLong) is retried once automatically', () async {
+      final dl = make();
+      engine.layoutResults.add(const QuoteLayout(ok: false, pages: 0, fit: 0, reason: 'Timeout'));
+      expect(await dl.download(), isA<QuoteDownloadSaved>());
+      expect(engine.calls.where((c) => c == 'layout').length, 2);
+    });
+
+    test('layout RenderFailed twice: one calm line, nothing reserved', () async {
+      final dl = make();
+      engine.layoutFailures.addAll([QuoteEngineFailure.renderFailed, QuoteEngineFailure.renderFailed]);
+      final r = await dl.download();
+      expect((r as QuoteDownloadMessage).message, StayQuoteStrings.renderFailed);
+      expect(engine.calls.where((c) => c == 'layout').length, 2);
+      expect(source.reserves, isEmpty);
+    });
+
+    test('layout NoSpace is not retried', () async {
+      final dl = make();
+      engine.layoutFailures.add(QuoteEngineFailure.noSpace);
+      final r = await dl.download();
+      expect((r as QuoteDownloadMessage).message, StayQuoteStrings.noSpace);
+      expect(engine.calls.where((c) => c == 'layout').length, 1);
+    });
+
+    test('a non-engine throw in the render after the reserve ends in a message, the reservation stays for a free retry', () async {
+      final dl = make();
+      engine.renderErrors.add(StateError('channel gone'));
+      final r = await dl.download();
+      expect((r as QuoteDownloadMessage).message, StayQuoteStrings.renderFailed);
+      expect(form.draft.value.reservationFor(QuoteKind.quotation)!.display, 'Q-0042');
+      expect(dl.busy.value, isFalse);
+      source.outcomes.add(QuoteReserved(FakeSource.ok(counted: false)));
+      expect(await dl.download(), isA<QuoteDownloadSaved>());
+    });
+
+    test('the draft save throwing after the reserve (full phone) still renders the PDF', () async {
+      final dl = make(saveFailures: 2);
+      final r = await dl.download();
+      expect(r, isA<QuoteDownloadSaved>());
+      expect(engine.calls.where((c) => c == 'render').length, 1);
+    });
+
+    test('refreshing the business throwing after the reserve ends in a message, not silence', () async {
+      final dl = make();
+      source.bankError = StateError('secure store broken');
+      final r = await dl.download();
+      expect((r as QuoteDownloadMessage).message, StayQuoteStrings.renderFailed);
+      expect(source.reserves.length, 1);
+      expect(form.draft.value.reservationFor(QuoteKind.quotation), isNotNull);
+      expect(engine.calls.contains('render'), isFalse);
+    });
+
+    test('the render RenderFailed twice: one calm line, the reservation stays', () async {
+      final dl = make();
+      engine.renderFailures.addAll([QuoteEngineFailure.renderFailed, QuoteEngineFailure.renderFailed]);
+      final r = await dl.download();
+      expect((r as QuoteDownloadMessage).message, StayQuoteStrings.renderFailed);
+      expect(engine.calls.where((c) => c == 'render').length, 2);
+      expect(form.draft.value.reservationFor(QuoteKind.quotation), isNotNull);
+    });
+  });
+}
+
+class _SaveFailForm extends QuoteFormController {
+  _SaveFailForm(this.failures, {required super.initial, required super.store, required super.business, super.ownerId, super.now});
+
+  int failures;
+
+  @override
+  Future<void> saveNow() async {
+    if (failures > 0) {
+      failures--;
+      throw const FileSystemException('No space left on device');
+    }
+    return super.saveNow();
+  }
 }

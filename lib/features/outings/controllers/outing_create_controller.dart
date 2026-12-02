@@ -149,6 +149,7 @@ class OutingCreateController extends GetxController {
   bool get isLast => step.value >= steps.length - 1;
   bool get isEvent => kind == OutingKind.event;
   GeoPoint? get devicePoint => _devicePoint;
+  OutingRepository get repository => _repo;
   OutingCity? get city => draft.value.city;
 
   WhoView get who => WhoView(

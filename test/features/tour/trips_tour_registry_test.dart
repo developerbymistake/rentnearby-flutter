@@ -17,7 +17,7 @@ void main() {
     expect(tour.label, 'Trips Tour');
   });
 
-  test('exactly two steps on the two start cards (frame 0): Plan a trip, then Create an event', () {
+  test('exactly two steps on the two top tiles: Plan a trip (WHERE TO NEXT?), then Create an event (CREATE EVENT)', () {
     final steps = tourRegistry[AppTabs.trips]!.steps;
     expect(steps.length, 2);
     expect(steps[0].key, TourKeys.tripsPlanCard);

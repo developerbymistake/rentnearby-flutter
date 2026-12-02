@@ -1,0 +1,160 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../config/app_constants.dart';
+import '../../../config/app_frame.dart';
+import '../../../design/design.dart';
+import '../../../design/extra/instagram_look.dart';
+import '../../outings/outing_strings.dart';
+import '../../seeker_home/seeker_home_parts.dart';
+import '../../trip/widgets/trip_popular_rail.dart';
+import '../explore_nav.dart';
+import '../explore_route_names.dart';
+import '../models/explore_models.dart';
+import '../widgets/rail_chevron.dart';
+import 'explore_home_controller.dart';
+import 'explore_strings.dart';
+import 'plans_rail.dart';
+import 'recommended_rail.dart';
+
+/// E-B1 body under the pinned search pill: Recommended, Trending, Upcoming, Popular Destinations, Follow us.
+/// A section without data is absent; with no data section at all Follow us is absent too (E-N2).
+class ExploreHomeBody extends StatefulWidget {
+  const ExploreHomeBody({super.key, required this.controller});
+
+  final ExploreHomeController controller;
+
+  static const Key scrollKey = ValueKey('explore_scroll');
+  static const Key skeletonKey = ValueKey('explore_skeleton');
+  static const Key offlineKey = ValueKey('explore_offline');
+  static const Key errorKey = ValueKey('explore_error');
+  static const Key destinationsKey = ValueKey('explore_destinations');
+
+  @override
+  State<ExploreHomeBody> createState() => _ExploreHomeBodyState();
+}
+
+class _ExploreHomeBodyState extends State<ExploreHomeBody> {
+  final ScrollController _scroll = ScrollController();
+  final ValueNotifier<int> _replay = ValueNotifier<int>(0);
+
+  ExploreHomeController get _c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_c.load());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _replay.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    await _c.reload();
+    if (mounted) _replay.value++;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      color: ListingPalette.sunrise.g2,
+      onRefresh: _refresh,
+      child: SingleChildScrollView(
+        key: ExploreHomeBody.scrollKey,
+        controller: _scroll,
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        padding: EdgeInsets.only(bottom: BarMetrics.bodyBottomOf(context)),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
+            child: Obx(_content),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _content() {
+    final home = _c.home.value;
+    if (home == null) {
+      if (_c.firstLoading.value) return const SeekerHomeSkeleton(key: ExploreHomeBody.skeletonKey);
+      if (_c.offline.value) {
+        return Padding(
+          key: ExploreHomeBody.offlineKey,
+          padding: DS.gapInsets(t: 40),
+          child: StateCard.error(title: OutingStrings.offlineAction, actionLabel: OutingStrings.retry, onAction: () => _c.load(force: true)),
+        );
+      }
+      if (_c.failed.value) return SeekerRailsErrorCard(key: ExploreHomeBody.errorKey, onRetry: () => _c.load(force: true));
+      return const SizedBox.shrink();
+    }
+    final sections = <Widget>[
+      if (home.travellers.isNotEmpty) RecommendedRail(people: home.travellers),
+      if (home.trending.isNotEmpty) PlansRail(title: ExploreStrings.trendingTitle, mode: ExplorePlansMode.trending, items: home.trending),
+      if (home.upcoming.isNotEmpty) PlansRail(title: ExploreStrings.upcomingTitle, mode: ExplorePlansMode.upcoming, items: home.upcoming),
+      if (home.destinations.isNotEmpty) _DestinationsRail(key: ExploreHomeBody.destinationsKey, destinations: home.destinations),
+    ];
+    if (sections.isEmpty) return const SizedBox.shrink();
+    sections.add(const FollowUsCard());
+    return StaggerHost(
+      count: sections.length,
+      replay: _replay,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (var i = 0; i < sections.length; i++) StaggerItem(index: i, child: sections[i])],
+      ),
+    );
+  }
+}
+
+class _DestinationsRail extends StatelessWidget {
+  const _DestinationsRail({super.key, required this.destinations});
+
+  final List<Destination> destinations;
+
+  @override
+  Widget build(BuildContext context) => TripPopularRail(
+        title: ExploreStrings.destinationsTitle,
+        cities: [for (final d in destinations) (city: d.toTileCity(), activePlans: d.activePlans)],
+        onTileTap: (c) => ExploreNav.openCityPlans(cityKey: c.cityKey, cityName: c.name),
+        trailing: RailChevron(title: ExploreStrings.destinationsTitle, onTap: () => ExploreNav.openDestinations()),
+      );
+}
+
+/// The Instagram card at the end of Explore (and of the Home of seeker-shell non-travellers), unchanged.
+class FollowUsCard extends StatelessWidget {
+  const FollowUsCard({super.key});
+
+  static Future<void> openInstagram() async {
+    final appUri = Uri.parse('instagram://user?username=${AppConstants.instagramUsername}');
+    if (!await launchUrl(appUri, mode: LaunchMode.externalApplication)) {
+      await launchUrl(Uri.parse('https://www.instagram.com/${AppConstants.instagramUsername}'), mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: DS.gv(14)),
+      child: WorkoutCard(
+        tone: InstagramLook.tone,
+        gradient: InstagramLook.gradient,
+        art: ListingArt.camera,
+        eyebrow: ExploreStrings.followEyebrow,
+        title: ExploreStrings.followTitle,
+        ctaLabel: ExploreStrings.followAction,
+        minHeight: 112,
+        semanticsLabel: ExploreStrings.followSemantics,
+        onTap: openInstagram,
+      ),
+    );
+  }
+}

@@ -232,6 +232,7 @@ class TemplateCalendarGrid extends StatelessWidget {
     this.single = true,
     this.tone,
     this.allowJump = true,
+    this.stacked = false,
   });
 
   final DateTime? start;
@@ -241,11 +242,29 @@ class TemplateCalendarGrid extends StatelessWidget {
   final bool single;
   final ListingTone? tone;
   final bool allowJump;
+
+  /// Months [min]..[max] in one lazy vertical list under one weekday row (search S5a-c); needs a bounded height.
+  final bool stacked;
   final void Function(DateTime? start, DateTime? end) onChange;
+
+  static Key monthKey(int year, int month) => ValueKey('cal_month_${year}_$month');
 
   @override
   Widget build(BuildContext context) {
     final s = start == null ? null : _day(start!);
+    if (stacked) {
+      return _StackedCalendar(
+        rules: _RangeRules(
+          start: s,
+          end: single ? s : (end == null ? null : _day(end!)),
+          min: min == null ? null : _day(min!),
+          max: max == null ? null : _day(max!),
+          single: single,
+          onChange: onChange,
+        ),
+        tone: tone ?? listingToneOf(KitTone.brand),
+      );
+    }
     return _CalendarGrid(
       start: s,
       end: single ? s : (end == null ? null : _day(end!)),
@@ -383,9 +402,7 @@ class _CalendarGridState extends State<_CalendarGrid> {
     ];
   }
 
-  bool _allowed(DateTime d) =>
-      (widget.min == null || !d.isBefore(widget.min!)) &&
-      (widget.max == null || !d.isAfter(widget.max!));
+  _RangeRules get _rules => _RangeRules(start: widget.start, end: widget.end, min: widget.min, max: widget.max, single: widget.single, onChange: widget.onChange);
 
   bool _canGoPrev() =>
       widget.min == null ||
@@ -401,36 +418,10 @@ class _CalendarGridState extends State<_CalendarGrid> {
         _month.month,
       ).isBefore(DateTime(widget.max!.year, widget.max!.month));
 
-  void _tap(DateTime d) {
-    if (!_allowed(d) || d.month != _month.month) return;
-    if (widget.single) {
-      widget.onChange(d, d);
-      return;
-    }
-    final s = widget.start;
-    final e = widget.end;
-    if (s == null || e != null) {
-      widget.onChange(d, null);
-    } else if (_same(s, d)) {
-      widget.onChange(null, null);
-    } else if (d.isBefore(s)) {
-      widget.onChange(d, null);
-    } else {
-      widget.onChange(s, d);
-    }
-  }
-
-  bool _isEdge(DateTime d) => _same(widget.start, d) || _same(widget.end, d);
-
-  bool _inRange(DateTime d) =>
-      widget.start != null &&
-      widget.end != null &&
-      d.isAfter(widget.start!) &&
-      d.isBefore(widget.end!);
-
   @override
   Widget build(BuildContext context) {
     final cells = _cells();
+    final rules = _rules;
     final tone = widget.tone;
     final accent = tone.g2;
     final today = _day(DateTime.now());
@@ -477,29 +468,13 @@ class _CalendarGridState extends State<_CalendarGrid> {
         if (_pickStage != 0)
           _jumpGrid(accent)
         else ...[
-          Padding(
-            padding: EdgeInsets.only(top: DS.s(8), bottom: DS.s(2)),
-            child: Row(
-              children: [
-                for (final d in _days)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: DS.s(2)),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(d, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: Ink3D.text(12, FontWeight.w700, Ink3D.hint, letterSpacing: 0)),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          const _WeekdayRow(),
           for (var r = 0; r < 6; r++)
             Padding(
               padding: EdgeInsets.only(top: DS.s(4)),
               child: Row(
                 children: [
-                  for (var k = 0; k < 7; k++) Expanded(child: _cell(cells[r * 7 + k], today)),
+                  for (var k = 0; k < 7; k++) Expanded(child: _dayCell(rules, tone, cells[r * 7 + k], today, inMonth: cells[r * 7 + k].month == _month.month)),
                 ],
               ),
             ),
@@ -532,66 +507,194 @@ class _CalendarGridState extends State<_CalendarGrid> {
       ),
     ),
   );
+}
 
-  Widget _cell(DateTime d, DateTime today) {
-    final tone = widget.tone;
-    final inMonth = d.month == _month.month;
-    if (!inMonth) return SizedBox(height: DS.s(38));
-    final edge = _isEdge(d);
-    final range = (edge || _inRange(d)) && !widget.single && widget.start != null && widget.end != null;
-    final isStart = _same(widget.start, d) || d.weekday == 1;
-    final isEnd = _same(widget.end, d) || d.weekday == 7;
-    final allowed = _allowed(d);
-    final isToday = _same(today, d);
-    final textColor = edge
-        ? Colors.white
-        : !allowed
-        ? const Color(0xFFC6C9D1)
-        : isToday
-        ? tone.text
-        : Ink3D.body;
-    return Semantics(
-      button: allowed,
-      selected: edge,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: allowed ? () => _tap(d) : null,
-        child: SizedBox(
-          height: DS.s(38),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              if (range)
-                Positioned.fill(
-                  top: DS.s(3),
-                  bottom: DS.s(3),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: tone.tint,
-                      borderRadius: BorderRadius.horizontal(left: Radius.circular(DS.radius(isStart ? 19 : 0)), right: Radius.circular(DS.radius(isEnd ? 19 : 0))),
-                    ),
+class _RangeRules {
+  const _RangeRules({required this.start, required this.end, required this.min, required this.max, required this.single, required this.onChange});
+
+  final DateTime? start;
+  final DateTime? end;
+  final DateTime? min;
+  final DateTime? max;
+  final bool single;
+  final void Function(DateTime? start, DateTime? end) onChange;
+
+  bool allowed(DateTime d) => (min == null || !d.isBefore(min!)) && (max == null || !d.isAfter(max!));
+
+  void tap(DateTime d) {
+    if (!allowed(d)) return;
+    if (single) {
+      onChange(d, d);
+      return;
+    }
+    final s = start;
+    final e = end;
+    if (s == null || e != null) {
+      onChange(d, null);
+    } else if (_same(s, d)) {
+      onChange(null, null);
+    } else if (d.isBefore(s)) {
+      onChange(d, null);
+    } else {
+      onChange(s, d);
+    }
+  }
+
+  bool isEdge(DateTime d) => _same(start, d) || _same(end, d);
+
+  bool inRange(DateTime d) => start != null && end != null && d.isAfter(start!) && d.isBefore(end!);
+}
+
+class _WeekdayRow extends StatelessWidget {
+  const _WeekdayRow();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: DS.s(8), bottom: DS.s(2)),
+        child: Row(
+          children: [
+            for (final d in _days)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: DS.s(2)),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(d, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: Ink3D.text(12, FontWeight.w700, Ink3D.hint, letterSpacing: 0)),
                   ),
                 ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: DS.s(36),
-                height: DS.s(36),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: edge ? tone.gradient : null,
-                  border: isToday && !edge ? Border.all(color: tone.g1, width: DS.s(2)) : null,
-                  boxShadow: edge ? [BoxShadow(color: tone.shadow.withValues(alpha: 0.5), offset: DS.shadowOffset(const Offset(2, 5)), blurRadius: DS.shadowBlur(8))] : null,
-                ),
-                child: Text(
-                  '${d.day}',
-                  textScaler: TextScaler.noScaling,
-                  style: Ink3D.text(14, edge || isToday ? FontWeight.w700 : FontWeight.w500, textColor, letterSpacing: 0),
+              ),
+          ],
+        ),
+      );
+}
+
+Widget _dayCell(_RangeRules rules, ListingTone tone, DateTime d, DateTime today, {required bool inMonth}) {
+  if (!inMonth) return SizedBox(height: DS.s(38));
+  final edge = rules.isEdge(d);
+  final range = (edge || rules.inRange(d)) && !rules.single && rules.start != null && rules.end != null;
+  final isStart = _same(rules.start, d) || d.weekday == 1;
+  final isEnd = _same(rules.end, d) || d.weekday == 7;
+  final allowed = rules.allowed(d);
+  final isToday = _same(today, d);
+  final textColor = edge
+      ? Colors.white
+      : !allowed
+      ? const Color(0xFFC6C9D1)
+      : isToday
+      ? tone.text
+      : Ink3D.body;
+  return Semantics(
+    button: allowed,
+    selected: edge,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: allowed ? () => rules.tap(d) : null,
+      child: SizedBox(
+        height: DS.s(38),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (range)
+              Positioned.fill(
+                top: DS.s(3),
+                bottom: DS.s(3),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: tone.tint,
+                    borderRadius: BorderRadius.horizontal(left: Radius.circular(DS.radius(isStart ? 19 : 0)), right: Radius.circular(DS.radius(isEnd ? 19 : 0))),
+                  ),
                 ),
               ),
-            ],
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: DS.s(36),
+              height: DS.s(36),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: edge ? tone.gradient : null,
+                border: isToday && !edge ? Border.all(color: tone.g1, width: DS.s(2)) : null,
+                boxShadow: edge ? [BoxShadow(color: tone.shadow.withValues(alpha: 0.5), offset: DS.shadowOffset(const Offset(2, 5)), blurRadius: DS.shadowBlur(8))] : null,
+              ),
+              child: Text(
+                '${d.day}',
+                textScaler: TextScaler.noScaling,
+                style: Ink3D.text(14, edge || isToday ? FontWeight.w700 : FontWeight.w500, textColor, letterSpacing: 0),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StackedCalendar extends StatelessWidget {
+  const _StackedCalendar({required this.rules, required this.tone});
+
+  final _RangeRules rules;
+  final ListingTone tone;
+
+  static const int _fallbackMonths = 12;
+
+  DateTime get _first {
+    final m = rules.min ?? _day(DateTime.now());
+    return DateTime(m.year, m.month);
+  }
+
+  int get _count {
+    final f = _first;
+    final max = rules.max;
+    if (max == null) return _fallbackMonths;
+    return ((max.year - f.year) * 12 + max.month - f.month + 1).clamp(1, 1200);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = _day(DateTime.now());
+    final first = _first;
+    return Column(
+      children: [
+        const _WeekdayRow(),
+        Expanded(
+          child: ListView.builder(
+            padding: EdgeInsets.only(bottom: DS.gv(24)),
+            itemCount: _count,
+            itemBuilder: (context, i) => _month(DateTime(first.year, first.month + i), today),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _month(DateTime month, DateTime today) {
+    final lead = month.weekday - 1;
+    final days = DateTime(month.year, month.month + 1, 0).day;
+    final rows = ((lead + days) / 7).ceil();
+    DateTime at(int i) => DateTime(month.year, month.month, 1 - lead + i);
+    return Padding(
+      key: TemplateCalendarGrid.monthKey(month.year, month.month),
+      padding: EdgeInsets.only(top: DS.gv(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: DS.s(6)),
+            child: Semantics(
+              header: true,
+              child: Text('${_months[month.month - 1]} ${month.year}', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, Ink3D.title)),
+            ),
+          ),
+          for (var r = 0; r < rows; r++)
+            Padding(
+              padding: EdgeInsets.only(top: DS.s(4)),
+              child: Row(
+                children: [
+                  for (var k = 0; k < 7; k++) Expanded(child: _dayCell(rules, tone, at(r * 7 + k), today, inMonth: at(r * 7 + k).month == month.month)),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

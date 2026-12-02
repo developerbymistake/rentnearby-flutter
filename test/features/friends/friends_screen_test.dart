@@ -1,4 +1,6 @@
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/friends/friends_strings.dart';
+import 'package:bakhli/features/friends/widgets/friend_list_parts.dart';
 import 'package:bakhli/features/friends/screens/friends_screen.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/trip/widgets/trip_plan_header.dart';
@@ -36,7 +38,7 @@ void main() {
     expect(find.byKey(FriendsScreen.searchKey), findsOneWidget);
     expect(find.text(FriendsStrings.friendsCount(12)), findsOneWidget);
     expect(find.byKey(FriendsScreen.messageKey('k1')), findsOneWidget);
-    expect(find.text('Karan Mehta, 26'), findsOneWidget);
+    expect(find.text('Karan Mehta'), findsOneWidget);
   });
 
   testWidgets('P6: server search (q, debounce) and the no-result line', (t) async {
@@ -45,20 +47,24 @@ void main() {
     await t.enterText(find.descendant(of: find.byKey(FriendsScreen.searchKey), matching: find.byType(TextField)), 'sne');
     await t.pump(const Duration(milliseconds: 350));
     await settle(t);
-    expect(find.text('Sneha Kapoor, 26'), findsOneWidget);
-    expect(find.text('Karan Mehta, 26'), findsNothing);
+    expect(find.text('Sneha Kapoor'), findsOneWidget);
+    expect(find.text('Karan Mehta'), findsNothing);
     expect(tr.calls.last.params!['q'], 'sne');
     await t.enterText(find.descendant(of: find.byKey(FriendsScreen.searchKey), matching: find.byType(TextField)), 'zzz');
     await t.pump(const Duration(milliseconds: 350));
     await settle(t);
-    expect(find.text(FriendsStrings.noFriendFound), findsOneWidget);
+    expect(find.text('Sneha Kapoor'), findsNothing);
+    expect(find.byKey(PeopleStates.blankKey, skipOffstage: false), findsOneWidget);
+    expect(find.byKey(FriendsScreen.searchKey), findsOneWidget);
   });
 
-  testWidgets('P6e: no friends yet', (t) async {
+  testWidgets('P6e: no friends yet: the list is blank under the header (no text block, no count)', (t) async {
     withFriends(const []);
     await pumpSocial(t, const FriendsScreen());
-    expect(find.text(FriendsStrings.noFriends), findsOneWidget);
-    expect(find.text(FriendsStrings.noFriendsLine), findsOneWidget);
+    expect(find.byKey(PeopleStates.blankKey, skipOffstage: false), findsOneWidget);
+    expect(find.byType(StateCard), findsNothing, reason: 'hide rule: no empty-state text block');
+    expect(find.text(FriendsStrings.friendsCount(0)), findsNothing);
+    expect(find.text(FriendsStrings.friends), findsOneWidget);
   });
 
   testWidgets('keyboard probe: the header stays and the search field stays visible (KB1)', (t) async {
@@ -66,7 +72,7 @@ void main() {
     await pumpAtSize(t, const FriendsScreen(), const Size(360, 640));
     await settle(t);
     final field = find.descendant(of: find.byKey(FriendsScreen.searchKey), matching: find.byType(TextField));
-    await probeKeyboard(t, header: find.byType(TripFlowHeader), cta: find.byKey(FriendsScreen.searchKey), field: field);
+    await probeKeyboard(t, header: find.byType(TripFlowHeader), cta: find.byKey(FriendsScreen.bodyKey), field: field);
   });
 
   for (final size in sevenSizes) {

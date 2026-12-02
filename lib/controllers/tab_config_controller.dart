@@ -4,7 +4,7 @@ import '../config/app_tabs.dart';
 import '../models/app_tab_config_model.dart';
 import '../repositories/config_repository.dart';
 
-/// Single source of truth for the 5 bottom-nav tabs' admin-managed active/rename state
+/// Single source of truth for the bottom-nav tabs' admin-managed active/rename state
 /// (master table — RentNearBy.Core.Entities.AppTab). Put permanently in main() before
 /// AuthController, so every routing decision (splash, postLoginRoute, deep links, pushes)
 /// already sees the tab state.
@@ -124,6 +124,7 @@ class AppTabKeys {
   static const jobs = 'JOBS';
   static const taxi = 'TAXI';
   static const profile = 'PROFILE';
+  static const happening = 'HAPPENING';
 }
 
 // `sections` values of GET /home/feed.

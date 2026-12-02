@@ -85,11 +85,13 @@ class RoomController extends GetxController {
   bool _filling = false;
   final List<ChatMessageModel> _pending = [];
   Timer? _expiry;
+  Timer? _dayReset;
   StreamSubscription<DmEvent>? _sub;
   AppLifecycleListener? _lifecycle;
   Worker? _plusWorker;
   Worker? _topWorker;
   Worker? _roomWorker;
+  Worker? _freeWorker;
   bool _causeAsked = false;
 
   static String? _authId() => Get.isRegistered<AuthController>() ? Get.find<AuthController>().user.value?.id : null;
@@ -113,6 +115,34 @@ class RoomController extends GetxController {
 
   /// A Free sender after his one message in this room (direct or trip group): the Plus bar replaces the composer.
   bool get plusLockShown => plusLocked.value || lock == RoomLock.plus;
+
+  FreeDirectText? get freeText => isTrip ? null : room.value?.freeText ?? preflight.value?.freeText;
+
+  /// The starter of a Direct request waits on the other person's reply: only that reply (or Plus) unlocks it, never midnight.
+  bool get waitsOnRequest {
+    final r = room.value;
+    if (r == null || r.isTrip || !r.iStarted) return false;
+    return math.max(r.lastSeq, lastSeq) >= 1 && (r.status == RoomStatus.request || r.status == RoomStatus.declined);
+  }
+
+  /// NC3: today's free Direct text is really used; it comes back at [FreeDirectText.resetsAt].
+  bool get dayTextUsed {
+    final f = freeText;
+    return f != null && f.spent && !waitsOnRequest && _now().isBefore(f.resetsAt);
+  }
+
+  void _scheduleDayReset() {
+    _dayReset?.cancel();
+    _dayReset = null;
+    final f = freeText;
+    if (f == null || !f.spent || waitsOnRequest) return;
+    final wait = f.resetsAt.difference(_now());
+    if (wait <= Duration.zero) return;
+    _dayReset = Timer(wait, () {
+      _dayReset = null;
+      if (!isClosed) unawaited(refreshLock());
+    });
+  }
 
   /// A trip member while the owner set "Only me": the owner-only notice replaces the composer.
   bool get ownerOnlyShown {
@@ -173,6 +203,7 @@ class RoomController extends GetxController {
       if (id != null && id == currentRoomId) markRead();
     });
     _roomWorker = ever<ChatRoomModel?>(room, _onRoomValue);
+    _freeWorker = everAll([room, preflight], (_) => _scheduleDayReset());
     final me = SocialMeController.maybe;
     if (me != null) {
       var wasPlus = me.me.value?.plus.isPlus ?? false;
@@ -190,6 +221,8 @@ class RoomController extends GetxController {
     _gen++;
     _sub?.cancel();
     _expiry?.cancel();
+    _dayReset?.cancel();
+    _freeWorker?.dispose();
     _lifecycle?.dispose();
     _plusWorker?.dispose();
     _topWorker?.dispose();
@@ -468,6 +501,10 @@ class RoomController extends GetxController {
 
   Future<void> refreshLock() async {
     plusLocked.value = false;
+    return _reloadLock();
+  }
+
+  Future<void> _reloadLock() async {
     if (currentRoomId != null) return _refreshRoom();
     final user = userId;
     if (user == null) return;
@@ -529,14 +566,15 @@ class RoomController extends GetxController {
       room.value = current?.copyWith(lock: RoomLock.awaitingReply, canSend: false);
     } else if (type == SocialErrorTypes.newChatLimit) {
       final p = preflight.value;
-      if (p != null) preflight.value = ChatPreflight(room: p.room, peer: p.peer, canMessage: p.canMessage, lock: RoomLock.limit, newChats: p.newChats, isFree: p.isFree);
+      if (p != null) preflight.value = ChatPreflight(room: p.room, peer: p.peer, canMessage: p.canMessage, lock: RoomLock.limit, newChats: p.newChats, isFree: p.isFree, freeText: p.freeText);
     } else if (type == SocialErrorTypes.cannotMessage) {
       cannotMessageNow.value = true;
       final p = preflight.value;
-      if (p != null) preflight.value = ChatPreflight(room: p.room, peer: p.peer, canMessage: false, lock: p.lock, newChats: p.newChats, isFree: p.isFree);
+      if (p != null) preflight.value = ChatPreflight(room: p.room, peer: p.peer, canMessage: false, lock: p.lock, newChats: p.newChats, isFree: p.isFree, freeText: p.freeText);
     } else if (type == SocialErrorTypes.plusRequired) {
       plusLocked.value = true;
       SocialMeController.maybe?.refreshQuiet();
+      if (!isTrip) unawaited(_reloadLock());
     } else if (type == SocialErrorTypes.onlyOwnerSends) {
       final t = current?.trip;
       room.value = current?.copyWith(lock: RoomLock.ownerOnly, canSend: false, trip: t?.copyWith(onlyOwnerSends: true));

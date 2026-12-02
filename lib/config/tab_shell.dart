@@ -6,6 +6,8 @@ import '../controllers/tab_config_controller.dart';
 import '../design/tokens/listing_palette.dart';
 import '../features/stay/guest/stay_landing_controller.dart';
 import '../features/stay/guest/v2/stay_landing_screen_v2.dart';
+import '../features/happening/happening_controller.dart';
+import '../features/happening/happening_screen.dart';
 import '../features/seeker_home/seeker_home_bindings.dart';
 import '../features/stay_owner/stay_owner_bindings.dart';
 import '../features/stay_owner/stay_owner_tabs.dart';
@@ -63,10 +65,11 @@ abstract final class TabShell {
   static void _seekerCommonTap() => _stays?.filterResetTrigger.value++;
 
   // A traveller finds Stays and Taxi on the Trips page; only a seeker-shell owner keeps those tabs.
+  // Bar order of a traveller: Home, Explore, [Trips], Profile.
   static List<TabSlot> seekerSlots() => [
         TabSlot(
           index: AppTabs.home,
-          label: 'Explore',
+          label: _tabs.displayNameForIndex(AppTabs.home, 'Home'),
           image: '${_t3d}compass.png',
           rootTag: 'home',
           root: () => const HomeScreen(),
@@ -116,6 +119,19 @@ abstract final class TabShell {
           label: _tabs.displayNameForIndex(AppTabs.profile, 'Profile'),
           active: () => _tabs.isActiveForIndex(AppTabs.profile),
           onTapExtra: _seekerCommonTap,
+        ),
+        TabSlot(
+          index: AppTabs.happening,
+          navOrder: 1,
+          label: _tabs.displayNameForIndex(AppTabs.happening, 'Explore'),
+          image: '${_t3d}round_pushpin.png',
+          rootTag: 'happening',
+          root: () => const HappeningScreen(),
+          active: () => SeekerPlaces.hubActive && _tabs.isActiveForIndex(AppTabs.happening),
+          onTap: (wasSelected) {
+            if (wasSelected) HappeningController.maybe?.scrollToTop();
+            _seekerCommonTap();
+          },
         ),
       ];
 }

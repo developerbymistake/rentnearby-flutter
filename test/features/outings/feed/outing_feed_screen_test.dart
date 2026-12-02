@@ -143,11 +143,21 @@ void main() {
     expect(find.text(OutingStrings.locationForEvents), findsOneWidget);
   });
 
-  testWidgets('empty feed: one calm line (EM1)', (tester) async {
+  testWidgets('empty feed: blank under the header, no empty-state art or text (hide rule)', (tester) async {
     _serve(plans: 0);
     await pumpPhone(tester, _screen(_Feed(initial: FeedChip.plans)));
     await tester.pump();
-    expect(find.text(OutingStrings.emptyFeedTitle), findsOneWidget);
+    expect(find.text(OutingStrings.feedTitle), findsOneWidget);
+    expect(find.byKey(OutingFeedScreen.chipsKey), findsOneWidget);
+    expect(tester.getSize(find.byKey(OutingFeedScreen.emptyKey, skipOffstage: false)).height, 0);
+    expect(find.byType(FeedCard), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is Art3D && w.asset == ListingArt.compass), findsNothing);
+    expect(find.byType(StateCard), findsNothing);
+    for (final k in [OutingFeedScreen.loadingKey, OutingFeedScreen.errorKey, OutingFeedScreen.locationKey]) {
+      expect(find.byKey(k), findsNothing);
+    }
+    expect(find.textContaining('No plans'), findsNothing);
+    expect(find.textContaining('Be the first'), findsNothing);
   });
 
   testWidgets('load error: StateCard error with Retry (ER1)', (tester) async {

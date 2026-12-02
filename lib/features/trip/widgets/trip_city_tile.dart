@@ -1,17 +1,23 @@
 import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
+import '../../explore/widgets/rail_chevron.dart';
 import '../models/trip_city_model.dart';
 import '../trip_strings_tab.dart';
 import 'trip_city_art.dart';
 
 class TripCityTile extends StatelessWidget {
-  const TripCityTile({super.key, required this.city, required this.onTap, this.index = 0, this.width = 160, this.hub = false});
+  const TripCityTile({super.key, required this.city, required this.onTap, this.index = 0, this.width = 160, this.hub = false, this.activePlans});
 
   final TripCityModel city;
   final VoidCallback onTap;
   final int index;
   final double width;
   final bool hub;
+
+  /// Explore destinations (hub card only): the green dot line "N active plans" replaces the state line and the spot count.
+  final int? activePlans;
+
+  static String activePlansLabel(int n) => n == 1 ? '1 active plan' : '$n active plans';
 
   static const double aspect = 0.86;
 
@@ -124,7 +130,11 @@ class _HubCityCard extends StatelessWidget {
       ),
     ];
     final room = tile.width - DS.s(30) - DS.s(8);
-    final count = spots > 0
+    final plans = tile.activePlans;
+    final subStyle = Ink3D.text(12, FontWeight.w400, white, height: 1.5, letterSpacing: 0).copyWith(shadows: shade);
+    final Widget? count = plans != null
+        ? null
+        : spots > 0
         ? ConstrainedBox(
             constraints: BoxConstraints(maxWidth: room / 2),
             child: FittedBox(
@@ -146,6 +156,25 @@ class _HubCityCard extends StatelessWidget {
             ),
           )
         : RoundGoButton(color: tone.button);
+    final sub = plans != null
+        ? Row(
+            children: [
+              Container(
+                width: DS.s(9),
+                height: DS.s(9),
+                decoration: BoxDecoration(
+                  color: ExploreLook.activeDot,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: white.withValues(alpha: Alpha.v40), width: DS.s(2)),
+                ),
+              ),
+              Gap.h(6),
+              Flexible(child: Text(TripCityTile.activePlansLabel(plans), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: subStyle)),
+            ],
+          )
+        : state.isEmpty
+            ? null
+            : Text(state, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: subStyle);
     final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: DS.br(kMealsRadius),
@@ -170,21 +199,17 @@ class _HubCityCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Ink3D.text(20, FontWeight.w700, white, height: 1.3, letterSpacing: 0).copyWith(shadows: shade),
                     ),
-                    if (state.isNotEmpty) ...[
+                    if (sub != null) ...[
                       Gap.v(3),
-                      Text(
-                        state,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: Ink3D.text(12, FontWeight.w400, white, height: 1.5, letterSpacing: 0).copyWith(shadows: shade),
-                      ),
+                      sub,
                     ],
                   ],
                 ),
               ),
-              Gap.h(8),
-              count,
+              if (count != null) ...[
+                Gap.h(8),
+                count,
+              ],
             ],
           ),
         ),
@@ -220,7 +245,7 @@ class _HubCityCard extends StatelessWidget {
     );
     return RepaintBoundary(
       child: Semantics(
-        label: city.name,
+        label: plans == null ? city.name : '${city.name}, ${TripCityTile.activePlansLabel(plans)}',
         button: true,
         container: true,
         excludeSemantics: true,

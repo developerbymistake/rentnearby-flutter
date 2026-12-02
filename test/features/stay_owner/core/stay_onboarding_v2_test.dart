@@ -23,7 +23,7 @@ void main() {
   });
 
   group('SO2a About your stay', () {
-    testWidgets('first page: 7-part bar, menu instead of back, no Facilities, vehicle access and host still asked', (t) async {
+    testWidgets('first page: 7-part bar, menu instead of back, no Facilities, no vehicle access, no host lives here', (t) async {
       obSetup(null);
       await obOpen(t);
       expect(obBar(1), findsOneWidget);
@@ -32,8 +32,9 @@ void main() {
       expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
       expect(find.text('Facilities'), findsNothing);
       expect(find.text('Hot water'), findsNothing);
-      expect(find.text('Vehicle Access'), findsOneWidget);
-      expect(find.text('Host Lives Here'), findsOneWidget);
+      expect(find.text('Vehicle Access'), findsNothing);
+      expect(find.text('Host Lives Here'), findsNothing);
+      expect(find.text('Car to gate'), findsNothing);
       expect(find.text('Description (optional)'), findsOneWidget);
       expect(find.text('Skip'), findsOneWidget);
       expect(find.text('Next: Registration'), findsOneWidget);
@@ -42,7 +43,7 @@ void main() {
       await obClose(t);
     });
 
-    testWidgets('validation order as today: name, type, vehicle access, host; nothing is saved', (t) async {
+    testWidgets('validation order: name, then type; vehicle access and host are never asked; nothing is saved', (t) async {
       final s = obSetup(null);
       await obOpen(t);
       await obTapCta(t);
@@ -54,12 +55,6 @@ void main() {
       await obTapCta(t);
       await obToastShown(t, 'Please select a stay type');
       await obTapText(t, 'Homestay');
-      await obTapCta(t);
-      await obToastShown(t, 'Please select vehicle access');
-      await obTapText(t, 'Short walk');
-      await obTapCta(t);
-      await obToastShown(t, 'Please tell us if the host lives here');
-      await obTapText(t, 'No');
       await obTapCta(t);
       expect(obBar(2), findsOneWidget);
       expect(find.text('Registration'), findsOneWidget);
@@ -103,7 +98,8 @@ void main() {
       expect(find.text('Next: Location'), findsOneWidget);
       expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
       await obTapCta(t);
-      expect(find.text('Pick a registration type'), findsWidgets);
+      expect(find.text('Pick a registration type'), findsOneWidget);
+      expect(find.byType(Toast3D), findsNothing);
       await t.tap(find.byIcon(Icons.chevron_left_rounded));
       await obSettle(t);
       expect(obBar(1), findsOneWidget);
@@ -230,7 +226,7 @@ void main() {
       obSetup(stayModel(draftJson(step1: true)));
       await obOpen(t);
       expect(obBar(6), findsOneWidget);
-      expect(find.text('Add 2 room types.'), findsOneWidget);
+      expect(find.text('Add at least 1 room type.'), findsOneWidget);
       expect(find.text('Add room'), findsOneWidget);
       await obTapCta(t);
       expect(find.text('Room Type'), findsOneWidget);

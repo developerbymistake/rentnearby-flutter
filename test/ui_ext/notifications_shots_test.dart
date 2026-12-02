@@ -245,7 +245,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('Pine Ridge Stay sent an offer'), findsNothing);
-      expect(find.text(NoticeStrings.noPlanNoticesTitle), findsOneWidget);
+      expect(find.byKey(const ValueKey('notifications_blank')), findsOneWidget);
       await t.tap(find.text(NoticeStrings.chipAll));
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('Pine Ridge Stay sent an offer'), findsOneWidget);
@@ -281,8 +281,8 @@ void main() {
 
     testWidgets('empty $tag', (t) async {
       await _open(t, _Repo(const []), size: size, scale: s);
-      expect(find.text(NoticeStrings.noNoticesTitle), findsOneWidget);
-      expect(find.text(NoticeStrings.noNoticesLine), findsOneWidget);
+      expect(find.byKey(const ValueKey('notifications_blank')), findsOneWidget);
+      expect(find.byType(StateCard3D), findsNothing, reason: 'hide rule: blank under the header');
       await _snap(t, 'empty_$tag');
     });
 

@@ -1,0 +1,149 @@
+import 'dart:async';
+
+import 'package:bakhli/features/explore/search/place_search_page.dart';
+import 'package:bakhli/features/explore/search/search_strings.dart';
+import 'package:bakhli/features/outings/outing_strings.dart';
+import 'package:bakhli/features/trip/models/trip_city_model.dart';
+import 'package:bakhli/features/trip/trip_strings.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+
+import '../../../support/keyboard_probe.dart';
+import '../../../support/real_phone.dart';
+import 'search_test_kit.dart';
+
+/// Pushes the page with a real route slide (like `ExploreNav.openPlace`) and records what it pops.
+class _Opener extends StatelessWidget {
+  const _Opener(this.page, this.onResult);
+
+  final Widget page;
+  final void Function(TripCityModel?) onResult;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () async => onResult(await Navigator.of(context).push<TripCityModel>(MaterialPageRoute(builder: (_) => page))),
+            child: const Text('open'),
+          ),
+        ),
+      );
+}
+
+Future<void> _open(WidgetTester t, Widget page, {void Function(TripCityModel?)? onResult, Size size = phoneSize, double scale = 1}) async {
+  await pumpPhone(t, _Opener(page, onResult ?? (_) {}), size: size, textScale: scale);
+  await t.tap(find.text('open'));
+  await t.pumpAndSettle();
+}
+
+EditableText _editable(WidgetTester t) => t.widget<EditableText>(find.descendant(of: find.byKey(PlaceSearchPage.fieldKey), matching: find.byType(EditableText)));
+
+void main() {
+  tearDown(Get.reset);
+
+  testWidgets('S3: empty field shows the popular cities; typing searches the local catalog (no request)', (t) async {
+    await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities)));
+    expect(find.text(SearchStrings.searchPlaces), findsOneWidget);
+    expect(find.text(OutingStrings.popular), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.rowKey(nainital.cityKey)), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.rowKey(manali.cityKey)), findsNothing, reason: 'not popular, not shown while browsing');
+    await t.enterText(find.byKey(PlaceSearchPage.fieldKey), 'man');
+    await t.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(PlaceSearchPage.rowKey(manali.cityKey)), findsOneWidget);
+    expect(find.text('Himachal Pradesh'), findsOneWidget, reason: 'grey state line under the name');
+    expect(find.text(OutingStrings.popular), findsNothing);
+  });
+
+  testWidgets('a not Ready city never shows; no match shows the no-city card', (t) async {
+    await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities)));
+    await t.enterText(find.byKey(PlaceSearchPage.fieldKey), 'nainag');
+    await t.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(PlaceSearchPage.rowKey(closed.cityKey)), findsNothing);
+    expect(find.byKey(PlaceSearchPage.noMatchKey), findsOneWidget);
+    expect(find.text(OutingStrings.noCityTitle), findsOneWidget);
+  });
+
+  testWidgets('loading rows until the catalog answers; failed card with Retry', (t) async {
+    final cat = SlowCatalog(fail: true);
+    await pumpPhone(t, _Opener(PlaceSearchPage(catalog: cat), (_) {}));
+    await t.tap(find.text('open'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(PlaceSearchPage.loadingKey), findsOneWidget);
+    cat.gate.complete();
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(PlaceSearchPage.failedKey), findsOneWidget);
+    expect(find.text(TripStrings.citiesFailed), findsOneWidget);
+    cat
+      ..fail = false
+      ..gate = (Completer<void>()..complete());
+    await t.tap(find.text(OutingStrings.retry));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(PlaceSearchPage.rowKey(nainital.cityKey)), findsOneWidget);
+    expect(cat.loads, 2);
+  });
+
+  testWidgets('a tap on a row pops with that catalog city', (t) async {
+    TripCityModel? got;
+    await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities)), onResult: (c) => got = c);
+    await t.tap(find.byKey(PlaceSearchPage.rowKey(rishikesh.cityKey)));
+    await t.pumpAndSettle();
+    expect(got?.cityKey, rishikesh.cityKey);
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('focus only after the route slide; X clears and keeps the focus; back closes the keyboard first', (t) async {
+    await pumpPhone(t, _Opener(PlaceSearchPage(catalog: FakeCatalog(cities)), (_) {}));
+    await t.tap(find.text('open'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(_editable(t).focusNode.hasFocus, isFalse, reason: 'no focus while the page slides in');
+    await t.pumpAndSettle();
+    expect(_editable(t).focusNode.hasFocus, isTrue);
+    await t.enterText(find.byKey(PlaceSearchPage.fieldKey), 'nai');
+    await t.tap(find.byKey(PlaceSearchPage.clearKey));
+    await t.pump();
+    expect(_editable(t).controller.text, isEmpty);
+    expect(_editable(t).focusNode.hasFocus, isTrue);
+    await t.tap(find.byKey(PlaceSearchPage.backKey));
+    await t.pump();
+    expect(_editable(t).focusNode.hasFocus, isFalse, reason: 'the first back only closes the keyboard');
+    expect(find.byKey(PlaceSearchPage.headerKey), findsOneWidget);
+    await t.tap(find.byKey(PlaceSearchPage.backKey));
+    await t.pumpAndSettle();
+    expect(find.byKey(PlaceSearchPage.headerKey), findsNothing);
+  });
+
+  testWidgets('the field has the search action, the no-emoji rule and the page never resizes', (t) async {
+    await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities)));
+    final e = _editable(t);
+    expect(e.textInputAction, TextInputAction.search);
+    expect(e.inputFormatters, isNotEmpty);
+    await t.enterText(find.byKey(PlaceSearchPage.fieldKey), 'Nai😀');
+    await t.pump();
+    expect(_editable(t).controller.text, 'Nai');
+    final scaffold = t.widget<Scaffold>(find.ancestor(of: find.byKey(PlaceSearchPage.headerKey), matching: find.byType(Scaffold)));
+    expect(scaffold.resizeToAvoidBottomInset, isFalse);
+  });
+
+  for (final (size, scale) in [(const Size(320, 640), 1.3), (const Size(392, 800), 1.0)]) {
+    testWidgets('keyboard at ${size.width.toInt()}x${size.height.toInt()} text $scale: header and field stay, the last row sits above the inset', (t) async {
+      final many = [for (var i = 0; i < 20; i++) TripCityModel(cityKey: 300000000 + i, name: 'Town $i', stateName: 'Uttarakhand', latitude: 30, longitude: 79, isPopularDestination: true)];
+      await _open(t, PlaceSearchPage(catalog: FakeCatalog(many)), size: size, scale: scale);
+      final header = t.getRect(find.byKey(PlaceSearchPage.headerKey));
+      final field = t.getRect(find.byKey(PlaceSearchPage.fieldKey));
+      await setKeyboardInset(t, probeInset);
+      expect(t.getRect(find.byKey(PlaceSearchPage.headerKey)), header);
+      expect(t.getRect(find.byKey(PlaceSearchPage.fieldKey)), field);
+      await t.drag(find.byKey(PlaceSearchPage.listKey), const Offset(0, -6000));
+      await t.pumpAndSettle();
+      final last = t.getRect(find.byKey(PlaceSearchPage.rowKey(300000011)));
+      expect(last.bottom, lessThanOrEqualTo(size.height - probeInset + 0.5), reason: 'the last row scrolls above the keyboard');
+      expect(t.takeException(), isNull);
+      await setKeyboardInset(t, 0);
+    });
+  }
+}

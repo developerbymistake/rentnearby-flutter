@@ -33,28 +33,59 @@ void main() {
 
       testWidgets('I-9 a Free sender after his one message sees the Plus lock and Chat more with Plus ($at)', (t) async {
         final api = FakeChatApi()
-          ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true, lock: 'plus', canSend: false))
+          ..roomResult = BuddyOk(roomOf(status: 'Active', iStarted: true, lock: 'plus', canSend: false, lastSeq: 1, freeText: freeTextJson()))
           ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: myId, text: 'Hi Kavya, are you going in mid Dec too?')], lastSeq: 1));
         await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
         expect(find.text(ChatStrings.freeMessageUsedTitle), findsOneWidget);
         expect(find.text(ChatStrings.freeMessageUsedLine), findsOneWidget);
+        expect(find.text(ChatStrings.freeMessageTodayLine), findsOneWidget, reason: 'NC3 daily free text line');
+        expect(t.getTopLeft(find.text(ChatStrings.freeMessageTodayLine)).dy, lessThan(t.getTopLeft(find.text(ChatStrings.freeMessageUsedLine)).dy));
         expect(find.byKey(const ValueKey('dm_lock_plus')), findsOneWidget);
         expect(find.byKey(const ValueKey('dm_chat_more_plus')), findsOneWidget);
         expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
-        expect(find.text(ChatStrings.safety), findsOneWidget);
-        expect(find.descendant(of: find.byType(ListView), matching: find.text(ChatStrings.safety)), findsNothing);
+        // The pinned money note belongs to a request room only (dm_room_screen _pinnedSafety); this room is Active.
+        expect(find.byKey(const ValueKey('dm_pinned_safety')), findsNothing);
+        expect(find.text(ChatStrings.safety), findsNothing);
         expect(t.widget<GradientPillButton>(find.byKey(const ValueKey('dm_chat_more_plus'))).tone, same(ListingTone.cF));
         expect(find.text(ChatStrings.disappear), findsOneWidget);
         expect(t.takeException(), isNull);
         await disposeSocial(t);
       });
 
-      testWidgets('receiver of a request replies free; Delete, Report, Block live in the three-dot menu ($at)', (t) async {
+      testWidgets('X2-02 Free starter, request room, new IST day: the waiting bar, no midnight line ($at)', (t) async {
+        final api = FakeChatApi()
+          ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true, lock: 'plus', canSend: false, lastSeq: 1, freeText: freeTextJson(used: 0)))
+          ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: myId, text: 'Hi Kavya, are you going in mid Dec too?')], lastSeq: 1));
+        await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
+        expect(find.byKey(const ValueKey('dm_lock_awaiting')), findsOneWidget);
+        expect(find.text(ChatStrings.awaitingTitle), findsOneWidget);
+        expect(find.text(ChatStrings.awaitingLine('Kavya')), findsOneWidget);
+        expect(find.text(ChatStrings.freeMessageTodayLine), findsNothing, reason: 'only the reply unlocks a request, never midnight');
+        expect(find.byKey(const ValueKey('dm_lock_note')), findsNothing);
+        expect(find.byKey(const ValueKey('dm_lock_plus')), findsNothing);
+        expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
+        expect(find.text(ChatStrings.safety), findsOneWidget, reason: 'the request room keeps its pinned money note above the bar');
+        expect(find.descendant(of: find.byType(ListView), matching: find.text(ChatStrings.safety)), findsNothing);
+        expect(t.takeException(), isNull);
+        await disposeSocial(t);
+      });
+
+      testWidgets('X2-02 the request wait keeps the waiting bar even when the day text is also used ($at)', (t) async {
+        final api = FakeChatApi()
+          ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true, lock: 'plus', canSend: false, lastSeq: 1, freeText: freeTextJson()));
+        await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
+        expect(find.byKey(const ValueKey('dm_lock_awaiting')), findsOneWidget);
+        expect(find.text(ChatStrings.freeMessageTodayLine), findsNothing);
+        await disposeSocial(t);
+      });
+
+      testWidgets('receiver of a request sees the plain composer, no Reply for free; Delete, Report, Block live in the three-dot menu ($at)', (t) async {
         final api = FakeChatApi()
           ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: false))
           ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, text: 'Hi, I saw your Rishikesh plan.')], lastSeq: 1));
         await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
-        expect(find.text(ChatStrings.replyFree), findsOneWidget);
+        expect(find.text(ChatStrings.writeMessage), findsOneWidget);
+        expect(find.textContaining('Reply for free'), findsNothing);
         for (final k in ['dm_receiver_delete', 'dm_receiver_report', 'dm_receiver_block']) {
           expect(find.byKey(ValueKey(k)), findsNothing);
         }
@@ -257,6 +288,7 @@ void main() {
     final api = FakeChatApi()..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true, lock: 'limit', canSend: false));
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
     expect(find.byKey(const ValueKey('dm_lock_limit')), findsOneWidget);
+    expect(find.text(ChatStrings.freeMessageTodayLine), findsNothing, reason: 'the daily line belongs to the Plus lock only');
     expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
     api.roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true));
     me.me.value = plusLimits();

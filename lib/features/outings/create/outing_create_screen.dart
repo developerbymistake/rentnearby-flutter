@@ -19,6 +19,8 @@ import '../outing_route_names.dart';
 import '../outing_strings.dart';
 import 'create_limits.dart';
 import 'outing_created_dialog.dart';
+import 'similar/similar_outings_check.dart';
+import 'similar/similar_outings_sheet.dart';
 import 'steps/about_step.dart';
 import 'steps/city_step.dart';
 import 'steps/name_step.dart';
@@ -58,6 +60,7 @@ class OutingCreateScreen extends StatefulWidget {
 class _OutingCreateScreenState extends State<OutingCreateScreen> {
   late final String _tag = 'create:${widget.kind.wire}:${identityHashCode(this)}';
   late final OutingCreateController c = Get.put(widget.controller ?? OutingCreateController(kind: widget.kind), tag: _tag);
+  late final SimilarOutingsCheck _similar = SimilarOutingsCheck(repository: c.repository);
   final List<Worker> _workers = [];
   int _precachedFor = -1;
 
@@ -82,6 +85,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     for (final w in _workers) {
       w.dispose();
     }
+    _similar.cancel();
     Get.delete<OutingCreateController>(tag: _tag);
     super.dispose();
   }
@@ -150,6 +154,19 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     }
   }
 
+  Future<void> _nextOrSimilar() async {
+    if (_similar.checking.value) return;
+    final at = c.step.value;
+    final found = await _similar.find(c.draft.value, c.facts.now().toLocal());
+    if (!mounted || c.step.value != at) return;
+    if (found != null) {
+      _similar.shown(found.query);
+      await SimilarOutingsSheet.show(context, kind: kind, cityName: found.query.cityName, items: found.items);
+      if (!mounted || c.step.value != at) return;
+    }
+    c.next();
+  }
+
   Widget _question(OutingStepId id) {
     final art = OutingCreateScreen.artOf(id, kind);
     QuestionBlock q(String title, String sub) => QuestionBlock(title: title, sub: sub, art: art, tone: tone);
@@ -187,6 +204,8 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
         );
       case OutingStepId.about:
         return AboutFooter(c: c, onCreate: _create);
+      case OutingStepId.when || OutingStepId.dateTime:
+        return Obx(() => FlowCta(label: OutingStrings.next, tone: tone, loading: _similar.checking.value, onNext: c.canContinue(id) ? _nextOrSimilar : null));
       default:
         return Obx(() => FlowCta(label: OutingStrings.next, tone: tone, onNext: c.canContinue(id) ? c.next : null));
     }

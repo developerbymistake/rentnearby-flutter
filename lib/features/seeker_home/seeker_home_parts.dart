@@ -5,10 +5,11 @@ import '../owner_core/data/single_flight.dart';
 import 'seeker_trip_card.dart';
 import 'strings/seeker_home_strings.dart';
 
+/// E-S2: three boxes (170 high, radius 22) under the pinned search pill, first open only.
 class SeekerHomeSkeleton extends StatelessWidget {
-  const SeekerHomeSkeleton({super.key, this.rows = 2});
+  const SeekerHomeSkeleton({super.key});
 
-  final int rows;
+  static const int boxes = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -16,39 +17,21 @@ class SeekerHomeSkeleton extends StatelessWidget {
       label: SeekerHomeStrings.loading,
       liveRegion: true,
       child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SeekerTripCardSkeleton(),
-            for (var r = 0; r < rows; r++) ...[
-              Padding(
-                padding: DS.insets(l: 18, t: 34),
-                child: SkeletonBox(width: DS.s(170), height: DS.s(20), radius: DS.radius(10), tone: SkeletonTone.sunrise),
-              ),
-              Padding(
-                padding: DS.insets(l: 18, t: 14, r: 18),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < 3; i++) ...[
-                      if (i > 0) Gap.h(12),
-                      Expanded(child: SkeletonBox(height: DS.s(150), borderRadius: DS.br(tileRadius), tone: SkeletonTone.sunrise)),
-                    ],
-                  ],
-                ),
-              ),
+        child: Padding(
+          padding: DS.gapInsets(l: 20, t: 12, r: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < boxes; i++) ...[
+                if (i > 0) Gap.v(14),
+                SkeletonBox(height: DS.s(170), borderRadius: DS.circular(22), tone: SkeletonTone.sunrise),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
-
-  static const BorderRadius tileRadius = BorderRadius.only(
-    topLeft: Radius.circular(8),
-    topRight: Radius.circular(8),
-    bottomLeft: Radius.circular(CardRadius.heroNotch),
-    bottomRight: Radius.circular(8),
-  );
 }
 
 class SeekerRailsErrorCard extends StatelessWidget {

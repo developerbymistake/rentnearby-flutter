@@ -42,6 +42,7 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
   bool _notFound = false;
   final _scroll = ScrollController();
   final _barOn = ValueNotifier<bool>(false);
+  final _photoIndex = ValueNotifier<int>(0);
   final _reveal = RevealBarController();
 
   bool get _isOwner => _taxi != null && _auth.user.value?.id == _taxi!.userId;
@@ -80,6 +81,7 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     _barOn.dispose();
+    _photoIndex.dispose();
     _reveal.dispose();
     super.dispose();
   }
@@ -268,10 +270,33 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
   Widget _hero(TaxiDetailModel t) => SizedBox(
         height: _heroHeight(context),
         child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: DetailHeroArt(tone: _kTone, art: TaxiVehicleIcon.assetFor(t.vehicleTypeName), photoUrl: t.displayPhotoUrl)),
+          Positioned.fill(child: _heroPhotos(t)),
+          if (t.photos.length > 1)
+            Positioned(
+              bottom: DS.s(42),
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _photoIndex,
+                  builder: (context, i, _) => DetailPhotoDots(count: t.photos.length, index: i),
+                ),
+              ),
+            ),
           Positioned(left: 0, right: 0, bottom: -1, child: DetailEdge(page: _kPage)),
         ]),
       );
+
+  Widget _heroPhotos(TaxiDetailModel t) {
+    final art = TaxiVehicleIcon.assetFor(t.vehicleTypeName);
+    if (t.photos.length < 2) return DetailHeroArt(tone: _kTone, art: art, photoUrl: t.photos.isEmpty ? null : t.photos.first);
+    return PageView.builder(
+      key: const Key('taxi-hero-gallery'),
+      itemCount: t.photos.length,
+      onPageChanged: (i) => _photoIndex.value = i,
+      itemBuilder: (_, i) => DetailHeroArt(tone: _kTone, art: art, photoUrl: t.photos[i]),
+    );
+  }
 
   String _baseCity(TaxiDetailModel t) =>
       t.cityName?.isNotEmpty == true ? t.cityName! : (t.districtName?.isNotEmpty == true ? t.districtName! : '');

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../design/design.dart';
 import '../../design/tokens/owner_tokens.dart';
 import '../outings/outing_nav.dart';
 import '../trip/trip_navigation.dart';
-import 'seeker_feed_controller.dart';
 import 'seeker_feed_model.dart';
 import 'seeker_status_rule.dart';
 import 'strings/seeker_home_strings.dart';
@@ -14,7 +12,6 @@ abstract final class SeekerTripActions {
   static void planTrip() => TripNavigation.openTripsTab();
 
   static Future<void> continueTrip(SeekerTripCard card) async {
-    SeekerFeedController.maybe?.markStatusOpened();
     final id = card.tripId;
     if (id == null || id.isEmpty) return;
     await OutingNav.openPage<void>(id);
@@ -27,7 +24,6 @@ abstract final class SeekerTripActions {
   }
 
   static void openStatus(SeekerStatus status, SeekerTripCard card) {
-    SeekerFeedController.maybe?.markStatusOpened();
     final tripId = status.tripId ?? card.tripId;
     if (tripId == null || tripId.isEmpty || card.isViewer) return;
     if (status.kind == SeekerStatusKind.reply) {
@@ -42,19 +38,7 @@ class SeekerTripSlide extends StatelessWidget {
   const SeekerTripSlide({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final c = SeekerFeedController.maybe;
-    if (c == null) return const SeekerTripCardView(feed: SeekerFeed.empty);
-    return Obx(() {
-      final feed = c.feed.value;
-      final failed = c.failed.value;
-      if (feed == null) {
-        if (failed && !c.loading.value) return SeekerTripCardView(feed: SeekerFeed.empty, failed: true, onRetry: c.reload);
-        return const SeekerTripCardSkeleton();
-      }
-      return SeekerTripCardView(feed: feed, status: c.visibleStatus);
-    });
-  }
+  Widget build(BuildContext context) => const SeekerTripCardView(feed: SeekerFeed.empty);
 }
 
 class SeekerTripCardView extends StatelessWidget {

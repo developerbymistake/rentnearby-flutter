@@ -12,6 +12,8 @@ import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/screens/home_screen.dart';
 
+import '../features/explore/home/explore_home_kit.dart';
+
 class _Tabs extends TabConfigController {
   @override
   // ignore: must_call_super
@@ -66,6 +68,7 @@ void main() {
     Get.put<NotificationController>(_Notif());
     Get.put<ChatController>(_Chat());
     Get.put<PlanController>(_Plan());
+    putExplore(home: fullHome());
   });
 
   testWidgets('home top bar is compact, does not block taps, content scrolls', (t) async {

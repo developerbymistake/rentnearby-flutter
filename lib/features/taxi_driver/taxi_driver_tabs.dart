@@ -55,6 +55,7 @@ abstract final class TaxiDriverTabs {
         active: () => true,
       ),
       TabSlots.profile(label: TaxiShellStrings.tabProfile),
+      TabSlots.none(AppTabs.happening),
     ];
   }
 

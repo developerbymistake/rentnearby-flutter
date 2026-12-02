@@ -40,7 +40,9 @@ class StayRoomsFormController extends ChangeNotifier {
   String? meals;
   bool dirty = false;
 
-  static const onboardingHint = 'Add 2 room types.';
+  static const onboardingMin = 1;
+  static const onboardingHint = 'Add at least 1 room type.';
+  static const addAnotherLabel = 'Add another room (optional)';
   static const onboardingLimit = 'You can add up to 2 room types.';
   static const addLabel = 'Add room';
   static const saveLabel = 'Save';
@@ -59,8 +61,11 @@ class StayRoomsFormController extends ChangeNotifier {
 
   StayRoomsAction get action {
     if (formOpen) return StayRoomsAction.save;
-    return rooms.length >= max ? StayRoomsAction.next : StayRoomsAction.add;
+    final need = onboarding ? onboardingMin : max;
+    return rooms.length >= need || rooms.length >= max ? StayRoomsAction.next : StayRoomsAction.add;
   }
+
+  bool get canAddOptional => onboarding && !formOpen && rooms.isNotEmpty && rooms.length < max;
 
   void _fill(StayOwnerModel? s) {
     rooms
@@ -164,7 +169,7 @@ class StayRoomsFormController extends ChangeNotifier {
 
   bool commitForm() {
     if (!formOpen) return true;
-    if (!onboarding && formBlank && editingIndex == null) {
+    if ((!onboarding || rooms.isNotEmpty) && formBlank && editingIndex == null) {
       formOpen = false;
       _clearForm();
       notifyListeners();
@@ -189,11 +194,6 @@ class StayRoomsFormController extends ChangeNotifier {
     if (rooms.isEmpty) {
       AppToast.error('Add at least one room');
       _openBlank();
-      notifyListeners();
-      return false;
-    }
-    if (onboarding && rooms.length < max) {
-      AppToast.error(onboardingHint);
       notifyListeners();
       return false;
     }
@@ -299,6 +299,11 @@ class StayRoomsForm extends StatelessWidget {
             for (var i = 0; i < c.rooms.length; i++) KeyedSubtree(key: ObjectKey(c.rooms[i]), child: card?.call(i) ?? _summaryCard(i)),
             if (afterRooms != null) afterRooms!(),
             if (c.formOpen) KeyedSubtree(key: ValueKey('form-${c.formSeq}'), child: _form(context)),
+            if (plain && c.canAddOptional)
+              Align(
+                alignment: Alignment.center,
+                child: TextLink(key: const ValueKey('stay-room-add-another'), label: StayRoomsFormController.addAnotherLabel, onTap: c.openForm),
+              ),
             if (after != null) after!(),
           ],
         );

@@ -31,4 +31,11 @@ class NotificationRepository {
   Future<void> markAllRead() async {
     await ApiService.put('/notifications/read-all', {});
   }
+
+  static List<String> clearPaths(String tab) =>
+      tab == 'all' ? const ['/notifications', '/notifications/notices?tab=all'] : ['/notifications/notices?tab=$tab'];
+
+  Future<void> clearAll(String tab) async {
+    await Future.wait([for (final p in clearPaths(tab)) ApiService.delete(p)]);
+  }
 }

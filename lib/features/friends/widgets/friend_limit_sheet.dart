@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../config/app_routes.dart';
 import '../../../design/design.dart';
 import '../../outings/outing_route_names.dart';
+import '../../plan_limits/plus_gate.dart';
 import '../../plan_limits/seeker_plan_keys.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../friends_strings.dart';
@@ -26,7 +26,7 @@ class FriendLimitSheet extends StatelessWidget {
   static const Key sentKey = ValueKey('friend_limit_sent');
   static const Key countdownKey = ValueKey('friend_limit_countdown');
 
-  static FriendLimitVariant dailyVariantOf(FriendLimitData d) => d.canUpgrade ? FriendLimitVariant.dailyFree : FriendLimitVariant.dailyPlus;
+  static FriendLimitVariant dailyVariantOf(FriendLimitData d) => PlusEntry.now(canUpgrade: d.canUpgrade) != null ? FriendLimitVariant.dailyFree : FriendLimitVariant.dailyPlus;
 
   static Future<void> showDaily(BuildContext context, FriendLimitData data) =>
       Sheet3D.show<void>(context, builder: (_) => FriendLimitSheet(variant: dailyVariantOf(data), data: data));
@@ -89,16 +89,18 @@ class FriendLimitSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waiting = variant == FriendLimitVariant.waiting;
-    final free = variant == FriendLimitVariant.dailyFree;
+    final entry = variant == FriendLimitVariant.dailyFree ? PlusEntry.now(canUpgrade: data.canUpgrade) : null;
+    final free = entry != null;
+    final sell = entry == PlusAction.getPlus;
     final buttons = <Widget>[
-      if (free)
+      if (entry != null)
         GradientPillButton(
           key: plusKey,
           tone: _tone,
-          label: FriendsStrings.getPlus,
+          label: sell ? FriendsStrings.getPlus : PlusView.label(entry),
           onTap: () {
             _close(context);
-            Get.toNamed(AppRoutes.plansBilling);
+            PlusEntry.open(entry);
           },
         )
       else if (waiting)
@@ -138,7 +140,7 @@ class FriendLimitSheet extends StatelessWidget {
             else ...[
               _line(FriendsStrings.limitBody(data.max)),
               _nextLine(),
-              if (free) ...[
+              if (sell) ...[
                 _line(FriendsStrings.trySooner),
                 Gap.v(10),
                 ..._perks(),

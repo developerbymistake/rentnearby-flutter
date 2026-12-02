@@ -10,6 +10,7 @@ import '../../../trip/widgets/trip_city_sheet.dart';
 import '../../controllers/outing_create_controller.dart';
 import '../../outing_look.dart';
 import '../../outing_strings.dart';
+import 'city_picker_logic.dart';
 
 /// Frame 1: one city of our own list (search, Popular rows). Body of `TripCitySheet` (catalog, Ready cities, loading
 /// rows, retry state) in the create step.
@@ -23,32 +24,28 @@ class CityStep extends StatefulWidget {
   static Key rowKey(int cityKey) => ValueKey('city_$cityKey');
 
   /// Rows shown while the search is empty.
-  static const int browseMax = 12;
+  static const int browseMax = CityPickerLogic.defaultBrowseMax;
 
   @override
   State<CityStep> createState() => _CityStepState();
 }
 
-enum _Load { loading, failed, done }
-
 class _CityStepState extends State<CityStep> {
   final _search = TextEditingController();
-  final _debounce = FlowDebounce();
-  late final TripCityCatalog _catalog = widget.catalog ?? TripCityCatalog.to;
-  String _query = '';
-  List<TripCityModel> _items = const [];
-  _Load _load = _Load.loading;
+  late final CityPickerLogic _logic = CityPickerLogic(catalog: widget.catalog, browseMax: CityStep.browseMax);
 
   ListingTone get tone => OutingLook.plan;
 
   @override
   void initState() {
     super.initState();
-    _catalog.warmFromDisk();
-    _items = _find('');
-    _load = _items.isEmpty ? _Load.loading : _Load.done;
+    _logic.addListener(_changed);
+    _logic.start();
     _search.addListener(_onText);
-    _fetch();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
   }
 
   String _typed = '';
@@ -56,52 +53,16 @@ class _CityStepState extends State<CityStep> {
   void _onText() {
     if (_search.text == _typed) return;
     _typed = _search.text;
-    _onSearch(_typed);
+    _logic.search(_typed);
   }
 
   @override
   void dispose() {
-    _debounce.dispose();
+    _logic.removeListener(_changed);
+    _logic.dispose();
     _search.dispose();
     super.dispose();
   }
-
-  Future<void> _fetch() async {
-    try {
-      await _catalog.load();
-      if (!mounted) return;
-      setState(() {
-        _items = _find(_query);
-        _load = _Load.done;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _items = _find(_query);
-        _load = _items.isEmpty ? _Load.failed : _Load.done;
-      });
-    }
-  }
-
-  void _retry() {
-    setState(() => _load = _Load.loading);
-    _fetch();
-  }
-
-  List<TripCityModel> _find(String q) {
-    if (q.trim().isNotEmpty) return _catalog.ready(q);
-    final all = _catalog.ready('');
-    final popular = [for (final c in all) if (c.isPopularDestination) c];
-    return (popular.isEmpty ? all : popular).take(CityStep.browseMax).toList();
-  }
-
-  void _onSearch(String v) => _debounce(() {
-        if (!mounted) return;
-        setState(() {
-          _query = v;
-          _items = _find(v);
-        });
-      });
 
   Widget _thumb(TripCityModel city) {
     final cover = city.cover;
@@ -137,8 +98,9 @@ class _CityStepState extends State<CityStep> {
       );
 
   List<Widget> _list() {
-    if (_items.isEmpty) {
-      if (_load == _Load.loading) {
+    final items = _logic.items;
+    if (items.isEmpty) {
+      if (_logic.load == CityPickerLoad.loading) {
         return [
           Container(
             decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(FlowLook.rowRadius), boxShadow: FlowLook.cardIdle()),
@@ -147,7 +109,7 @@ class _CityStepState extends State<CityStep> {
           ),
         ];
       }
-      if (_load == _Load.failed) {
+      if (_logic.load == CityPickerLoad.failed) {
         return [
           StateCard3D(
             tone: tone,
@@ -156,13 +118,13 @@ class _CityStepState extends State<CityStep> {
             title: TripStrings.citiesFailed,
             message: TripStrings.checkConnection,
             actionLabel: OutingStrings.retry,
-            onAction: _retry,
+            onAction: _logic.retry,
           ),
         ];
       }
       return [StateCard3D(tone: tone, art: ListingArt.compass, layout: StateLayout.plain, title: OutingStrings.noCityTitle, message: OutingStrings.noCityLine)];
     }
-    return [for (final c in _items) _row(c)];
+    return [for (final c in items) _row(c)];
   }
 
   @override
@@ -175,9 +137,9 @@ class _CityStepState extends State<CityStep> {
             hint: OutingStrings.searchCity,
             leadingIcon: Icons.search_rounded,
             action: TextInputAction.search,
-            onSubmitted: _onSearch,
+            onSubmitted: _logic.search,
           ),
-          if (_query.trim().isEmpty && _items.isNotEmpty) const TipsTitle(OutingStrings.popular) else Gap.v(16),
+          if (_logic.browsing && _logic.items.isNotEmpty) const TipsTitle(OutingStrings.popular) else Gap.v(16),
           ..._list(),
         ],
       );

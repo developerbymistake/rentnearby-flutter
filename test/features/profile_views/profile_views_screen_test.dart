@@ -1,7 +1,10 @@
 import 'dart:io';
 
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/trip/widgets/trip_plan_header.dart';
 import 'package:bakhli/features/outings/models/outing_inbox_models.dart';
+import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/profile_views/profile_views_screen.dart';
 import 'package:bakhli/features/profile_views/profile_views_strings.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +50,7 @@ void main() {
     expect(find.byKey(ProfileViewsScreen.cardKey(0)), findsOneWidget);
     expect(find.byKey(ProfileViewsScreen.cardKey(1)), findsOneWidget);
     expect(find.byType(ImageFiltered), findsNWidgets(2));
+    expect(find.byType(LockedPersonCard), findsNWidgets(2), reason: 'the shared locked card of the people kit');
     expect(find.byIcon(Icons.lock_rounded), findsNWidgets(2));
     expect(find.text(ProfileViewsStrings.viewedYou(9)), findsOneWidget);
     expect(find.byKey(ProfileViewsScreen.unlockKey), findsOneWidget);
@@ -55,8 +59,10 @@ void main() {
 
   testWidgets('PV2 Plus: name and age on each card, the Plus tag, a tap opens the profile', (t) async {
     await _open(t, {...sample('profile_views_plus.json'), 'nextCursor': null});
-    expect(find.text('Aman, 27'), findsOneWidget);
+    expect(find.text('Aman'), findsOneWidget, reason: 'G10: name only');
+    expect(find.text('Aman, 27'), findsNothing);
     expect(find.byType(ImageFiltered), findsNothing);
+    expect(find.byType(LockedPersonCard), findsNothing);
     expect(find.byKey(ProfileViewsScreen.unlockKey), findsNothing);
     expect(find.text(ProfileViewsStrings.plus), findsOneWidget);
     await t.tap(find.byKey(ProfileViewsScreen.cardKey(0)));
@@ -70,15 +76,22 @@ void main() {
     expect(find.descendant(of: find.byKey(ProfileViewsScreen.countKey), matching: find.text(ProfileViewsStrings.title)), findsOneWidget);
   });
 
+  testWidgets('G23: back arrow on the page background, no blue header bar', (t) async {
+    await _open(t, sample('profile_views_free.json'));
+    expect(find.byKey(FlowHeader.backKey), findsOneWidget);
+    expect(find.byType(TripFlowHeader), findsNothing);
+  });
+
   test('PV paging (UIC-9): the end of the grid uses the shared LoadMoreFooter, no raw spinner', () {
     final src = File('lib/features/profile_views/profile_views_screen.dart').readAsStringSync();
     expect(src, contains('LoadMoreFooter(loading: true)'));
     expect(src, isNot(contains('CircularProgressIndicator')));
   });
 
-  testWidgets('PVe: no views yet, no bottom bar', (t) async {
+  testWidgets('PVe: no views, no empty card and no bottom bar (hide-empty rule)', (t) async {
     await _open(t, {'count': 0, 'plus': false, 'items': [], 'nextCursor': null});
-    expect(find.text(ProfileViewsStrings.empty), findsOneWidget);
+    expect(find.byType(StateCard), findsNothing);
+    expect(find.byKey(ProfileViewsScreen.gridKey), findsNothing);
     expect(find.byKey(ProfileViewsScreen.barKey), findsNothing);
   });
 

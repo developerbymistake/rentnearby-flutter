@@ -35,17 +35,18 @@ QuestionTemplateModel _template({String listingType = 'Stay', String? stayTypeId
 
 void main() {
   group('G18 tab alignment', () {
-    test('five tabs with the new indexes', () {
+    test('six tab indexes, Happening is the added slot 5', () {
       expect(AppTabs.home, 0);
       expect(AppTabs.stays, 1);
       expect(AppTabs.trips, 2);
       expect(AppTabs.taxi, 3);
       expect(AppTabs.profile, 4);
-      expect(AppTabs.count, 5);
+      expect(AppTabs.happening, 5);
+      expect(AppTabs.count, 6);
     });
 
     test('tabKeys map every index to the backend key', () {
-      expect(AppTabs.tabKeys, {0: 'HOME', 1: 'STAYS', 2: 'TRIPS', 3: 'TAXI', 4: 'PROFILE'});
+      expect(AppTabs.tabKeys, {0: 'HOME', 1: 'STAYS', 2: 'TRIPS', 3: 'TAXI', 4: 'PROFILE', 5: 'HAPPENING'});
       expect(AppTabs.tabKeys.keys.toList()..sort(), List.generate(AppTabs.count, (i) => i));
     });
 
@@ -54,6 +55,7 @@ void main() {
       expect(AppTabs.tabKeys[AppTabs.stays], AppTabKeys.stays);
       expect(AppTabs.tabKeys[AppTabs.taxi], AppTabKeys.taxi);
       expect(AppTabs.tabKeys[AppTabs.profile], AppTabKeys.profile);
+      expect(AppTabs.tabKeys[AppTabs.happening], AppTabKeys.happening);
     });
 
     test('home feed section keys are stay and taxi only', () {

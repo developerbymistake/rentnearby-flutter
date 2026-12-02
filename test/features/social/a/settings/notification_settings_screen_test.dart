@@ -54,6 +54,18 @@ void main() {
     await drain(t);
   });
 
+  testWidgets('owner decision 3: the near row says near you, never your city, and its Plus sheet says the same', (t) async {
+    await open(t);
+    expect(SettingsStrings.notifyNearLine, 'New ones near you');
+    expect(find.text(SettingsStrings.notifyNearLine), findsOneWidget);
+    expect(find.textContaining('your city'), findsNothing);
+    await t.tap(find.byKey(NotificationSwitches.nearbyKey));
+    await settle(t);
+    expect(find.byKey(const ValueKey('plus_sheet_nearMe')), findsOneWidget);
+    expect(find.text('Hear about new plans and events near you with Bakhli Plus.'), findsOneWidget);
+    await drain(t);
+  });
+
   testWidgets('a switch flips at once and sends only its key; a failure rolls it back', (t) async {
     final server = await open(t);
     final profile = Map<String, dynamic>.from(meJson()['profile'] as Map);

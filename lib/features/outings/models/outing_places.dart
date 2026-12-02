@@ -1,4 +1,5 @@
 import '../../buddy/shared/buddy_json.dart';
+import '../../explore/models/explore_models.dart';
 import 'outing_models.dart';
 
 class OutingPlace {
@@ -94,11 +95,21 @@ class EventCityRef {
   }
 }
 
-/// Answer of `PUT /social/me/event-city`.
+/// Answer of `PUT /social/me/event-city`. [district] = the own district the server keeps; [inDistrict] = the device point
+/// lies in an active district.
 class EventCityResult {
-  const EventCityResult({this.eventCity, required this.available, required this.withinGuard, this.changeAvailableAt});
+  const EventCityResult({
+    this.eventCity,
+    required this.available,
+    required this.withinGuard,
+    this.changeAvailableAt,
+    this.district,
+    this.inDistrict = false,
+  });
 
   final EventCityRef? eventCity;
+  final DistrictRef? district;
+  final bool inDistrict;
   final bool available;
   final bool withinGuard;
   final DateTime? changeAvailableAt;
@@ -108,5 +119,7 @@ class EventCityResult {
         available: BuddyJson.boolean(j['available']),
         withinGuard: BuddyJson.boolean(j['withinGuard']),
         changeAvailableAt: BuddyJson.time(j['changeAvailableAt']),
+        district: DistrictRef.fromJson(j['district']),
+        inDistrict: BuddyJson.boolean(j['inDistrict']),
       );
 }

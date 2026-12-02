@@ -2,10 +2,6 @@
 abstract final class FriendsStrings {
   static const String friends = 'Friends';
   static const String searchFriends = 'Search friends';
-  static const String noFriends = 'No friends yet';
-  static const String noFriendsLine = "Send a friend request from someone's profile.";
-  static const String noFriendFound = 'No friend found';
-  static const String noFriendFoundLine = 'Check the spelling and try again.';
   static const String message = 'Message';
   static const String removeFriend = 'Remove friend';
   static String removeFriendAsk(String first) => 'Remove $first from your friends?';
@@ -15,15 +11,12 @@ abstract final class FriendsStrings {
   static String friendsCount(int n) => n == 1 ? '1 FRIEND' : '$n FRIENDS';
 
   static const String friendRequests = 'Friend requests';
-  static const String noRequests = 'No friend requests';
-  static const String noRequestsLine = 'When someone wants to connect, they will show up here';
   static const String accept = 'Accept';
   static const String decline = 'Decline';
   static String nowFriends(String first) => 'You are now friends with $first';
   static const String requestDeclined = 'Request declined';
 
   static const String sentRequests = 'Sent requests';
-  static const String noSent = 'No sent requests.';
   static const String withdraw = 'Withdraw';
   static const String requestWithdrawn = 'Request withdrawn';
   static String sentAgo(String ago) => 'Sent $ago';
@@ -78,5 +71,4 @@ abstract final class FriendsStrings {
     return months <= 1 ? '1 month ago' : '$months months ago';
   }
 
-  static String nameAge(String name, int? age) => age == null || age <= 0 ? name : '$name, $age';
 }

@@ -20,12 +20,6 @@ class StayOption {
 
 // Values mirror RentNearBy.Core/Models/StayOptions.cs.
 class StayOptionSets {
-  static const vehicleAccess = [
-    StayOption('CarToGate', 'Car to gate'),
-    StayOption('ShortWalk', 'Short walk'),
-    StayOption('LongWalk', 'Long walk'),
-  ];
-
   static const facilities = [
     StayOption('HotWater', 'Hot water'),
     StayOption('Heater', 'Heater'),

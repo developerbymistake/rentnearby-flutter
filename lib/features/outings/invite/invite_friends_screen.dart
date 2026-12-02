@@ -4,7 +4,6 @@ import 'package:uuid/uuid.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/input_formatters.dart';
-import '../../friends/friends_strings.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_repository.dart';
 import '../models/outing_join_models.dart';
@@ -261,22 +260,7 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
         ),
       );
 
-  Widget _empty() => Center(
-        key: InviteFriendsScreen.emptyKey,
-        child: SingleChildScrollView(
-          padding: DS.insets(l: 30, t: 26, r: 30, b: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ExcludeSemantics(child: Art3D(asset: InviteLook.friendsArt, size: 118, shadowBlur: 6, shadowOffset: Offset(5, 8), shadowAlpha: 0.22)),
-              Gap.v(10),
-              Text(OutingStrings.noFriendsTitle, textAlign: TextAlign.center, style: Ink3D.text(20, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-              Gap.v(6),
-              Text(OutingStrings.noFriendsLine, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w400, InviteLook.sub, height: 1.5, letterSpacing: 0)),
-            ],
-          ),
-        ),
-      );
+  Widget _empty() => const SizedBox.shrink(key: InviteFriendsScreen.emptyKey);
 
   bool get _noFriends => _load == _Load.ready && !_everHadFriends && _query.isEmpty && _items.isEmpty;
 
@@ -287,13 +271,7 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
 
   Widget _list() {
     if (_items.isEmpty) {
-      return Center(
-        key: InviteFriendsScreen.noResultKey,
-        child: SingleChildScrollView(
-          padding: DS.insets(l: 20, t: 20, r: 20, b: 20),
-          child: StateCard(title: FriendsStrings.noFriendFound, message: FriendsStrings.noFriendFoundLine, asset: ListingArt.panda),
-        ),
-      );
+      return const SizedBox.shrink(key: InviteFriendsScreen.noResultKey);
     }
     return ListView.builder(
       controller: _scroll,

@@ -109,7 +109,7 @@ class _RequestsInboxViewState extends State<RequestsInboxView> {
                 initial: p.initial,
                 seed: p.userId,
                 photoUrl: p.photoUrl,
-                title: PersonLines.title(p.name, p.age),
+                title: p.name.trim(),
                 sub: RequestsInboxView.lineOf(r),
                 onTap: () => _open(r),
                 trailing: Row(
@@ -125,34 +125,12 @@ class _RequestsInboxViewState extends State<RequestsInboxView> {
     );
   }
 
-  Widget _empty() => LayoutBuilder(
-        builder: (context, box) => SingleChildScrollView(
+  Widget _empty() => RefreshIndicator(
+        onRefresh: () => c.load(force: true),
+        child: ListView(
+          key: RequestsInboxView.emptyKey,
           physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight),
-            child: Center(
-              key: RequestsInboxView.emptyKey,
-              child: Padding(
-                padding: DS.insets(l: 30, t: 20, r: 30, b: 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: DS.s(84),
-                      height: DS.s(84),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: ListingTone.indigo.g2.withValues(alpha: Alpha.tint)),
-                      child: const ExcludeSemantics(child: Art3D(asset: ListingArt.clipboard, size: 42, shadowBlur: 2, shadowOffset: Offset(1, 2))),
-                    ),
-                    Gap.v(14),
-                    Text(NoticeStrings.noRequestsTitle, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                    Gap.v(4),
-                    Text(NoticeStrings.noRequestsLine, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          children: const [],
         ),
       );
 

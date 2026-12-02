@@ -277,15 +277,12 @@ abstract final class OutingStrings {
   static const String accept = 'Accept';
   static const String acceptedJoinChat = 'Accepted travellers join the group chat.';
   static const String viaLink = 'via link';
-  static const String noPendingRequests = 'No pending requests.';
   static String cannotJoinThis(String first, OutingKind k) => '$first cannot join this ${word(k)}.';
   static const String searchFriends = 'Search friends';
   static String inviteN(int n) => n == 1 ? 'Invite 1 friend' : 'Invite $n friends';
   static const String invited = 'Invited';
   static const String joined = 'Joined';
   static const String removed = 'Removed';
-  static const String noFriendsTitle = 'No friends yet';
-  static const String noFriendsLine = 'Friends are people you add from a plan or from their profile. You can share the invite link instead.';
   static const String shareInviteLink = 'Share invite link';
   static String linkAnyoneJoin(OutingKind k) => 'Anyone with this link can join this ${word(k)}.';
   static String linkAnyoneAsk(OutingKind k) => 'Anyone with this link can ask to join this ${word(k)}.';
@@ -383,24 +380,6 @@ abstract final class OutingStrings {
   static String placesToVisit(String places) => 'Places we plan to visit: $places.';
 
   // 10. Empty states (outing parts).
-  static const String emptyFeedTitle = 'No plans here yet';
-  static const String emptyFeedLine = 'Be the first: make a plan and invite friends.';
-  static const String emptyFeedEventsTitle = 'No events here yet';
-  static const String emptyFeedEventsLine = 'Create an event and get people together.';
-  static const String emptyNearTitle = 'No events near you yet';
-  static const String emptyNearLine = 'New events in your city will show up here.';
-  static String emptyCityTitle(String city) => 'No events in $city yet';
-  static const String emptyCityLine = 'Try another city.';
-  static const String emptyEventsTitle = 'No events yet';
-  static const String emptyEventsLine = 'Events you create or join show up here.';
-  static const String emptyPlansTitle = 'No plans yet';
-  static const String emptyPlansLine = 'Plans you create or join show up here.';
-  static const String emptyMineTitle = 'No trips yet';
-  static const String emptyMineLine = 'A plan or event you create will show up here.';
-  static const String emptyJoinedTitle = 'Nothing joined yet';
-  static const String emptyJoinedLine = 'Plans and events you join show up here.';
-  static const String emptyPastTitle = 'No past trips yet';
-  static const String emptyPastLine = 'Plans and events you finish show up here.';
   static const String emptyBannedTitle = 'No banned members';
   static String emptyBannedLine(OutingKind k) => 'People you remove from this ${word(k)} show up here.';
   static const String noCityTitle = 'No city found';

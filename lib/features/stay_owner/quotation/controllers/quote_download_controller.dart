@@ -115,13 +115,8 @@ class QuoteDownloadController extends GetxController {
     if (await _offline()) return const QuoteDownloadMessage(StayQuoteStrings.offlineDownload);
     final template = QuoteTemplates.safe(form.draft.value.template);
     final kind = form.draft.value.kind;
-    try {
-      final check = await engine.layout(template, form.doc());
-      if (!check.ok) return QuoteDownloadMessage(check.tooLong ? StayQuoteStrings.tooLong : StayQuoteStrings.renderFailed);
-    } on QuoteEngineException catch (e) {
-      developer.log('layout failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
-      return QuoteDownloadMessage(messageOf(e.failure));
-    }
+    final layoutError = await _layout(template);
+    if (layoutError != null) return layoutError;
 
     final saved = form.draft.value.reservationFor(kind);
     final inWindow = saved != null && saved.freeAt(_now());
@@ -159,7 +154,21 @@ class QuoteDownloadController extends GetxController {
       savedAt: previous?.savedAt,
     );
     form.applyReservation(kind, reservation);
-    await form.saveNow();
+    // From here one quotation may be counted: every failure ends in a message, and the reservation stays on the draft so the retry is free (24 h server window of this document).
+    try {
+      return await _afterReserve(r, reservation, previous, template, kind);
+    } on QuoteEngineException catch (e) {
+      developer.log('render failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
+      return QuoteDownloadMessage(messageOf(e.failure));
+    } catch (e) {
+      developer.log('download failed after reserve: $e', name: 'QuotePdf');
+      return const QuoteDownloadMessage(StayQuoteStrings.renderFailed);
+    }
+  }
+
+  Future<QuoteDownloadResult> _afterReserve(QuoteReserveResult r, QuoteReservation reserved, QuoteReservation? previous, String template, QuoteKind kind) async {
+    var reservation = reserved;
+    await _saveQuietly();
 
     // Always: the files are wiped at logout and missing on a reinstall or a second phone; files already there are skipped.
     try {
@@ -171,19 +180,47 @@ class QuoteDownloadController extends GetxController {
 
     final fileName = QuoteFileName.of(r.display, form.draft.value.guestName);
     final doc = form.doc(number: r.display, businessName: r.businessName, logo: logo, signature: signature, assetsVersion: r.assetsVersion);
-    QuoteFile file;
-    try {
-      file = await _render(template, doc, fileName);
-    } on QuoteEngineException catch (e) {
-      developer.log('render failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
-      return QuoteDownloadMessage(messageOf(e.failure));
-    }
+    final file = await _render(template, doc, fileName);
     final old = previous?.fileUri;
-    if (old != null && old != file.uri) await engine.delete(old);
+    if (old != null && old != file.uri) {
+      try {
+        await engine.delete(old);
+      } catch (e) {
+        developer.log('old file delete failed: $e', name: 'QuotePdf');
+      }
+    }
     reservation = reservation.withFile(uri: file.uri, name: file.displayName, pages: file.pages, at: _now());
     form.applyReservation(kind, reservation);
-    await form.saveNow();
+    // The PDF is already in Downloads: a failed draft save must not hide it.
+    await _saveQuietly();
     return QuoteDownloadSaved(file: file, reservation: reservation, usage: r.usage);
+  }
+
+  Future<void> _saveQuietly() async {
+    try {
+      await form.saveNow();
+    } catch (e) {
+      developer.log('draft save failed: $e', name: 'QuotePdf');
+    }
+  }
+
+  // Same one automatic retry as the render: a killed renderer fails once with RenderFailed.
+  Future<QuoteDownloadResult?> _layout(String template) async {
+    for (var attempt = 1;; attempt++) {
+      final last = attempt == 2;
+      try {
+        final check = await engine.layout(template, form.doc());
+        if (check.ok) return null;
+        if (check.tooLong) return const QuoteDownloadMessage(StayQuoteStrings.tooLong);
+        if (last) return const QuoteDownloadMessage(StayQuoteStrings.renderFailed);
+      } on QuoteEngineException catch (e) {
+        developer.log('layout failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
+        if (last || e.failure != QuoteEngineFailure.renderFailed) return QuoteDownloadMessage(messageOf(e.failure));
+      } catch (e) {
+        developer.log('layout failed: $e', name: 'QuotePdf');
+        if (last) return const QuoteDownloadMessage(StayQuoteStrings.renderFailed);
+      }
+    }
   }
 
   // A killed renderer fails once with RenderFailed; one automatic retry builds a new WebView.

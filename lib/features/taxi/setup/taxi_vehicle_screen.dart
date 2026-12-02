@@ -21,6 +21,7 @@ import '../../owner_core/onboarding/onboarding_exit.dart';
 import '../../owner_core/onboarding/owner_city_search.dart';
 import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
+import '../taxi_status_sync.dart';
 import '../../taxi_driver/hub/taxi_hub_sheets.dart';
 import '../taxi_vehicle_types_controller.dart';
 import 'taxi_identity_validators.dart';
@@ -53,6 +54,8 @@ abstract final class TaxiWizardStep {
   static const review = 6;
   static const onboardingFlow = [vehicle, photos, driver, base, route, rate, review];
   static const editFlow = [vehicle, driver, base];
+  // Hub "Manage" after onboarding: remove, replace and add taxi photos (the cover is the first one).
+  static const photosFlow = [photos];
 }
 
 /// Keys for widget tests and goldens.
@@ -61,6 +64,7 @@ abstract final class TaxiWizardKeys {
   static const photosDrop = ValueKey('taxi_photos_drop');
   static const photosAdd = ValueKey('taxi_photos_add');
   static const photosMeter = ValueKey('taxi_photos_meter');
+  static ValueKey<String> photoChange(int i) => ValueKey('taxi_photo_change_$i');
   static const baseCard = ValueKey('taxi_base_card');
   static const basePlace = ValueKey('taxi_base_place');
   static const menu = ValueKey('taxi_wizard_menu');
@@ -79,8 +83,10 @@ class _TaxiPhoto {
 }
 
 class TaxiVehicleScreen extends StatefulWidget {
-  const TaxiVehicleScreen({super.key, this.onboarding = false});
+  const TaxiVehicleScreen({super.key, this.onboarding = false, this.photosOnly = false});
   final bool onboarding;
+  final bool photosOnly;
+  static const managePhotosArg = 'taxi_manage_photos';
   @override
   State<TaxiVehicleScreen> createState() => _TaxiVehicleScreenState();
 }
@@ -158,7 +164,11 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     pinHintNoun: 'taxi',
   );
 
-  List<int> get _flow => widget.onboarding ? TaxiWizardStep.onboardingFlow : TaxiWizardStep.editFlow;
+  List<int> get _flow => widget.onboarding
+      ? TaxiWizardStep.onboardingFlow
+      : widget.photosOnly
+          ? TaxiWizardStep.photosFlow
+          : TaxiWizardStep.editFlow;
   int get _pos => _flow.indexOf(_step).clamp(0, _flow.length - 1);
   int get _nextOf => _flow[(_pos + 1).clamp(0, _flow.length - 1)];
 
@@ -206,6 +216,9 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       _rate.seed(t);
       if (t != null && t.routesDone) _savedRoutesKey = TaxiRoutesFormController.keyOf(t.routes);
       _step = _startStep(t);
+      _prevStep = _step;
+    } else if (widget.photosOnly) {
+      _step = _photosStep;
       _prevStep = _step;
     }
   }
@@ -462,6 +475,53 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     if (picked.length > remaining) AppToast.warning(TaxiPhotoStrings.onlyMore(remaining));
   }
 
+  // Replace keeps the slot: the old photo is deleted at save, before the new one is uploaded, so a full set of 4 can change.
+  Future<void> _replaceTaxiPhoto(int i) async {
+    if (_blocked || i >= _photos.length) return;
+    final file = await TaxiPhotoPick.pick(context, onDenied: _showPermissionDeniedDialog);
+    if (file == null || !mounted) return;
+    final bad = await TaxiPhotoPick.reject(file);
+    if (!mounted || i >= _photos.length) return;
+    if (bad != null) {
+      AppToast.error(bad);
+      return;
+    }
+    final remote = _photos[i].remote;
+    setState(() {
+      if (remote != null) _removedPhotoIds.add(remote.id);
+      _photos[i] = _TaxiPhoto.local(file);
+    });
+  }
+
+  Future<void> _savePhotos() async {
+    if (_blocked) return;
+    if (!_photosDirty) {
+      Get.back();
+      return;
+    }
+    _busy = true;
+    try {
+      if (!await _syncPhotos()) return;
+      setState(() => _isFinalizing = true);
+      await _ctrl.load();
+      if (!mounted) return;
+      _seedPhotos(_ctrl.taxi.value);
+      setState(() => _isFinalizing = false);
+      TaxiStatusSync.refreshLists();
+      TaxiDriverDeps.refreshHome().ignore();
+      Get.back();
+      AppToast.success(TaxiPhotoStrings.photosSaved);
+    } finally {
+      _busy = false;
+      if (mounted && (_isUploading || _isFinalizing)) {
+        setState(() {
+          _isUploading = false;
+          _isFinalizing = false;
+        });
+      }
+    }
+  }
+
   void _removeTaxiPhoto(int i) {
     if (_blocked || i >= _photos.length) return;
     final remote = _photos[i].remote;
@@ -637,7 +697,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       case _vehicle:
         if (_validateVehicle()) _nextFromBasic(_nextOf);
       case _photosStep:
-        _nextFromBasic(_driver);
+        widget.photosOnly ? _savePhotos() : _nextFromBasic(_driver);
       case _driver:
         if (_validateContact()) _nextFromBasic(_base);
       case _base:
@@ -1107,7 +1167,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
           constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _header(),
-            FlowStepBar(tone: _tone, count: _flow.length, index: _pos),
+            if (_flow.length > 1) FlowStepBar(tone: _tone, count: _flow.length, index: _pos),
             Expanded(
               child: SingleChildScrollView(
                 padding: EdgeInsets.only(bottom: DS.s(24)),
@@ -1136,7 +1196,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       };
 
   String get _primaryLabel {
-    if (!widget.onboarding) return _step == _base ? TaxiSetupStrings.save : TaxiSetupStrings.next;
+    if (!widget.onboarding) return _step == _base || widget.photosOnly ? TaxiSetupStrings.save : TaxiSetupStrings.next;
     if (_step == _base) return TaxiSetupStrings.confirmLocation;
     return _step == _reviewStep ? TaxiSetupStrings.submit : TaxiSetupStrings.next;
   }
@@ -1343,13 +1403,14 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     ]);
   }
 
-  // Mock TDP1 / TDP2: quiet Skip, "N of 6" meter, drop zone when empty, else the 3-column grid with Cover and remove.
+  // Mock TDP1 / TDP2: quiet Skip, "N of 4" meter, drop zone when empty, else the 3-column grid with Cover and remove.
   List<Widget> _photoFields() {
     const max = TaxiOptionSets.maxPhotos;
     final left = max - _photos.length;
     return [
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(child: _label(TaxiPhotoStrings.photosLabel, first: true)),
+        if (!widget.photosOnly)
         Tap3D(
           key: TaxiWizardKeys.photosSkip,
           onTap: _blocked ? null : () => _nextFromBasic(_driver),
@@ -1382,6 +1443,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
               coverLabel: i == 0 ? TaxiPhotoStrings.cover : null,
               removeTooltip: TaxiPhotoStrings.removePhoto,
               onRemove: _blocked ? null : () => _removeTaxiPhoto(i),
+              changeLabel: TaxiPhotoStrings.change,
+              onChange: widget.photosOnly && !_blocked ? () => _replaceTaxiPhoto(i) : null,
             ),
           if (left > 0)
             KeyedSubtree(
@@ -1612,7 +1675,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(DS.s(26))),
-              boxShadow: DS.shadows(const [BoxShadow(color: Color(0x29000000), offset: Offset(0, -6), blurRadius: 22)]),
+              boxShadow: DS.shadows(TaxiSetupKit.baseCardShadow),
             ),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(

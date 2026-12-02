@@ -71,6 +71,7 @@ abstract final class StayOwnerTabs {
         active: () => jobsSlotActive,
       ),
       TabSlots.profile(label: StayShellStrings.tabProfile),
+      TabSlots.none(AppTabs.happening),
     ];
   }
 

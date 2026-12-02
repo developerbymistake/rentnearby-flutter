@@ -9,12 +9,27 @@ const List<String> buildGoldenPrefixes = [
   'test/features/social/c/goldens/',
   'test/features/stay_owner/quotation/doc/goldens/',
   'test/features/requests_inbox/goldens/',
-  'test/features/trip/goldens/0.png',
-  'test/features/trip/goldens/0b.png',
+  'test/features/trip/goldens/T1.png',
   'test/features/social/a/goldens/',
   'test/features/stay_owner/onboarding/goldens/',
   'test/features/taxi_driver/core/goldens/onboarding_',
+  'test/features/explore/goldens/',
+  'test/features/happening/goldens/',
+  'test/features/people/goldens/',
 ];
+
+// Frozen: golden tests from before this build, compared only in part or not at all. Never add to it; a new golden folder goes into buildGoldenPrefixes.
+const Set<String> legacyGoldenTests = {
+  'test/features/stay/stay_map_top_area_test.dart',
+  'test/features/tour/trips_tour_overlay_test.dart',
+  'test/features/trip/trips_discovery_screen_test.dart',
+  'test/features/taxi_driver/core/taxi_onboarding_wizard_test.dart',
+};
+
+bool goldenFolderCovered(String testFileRel) {
+  final dir = testFileRel.substring(0, testFileRel.lastIndexOf('/') + 1);
+  return buildGoldenPrefixes.any((p) => p.endsWith('/') && (dir.startsWith(p) || '${dir}goldens/'.startsWith(p)));
+}
 
 String? repoRelativeTestPath(Uri file) {
   final path = file.toFilePath(windows: false).replaceAll('\\', '/');

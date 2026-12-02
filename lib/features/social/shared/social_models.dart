@@ -300,7 +300,16 @@ class TravellerProfile {
 
 /// `/social/me.counts`.
 class MeCounts {
-  const MeCounts({this.friends = 0, this.friendRequests = 0, this.joinRequests = 0, this.invites = 0, this.chatUnread = ChatUnread.zero, this.profileViews = 0});
+  const MeCounts({
+    this.friends = 0,
+    this.friendRequests = 0,
+    this.joinRequests = 0,
+    this.invites = 0,
+    this.chatUnread = ChatUnread.zero,
+    this.profileViews = 0,
+    this.joinedPlans = 0,
+    this.joinedEvents = 0,
+  });
 
   final int friends;
   final int friendRequests;
@@ -309,16 +318,36 @@ class MeCounts {
   final ChatUnread chatUnread;
   final int profileViews;
 
+  /// Open plans and events I joined (not created by me); the Trips tile and My Trips row add them to the created ones.
+  final int joinedPlans;
+  final int joinedEvents;
+
   /// The Requests tile and tab: friend + join + invite rows waiting for me.
   int get requestsTotal => friendRequests + joinRequests + invites;
 
   static const MeCounts zero = MeCounts();
 
   MeCounts withChatUnread(ChatUnread u) =>
-      MeCounts(friends: friends, friendRequests: friendRequests, joinRequests: joinRequests, invites: invites, chatUnread: u, profileViews: profileViews);
+      MeCounts(
+          friends: friends,
+          friendRequests: friendRequests,
+          joinRequests: joinRequests,
+          invites: invites,
+          chatUnread: u,
+          profileViews: profileViews,
+          joinedPlans: joinedPlans,
+          joinedEvents: joinedEvents);
 
   MeCounts withFriendRequests(int n) =>
-      MeCounts(friends: friends, friendRequests: n < 0 ? 0 : n, joinRequests: joinRequests, invites: invites, chatUnread: chatUnread, profileViews: profileViews);
+      MeCounts(
+          friends: friends,
+          friendRequests: n < 0 ? 0 : n,
+          joinRequests: joinRequests,
+          invites: invites,
+          chatUnread: chatUnread,
+          profileViews: profileViews,
+          joinedPlans: joinedPlans,
+          joinedEvents: joinedEvents);
 
   factory MeCounts.fromJson(Map<String, dynamic> j) => MeCounts(
         friends: BuddyJson.integer(j['friends']),
@@ -327,6 +356,8 @@ class MeCounts {
         invites: BuddyJson.integer(j['invites']),
         chatUnread: ChatUnread.fromJson(BuddyJson.mapOrNull(j['chatUnread'])),
         profileViews: BuddyJson.integer(j['profileViews']),
+        joinedPlans: BuddyJson.integer(j['joinedPlans']),
+        joinedEvents: BuddyJson.integer(j['joinedEvents']),
       );
 }
 

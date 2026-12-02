@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:bakhli/features/outings/outing_route_names.dart';
+import 'package:bakhli/features/explore/explore_route_names.dart';
+import 'package:bakhli/features/explore/widgets/rail_chevron.dart';
 import 'package:bakhli/features/plan_limits/item_limit_gate.dart';
 import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/config/app_tabs.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import '../features/explore/home/explore_home_kit.dart';
 import '../support/real_phone.dart';
 
 class _Tabs extends TabConfigController {
@@ -127,6 +129,7 @@ void _register({bool owner = false, bool long = false}) {
   Get.put<NotificationController>(_Notif()).unreadCount.value = 2;
   Get.put<ChatController>(_Chat()).unreadCount.value = 1;
   final plan = Get.put<PlanController>(_Plan());
+  putExplore(home: fullHome());
   if (owner) {
     plan.myPlan.value = const MyPlanModel(paymentEnabled: true, isPaid: true, isDefault: false, daysLeft: 3, planName: 'Pro');
   }
@@ -238,21 +241,22 @@ void main() {
     _register();
     ItemLimitGate.limits = () => SeekerItemLimits.unknown;
     addTearDown(ItemLimitGate.debugReset);
-    final pages = [GetPage(name: OutingRouteNames.create, page: () => const Scaffold(body: Text('WHERE TO NEXT')))];
+    final pages = [GetPage(name: ExploreRouteNames.plans, page: () => Scaffold(body: Text('LIST ${Get.arguments}')))];
     await pumpPhone(t, _app(), size: const Size(360, 3000), pages: pages);
     await _settle(t);
     expect(find.text('Hi, Rahul'), findsOneWidget);
     expect(find.text('Where to next?'), findsOneWidget);
-    expect(find.text('See all'), findsOneWidget);
-    expect(find.text('Popular destinations'), findsOneWidget);
+    expect(find.text('See all'), findsNothing);
+    expect(find.text('Popular Destinations'), findsOneWidget);
     expect(find.text('Recently added stays'), findsNothing);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     final auth = Get.find<AuthController>();
-    // Popular See all opens the plan create flow, not the Trips tab.
-    await t.tap(find.text('See all').first);
+    // The Trending chevron opens the Trending list, not the Trips tab.
+    await t.tap(find.byWidgetPredicate((w) => w is RailChevron && w.title == 'Trending Plans'));
     await _settle(t);
-    expect(find.text('WHERE TO NEXT'), findsOneWidget);
+    expect(find.textContaining('LIST'), findsOneWidget);
+    expect(find.textContaining('trending'), findsOneWidget);
     expect(auth.tabIndex.value, AppTabs.home);
     debugDisableShadows = true;
     await t.pumpWidget(const SizedBox());

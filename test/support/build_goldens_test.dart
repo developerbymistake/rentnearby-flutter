@@ -17,11 +17,36 @@ void main() {
       'test/features/social/c/goldens/C1.png',
       'test/features/stay_owner/quotation/doc/goldens/quote_preview_page.png',
       'test/features/requests_inbox/goldens/N1.png',
-      'test/features/trip/goldens/0.png',
-      'test/features/trip/goldens/0b.png',
+      'test/features/trip/goldens/T1.png',
+      'test/features/explore/goldens/E-S1_392x800.png',
+      'test/features/happening/goldens/H1_392x800.png',
+      'test/features/people/goldens/E-P1_392x800.png',
     ]) {
       expect(isBuildGolden(at(rel)), isTrue, reason: rel);
     }
+  });
+
+  test('every golden test under test/features is compared: its folder is in buildGoldenPrefixes', () {
+    final golden = RegExp(r'matchesGoldenFile\(');
+    final users = <String>{
+      for (final f in Directory('test/features').listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.dart') && golden.hasMatch(f.readAsStringSync())) f.path.replaceAll('\\', '/'),
+    };
+    expect(users, isNotEmpty);
+    final skipped = [for (final rel in users) if (!legacyGoldenTests.contains(rel) && !goldenFolderCovered(rel)) rel]..sort();
+    expect(skipped, isEmpty, reason: 'these golden tests would pass with no image; add their goldens folder to buildGoldenPrefixes');
+    for (final rel in legacyGoldenTests) {
+      expect(users, contains(rel), reason: 'a legacy entry with no golden test left must be removed: $rel');
+      expect(goldenFolderCovered(rel), isFalse, reason: 'a covered legacy entry must be removed: $rel');
+    }
+  });
+
+  test('the folder rule covers both layouts and refuses an unlisted folder', () {
+    expect(goldenFolderCovered('test/features/explore/goldens/search_frames_golden_test.dart'), isTrue);
+    expect(goldenFolderCovered('test/features/plan_limits/plan_limits_golden_test.dart'), isTrue);
+    expect(goldenFolderCovered('test/features/outings/create/create_test.dart'), isTrue);
+    expect(goldenFolderCovered('test/features/new_area/goldens/new_area_golden_test.dart'), isFalse);
+    expect(goldenFolderCovered('test/features/new_area/new_area_test.dart'), isFalse);
   });
 
   test('goldens from before this branch keep the old behaviour', () {

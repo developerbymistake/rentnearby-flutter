@@ -24,7 +24,7 @@ class PersonPhoto extends StatelessWidget {
             initial,
             maxLines: 1,
             textScaler: TextScaler.noScaling,
-            style: Ink3D.text(initialSize, FontWeight.w700, DesignColors.onPrimary.withValues(alpha: 0.55), letterSpacing: 0),
+            style: Ink3D.text(initialSize, FontWeight.w700, DesignColors.onPrimary.withValues(alpha: Alpha.v55), letterSpacing: 0),
           ),
         ),
       ),

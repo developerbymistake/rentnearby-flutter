@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/user_roles.dart';
@@ -6,6 +8,10 @@ import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
 import 'package:bakhli/features/buddy/shared/buddy_look.dart';
+import 'package:bakhli/features/buddy/shared/widgets/buddy_avatar.dart';
+import 'package:bakhli/features/outings/data/outing_paths.dart';
+import 'package:bakhli/features/friends/screens/new_chat_screen.dart';
+import 'package:bakhli/features/social/c/chat/social_room_rows.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/c/chat/chat_requests_screen.dart';
 import 'package:bakhli/features/social/c/chat/chats_inbox_widgets.dart';
@@ -25,6 +31,7 @@ import '../../../support/buddy_render.dart';
 import '../../../support/keyboard_probe.dart';
 import '../../../support/page_keyboard_probe.dart';
 import '../../../support/real_phone.dart';
+import '../../friends/friends_test_kit.dart';
 import 'chat_fakes.dart';
 import 'social_c_test_kit.dart';
 
@@ -32,6 +39,27 @@ class _Auth extends AuthController {
   @override
   // ignore: must_call_super
   void onInit() {}
+}
+
+class _EmptyChat extends ChatController {
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+
+  @override
+  Future<void> loadConversations({bool forceRefresh = false}) async => conversations.clear();
+}
+
+class _SlowChatApi extends FakeChatApi {
+  final _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<BuddyResult<RoomsPage>> rooms(String bucket, {String? cursor}) async {
+    await _gate.future;
+    return const BuddyOk(RoomsPage(items: []));
+  }
 }
 
 class _FakeChat extends ChatController {
@@ -49,6 +77,7 @@ class _FakeChat extends ChatController {
         listingTitle: 'Deodar Cottage',
         otherPartyId: 'o1',
         otherPartyName: 'Meera Joshi',
+        otherPartyPhotoUrl: 'https://res.cloudinary.com/demo/image/upload/meera.jpg',
         isOwner: false,
         status: 'Active',
         lastMessageAt: DateTime.utc(2026, 11, 26, 8),
@@ -88,7 +117,7 @@ void main() {
 
   for (final w in socialWidths) {
     for (final s in socialScales) {
-      testWidgets('I-6 seeker Chats is one list of people, groups and stays with All, Unread, Groups chips (${w.toInt()} x$s)', (t) async {
+      testWidgets('CH1 seeker Chats is one list of people, groups and stays with All, Friends, Groups, Unread chips (${w.toInt()} x$s)', (t) async {
         seeker(ShellKind.seeker, UserRoleKeys.seeker);
         rooms();
         await pumpSocial(t, const ChatsListScreen(), width: w, scale: s);
@@ -96,9 +125,13 @@ void main() {
         expect(find.text('Inbox'), findsNothing);
         expect(find.text('Trip - Group'), findsNothing);
         expect(find.byKey(const ValueKey('chat_filter_chips')), findsOneWidget);
-        for (final label in [ChatsStrings.all, ChatsStrings.unread, ChatsStrings.groups]) {
-          expect(find.text(label), findsOneWidget);
+        for (final label in [ChatsStrings.all, ChatsStrings.friends, ChatsStrings.groups, ChatsStrings.unread]) {
+          expect(find.descendant(of: find.byKey(const ValueKey('chat_filter_chips')), matching: find.text(label)), findsOneWidget);
         }
+        final xs = [for (final f in ChatFilter.values) t.getTopLeft(find.byKey(ValueKey('chat_filter_${f.name}'))).dx];
+        expect(xs, orderedEquals([...xs]..sort()), reason: 'Hopsiko order All, Friends, Groups, Unread');
+        expect(ChatFilter.values.map((f) => f.name), ['all', 'friends', 'groups', 'unread']);
+        expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
         expect(find.text('See you at 7 near ISBT'), findsOneWidget);
         expect(find.byKey(const ValueKey('social_trip_room_t1')), findsOneWidget);
         expect(find.descendant(of: find.byKey(const ValueKey('social_trip_room_t1')), matching: find.text(ChatsStrings.groupTag)), findsOneWidget);
@@ -195,12 +228,15 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('Groups chip with no group shows the trip chats empty card', (t) async {
+  testWidgets('CH1g Groups chip with no group shows no text, only the chips and the New chat button', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
     rooms(trips: const []);
     await pumpSocial(t, const ChatsListScreen());
     await tapChip(t, ChatFilter.groups);
-    expect(find.text(ChatStrings.noTripChats), findsOneWidget);
+    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
+    expect(find.byType(ChatStateCard3D), findsNothing);
+    expect(find.textContaining('No '), findsNothing);
+    expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
     await disposeSocial(t);
   });
 
@@ -216,13 +252,14 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('Unread chip with nothing unread shows its empty card', (t) async {
+  testWidgets('CH1g Unread chip with nothing unread shows no empty text', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
     final api = FakeChatApi();
     Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
     await pumpSocial(t, const ChatsListScreen());
     await tapChip(t, ChatFilter.unread);
-    expect(find.text(ChatsStrings.noUnread), findsOneWidget);
+    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
+    expect(find.byType(ChatStateCard3D), findsNothing);
     await disposeSocial(t);
   });
 
@@ -298,17 +335,176 @@ void main() {
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.text('Yes, dates are free'), findsOneWidget);
     expect(find.text('See you at 7 near ISBT'), findsNothing);
+    expect(find.byKey(NewChatFab.fabKey), findsNothing);
     await disposeSocial(t);
   });
 
-  testWidgets('people cards carry no sticker and use the person colour', (t) async {
+  testWidgets('CH1 people rows are flat white cards: avatar, name with the inline line, no TRAVELLER tag, no age', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
     rooms();
     await pumpSocial(t, const ChatsListScreen());
-    final card = t.widget<ChatThreadCard>(find.byKey(const ValueKey('social_room_p1')));
-    expect(card.sticker, isNull);
-    expect(card.compactTop, isTrue);
-    expect(card.avatarGradient, BuddyLook.avatarGradient(peerId));
+    final row = find.byKey(const ValueKey('social_room_p1'));
+    expect(t.widget(row), isA<SocialChatCard>());
+    expect(find.byType(ChatThreadCard), findsNothing);
+    final avatar = t.widget<BuddyAvatar>(find.descendant(of: row, matching: find.byType(BuddyAvatar)));
+    expect(avatar.seed, peerId);
+    expect(find.descendant(of: row, matching: find.text(ChatStrings.traveller)), findsNothing);
+    expect(find.descendant(of: row, matching: find.textContaining(RegExp(r', \d+$'))), findsNothing);
+    final card = t
+        .widgetList<Container>(find.descendant(of: row, matching: find.byType(Container)))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere((d) => d.boxShadow != null);
+    expect(card.color, DesignColors.surface);
+    expect(card.gradient, isNull);
+    await disposeSocial(t);
+  });
+
+  testWidgets('CH1 enquiry rows keep their kind tag and place on the same white card', (t) async {
+    seeker(ShellKind.seeker, UserRoleKeys.seeker);
+    rooms();
+    await pumpSocial(t, const ChatsListScreen());
+    final row = find.ancestor(of: find.text('Yes, dates are free'), matching: find.byType(SocialChatCard));
+    expect(row, findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('Meera Joshi')), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text('Deodar Cottage')), findsOneWidget);
+    final avatar = t.widget<BuddyAvatar>(find.descendant(of: row, matching: find.byType(BuddyAvatar)));
+    expect(avatar.photoUrl, 'https://res.cloudinary.com/demo/image/upload/meera.jpg', reason: 'G4: the enquiry row shows the person photo');
+    expect(avatar.seed, 'o1');
+    await disposeSocial(t);
+  });
+
+  testWidgets('CH1e loading shows the new card bones and no New chat button yet', (t) async {
+    final auth = Get.put<AuthController>(_Auth());
+    auth.shellKind.value = ShellKind.seeker;
+    auth.roleKey.value = UserRoleKeys.seeker;
+    Get.put<ChatController>(_EmptyChat());
+    final api = _SlowChatApi();
+    Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
+    await pumpSocial(t, const ChatsListScreen());
+    expect(find.byType(SocialChatCardSkeleton), findsWidgets);
+    expect(find.byKey(NewChatFab.fabKey), findsNothing);
+    api.release();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
+    await disposeSocial(t);
+  });
+
+  testWidgets('CH1c Friends chip keeps only person chats with friends', (t) async {
+    seeker(ShellKind.seeker, UserRoleKeys.seeker);
+    final api = FakeChatApi()
+      ..pages[RoomBucket.people] = BuddyOk(RoomsPage(items: [
+        ChatRoomModel.fromJson(roomJson(roomId: 'f1', preview: 'Friend text', peerIsFriend: true)),
+        ChatRoomModel.fromJson(roomJson(roomId: 'n1', preview: 'Stranger text')),
+      ]))
+      ..pages[RoomBucket.trips] = BuddyOk(RoomsPage(items: [roomOf(roomId: 't1', kind: 'T', preview: 'Group text', trip: {'tripId': 'x', 'title': 'Manali', 'memberCount': 4})]))
+      ..pages[RoomBucket.requests] = const BuddyOk(RoomsPage(items: []));
+    Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
+    await pumpSocial(t, const ChatsListScreen());
+    await tapChip(t, ChatFilter.friends);
+    expect(find.byKey(const ValueKey('social_room_f1')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('social_room_f1')), matching: find.text('· Friends')), findsOneWidget);
+    expect(find.byKey(const ValueKey('social_room_n1')), findsNothing);
+    expect(find.byKey(const ValueKey('social_trip_room_t1')), findsNothing);
+    expect(find.text('Yes, dates are free'), findsNothing);
+    expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
+    await disposeSocial(t);
+  });
+
+  testWidgets('CH1 chips are grey pills, the selected one darker, no colour gradient', (t) async {
+    seeker(ShellKind.seeker, UserRoleKeys.seeker);
+    rooms();
+    await pumpSocial(t, const ChatsListScreen());
+    BoxDecoration deco(ChatFilter f) => t
+        .widgetList<Container>(find.descendant(of: find.byKey(ValueKey('chat_filter_${f.name}')), matching: find.byType(Container)))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .first;
+    expect(deco(ChatFilter.all).color, ChatFilterChip.onFill);
+    expect(deco(ChatFilter.all).gradient, isNull);
+    expect(deco(ChatFilter.friends).color, ChatFilterChip.offFill);
+    await tapChip(t, ChatFilter.friends);
+    expect(deco(ChatFilter.friends).color, ChatFilterChip.onFill);
+    expect(deco(ChatFilter.all).color, ChatFilterChip.offFill);
+    await disposeSocial(t);
+  });
+
+  for (final w in socialWidths) {
+    for (final s in socialScales) {
+      testWidgets('CH1 New chat is one round button at the bottom right (${w.toInt()} x$s)', (t) async {
+        seeker(ShellKind.seeker, UserRoleKeys.seeker);
+        rooms();
+        await pumpSocial(t, const ChatsListScreen(), width: w, scale: s);
+        final fab = find.byKey(NewChatFab.fabKey);
+        expect(fab, findsOneWidget);
+        expect(find.descendant(of: fab, matching: find.text(ChatsStrings.newChat)), findsNothing, reason: 'never a pill');
+        final icon = find.descendant(of: fab, matching: find.byIcon(Icons.chat_rounded));
+        expect(icon, findsOneWidget);
+        expect(find.bySemanticsLabel(ChatsStrings.newChat), findsOneWidget);
+        final box = t.getRect(icon);
+        final screen = t.getRect(find.byType(ChatsListScreen));
+        expect(box.center.dx, greaterThan(screen.center.dx));
+        expect(box.center.dy, greaterThan(screen.center.dy));
+        expect(t.takeException(), isNull);
+        await disposeSocial(t);
+      });
+    }
+  }
+
+  testWidgets('CH1 New chat opens the New chat friend list', (t) async {
+    seeker(ShellKind.seeker, UserRoleKeys.seeker);
+    rooms();
+    installFriends().when('GET', OutingPaths.friends, (_) => page(const []));
+    await pumpSocial(t, const ChatsListScreen());
+    await t.tap(find.byKey(NewChatFab.fabKey));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(NewChatScreen), findsOneWidget);
+    expect(Get.currentRoute, NewChatScreen.routeName);
+    await disposeSocial(t);
+  });
+
+  testWidgets('CH1d the New chat button hides while searching', (t) async {
+    seeker(ShellKind.seeker, UserRoleKeys.seeker);
+    rooms();
+    await pumpSocial(t, const ChatsListScreen());
+    await t.tap(find.byTooltip('Search'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(NewChatFab.fabKey), findsNothing);
+    await t.tap(find.byTooltip('Close search'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
+    await disposeSocial(t);
+  });
+
+  testWidgets('CH1g no chats at all: no card, no title, no helper line; chips and New chat stay', (t) async {
+    final auth = Get.put<AuthController>(_Auth());
+    auth.shellKind.value = ShellKind.seeker;
+    auth.roleKey.value = UserRoleKeys.seeker;
+    Get.put<ChatController>(_EmptyChat());
+    final api = FakeChatApi()
+      ..pages[RoomBucket.people] = const BuddyOk(RoomsPage(items: []))
+      ..pages[RoomBucket.trips] = const BuddyOk(RoomsPage(items: []))
+      ..pages[RoomBucket.requests] = const BuddyOk(RoomsPage(items: []));
+    Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
+    await pumpSocial(t, const ChatsListScreen());
+    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
+    expect(find.text('No chats yet'), findsNothing);
+    expect(find.byType(ChatStateCard3D), findsNothing);
+    expect(find.byKey(const ValueKey('chat_filter_chips')), findsOneWidget);
+    expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
+    await disposeSocial(t);
+  });
+
+  testWidgets('CH1h owner with no enquiry chats sees no empty text', (t) async {
+    final auth = Get.put<AuthController>(_Auth());
+    auth.shellKind.value = ShellKind.stayOwner;
+    auth.roleKey.value = UserRoleKeys.stayOwner;
+    Get.put<ChatController>(_EmptyChat());
+    await pumpSocial(t, const ChatsListScreen());
+    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
+    expect(find.text('No chats yet'), findsNothing);
+    expect(find.byKey(NewChatFab.fabKey), findsNothing);
     await disposeSocial(t);
   });
 
@@ -359,13 +555,63 @@ void main() {
       await disposeSocial(t);
     });
 
-    testWidgets('an empty page shows only the no-requests title, no plan sentence', (t) async {
+    testWidgets('an empty page draws nothing under the header (hide-empty rule)', (t) async {
       final c = rooms(requests: const []);
       await pumpSocial(t, ChatRequestsScreen(rooms: c));
-      expect(find.text(ChatStrings.noRequests), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat_requests_empty')), findsNothing);
+      expect(find.byType(ChatStateCard3D), findsNothing);
       expect(find.textContaining('On Free'), findsNothing);
       expect(find.byKey(const ValueKey('chat_requests_count_line')), findsNothing);
       await disposeSocial(t);
+    });
+  });
+
+  group('CH goldens', () {
+    Future<void> shot(WidgetTester t, String frame) async {
+      await t.pump(const Duration(milliseconds: 400));
+      await expectLater(find.byType(ChatsListScreen), matchesGoldenFile('goldens/$frame.png'));
+      await disposeSocial(t);
+    }
+
+    testWidgets('frame CH1 golden', (t) async {
+      seeker(ShellKind.seeker, UserRoleKeys.seeker);
+      rooms(unread: const ChatUnread(people: 2, trips: 1, requests: 1, total: 4));
+      await pumpSocial(t, const ChatsListScreen());
+      await shot(t, 'CH1');
+    });
+
+    testWidgets('frame CH1c golden', (t) async {
+      seeker(ShellKind.seeker, UserRoleKeys.seeker);
+      rooms();
+      await pumpSocial(t, const ChatsListScreen());
+      await tapChip(t, ChatFilter.friends);
+      await shot(t, 'CH1c');
+    });
+
+    testWidgets('frame CH1d golden', (t) async {
+      seeker(ShellKind.seeker, UserRoleKeys.seeker);
+      rooms();
+      await pumpSocial(t, const ChatsListScreen());
+      await t.tap(find.byTooltip('Search'));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.enterText(find.byType(TextField), 'kav');
+      await shot(t, 'CH1d');
+    });
+
+    testWidgets('frame CH1g golden', (t) async {
+      final auth = Get.put<AuthController>(_Auth());
+      auth.shellKind.value = ShellKind.seeker;
+      auth.roleKey.value = UserRoleKeys.seeker;
+      Get.put<ChatController>(_EmptyChat());
+      Get.put(RoomsController(api: FakeChatApi(), transport: FakeTransport(), myId: () => myId), permanent: true);
+      await pumpSocial(t, const ChatsListScreen());
+      await shot(t, 'CH1g');
+    });
+
+    testWidgets('frame CH1h golden', (t) async {
+      seeker(ShellKind.stayOwner, UserRoleKeys.stayOwner);
+      await pumpSocial(t, const ChatsListScreen());
+      await shot(t, 'CH1h');
     });
   });
 }

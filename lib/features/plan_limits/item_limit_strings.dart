@@ -75,9 +75,10 @@ abstract final class ItemLimitStrings {
         'travelMode' => 'Travel mode shows events in any city before you arrive. It comes with Bakhli Plus.',
         'profileViews' => 'See who looked at your profile with Bakhli Plus.',
         'groupChat' => 'Send messages in plan and event chats with Bakhli Plus.',
-        'nearMe' => 'Hear about new plans and events in your city with Bakhli Plus.',
+        'nearMe' => 'Hear about new plans and events near you with Bakhli Plus.',
         'plusBadge' => 'Show a small crown on your profile with Bakhli Plus.',
         'womenOnly' => 'Women-only plans and events come with Bakhli Plus.',
+        'peopleSearch' => 'See everyone going there and use smart filters with Bakhli Plus.',
         _ => 'This comes with Bakhli Plus.',
       };
   static const String fixToUse = 'Fix your payment in Google Play to use it again.';
@@ -151,6 +152,8 @@ abstract final class ItemLimitStrings {
   static const String rowProfileViews = 'Profile views';
   static const String rowTravelMode = 'Travel mode (events)';
   static const String rowPlusBadge = 'Plus badge';
+  static const String rowPeopleSearch = 'People search and filters';
+  static const String rowPeopleNear = 'People Near You';
   static const String countWord = 'Count';
   static const String seeWho = 'See who';
   static const String ownCity = 'Own city';

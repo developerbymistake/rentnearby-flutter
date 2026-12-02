@@ -89,8 +89,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   String? _serverOtherError;
   String? _serverNumberError;
   String? _serverGstinError;
-  String? _vehicleAccess;
-  bool? _hostLivesHere;
   final Set<String> _facilities = {};
   final List<_PhotoEntry> _photos = [];
   final List<String> _removedPhotoIds = [];
@@ -199,7 +197,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         userDotColorHex: SetupKit.userDotHex,
         accentColor: DesignColors.primary,
         addressSpinnerColor: DesignColors.primary,
-        addressPrefixIcon: Icons.hotel_rounded,
+        addressPrefixIcon: Icons.festival_rounded,
         pinStepTitle: 'Pin Your Location *',
         pinHintNoun: 'stay',
         tone: _onboarding ? ListingTone.indigo : null,
@@ -240,8 +238,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       _stayTypeId = s.stayTypeId;
       _regTypeId = s.registrationTypeId;
       _regOtherCtrl.text = s.registrationOtherName ?? '';
-      _vehicleAccess = s.vehicleAccess;
-      _hostLivesHere = s.hostLivesHere;
       _facilities.addAll(s.facilities);
       _photos.addAll(s.photos.map(_PhotoEntry.remote));
       final lat = s.latitude, lng = s.longitude;
@@ -253,7 +249,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       if (s != null && s.roomsDone) _savedRoomsKey = _rooms.key;
       if (s != null && s.rulesDone) _savedRulesKey = _rules.key;
       if (s != null && s.isDraft && s.step1Done) {
-        _step = s.rooms.length >= _rooms.max ? 4 : 3;
+        _step = s.rooms.length >= StayRoomsFormController.onboardingMin ? 4 : 3;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) resolveAddressIfNeeded();
         });
@@ -595,14 +591,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       AppToast.error('Please select a stay type');
       return false;
     }
-    if (_vehicleAccess == null) {
-      AppToast.error('Please select vehicle access');
-      return false;
-    }
-    if (_hostLivesHere == null) {
-      AppToast.error('Please tell us if the host lives here');
-      return false;
-    }
     return true;
   }
 
@@ -615,11 +603,8 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     }
     if (_step == 0) {
       setState(() => _showRegRequired = true);
-      final regError = _validateRegistration();
-      if (regError != null) {
-        AppToast.error(regError);
-        return;
-      }
+      // The Registration page shows every error inline; a top toast would cover the header back.
+      if (_validateRegistration() != null) return;
       FocusScope.of(context).unfocus();
       setState(() {
         _step = 1;
@@ -694,14 +679,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       final regError = _validateRegistration();
       if (regError != null) {
         AppToast.error(regError);
-        return;
-      }
-      if (_vehicleAccess == null) {
-        AppToast.error('Please select vehicle access');
-        return;
-      }
-      if (_hostLivesHere == null) {
-        AppToast.error('Please tell us if the host lives here');
         return;
       }
     }
@@ -860,7 +837,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     final desc = _descCtrl.text.trim();
     final regType = _selectedRegType;
     if (regType == null) {
-      AppToast.error(_typesUnavailableMessage ?? StayRegistrationValidators.typeRequiredMessage);
+      if (!_onboarding) AppToast.error(_typesUnavailableMessage ?? StayRegistrationValidators.typeRequiredMessage);
       setState(() {
         _showRegRequired = true;
         _step = 0;
@@ -881,8 +858,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       'gstin': gstin.isNotEmpty
           ? StayRegistrationValidators.normalizeGstin(gstin)
           : (_clearGstin ? '' : null),
-      'vehicleAccess': _vehicleAccess,
-      'hostLivesHere': _hostLivesHere,
       'facilities': StayOptionSets.facilities.map((o) => o.value).where(_facilities.contains).toList(),
       'description': desc.isNotEmpty ? desc : null,
       'latitude': pin.latitude,
@@ -1359,27 +1334,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         );
       });
 
-  Widget _vehicleGrid() => OptionTileGrid(
-        tone: _tone,
-        items: StayOptionTiles.vehicleAccess,
-        isSelected: (i) => _vehicleAccess == StayOptionSets.vehicleAccess[i].value,
-        onTap: (i) => setState(() {
-          _vehicleAccess = StayOptionSets.vehicleAccess[i].value;
-          _dirty = true;
-        }),
-      );
-
-  Widget _hostGrid() => OptionTileGrid(
-        tone: _tone,
-        columns: 2,
-        items: StayOptionTiles.hostLivesHere,
-        isSelected: (i) => _hostLivesHere == (i == 0),
-        onTap: (i) => setState(() {
-          _hostLivesHere = i == 0;
-          _dirty = true;
-        }),
-      );
-
   Widget _nameField({String? label}) => PillField(
         tone: _tone,
         label: label,
@@ -1401,7 +1355,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         hint: 'Describe amenities, nearby facilities, rules...',
       );
 
-  // SO2a. Facilities only in Edit stay; Vehicle access and Host lives here stay required (open owner decision).
+  // SO2a. Facilities only in Edit stay.
   Widget _aboutPage() => _obPage(
         0,
         title: StayOnboardingStrings.aboutHeading,
@@ -1421,12 +1375,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           _labelGap(),
           const FieldLabel(StayOnboardingStrings.stayType, first: true),
           _stayTypeGrid(columns: 2),
-          _labelGap(),
-          const FieldLabel(StayOnboardingStrings.vehicleAccess, first: true),
-          _vehicleGrid(),
-          _labelGap(),
-          const FieldLabel(StayOnboardingStrings.hostLivesHere, first: true),
-          _hostGrid(),
           _labelGap(),
           _skipLabel(StayOnboardingStrings.description, _descCtrl),
           _descField(),
@@ -1686,16 +1634,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           ),
           _registrationCard(),
           _gstinCard(),
-          _card(
-            art: StayOwnerArt.automobile,
-            title: 'Vehicle Access',
-            child: _vehicleGrid(),
-          ),
-          _card(
-            art: ListingArt.key,
-            title: 'Host Lives Here',
-            child: _hostGrid(),
-          ),
           _card(
             art: ListingArt.sunrise,
             title: 'Facilities',

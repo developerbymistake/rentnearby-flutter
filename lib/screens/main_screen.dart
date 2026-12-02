@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -75,7 +77,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   ShellKind get _shellKind => _shown.value;
 
   late final List<Widget> _screens = [
-    for (final id in const [AppTabs.home, AppTabs.stays, AppTabs.trips, AppTabs.taxi, AppTabs.profile]) TabNavigator(tabId: id, shell: _shown),
+    for (final id in const [AppTabs.home, AppTabs.stays, AppTabs.trips, AppTabs.taxi, AppTabs.profile, AppTabs.happening]) TabNavigator(tabId: id, shell: _shown),
   ];
 
   @override
@@ -122,7 +124,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _bannerCtrl = Get.put(BannerController());
     Get.put(BannerHubService());
     if (_auth.taxisEnabled) DriverReadyController.to;
-    _packWarmup.start(userLocation: _locationCtrl.userLocation, trips: traveller ? MyOutingsController.to.home.items : <Outing>[].obs);
+    final outings = traveller ? MyOutingsController.to : null;
+    _packWarmup.start(userLocation: _locationCtrl.userLocation, trips: outings?.mineAll.items ?? <Outing>[].obs);
+    if (outings != null) unawaited(outings.ensureMineAll());
     WidgetsBinding.instance.addObserver(this);
     _bannerDistrictWorker = ever(_locationCtrl.selectedDistrict, (district) {
       if (district != null) {
@@ -421,23 +425,21 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Widget _buildBottomNav() {
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     _tabConfigCtrl.version.value;
-    final slots = TabShell.slots(_shellKind);
     return TemplateBottomBar(
       bottomInset: bottomInset,
       selectedIndex: _auth.tabIndex.value,
       onTap: _onNavTap,
       items: [
-        for (final slot in slots)
-          if (slot.active())
-            TemplateNavItem(
-              index: slot.index,
-              image: slot.image,
-              label: slot.label,
-              center: slot.center,
-              activeColor: slot.activeColor,
-              badge: slot.badge?.call(),
-              badgeColor: slot.badgeColor,
-            ),
+        for (final slot in TabSlots.bar(TabShell.slots(_shellKind)))
+          TemplateNavItem(
+            index: slot.index,
+            image: slot.image,
+            label: slot.label,
+            center: slot.center,
+            activeColor: slot.activeColor,
+            badge: slot.badge?.call(),
+            badgeColor: slot.badgeColor,
+          ),
       ],
     );
   }

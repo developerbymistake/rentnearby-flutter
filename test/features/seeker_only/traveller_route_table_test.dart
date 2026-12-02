@@ -3,6 +3,7 @@ import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/features/buddy/buddy_routes.dart';
+import 'package:bakhli/features/explore/explore_route_names.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/outings/social_routes.dart';
 import 'package:bakhli/features/trip/trip_routes.dart';
@@ -33,7 +34,7 @@ void main() {
         _Who.unknown => auth.signIn(role: 'SOMETHING_NEW'),
       };
 
-  test('travellerOnly is exactly the trip pages, the buddy pages, the two journey pages, the social pages and the outing pages', () {
+  test('travellerOnly is exactly the trip pages, the buddy pages, the two journey pages, the social pages, the outing pages and the seven Explore / People pages', () {
     const social = {
       AppRoutes.settings,
       AppRoutes.notificationSettings,
@@ -50,8 +51,18 @@ void main() {
       AppRoutes.savedJourney,
       ...social,
       ...OutingRouteNames.travellerOnly,
+      ...ExploreRouteNames.travellerOnly,
       SocialRoutes.banned,
     };
+    expect(ExploreRouteNames.travellerOnly, {
+      ExploreRouteNames.search,
+      ExploreRouteNames.place,
+      ExploreRouteNames.results,
+      ExploreRouteNames.cityPlans,
+      ExploreRouteNames.plans,
+      ExploreRouteNames.destinations,
+      ExploreRouteNames.peopleNear,
+    });
     expect(AppRoutes.travellerOnly, want);
     expect(tripPages.map((p) => p.name), contains(OutingRouteNames.travelDetails));
   });

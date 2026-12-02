@@ -58,12 +58,12 @@ void main() {
     expect(keys, ['tripsPlanCard', 'tripsEventCard']);
   });
 
-  test('the two tour steps sit on the two start cards of the Trips tab', () {
+  test('the two tour steps sit on the WHERE TO NEXT? and CREATE EVENT tiles of the Trips tab', () {
     final steps = lib['lib/features/trip/trips_tour_steps.dart']!;
     expect(RegExp(r'TourKeys\.(\w+)').allMatches(steps).map((m) => m.group(1)).toList(), ['tripsPlanCard', 'tripsEventCard']);
     final tab = lib['lib/features/trip/screens/trips_discovery_screen.dart']!;
-    expect(tab.contains('tourKey: TourKeys.tripsPlanCard'), isTrue);
-    expect(tab.contains('tourKey: TourKeys.tripsEventCard'), isTrue);
+    expect(tab.contains('HubTiles.plansId => TourKeys.tripsPlanCard'), isTrue);
+    expect(tab.contains('HubTiles.eventsId => TourKeys.tripsEventCard'), isTrue);
   });
 
   test('old seen keys appear only in the storage removal', () {

@@ -26,13 +26,135 @@ abstract final class SocialChatTime {
   static String badge(int n) => n <= 0 ? '' : (n > 99 ? '99+' : '$n');
 }
 
+/// Frame CH1: one flat white chat card (avatar or kind tile, bold name with a grey inline line, preview, time and count).
+class SocialChatCard extends StatelessWidget {
+  const SocialChatCard({
+    super.key,
+    required this.leading,
+    required this.title,
+    this.inline,
+    this.tag,
+    this.tagColor,
+    this.meta,
+    required this.preview,
+    required this.at,
+    required this.unread,
+    required this.onTap,
+    this.dimmed = false,
+  });
+
+  final Widget leading;
+  final String title;
+  final String? inline;
+  final String? tag;
+  final Color? tagColor;
+  final String? meta;
+  final String preview;
+  final DateTime? at;
+  final int unread;
+  final VoidCallback onTap;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      padding: DS.insets(l: 14, t: 12, r: 14, b: 12),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
+      child: Row(
+        children: [
+          leading,
+          Gap.h(12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15.5, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
+                    if ((inline ?? '').isNotEmpty) ...[
+                      Gap.h(5),
+                      Flexible(child: Text('· $inline', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),
+                    ],
+                    if ((tag ?? '').isNotEmpty) ...[
+                      Gap.h(6),
+                      Flexible(child: Text(tag!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10, FontWeight.w700, tagColor ?? BuddyLook.greyText, letterSpacing: 0.4))),
+                    ],
+                  ],
+                ),
+                if ((meta ?? '').isNotEmpty) ...[
+                  Gap.v(3),
+                  Text(meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
+                ],
+                Gap.v(3),
+                Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, Ink3D.body, letterSpacing: 0)),
+              ],
+            ),
+          ),
+          Gap.h(8),
+          _TimeAndCount(at: at, unread: unread),
+        ],
+      ),
+    );
+    return Padding(
+      padding: DS.gapInsets(l: 18, r: 18, b: 12),
+      child: Tap3D(
+        onTap: onTap,
+        label: [title, ?inline, ?tag, ?meta, preview, SocialChatTime.ago(at), if (unread > 0) '$unread unread'].join(', '),
+        exclude: true,
+        child: dimmed ? Opacity(opacity: Alpha.half, child: card) : card,
+      ),
+    );
+  }
+
+  static Widget kindTile(ListingTone tone, String art) => Container(
+        width: DS.s(BuddyAvatarSize.md.box),
+        height: DS.s(BuddyAvatarSize.md.box),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(14)),
+        child: Image.asset(art, width: DS.s(30), height: DS.s(30)),
+      );
+}
+
+/// Loading bone of the CH1 card (frame CH1e): round bone, two text bones and a time bone.
+class SocialChatCardSkeleton extends StatelessWidget {
+  const SocialChatCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: DS.gapInsets(l: 18, r: 18, b: 12),
+        child: Container(
+          padding: DS.insets(l: 14, t: 12, r: 14, b: 12),
+          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
+          child: Row(
+            children: [
+              SkeletonBox(width: DS.s(BuddyAvatarSize.md.box), height: DS.s(BuddyAvatarSize.md.box), borderRadius: DS.circular(BuddyAvatarSize.md.box / 2)),
+              Gap.h(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FractionallySizedBox(widthFactor: 0.5, child: SkeletonBox(height: DS.s(12), borderRadius: DS.circular(8))),
+                    Gap.v(8),
+                    FractionallySizedBox(widthFactor: 0.85, child: SkeletonBox(height: DS.s(12), borderRadius: DS.circular(8))),
+                  ],
+                ),
+              ),
+              Gap.h(8),
+              SkeletonBox(width: DS.s(28), height: DS.s(12), borderRadius: DS.circular(8)),
+            ],
+          ),
+        ),
+      );
+}
+
 class SocialPersonRoomRow extends StatelessWidget {
   const SocialPersonRoomRow({super.key, required this.room, required this.index});
 
   final ChatRoomModel room;
   final int index;
-
-  static final List<ListingTone> _tones = [ListingTone.teal, ListingTone.indigo, ListingTone.cD];
 
   static String subtitleOf(ChatRoomModel r) {
     final s = r.subtitle;
@@ -45,21 +167,15 @@ class SocialPersonRoomRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final peer = room.peer;
     final name = peer?.name ?? '';
-    return ChatThreadCard(
+    return SocialChatCard(
       key: ValueKey('social_room_${room.roomId}'),
-      tone: _tones[index % _tones.length],
-      initial: peer?.initial.isNotEmpty == true ? peer!.initial : ChatLook3D.initialOf(name),
-      sticker: null,
-      avatarGradient: BuddyLook.avatarGradient(peer?.userId ?? room.roomId),
-      compactTop: true,
-      tag: ChatStrings.traveller,
+      leading: BuddyAvatar(initial: peer?.initial.isNotEmpty == true ? peer!.initial : ChatLook3D.initialOf(name), seed: peer?.userId ?? room.roomId, photoUrl: peer?.photoUrl),
       title: peer?.shortName ?? '',
-      subtitle: subtitleOf(room),
-      time: SocialChatTime.ago(room.lastMessageAt),
-      unread: SocialChatTime.badge(room.unread),
+      inline: subtitleOf(room),
       preview: room.preview ?? ChatStrings.sayHi,
+      at: room.lastMessageAt,
+      unread: room.unread,
       onTap: () => SocialNav.openRoom(room.roomId),
-      photoUrl: peer?.photoUrl,
     );
   }
 }

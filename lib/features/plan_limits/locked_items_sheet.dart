@@ -29,12 +29,15 @@ abstract final class LockedItemsSheet {
 
   static Future<OutingResult<LockedItems>> Function() load = () => OutingRepository.instance.locked(force: true);
 
-  static Future<void> show(BuildContext context) =>
-      Sheet3D.show<void>(context, builder: (c) => const LockedItemsSheetBody());
+  /// [kind] null lists both kinds; the Plans or Events page passes its own kind.
+  static Future<void> show(BuildContext context, {ItemKind? kind}) =>
+      Sheet3D.show<void>(context, builder: (c) => LockedItemsSheetBody(kind: kind));
 }
 
 class LockedItemsSheetBody extends StatefulWidget {
-  const LockedItemsSheetBody({super.key});
+  const LockedItemsSheetBody({super.key, this.kind});
+
+  final ItemKind? kind;
 
   @override
   State<LockedItemsSheetBody> createState() => _LockedItemsSheetBodyState();
@@ -56,6 +59,8 @@ class _LockedItemsSheetBodyState extends State<LockedItemsSheetBody> {
     if (mounted) setState(() => _result = r);
   }
 
+  bool _shown(LockedItem i) => widget.kind == null || i.kind == widget.kind;
+
   Future<void> _delete(LockedItem item) async {
     if (_busy != null) return;
     setState(() => _busy = item.tripId);
@@ -66,7 +71,7 @@ class _LockedItemsSheetBodyState extends State<LockedItemsSheetBody> {
     final r = _result;
     if (r is OutingOk<LockedItems>) {
       final left = [for (final i in r.value.items) if (i.tripId != item.tripId) i];
-      if (left.isEmpty) {
+      if (!left.any(_shown)) {
         Navigator.of(context).pop();
         return;
       }
@@ -78,7 +83,7 @@ class _LockedItemsSheetBodyState extends State<LockedItemsSheetBody> {
   Widget build(BuildContext context) {
     final r = _result;
     final canUpgrade = SocialMeController.maybe?.itemLimits.canUpgrade ?? true;
-    final items = r is OutingOk<LockedItems> ? r.value.items : const <LockedItem>[];
+    final items = r is OutingOk<LockedItems> ? [for (final i in r.value.items) if (_shown(i)) i] : const <LockedItem>[];
     final anyPlanLock = items.any((i) => i.lockReason != ItemLockReason.overLimit);
     return Sheet3D(
       tone: PlanLimitLook.action,

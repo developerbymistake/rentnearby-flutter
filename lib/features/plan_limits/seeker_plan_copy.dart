@@ -88,6 +88,8 @@ class SeekerPlanCopy extends PlanRoleCopy {
       ?yesNo(ItemLimitStrings.rowWomenOnly, ListingArt.shield, SeekerPlanKeys.genderOnly),
       ?words(ItemLimitStrings.rowProfileViews, ListingArt.search, SeekerPlanKeys.profileViews, ItemLimitStrings.countWord, ItemLimitStrings.seeWho),
       ?words(ItemLimitStrings.rowTravelMode, ListingArt.airplane, SeekerPlanKeys.travelMode, ItemLimitStrings.ownCity, ItemLimitStrings.anyCity),
+      ?yesNo(ItemLimitStrings.rowPeopleSearch, ListingArt.compass, SeekerPlanKeys.peopleSearch),
+      ?yesNo(ItemLimitStrings.rowPeopleNear, ListingArt.roundPushpin, SeekerPlanKeys.nearMe),
       row(ItemLimitStrings.rowPlusBadge, ListingArt.crown, flag(false), flag(true)),
     ];
   }

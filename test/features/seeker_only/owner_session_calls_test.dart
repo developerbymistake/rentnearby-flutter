@@ -5,7 +5,13 @@ import 'package:bakhli/features/buddy/buddy_bindings.dart';
 import 'package:bakhli/features/buddy/notices/controllers/notices_controller.dart';
 import 'package:bakhli/features/buddy/offline/expense_queue_service.dart';
 import 'package:bakhli/features/owner_core/session/owner_session_hooks.dart';
-import 'package:bakhli/features/seeker_home/seeker_feed_controller.dart';
+import 'package:bakhli/config/app_tabs.dart';
+import 'package:bakhli/config/offline_copy.dart';
+import 'package:bakhli/config/shell_kind.dart';
+import 'package:bakhli/features/explore/home/destinations_store.dart';
+import 'package:bakhli/features/explore/home/explore_home_controller.dart';
+import 'package:bakhli/features/happening/happening_controller.dart';
+import 'package:bakhli/features/owner_core/session/shell_teardown.dart';
 import 'package:bakhli/features/seeker_home/seeker_home_bindings.dart';
 import 'package:bakhli/features/outings/controllers/my_outings_controller.dart';
 import 'package:bakhli/features/trip/enquiries/my_enquiry_count_controller.dart';
@@ -61,12 +67,12 @@ void main() {
     Get.reset();
   });
 
-  test('SeekerHomeBindings: an owner gets no seeker feed and no trips list', () {
+  test('SeekerHomeBindings: an owner gets no Explore controller and no trips list', () {
     for (final role in [UserRoleKeys.stayOwner, UserRoleKeys.taxiDriver]) {
       Get.reset();
       _as(role);
       SeekerHomeBindings.ensure();
-      expect(Get.isRegistered<SeekerFeedController>(), isFalse, reason: role);
+      expect(Get.isRegistered<ExploreHomeController>(), isFalse, reason: role);
       expect(Get.isRegistered<MyOutingsController>(), isFalse, reason: role);
     }
   });
@@ -112,5 +118,35 @@ void main() {
     expect(box.hasData('trip_list_cache_u'), isFalse);
     expect(box.hasData('trip_today_t1'), isFalse);
     expect(box.hasData('trip_cities_cache'), isTrue);
+  });
+
+  void putExploreState() {
+    Get.put(ExploreHomeController());
+    Get.put(DestinationsStore());
+    Get.put(HappeningController());
+    OfflineCopy.set(AppTabs.happening, true);
+  }
+
+  void expectExploreCleared() {
+    expect(Get.isRegistered<ExploreHomeController>(), isFalse);
+    expect(Get.isRegistered<DestinationsStore>(), isFalse);
+    expect(Get.isRegistered<HappeningController>(), isFalse);
+    expect(OfflineCopy.has(AppTabs.happening), isFalse);
+  }
+
+  test('TravellerSession.clear removes Explore, destinations, Happening and the offline copy', () {
+    putExploreState();
+    TravellerSession.clear();
+    expectExploreCleared();
+  });
+
+  test('the seeker shell teardown removes Explore, destinations, Happening and the offline copy', () {
+    _as(UserRoleKeys.seeker);
+    ShellTeardown.reset();
+    SeekerHomeBindings.ensure();
+    putExploreState();
+    ShellTeardown.run(ShellKind.seeker);
+    expectExploreCleared();
+    ShellTeardown.reset();
   });
 }

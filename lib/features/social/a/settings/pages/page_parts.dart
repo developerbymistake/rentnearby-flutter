@@ -57,18 +57,3 @@ class RuleCard extends StatelessWidget {
         ),
       );
 }
-
-/// The draft flag of a page whose text waits for the owner and a lawyer (mock `.draft`).
-class DraftLine extends StatelessWidget {
-  const DraftLine(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: DS.gapInsets(l: 20, t: 8, r: 20, b: 8),
-        padding: DS.sym(h: 12, v: 6),
-        decoration: BoxDecoration(color: ProfileLook.draftFill, borderRadius: DS.circular(12)),
-        child: Text(text, textAlign: TextAlign.center, style: Ink3D.text(11.5, FontWeight.w600, ProfileLook.draftInk, letterSpacing: 0)),
-      );
-}

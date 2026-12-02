@@ -1,15 +1,13 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../design/design.dart';
-import '../buddy/shared/buddy_look.dart';
 import '../buddy/shared/widgets/buddy_page.dart';
 import '../friends/friends_strings.dart';
 import '../friends/widgets/friend_list_parts.dart';
 import '../friends/widgets/person_photo.dart';
 import '../outings/models/outing_inbox_models.dart';
+import '../people/widgets/locked_person_card.dart';
 import '../plan_limits/plus_gate.dart';
 import '../social/a/profile/profile_look.dart';
 import '../social/shared/social_nav.dart';
@@ -17,7 +15,7 @@ import '../social/shared/social_strings.dart';
 import 'profile_views_controller.dart';
 import 'profile_views_strings.dart';
 
-/// PV1 (free: blurred cards, gold lock, Unlock) and PV2 (Plus: photo, name and age, time; tap opens the profile).
+/// PV1 (free: blurred cards, gold lock, Unlock) and PV2 (Plus: photo, name only, time; tap opens the profile).
 class ProfileViewsScreen extends StatefulWidget {
   const ProfileViewsScreen({super.key});
 
@@ -84,10 +82,15 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: DS.gh(12), mainAxisSpacing: DS.gv(12), mainAxisExtent: DS.s(250)),
           itemCount: rows.length,
           itemBuilder: (_, i) => RepaintBoundary(
-            child: plus && rows[i].person != null ? _PersonCard(key: ProfileViewsScreen.cardKey(i), row: rows[i]) : _LockedCard(key: ProfileViewsScreen.cardKey(i), row: rows[i], index: i),
+            child: plus && rows[i].person != null ? _PersonCard(key: ProfileViewsScreen.cardKey(i), row: rows[i]) : _locked(i, rows[i]),
           ),
         ),
       );
+
+  Widget _locked(int i, ProfileViewRow row) {
+    final ago = _ago(row.viewedAt);
+    return LockedPersonCard(key: ProfileViewsScreen.cardKey(i), seed: 'view_$i', bottomLine: ago, label: '${ProfileViewsStrings.lockedCard}, $ago');
+  }
 
   Widget _bar(int n, bool plus) => Container(
         key: ProfileViewsScreen.barKey,
@@ -128,17 +131,14 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
         if (ready) SliverToBoxAdapter(child: _count(n)),
         if (!ready)
           SliverToBoxAdapter(child: _states(s))
-        else if (empty)
-          SliverToBoxAdapter(
-            child: Padding(padding: DS.gapInsets(t: 30), child: StateCard(title: ProfileViewsStrings.empty, message: ProfileViewsStrings.emptyLine, asset: ListingArt.search)),
-          )
-        else ...[
+        else if (!empty) ...[
           _grid(rows, plus),
           if (c.loadingMore.value) SliverToBoxAdapter(child: Padding(padding: DS.gapInsets(b: 16), child: const LoadMoreFooter(loading: true))),
         ],
       ];
       return BuddyPage(
         title: '',
+        header: SafeArea(bottom: false, child: FlowHeader(tone: ProfileLook.tone, title: '')),
         scroll: false,
         bottomBar: ready && !empty ? _bar(n, plus) : null,
         body: NotificationListener<ScrollNotification>(
@@ -153,62 +153,6 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
   }
 }
 
-class _LockedCard extends StatelessWidget {
-  const _LockedCard({super.key, required this.row, required this.index});
-
-  final ProfileViewRow row;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final at = row.viewedAt;
-    final ago = at == null ? '' : FriendsStrings.ago(DateTime.now().toUtc().difference(at.toUtc()));
-    return Semantics(
-      label: '${ProfileViewsStrings.lockedCard}, $ago',
-      excludeSemantics: true,
-      child: ClipRRect(
-        borderRadius: DS.circular(26),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: DS.s(10), sigmaY: DS.s(10)),
-              child: DecoratedBox(decoration: BoxDecoration(gradient: BuddyLook.avatarGradient('view_$index'))),
-            ),
-            const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade)),
-            Center(
-              child: Container(
-                width: DS.s(58),
-                height: DS.s(58),
-                decoration: BoxDecoration(shape: BoxShape.circle, gradient: ProfileLook.lockGradient, boxShadow: DS.shadows(Ink3D.whiteBtn)),
-                child: Icon(Icons.lock_rounded, size: DS.s(24), color: DesignColors.onPrimary),
-              ),
-            ),
-            Positioned(
-              left: DS.s(14),
-              right: DS.s(14),
-              bottom: DS.s(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(children: [
-                    Container(width: DS.s(70), height: DS.s(11), decoration: BoxDecoration(color: ProfileLook.nameBar, borderRadius: DS.circular(6))),
-                    Gap.h(6),
-                    Container(width: DS.s(28), height: DS.s(11), decoration: BoxDecoration(color: ProfileLook.nameBar, borderRadius: DS.circular(6))),
-                  ]),
-                  Gap.v(10),
-                  Text(ago, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, DesignColors.onPrimary, letterSpacing: 0)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _PersonCard extends StatelessWidget {
   const _PersonCard({super.key, required this.row});
 
@@ -217,9 +161,8 @@ class _PersonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = row.person!;
-    final at = row.viewedAt;
-    final ago = at == null ? '' : FriendsStrings.ago(DateTime.now().toUtc().difference(at.toUtc()));
-    final name = FriendsStrings.nameAge(p.firstName, p.age);
+    final ago = _ago(row.viewedAt);
+    final name = p.firstName;
     return Tap3D(
       onTap: () => SocialNav.openTraveller(p.userId),
       label: '$name, $ago',
@@ -250,3 +193,5 @@ class _PersonCard extends StatelessWidget {
     );
   }
 }
+
+String _ago(DateTime? at) => at == null ? '' : FriendsStrings.ago(DateTime.now().toUtc().difference(at.toUtc()));

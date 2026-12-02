@@ -161,12 +161,13 @@ void main() {
   testWidgets('a failed notices call does not block the old rows', (t) async {
     await _open(t, rows: [_row('o1', 'Old thing')], failNotices: true);
     expect(find.text('Old thing'), findsOneWidget);
-    expect(find.text('No notifications yet'), findsNothing);
+    expect(find.byKey(const ValueKey('notifications_blank')), findsNothing);
   });
 
-  testWidgets('empty only when both lists are empty', (t) async {
+  testWidgets('both lists empty: blank under the header, no empty text (hide-empty rule)', (t) async {
     await _open(t);
-    expect(find.text('No notifications yet'), findsOneWidget);
+    expect(find.byKey(const ValueKey('notifications_blank')), findsOneWidget);
+    expect(find.textContaining('No notifications'), findsNothing);
   });
 
   testWidgets('buddy request row marks read and opens Requests', (t) async {

@@ -336,8 +336,8 @@ void main() {
     testWidgets('list_empty', (t) async {
       await _openList(t, _ListChat(const []));
       await _snap(t, 'list_empty_360_10');
-      expect(find.text('No chats yet'), findsOneWidget);
-      expect(find.text('Start a chat from any stay.'), findsNothing);
+      expect(find.text('No chats yet'), findsNothing, reason: 'CH1g hide rule: no empty text');
+      expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
       _done(t);
     });
     testWidgets('list_loading', (t) async {

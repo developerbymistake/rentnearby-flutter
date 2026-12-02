@@ -272,8 +272,6 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
         'registrationOtherName': type != null && type.requiresOtherName ? StayRegistrationValidators.normalizeOtherName(_regOther ?? s.registrationOtherName) : null,
         'registrationNumber': _regNumber == null || type == null ? null : StayRegistrationValidators.normalizeForType(type.code, _regNumber),
         'gstin': _gstin == null ? null : StayRegistrationValidators.normalizeGstin(_gstin),
-        'vehicleAccess': s.vehicleAccess,
-        'hostLivesHere': s.hostLivesHere,
         'facilities': (_facilities ?? s.facilities.toSet()).toList(),
         'description': s.description,
         'latitude': s.latitude,

@@ -43,13 +43,13 @@ void main() {
     expect(find.byKey(PendingRequestsSheet.acceptKey('r1')), findsOneWidget);
   });
 
-  testWidgets('11b: no requests shows the empty state', (t) async {
+  testWidgets('11b: no requests draws nothing under the title (hide-empty rule)', (t) async {
     kit.t.when('GET', OutingPaths.joinRequests(tripId), (_) => page(const []));
     await pumpRequests(t, host());
     await openHost(t);
     expect(find.text(OutingStrings.pendingRequests(0)), findsOneWidget);
     expect(find.byKey(PendingRequestsSheet.emptyKey), findsOneWidget);
-    expect(find.text(OutingStrings.noPendingRequests), findsOneWidget);
+    expect(find.textContaining('No pending'), findsNothing, reason: 'hide-empty rule: no empty text');
   });
 
   testWidgets('accept removes the row at once; after the last row the sheet is the empty state; the top edge never moves', (t) async {

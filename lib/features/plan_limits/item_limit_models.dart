@@ -68,6 +68,7 @@ class SeekerItemLimits {
     this.travelMode = false,
     this.profileViews = false,
     this.groupChat = false,
+    this.peopleSearch = false,
     this.canUpgrade = false,
   });
 
@@ -81,6 +82,7 @@ class SeekerItemLimits {
   final bool travelMode;
   final bool profileViews;
   final bool groupChat;
+  final bool peopleSearch;
   final bool canUpgrade;
 
   PlanCardState get planState => PlanCardStates.parse(planStateWire);
@@ -108,6 +110,7 @@ class SeekerItemLimits {
       travelMode: BuddyJson.boolean(j['travelMode']),
       profileViews: BuddyJson.boolean(j['profileViews']),
       groupChat: BuddyJson.boolean(j['groupChat']),
+      peopleSearch: BuddyJson.boolean(j['peopleSearch']),
       canUpgrade: BuddyJson.boolean(j['canUpgrade']),
     );
   }

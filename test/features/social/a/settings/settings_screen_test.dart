@@ -3,6 +3,9 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/buddy/buddy_live.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
+import 'package:bakhli/features/plan_limits/item_limit_actions.dart';
+import 'package:bakhli/features/plan_limits/item_limit_strings.dart';
+import 'package:bakhli/features/plan_limits/plus_gate.dart';
 import 'package:bakhli/features/social/a/profile/profile_sections.dart';
 import 'package:bakhli/features/social/a/settings/settings_controller.dart';
 import 'package:bakhli/features/social/a/settings/settings_parts.dart';
@@ -18,6 +21,7 @@ import 'package:get/get.dart';
 import '../../../../support/buddy_render.dart';
 import '../../../../support/five_sizes.dart';
 import '../../../friends/friends_test_kit.dart';
+import '../../../plan_limits/plan_limits_kit.dart' as kit;
 import '../../shared/social_test_support.dart';
 
 final _pages = [
@@ -88,6 +92,59 @@ void main() {
     expect(find.byKey(const ValueKey('plus_sheet_travelMode')), findsOneWidget);
     expect(find.text('FEED'), findsNothing);
     await drain(t);
+  });
+
+  group('X1-23 Plus card through PlusEntry', () {
+    late kit.RecordingActions actions;
+    setUp(() {
+      actions = kit.RecordingActions();
+      PlusGate.actions = actions;
+    });
+    tearDown(() => PlusGate.actions = const DefaultItemLimitActions());
+
+    Finder inCard(String text) => find.descendant(of: find.byKey(ProfilePlusCard.cardKey), matching: find.text(text));
+
+    testWidgets('payment off: no sell card on top of Settings', (t) async {
+      kit.installSeeker(kit.SeekerMe.off());
+      await open(t, me: meJson(planState: 'PaymentOff', canUpgrade: false));
+      expect(find.byKey(ProfilePlusCard.cardKey), findsNothing);
+      expect(find.text(SettingsStrings.getPlus), findsNothing);
+      await drain(t);
+    });
+
+    testWidgets('free with Plus on sale: Get Plus opens Plans & Billing', (t) async {
+      kit.installSeeker(kit.SeekerMe.free());
+      await open(t);
+      expect(inCard(SettingsStrings.getPlus), findsOneWidget);
+      await t.tap(find.byKey(ProfilePlusCard.cardKey));
+      await settle(t);
+      expect(actions.calls, ['plans']);
+      await drain(t);
+    });
+
+    testWidgets('on hold: the card says Fix payment and opens Google Play', (t) async {
+      kit.installSeeker(kit.SeekerMe.onHold());
+      await open(t, me: meJson(planState: 'OnHold', canUpgrade: true));
+      expect(inCard(ItemLimitStrings.stripOnHold), findsOneWidget);
+      expect(inCard(ItemLimitStrings.fixPayment), findsOneWidget);
+      expect(find.text(SettingsStrings.getPlus), findsNothing);
+      await t.tap(find.byKey(ProfilePlusCard.cardKey));
+      await settle(t);
+      expect(actions.calls, ['play']);
+      await drain(t);
+    });
+
+    testWidgets('paused: the card says Resume and opens Google Play', (t) async {
+      kit.installSeeker(kit.SeekerMe.onHold(paused: true));
+      await open(t, me: meJson(planState: 'OnHold', canUpgrade: true));
+      expect(inCard(ItemLimitStrings.stripPaused), findsOneWidget);
+      expect(inCard(ItemLimitStrings.resume), findsOneWidget);
+      expect(find.text(SettingsStrings.getPlus), findsNothing);
+      await t.tap(find.byKey(ProfilePlusCard.cardKey));
+      await settle(t);
+      expect(actions.calls, ['play']);
+      await drain(t);
+    });
   });
 
   testWidgets('Plus member: the card reads Active and Manage; no Plus tags; Travel mode opens the events feed', (t) async {
