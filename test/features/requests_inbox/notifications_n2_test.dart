@@ -25,7 +25,7 @@ class _Repo extends NotificationRepository {
   final cleared = <String>[];
   var markedAll = 0;
   List<NotificationModel> rows = [
-    NotificationModel(id: 'o1', type: 'PlanExpired', title: 'Your plan ended', body: 'Renew to keep your stays live', actionRoute: null, actionArguments: null, isRead: false, createdAt: DateTime.now().subtract(const Duration(hours: 2))),
+    NotificationModel(id: 'o1', type: 'PlanExpired', title: 'Your plan ended', body: 'Renew to keep your stays live', actionRoute: null, actionArguments: null, isRead: false, createdAt: _startOfToday()),
   ];
 
   @override
@@ -69,8 +69,16 @@ class _Svc extends NotificationService {
   Future<void> onInit() async {}
 }
 
-final Map<String, dynamic> _planRow = {...sample('notice_row.json'), 'id': 'n-plan', 'read': false};
-final Map<String, dynamic> _plan2 = {...sample('notice_row_not_visible.json'), 'id': 'n-plan2'};
+// Goldens must not move with the wall clock: the old row is always "12:00 AM" today, plan rows "Just now".
+DateTime _startOfToday() {
+  final n = DateTime.now();
+  return DateTime(n.year, n.month, n.day);
+}
+
+String _justNow() => DateTime.now().toUtc().subtract(const Duration(seconds: 20)).toIso8601String();
+
+Map<String, dynamic> get _planRow => {...sample('notice_row.json'), 'id': 'n-plan', 'read': false, 'createdAt': _justNow()};
+Map<String, dynamic> get _plan2 => {...sample('notice_row_not_visible.json'), 'id': 'n-plan2', 'createdAt': _justNow()};
 
 void main() {
   late RequestsKit kit;

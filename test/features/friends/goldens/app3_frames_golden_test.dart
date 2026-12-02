@@ -51,6 +51,16 @@ Future<void> _scrollDown(WidgetTester t, double by) async {
   await settle(t);
 }
 
+// Keeps the "N hours ago" text stable: the newest view is always 2 hours old, gaps kept.
+Map<String, dynamic> _viewsFromNow(Map<String, dynamic> body) {
+  final items = [for (final i in body['items'] as List) Map<String, dynamic>.from(i as Map)];
+  final shift = DateTime.now().toUtc().subtract(const Duration(hours: 2)).difference(DateTime.parse(items.first['viewedAt'] as String));
+  for (final i in items) {
+    i['viewedAt'] = DateTime.parse(i['viewedAt'] as String).add(shift).toIso8601String();
+  }
+  return {...body, 'items': items};
+}
+
 void main() {
   useBuddyRenderScale();
   setUpAll(initSocialTestStorage);
@@ -69,11 +79,7 @@ void main() {
 
       testWidgets('P1b', (t) async {
         final tr = await me(meJson());
-        tr.when('GET', OutingPaths.friendQuota, (_) => OutingWire(status: 200, body: envelope({
-              ...sample('friend_quota.json'),
-              'availableAt': DateTime.now().toUtc().add(const Duration(hours: 11)).toIso8601String(),
-              'serverNow': DateTime.now().toUtc().toIso8601String(),
-            })));
+        tr.when('GET', OutingPaths.friendQuota, (_) => OutingWire(status: 200, body: envelope(sample('friend_quota.json'))));
         await pumpAtSize(t, const SeekerProfileScreen(), size);
         await _shot(t, 'P1b', size);
       });
@@ -94,14 +100,14 @@ void main() {
 
       testWidgets('PV1', (t) async {
         putSeeker();
-        installServer().on('GET', '/social/profile-views', sample('profile_views_free.json'));
+        installServer().on('GET', '/social/profile-views', _viewsFromNow(sample('profile_views_free.json')));
         await pumpAtSize(t, const ProfileViewsScreen(), size);
         await _shot(t, 'PV1', size);
       });
 
       testWidgets('PV2', (t) async {
         putSeeker();
-        installServer().on('GET', '/social/profile-views', {...sample('profile_views_plus.json'), 'nextCursor': null});
+        installServer().on('GET', '/social/profile-views', {..._viewsFromNow(sample('profile_views_plus.json')), 'nextCursor': null});
         await pumpAtSize(t, const ProfileViewsScreen(), size);
         await _shot(t, 'PV2', size);
         await _drainPhotoCache(t);

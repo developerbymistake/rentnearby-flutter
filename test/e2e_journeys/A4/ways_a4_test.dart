@@ -81,10 +81,10 @@ void main() {
   tearDown(Get.reset);
 
   for (final role in ['gettingThere', 'comingBack']) {
-    testWidgets('gap card for $role shows arrange myself, skip and the nearest place hint', (t) async {
+    testWidgets('gap card for $role shows the nearest place hint and no arrange bar (planner removed)', (t) async {
       await _open(t, _waysJson(plan: false), {'tripRole': role});
-      expect(find.text(TaxiWaysStrings.arrangeMyself), findsWidgets);
-      expect(find.text(TaxiWaysStrings.skipThis), findsWidgets);
+      expect(find.text(TaxiWaysStrings.arrangeMyself), findsNothing);
+      expect(find.text(TaxiWaysStrings.skipThis), findsNothing);
       expect(find.text(TripStringsMcbA2.nobodyListed), findsOneWidget);
       expect(find.textContaining('Munsiyari'), findsWidgets);
       expect(find.byKey(const ValueKey('plan-only-note')), findsNothing);

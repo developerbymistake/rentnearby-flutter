@@ -10,6 +10,7 @@ import 'package:bakhli/repositories/notification_repository.dart';
 import 'package:bakhli/screens/chats_list_screen.dart';
 import 'package:bakhli/screens/notifications_screen.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
+import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/jobs/models/job_lookups_model.dart';
 import 'package:bakhli/features/jobs/v2/jobs_feed_controller.dart';
 import 'package:bakhli/features/jobs/v2/jobs_feed_repository.dart';
@@ -24,6 +25,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
+import '../../features/outings/requests/requests_test_kit.dart';
 import '../golden_support.dart';
 
 const _out = 'F:/Dhasu/UI_Template_resume/Repair/shots';
@@ -126,6 +128,8 @@ void main() {
     await _shot(t, 'chats_list');
   });
   testWidgets('shot notifications', (t) async {
+    final kit = RequestsKit();
+    kit.t.when('GET', OutingPaths.notices, (_) => envelope({'items': const [], 'nextCursor': null}));
     Get.put<NotificationRepository>(_NRepo());
     Get.put(NotificationController());
     setGoldenView(t, const Size(360, 760));

@@ -222,13 +222,13 @@ void main() {
   });
 
   group('profile username row (frame 1.2)', () {
-    testWidgets('BUDDIES label above ACCOUNT with the username row and the Buddies row', (t) async {
+    testWidgets('USERNAME label above ACCOUNT with the username row, no Buddies row (buddies removed)', (t) async {
       _setup();
       await _openProfile(t);
       expect(find.text(BuddyStrings.sectionUsername), findsOneWidget);
       expect(find.text(_username), findsOneWidget);
       expect(find.text(BuddyStrings.myUsername), findsOneWidget);
-      expect(find.text('Buddies'), findsOneWidget);
+      expect(find.text('Buddies'), findsNothing);
       expect(t.getTopLeft(find.text(BuddyStrings.sectionUsername)).dy, lessThan(t.getTopLeft(find.text('ACCOUNT')).dy));
       await _finish(t);
     });
