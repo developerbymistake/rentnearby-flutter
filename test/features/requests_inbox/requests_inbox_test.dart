@@ -63,6 +63,9 @@ Map<String, dynamic> friendRow(String id, String name, int age) => {...sample('r
 Map<String, dynamic> joinRow(String id, String name, int age, String title) =>
     {...sample('request_inbox_row_join.json'), 'id': id, 'person': person('u-$id', name, age: age), 'tripId': tripId, 'tripTitle': title};
 
+// Goldens must not move with the wall clock: notice rows are always "Just now" today.
+String _justNow() => DateTime.now().toUtc().subtract(const Duration(seconds: 20)).toIso8601String();
+
 final mockRows = [friendRow('f1', 'Aman', 26), joinRow('j1', 'Riya', 24, 'Nainital trip')];
 
 void main() {
@@ -205,7 +208,10 @@ void main() {
       Get.put<AuthController>(_Auth());
       Get.put<NotificationService>(_Svc());
       kit.t.when('GET', OutingPaths.notices, (c) => envelope({
-            'items': [if (c.params?['tab'] == 'all') sample('notice_row.json'), if (c.params?['tab'] == 'plans') sample('notice_row_not_visible.json')],
+            'items': [
+              if (c.params?['tab'] == 'all') {...sample('notice_row.json'), 'createdAt': _justNow()},
+              if (c.params?['tab'] == 'plans') {...sample('notice_row_not_visible.json'), 'createdAt': _justNow()},
+            ],
             'nextCursor': null,
           }));
       kit.t.when('GET', OutingPaths.inbox, (_) => inboxPage(mockRows));
