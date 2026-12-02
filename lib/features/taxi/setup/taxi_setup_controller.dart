@@ -43,6 +43,7 @@ class TaxiSetupController extends GetxController {
     'TaxiBaseOutsideDistrict',
     'TaxiIdentityRequired',
     'IdentityCipherNotConfigured',
+    'TaxiPhotoLimit',
   };
 
   void clear() {
@@ -119,38 +120,56 @@ class TaxiSetupController extends GetxController {
     return null;
   }
 
+  static const photoLimitType = 'TaxiPhotoLimit';
+
+  Future<T?> _retry<T>(Future<T> Function() call, {String fallback = TaxiPhotoStrings.couldNotUpload, Set<String> quietTypes = const {}}) async {
+    const maxAttempts = 3;
+    var attempt = 0;
+    dynamic lastError;
+    lastErrorType = null;
+    lastErrorMessage = null;
+    while (attempt < maxAttempts) {
+      attempt++;
+      try {
+        return await call();
+      } catch (e) {
+        lastError = e;
+        if (!DioErrorMapper.isNetworkError(e)) break;
+        if (attempt < maxAttempts) await Future.delayed(Duration(seconds: attempt));
+      }
+    }
+    _handleError(lastError, fallback, quietTypes: quietTypes);
+    return null;
+  }
+
+  Future<TaxiPhotoList?> addPhoto(String filePath, {void Function(int, int)? onProgress}) =>
+      _retry(() => _repo.addPhoto(filePath, onProgress: onProgress), quietTypes: const {photoLimitType});
+
+  Future<TaxiPhotoList?> deletePhoto(String photoId) => _retry(() => _repo.deletePhoto(photoId), fallback: TaxiPhotoStrings.couldNotSave);
+
+  Future<TaxiPhotoList?> makeCover(String photoId) => _retry(() => _repo.makeCover(photoId), fallback: TaxiPhotoStrings.couldNotSave);
+
+  // Hub "Manage": the new photo is added and becomes the cover travellers see.
   Future<TaxiPhotoResult?> uploadDisplayPhoto(String filePath, {void Function(int, int)? onProgress, bool reload = true}) async {
     if (displayUploading.value) return null;
     displayUploading.value = true;
     try {
       final old = taxi.value?.displayPhotoUrl;
-      const maxAttempts = 3;
-      var attempt = 0;
-      dynamic lastError;
-      TaxiPhotoResult? result;
-      while (attempt < maxAttempts) {
-        attempt++;
-        try {
-          result = await _repo.uploadDisplayPhoto(filePath, onProgress: onProgress);
-          break;
-        } catch (e) {
-          lastError = e;
-          if (!DioErrorMapper.isNetworkError(e)) break;
-          if (attempt < maxAttempts) await Future.delayed(Duration(seconds: attempt));
-        }
-      }
-      if (result == null) {
-        _handleError(lastError, TaxiPhotoStrings.couldNotUpload);
-        return null;
-      }
+      final added = await _retry(() => _repo.addPhoto(filePath, onProgress: onProgress));
+      final id = added?.createdId;
+      if (added == null || id == null) return null;
+      final covered = added.photos.isNotEmpty && added.photos.first.id == id ? added : await _retry(() => _repo.makeCover(id));
       if (reload) await load();
-      if (old != null && old != result.photoUrl) _evict(old);
+      final url = covered?.cover ?? added.createdUrl;
+      if (old != null && old != url) _evict(old);
       TaxiStatusSync.refreshLists();
-      return result;
+      return TaxiPhotoResult(photoUrl: url);
     } finally {
       displayUploading.value = false;
     }
   }
+
+  static void evictPhoto(String url) => _evict(url);
 
   static void _evict(String url) {
     CachedNetworkImage.evictFromCache(url).catchError((_) => false);

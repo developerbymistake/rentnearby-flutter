@@ -103,4 +103,17 @@ void main() {
     expect(server.calls, hasLength(2));
     expect(TripSpotsCache.load(1)!.map((s) => s.id), ['a0', 'a1', 'a2', 'a3']);
   });
+
+  test('C2-3: picking places (frame 12) sends no request; no minutes / route estimate exists', () async {
+    final c = TripSpotsController(1);
+    await c.load();
+    final before = List.of(server.calls);
+    c.toggle('a0');
+    c.selected.add('a1');
+    c.toggle('a0');
+    c.toggle('a0');
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(server.calls, before);
+    expect(c.selected, {'a0', 'a1'});
+  });
 }

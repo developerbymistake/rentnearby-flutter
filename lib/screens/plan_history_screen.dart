@@ -107,11 +107,10 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
       'Expired' => ('Expired', PlanInk.copy, ListingTone.cE, TravelIcon.note),
       _ => (h.status, PlanInk.copy, ListingTone.cE, TravelIcon.note),
     };
-    final cycle = h.cycleMonths != null ? ' · ${h.cycleMonths} mo' : '';
     return PlanHistoryCard3D(
       tone: tone,
       art: asset,
-      title: '${h.planName}$cycle',
+      title: '${h.planName}, 1 month',
       date: _date(h.createdAt),
       amount: Money.exact(h.payableInr),
       status: label,

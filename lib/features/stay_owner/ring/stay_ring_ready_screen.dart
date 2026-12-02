@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../services/system_settings_channel.dart';
 import '../../../services/taxi_ring_service.dart';
+import '../../../widgets/ring/full_screen_ring_check.dart';
 import '../../../widgets/ring/ready_check_row.dart';
 import '../strings/stay_ring_strings.dart';
 import 'stay_ring_ready_controller.dart';
@@ -22,10 +23,13 @@ class StayRingReadyScreen extends StatefulWidget {
   State<StayRingReadyScreen> createState() => _StayRingReadyScreenState();
 }
 
-class _StayRingReadyScreenState extends State<StayRingReadyScreen> {
+class _StayRingReadyScreenState extends State<StayRingReadyScreen> with WidgetsBindingObserver, FullScreenRingCheck<StayRingReadyScreen> {
   late final StayRingReadyController _ctrl = widget.controller ?? StayRingReadyController.to;
   late final SystemSettingsChannel _settings = widget.settings ?? SystemSettingsChannel.instance;
   static final ListingTone _tone = ListingTone.coral;
+
+  @override
+  SystemSettingsChannel get fullScreenSettings => _settings;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +100,18 @@ class _StayRingReadyScreenState extends State<StayRingReadyScreen> {
                   onFix: () => _settings.openRingChannelSettings(TaxiRingNotification.stayRingChannelId),
                 ),
                 Gap.v(12),
+                if (fullScreenOff) ...[
+                  ReadyCheckRow(
+                    key: const ValueKey('stay_ready_row_full_screen'),
+                    tone: _tone,
+                    title: RingReadyStrings.fullScreenTitle,
+                    text: RingReadyStrings.fullScreenFix,
+                    done: false,
+                    actionKey: const ValueKey('stay_ready_fix_full_screen'),
+                    onFix: _settings.openFullScreenIntentSettings,
+                  ),
+                  Gap.v(12),
+                ],
                 ReadyCheckRow(
                   key: const ValueKey('stay_ready_row_battery'),
                   tone: _tone,

@@ -1,73 +1,77 @@
 import 'package:get/get.dart';
-import 'package:signalr_netcore/signalr_client.dart';
-import '../config/app_constants.dart';
 import '../controllers/banner_controller.dart';
-import 'hub_session_manager.dart';
-import 'storage_service.dart';
+import 'hub_link.dart';
 
+/// District banner facade over the one socket: the district is joined by the hub method `JoinDistrict` (no query
+/// string, one district per connection) and joined again after every reconnect.
 class BannerHubService extends GetxService {
+  BannerHubService({HubLink? link}) : _link = link ?? HubLink.instance;
+
   static BannerHubService get to => Get.find();
 
-  HubConnection? _connection;
+  static const String joinDistrictMethod = 'JoinDistrict';
+
+  final HubLink _link;
   String? _currentDistrictId;
+  bool _joined = false;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _link.on('BannerActivated', _onActivated);
+    _link.on('BannerDeactivated', _onDeactivated);
+    _link.addConnectedListener(_rejoin);
+    _link.addRevalidateListener(_revalidate);
+  }
+
+  @override
+  void onClose() {
+    _link.off('BannerActivated', _onActivated);
+    _link.off('BannerDeactivated', _onDeactivated);
+    _link.removeConnectedListener(_rejoin);
+    _link.removeRevalidateListener(_revalidate);
+    super.onClose();
+  }
+
+  BannerController? get _banner => Get.isRegistered<BannerController>() ? Get.find<BannerController>() : null;
+
+  void _onActivated(List<Object?>? args) {
+    if (args == null || args.isEmpty || args[0] is! Map) return;
+    try {
+      _banner?.applyFromPush(Map<String, dynamic>.from(args[0] as Map));
+    } catch (_) {}
+  }
+
+  void _onDeactivated(List<Object?>? _) => _banner?.activeBanner.value = null;
+
+  Future<void> _rejoin() async {
+    final id = _currentDistrictId;
+    if (id == null) return;
+    await _link.invoke(joinDistrictMethod, [id]);
+    _joined = _link.isConnected;
+  }
+
+  void _revalidate() {
+    final id = _currentDistrictId;
+    if (id != null) _banner?.checkBanner(id);
+  }
 
   Future<void> connectForDistrict(String districtId) async {
-    final bannerCtrl = Get.find<BannerController>();
-
-    if (_currentDistrictId == districtId &&
-        _connection?.state == HubConnectionState.Connected) {
-      return;
-    }
-
-    await disconnect();
-
-    if (StorageService.getToken() == null || isHubSessionLoggingOut) return;
-
-    _connection = HubConnectionBuilder()
-        .withUrl(
-          '${AppConstants.serverUrl}/hubs/banner?districtId=$districtId',
-          options: HttpConnectionOptions(
-            // Always reads fresh token — handles JWT refresh correctly
-            accessTokenFactory: () async => StorageService.getToken() ?? '',
-          ),
-        )
-        .withAutomaticReconnect()
-        .build();
-
-    _connection!.on('BannerActivated', (args) {
-      if (args == null || args.isEmpty) return;
-      try {
-        final data = args[0] as Map<String, dynamic>;
-        bannerCtrl.applyFromPush(data);
-      } catch (_) {}
-    });
-
-    _connection!.on('BannerDeactivated', (_) {
-      bannerCtrl.activeBanner.value = null;
-    });
-
-    _connection!.onreconnected(({String? connectionId}) {
-      bannerCtrl.checkBanner(districtId);
-    });
-
-    try {
-      await _connection!.start();
-      // Only mark connected district after successful start
-      _currentDistrictId = districtId;
-    } catch (_) {
-      // Connection failed — fall back to REST, don't mark as connected
-      _connection = null;
-      await bannerCtrl.checkBanner(districtId);
+    if (_currentDistrictId == districtId && _joined && _link.isConnected) return;
+    _currentDistrictId = districtId;
+    _joined = false;
+    await _link.connect();
+    if (_link.isConnected) {
+      await _rejoin();
+    } else {
+      await _banner?.checkBanner(districtId);
     }
   }
 
+  /// Logout / forced 401 only (the socket is shared; a district change never tears it down).
   Future<void> disconnect() async {
-    try {
-      _connection?.off('BannerActivated');
-      _connection?.off('BannerDeactivated');
-      await _connection?.stop();
-    } catch (_) {}
-    _connection = null;
     _currentDistrictId = null;
+    _joined = false;
+    await _link.disconnect();
   }
 }

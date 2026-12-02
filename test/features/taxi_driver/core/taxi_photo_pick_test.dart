@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/taxi/models/taxi_vehicle_type_model.dart';
 import 'package:bakhli/features/taxi/setup/taxi_vehicle_screen.dart';
 import 'package:bakhli/features/taxi/taxi_vehicle_types_controller.dart';
@@ -49,7 +48,7 @@ Finder _text(String s) => find.byWidgetPredicate((w) {
       final plain = w.data ?? w.textSpan?.toPlainText(includePlaceholders: false) ?? '';
       return plain.replaceAll(_mark, '').trim() == s;
     });
-Finder _section(String title) => find.ancestor(of: _text(title), matching: find.byType(FormSectionCard)).first;
+Finder _section(String title) => find.byKey(title == 'Plate number' ? TaxiWizardKeys.plateField : TaxiWizardKeys.plateBlock);
 Finder _inSection(String title, String text) => find.descendant(of: _section(title), matching: _text(text));
 Finder _localImages(String title) =>
     find.descendant(of: _section(title), matching: find.byWidgetPredicate((w) => w is Image && w.image is ResizeImage && (w.image as ResizeImage).imageProvider is FileImage || w is Image && w.image is FileImage));

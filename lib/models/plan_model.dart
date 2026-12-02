@@ -1,16 +1,12 @@
 class PlanPriceModel {
   final int cycleMonths;
   final int priceInr;
-  final int perMonthInr;
-  final int savePercent;
   final String? playBasePlanId;
   final String? playTrialOfferId;
 
   const PlanPriceModel({
     required this.cycleMonths,
     required this.priceInr,
-    required this.perMonthInr,
-    required this.savePercent,
     this.playBasePlanId,
     this.playTrialOfferId,
   });
@@ -18,8 +14,6 @@ class PlanPriceModel {
   factory PlanPriceModel.fromJson(Map<String, dynamic> j) => PlanPriceModel(
         cycleMonths: (j['cycleMonths'] as num?)?.toInt() ?? 1,
         priceInr: (j['priceInr'] as num?)?.toInt() ?? 0,
-        perMonthInr: (j['perMonthInr'] as num?)?.toInt() ?? 0,
-        savePercent: (j['savePercent'] as num?)?.toInt() ?? 0,
         playBasePlanId: j['playBasePlanId'] as String?,
         playTrialOfferId: j['playTrialOfferId'] as String?,
       );

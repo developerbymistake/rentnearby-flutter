@@ -109,7 +109,11 @@ class TripEnquiryContext {
   final int? kids;
   final int? rooms;
   final String? travellerName;
+
+  /// Journey lead days only; a stay ask carries [nights] and [places] (07 3.6).
   final List<TripContextDay> days;
+  final int? nights;
+  final List<String> places;
   final String? pickupTime;
   final String? pickupPlace;
   final String text;
@@ -124,6 +128,8 @@ class TripEnquiryContext {
     this.rooms,
     this.travellerName,
     this.days = const [],
+    this.nights,
+    this.places = const [],
     this.pickupTime,
     this.pickupPlace,
     this.text = '',
@@ -157,6 +163,8 @@ class TripEnquiryContext {
           .whereType<Map<String, dynamic>>()
           .map(TripContextDay.fromJson)
           .toList(),
+      nights: (json['nights'] as num?)?.toInt(),
+      places: ((json['places'] as List?) ?? const []).whereType<String>().toList(),
       pickupTime: json['pickupTime'] as String?,
       pickupPlace: json['pickupPlace'] as String?,
       text: json['text'] as String? ?? '',

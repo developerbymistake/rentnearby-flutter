@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
@@ -47,8 +45,6 @@ class _TaxiRouteCitySheetState extends State<TaxiRouteCitySheet> {
   String _query = '';
   bool _loading = false;
   bool _failed = false;
-  double? _baseHeight;
-  double? _baseTopPadding;
 
   @override
   void initState() {
@@ -57,14 +53,6 @@ class _TaxiRouteCitySheetState extends State<TaxiRouteCitySheet> {
     _items = _catalog.search('');
     _loading = _items.isEmpty;
     _load();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final media = MediaQuery.of(context);
-    _baseHeight ??= media.size.height;
-    _baseTopPadding ??= media.padding.top;
   }
 
   @override
@@ -107,43 +95,34 @@ class _TaxiRouteCitySheetState extends State<TaxiRouteCitySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final baseHeight = _baseHeight ?? media.size.height;
-    final baseTopPadding = _baseTopPadding ?? media.padding.top;
-    final maxHeight = (baseHeight - baseTopPadding) * 0.94;
-    final sheetHeight = math.max(baseHeight * 0.75, DS.s(634)).clamp(0.0, maxHeight);
     return SizedBox(
-      height: sheetHeight + Sheet3D.artRoom,
-      child: MediaQuery.removeViewInsets(
-        context: context,
-        removeBottom: true,
-        child: Sheet3D(
-          tone: _tone,
-          art: ListingArt.taxi,
-          centerTitle: false,
-          scrollable: false,
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetListHeader(
-                tone: _tone,
-                title: widget.title,
-                subtitle: TaxiRouteStrings.sheetSub,
-                action: TaxiRouteStrings.otherPlace,
-                onAction: () => Navigator.pop(context, const TaxiRouteOtherPlace()),
-              ),
-              SheetSearchField(
-                tone: _tone,
-                controller: _searchCtrl,
-                hint: TaxiRouteStrings.searchCity,
-                leadingArt: ListingArt.search,
-                inputFormatters: noEmojiInputFormatters,
-                onChanged: _onSearch,
-              ),
-              Expanded(child: _body()),
-            ],
-          ),
+      height: listSheetHeight(context, DS.s(634)),
+      child: Sheet3D(
+        tone: _tone,
+        art: ListingArt.taxi,
+        centerTitle: false,
+        scrollable: false,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetListHeader(
+              tone: _tone,
+              title: widget.title,
+              subtitle: TaxiRouteStrings.sheetSub,
+              action: TaxiRouteStrings.otherPlace,
+              onAction: () => Navigator.pop(context, const TaxiRouteOtherPlace()),
+            ),
+            SheetSearchField(
+              tone: _tone,
+              controller: _searchCtrl,
+              hint: TaxiRouteStrings.searchCity,
+              leadingArt: ListingArt.search,
+              inputFormatters: noEmojiInputFormatters,
+              onChanged: _onSearch,
+            ),
+            Expanded(child: _body()),
+          ],
         ),
       ),
     );

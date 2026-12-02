@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/widgets/global_location_gates.dart';
@@ -32,8 +33,8 @@ void main() {
 
   test('trip pages stay exempt and an unrelated page is gated', () {
     Get.put<AuthController>(_Auth());
-    expect(GlobalLocationGates.locationExempt(AppRoutes.tripPlan), isTrue);
-    expect(GlobalLocationGates.locationExempt(AppRoutes.myTrips), isTrue);
+    expect(GlobalLocationGates.locationExempt(OutingRouteNames.page), isTrue);
+    expect(GlobalLocationGates.locationExempt(OutingRouteNames.myOutings), isTrue);
     expect(GlobalLocationGates.locationExempt(AppRoutes.notifications), isFalse);
   });
 }

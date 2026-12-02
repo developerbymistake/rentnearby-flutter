@@ -126,12 +126,9 @@ class EditProfileController extends GetxController {
       name.value.trim().isNotEmpty &&
       name.value.trim().length <= ProfileRules.nameMax &&
       about.value.trim().isNotEmpty &&
-      interests.length >= ProfileRules.interestsMin &&
-      interests.length <= ProfileRules.interestsMax &&
-      skills.length >= ProfileRules.skillsMin &&
-      skills.length <= ProfileRules.skillsMax &&
-      places.length >= ProfileRules.placesMin &&
-      places.length <= ProfileRules.placesMax;
+      ProfileRules.listOk(interests.length, ProfileRules.interestsMin, ProfileRules.interestsMax) &&
+      ProfileRules.listOk(skills.length, ProfileRules.skillsMin, ProfileRules.skillsMax) &&
+      ProfileRules.listOk(places.length, ProfileRules.placesMin, ProfileRules.placesMax);
 
   bool get canSave => !saving.value && changeCount > 0 && valid;
 

@@ -18,17 +18,13 @@ const _id = 'a1b2c3d4-0001-4a00-8000-000000000001';
 Map<String, dynamic> _sample(String name) =>
     jsonDecode(File('test/features/taxi_request/samples/$name').readAsStringSync()) as Map<String, dynamic>;
 
+// 07 section 3.4 shape: one city, days {date, taxi, places}, no km or time.
 Map<String, dynamic> _nineDays(Map<String, dynamic> base) {
-  const cities = ['Nainital', 'Nainital', 'Nainital', 'Ranikhet', 'Kausani', 'Almora', 'Almora', 'Jim Corbett', 'Jim Corbett'];
   final days = [
     for (var i = 0; i < 9; i++)
       {
-        'day': i + 1,
         'date': '2026-12-${18 + i}',
-        'city': cities[i],
         'taxi': i != 2 && i != 6 && i != 8,
-        'km': 20 + i,
-        'minutes': 230 + i * 20,
         'places': ['Naini Lake', 'Snow View Point', 'Eco Cave Gardens', 'A very long place name for overflow checking'],
       },
   ];
@@ -39,18 +35,12 @@ Map<String, dynamic> _nineDays(Map<String, dynamic> base) {
     'dateTo': '2026-12-26',
     'dayCount': 9,
     'nightCount': 8,
-    'sightseeingDayCount': 6,
+    'sightseeingDayCount': 9,
     'trip': {
       ...trip,
-      'cities': [
-        {'name': 'Nainital', 'nights': 3, 'from': '2026-12-18', 'to': '2026-12-21'},
-        {'name': 'Ranikhet', 'nights': 1, 'from': '2026-12-21', 'to': '2026-12-22'},
-        {'name': 'Kausani', 'nights': 1, 'from': '2026-12-22', 'to': '2026-12-23'},
-        {'name': 'Almora', 'nights': 2, 'from': '2026-12-23', 'to': '2026-12-25'},
-        {'name': 'Jim Corbett', 'nights': 1, 'from': '2026-12-25', 'to': '2026-12-26'},
-      ],
-      'drop': {'name': 'Kathgodam', 'sameAsPickup': true, 'date': '2026-12-26'},
+      'drop': {'name': 'Kathgodam', 'sameAsPickup': true, 'date': '2026-12-26', 'time': null, 'eventPlace': false},
       'days': days,
+      'places': const <String>[],
     },
   };
 }
@@ -162,7 +152,10 @@ void main() {
     expect(_t('3 nights · 18 to 21 Dec'), findsOneWidget);
     expect(_t('Kathgodam hub · 21 Dec'), findsOneWidget);
     expect(_t('Day 1 · Fri 18 Dec'), findsOneWidget);
-    expect(_t('25 km · 6 h 10 m'), findsOneWidget);
+    expect(_t('Nainital'), findsNWidgets(5), reason: 'the one city: route stop and the chip of each of the 4 days');
+    expect(_t('Naini Lake, Naina Devi Temple, Snow View Point, Mall Road'), findsOneWidget);
+    expect(find.textContaining(' km'), findsNothing, reason: '07 section 3.4: no km or time line');
+    expect(_t('Ranikhet'), findsNothing);
     expect(_t('Taxi needed'), findsNWidgets(3));
     expect(_t('No taxi needed'), findsOneWidget);
     expect(_t('Own plan'), findsOneWidget);

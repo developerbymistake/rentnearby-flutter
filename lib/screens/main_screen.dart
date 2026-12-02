@@ -44,9 +44,9 @@ import '../navigation/tab_keys.dart';
 import '../controllers/tour_controller.dart';
 import '../features/stay/guest/stay_guest_controller.dart';
 import '../features/taxi/requests/controllers/driver_ready_controller.dart';
-import '../features/trip/controllers/my_trips_controller.dart';
-import '../features/trip/models/trip_model.dart';
-import '../features/trip/widgets/trip_bar.dart';
+import '../features/friends/friend_state_store.dart';
+import '../features/outings/controllers/my_outings_controller.dart';
+import '../features/outings/models/outing_models.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -96,7 +96,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // resume below, not via a live push.
     Get.put(NotificationController());
     final traveller = _auth.canUseTravellerFeatures;
-    if (traveller) Get.put(MyEnquiryCountController());
+    if (traveller) {
+      Get.put(MyEnquiryCountController());
+      MyOutingsController.to;
+      FriendStateStore.to;
+    }
     BuddyBindings.ensure(traveller: traveller);
     SocialBindings.ensure(traveller: traveller);
     OwnerShellBindings.ensure(_shellKind);
@@ -118,7 +122,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _bannerCtrl = Get.put(BannerController());
     Get.put(BannerHubService());
     if (_auth.taxisEnabled) DriverReadyController.to;
-    _packWarmup.start(userLocation: _locationCtrl.userLocation, trips: traveller ? MyTripsController.to.active : <TripSummaryModel>[].obs);
+    _packWarmup.start(userLocation: _locationCtrl.userLocation, trips: traveller ? MyOutingsController.to.home.items : <Outing>[].obs);
     WidgetsBinding.instance.addObserver(this);
     _bannerDistrictWorker = ever(_locationCtrl.selectedDistrict, (district) {
       if (district != null) {
@@ -198,8 +202,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _tabConfigWorker?.dispose();
     _shellWorker?.dispose();
     _packWarmup.dispose();
-    // Permanent for the session (trip bar, Home card); the next login must not see these trips.
-    if (Get.isRegistered<MyTripsController>()) Get.delete<MyTripsController>(force: true);
+    // Permanent for the session; the next login must not see these trips.
+    if (Get.isRegistered<MyOutingsController>()) Get.delete<MyOutingsController>(force: true);
     super.dispose();
   }
 
@@ -359,9 +363,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               )),
             ),
             bottomNavigationBar: AppBottomDock(
-              banner: Obx(() => _locationCtrl.hasActiveGate || _auth.isLoggingOut.value || _auth.isOwnerShell || !_auth.canUseTravellerFeatures
-                  ? const SizedBox.shrink()
-                  : const TripBar()),
               nav: Obx(() => _buildBottomNav()),
             ),
           ),
@@ -418,7 +419,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildBottomNav() {
-    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     _tabConfigCtrl.version.value;
     final slots = TabShell.slots(_shellKind);
     return TemplateBottomBar(

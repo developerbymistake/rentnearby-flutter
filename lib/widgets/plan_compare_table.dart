@@ -70,10 +70,12 @@ class PlanCompareTable extends StatelessWidget {
   final Color accent;
   final String? featureKey;
   final List<PlanRowData> planRows;
+  final String? headLabel;
+  final bool? showBest;
 
-  const PlanCompareTable({super.key, required this.rows, required this.paidNames, required this.accent, this.featureKey, this.planRows = const []});
+  const PlanCompareTable({super.key, required this.rows, required this.paidNames, required this.accent, this.featureKey, this.planRows = const [], this.headLabel, this.showBest});
 
-  bool get _showBest => paidNames.length == 1;
+  bool get _showBest => showBest ?? paidNames.length == 1;
 
   String? get _key {
     if (featureKey != null) return featureKey;
@@ -100,6 +102,7 @@ class PlanCompareTable extends StatelessWidget {
       tone: PlanLook.toneOf(_key),
       paidNames: paidNames,
       showBest: _showBest,
+      headLabel: headLabel,
       rows: [
         ...planRows,
         for (final r in rows) PlanRowData(label: r.label, art: artFor(r.label), cells: [for (final c in r.cells) _cell(c)]),

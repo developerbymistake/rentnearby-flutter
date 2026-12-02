@@ -15,7 +15,8 @@ const _renderOnly = {
   // chat_controller.dart reads them only to tell a real old chat from enquiry cards.
   "'contact_request'": ['lib/widgets/chat_message_bubble.dart', 'lib/controllers/chat_controller.dart'],
   "'schedule_proposal'": ['lib/widgets/chat_message_bubble.dart', 'lib/controllers/chat_controller.dart'],
-  'Open chat': <String>[],
+  // The plan / event group chat (outing page) is a new chat, not the removed enquiry chat.
+  'Open chat': ['lib/features/outings/outing_strings.dart'],
   'Propose a price': <String>[],
   'Request contact number': <String>[],
   'Schedule a visit': <String>[],

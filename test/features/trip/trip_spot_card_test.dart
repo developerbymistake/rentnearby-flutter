@@ -3,12 +3,10 @@ import 'dart:io';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/trip/models/trip_spot_model.dart';
 import 'package:bakhli/features/trip/trip_strings_spots_x.dart';
-import 'package:bakhli/features/trip/utils/trip_spot_picks.dart';
 import 'package:bakhli/features/trip/utils/trip_spots_cache.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_card.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_detail_sheet.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_row.dart';
-import 'package:bakhli/features/trip/widgets/trip_spots_extras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -412,105 +410,4 @@ void main() {
     });
   });
 
-  group('suggestion', () {
-    TripSuggestionCard sug({TripSpotModel? spot, String away = '20 min away', String? label, VoidCallback? onAdd, VoidCallback? onDismiss}) => TripSuggestionCard(
-          spot: spot ?? _spot(id: 'mall', name: 'Mall Road Ridge'),
-          away: away,
-          semanticsLabel: label,
-          onAdd: onAdd ?? () {},
-          onDismiss: onDismiss ?? () {},
-        );
-
-    testWidgets('photo thumbnail, name and minutes, Add and dismiss callbacks', (t) async {
-      var add = 0, dismiss = 0;
-      await _host(t, sug(onAdd: () => add++, onDismiss: () => dismiss++));
-      await t.pump(const Duration(milliseconds: 800));
-      expect(find.text('Mall Road Ridge'), findsOneWidget);
-      expect(find.text('20 min away'), findsOneWidget);
-      expect(_shown.single, contains('w_320,h_320'));
-      expect(find.byType(Art3D), findsNothing);
-      await t.tap(find.text(TripStringsSpotsX.add));
-      await t.tap(find.byTooltip(TripStringsSpotsX.dismiss));
-      await t.pump(const Duration(milliseconds: 300));
-      expect(add, 1);
-      expect(dismiss, 1);
-    });
-
-    testWidgets('no photo: category art tile and km text', (t) async {
-      await _host(t, sug(spot: _spot(id: 'temple', name: 'Naina Devi Temple', photos: 0, category: 'temple'), away: 'about 1 km away'));
-      await t.pump(const Duration(milliseconds: 800));
-      expect(_shown, isEmpty);
-      final art = t.widget<Art3D>(find.byType(Art3D));
-      expect(art.size, 44);
-      expect(art.asset, TripSpotLook.assetOf('temple'));
-      expect(find.text('about 1 km away'), findsOneWidget);
-    });
-
-    testWidgets('mock S5: thumb 54 r14, name and distance roles, Add tap area 44, card radius 20', (t) async {
-      await _host(t, sug());
-      await t.pump(const Duration(milliseconds: 800));
-      final thumb = find.descendant(of: find.byType(TripSuggestionCard), matching: find.byType(ClipRRect)).first;
-      expect(t.getSize(thumb), Size(DS.s(54), DS.s(54)));
-      expect(t.widget<ClipRRect>(thumb).borderRadius, DS.circular(14));
-      final name = t.widget<Text>(find.text('Mall Road Ridge'));
-      expect(name.style!.fontSize, DS.f(13));
-      expect(name.style!.fontWeight, FontWeight.w600);
-      final away = t.widget<Text>(find.text('20 min away'));
-      expect(away.style!.fontSize, DS.f(12.5));
-      expect(t.getSize(find.byType(GradientPillButton)).height, DS.s(34));
-      final hit = find.ancestor(of: find.byType(GradientPillButton), matching: find.byType(ConstrainedBox)).first;
-      expect(t.getSize(hit).height, greaterThanOrEqualTo(DS.s(KitMetrics.touch)));
-      final box = t.widget<DecoratedBox>(find.descendant(of: find.byType(TripSuggestionCard), matching: find.byType(DecoratedBox)).first);
-      expect((box.decoration as BoxDecoration).borderRadius, DS.circular(20));
-    });
-
-    testWidgets('sits right under the added card: gap 20 like the mock', (t) async {
-      await _host(t, Column(children: [TripSpotRow(spot: _spot(photos: 3), selected: true, onToggle: () {}), sug()]));
-      await t.pump(const Duration(milliseconds: 800));
-      final card = t.getRect(find.descendant(of: find.byType(TripSpotCard), matching: find.byWidgetPredicate((w) => w is Container && w.foregroundDecoration != null)).first);
-      final box = t.getRect(find.descendant(of: find.byType(TripSuggestionCard), matching: find.byType(DecoratedBox)).first);
-      expect(box.top - card.bottom, closeTo(DS.gv(16) + DS.gv(4), 0.5));
-    });
-
-    testWidgets('dismiss target is at least 44 dp', (t) async {
-      await _host(t, sug());
-      await t.pump(const Duration(milliseconds: 800));
-      final size = t.getSize(find.byType(IconButton));
-      expect(size.width, greaterThanOrEqualTo(DS.s(44)));
-      expect(size.height, greaterThanOrEqualTo(DS.s(44)));
-    });
-
-    testWidgets('semantics label is the nearbyText sentence', (t) async {
-      final h = t.ensureSemantics();
-      final added = _spot(id: 'snow', name: 'Snow View Point');
-      final near = _spot(id: 'mall', name: 'Mall Road Ridge');
-      final n = TripNearby(near, 20, 3);
-      await _host(t, sug(spot: near, away: TripSpotPicks.awayText(n), label: TripSpotPicks.nearbyText(added, n)));
-      await t.pump(const Duration(milliseconds: 800));
-      expect(find.bySemanticsLabel('Mall Road Ridge is 20 min from Snow View Point. Add it?'), findsOneWidget);
-      h.dispose();
-    });
-
-    for (final w in [320.0, 360.0, 411.0]) {
-      for (final s in [1.0, 1.3]) {
-        testWidgets('no exception at $w x $s, sides match the card', (t) async {
-          await _host(
-            t,
-            Column(children: [
-              TripSpotRow(spot: _spot(photos: 3), selected: true, onToggle: () {}),
-              sug(spot: _spot(id: 'mall', name: 'Mall Road Ridge and the old cable car station')),
-            ]),
-            size: Size(w, 1000),
-            scale: s,
-          );
-          await t.pump(const Duration(milliseconds: 800));
-          expect(t.takeException(), isNull);
-          expect(t.getSize(find.byType(IconButton)).height, greaterThanOrEqualTo(DS.s(44)));
-          final box = t.getRect(find.descendant(of: find.byType(TripSuggestionCard), matching: find.byType(DecoratedBox)).first);
-          expect(box.left, closeTo(DS.s(14), 0.5));
-          expect(box.right, closeTo(w - DS.s(14), 0.5));
-        });
-      }
-    }
-  });
 }

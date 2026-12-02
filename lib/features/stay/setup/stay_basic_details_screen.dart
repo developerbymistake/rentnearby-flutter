@@ -35,8 +35,9 @@ import '../../stay_owner/widgets/stay_widgets.dart';
 import '../../stay_owner/strings/stay_gate_strings.dart';
 import '../../stay_owner/strings/stay_setup_strings.dart';
 import '../../trip/models/trip_city_model.dart';
+import 'stay_onboarding_strings.dart';
 import 'stay_option_sets.dart';
-import 'stay_city_search.dart';
+import '../../owner_core/onboarding/owner_city_search.dart';
 import 'stay_option_tiles.dart';
 import 'stay_registration_validators.dart';
 import 'stay_rooms_form.dart';
@@ -102,6 +103,8 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   int _uploadTotal = 0;
   double _uploadProgress = 0.0;
   int _step = 0;
+  // Onboarding splits stage 0 (About / Registration) and stage 1 (Pin / Address) into two pages each.
+  int _sub = 0;
   bool _photosOnly = false;
   String? _photoError;
   late final StayRoomsFormController _rooms = StayRoomsFormController(onboarding: true, ctrl: _ctrl);
@@ -177,17 +180,30 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     if (!PlanGate.loaded) return PlanKeys.plusSeed[PlanKey.photos] ?? PlanGate.limit(PlanKey.photos);
     return PlanGate.limit(PlanKey.photos);
   }
-  static final _tone = ListingTone.forest;
+  ListingTone get _tone => _onboarding ? ListingTone.indigo : ListingTone.forest;
 
-  static final _locationStyle = LocationStepStyle(
-    circleColorHex: SetupKit.stayHex,
-    userDotColorHex: SetupKit.userDotHex,
-    accentColor: DesignColors.primary,
-    addressSpinnerColor: DesignColors.primary,
-    addressPrefixIcon: Icons.hotel_rounded,
-    pinStepTitle: 'Pin Your Location *',
-    pinHintNoun: 'stay',
-  );
+  static const _pageCount = 7;
+
+  int get _page => !_onboarding
+      ? _step
+      : switch (_step) {
+          0 => _sub,
+          1 => 2 + _sub,
+          _ => _step + 2,
+        };
+
+  bool get _onMapPage => _onboarding && _step == 1 && _sub == 0;
+
+  LocationStepStyle get _locationStyle => LocationStepStyle(
+        circleColorHex: _onboarding ? DesignHex.of(ListingTone.indigo.g2) : SetupKit.stayHex,
+        userDotColorHex: SetupKit.userDotHex,
+        accentColor: DesignColors.primary,
+        addressSpinnerColor: DesignColors.primary,
+        addressPrefixIcon: Icons.hotel_rounded,
+        pinStepTitle: 'Pin Your Location *',
+        pinHintNoun: 'stay',
+        tone: _onboarding ? ListingTone.indigo : null,
+      );
 
   bool get _hasChanges =>
       _dirty ||
@@ -242,7 +258,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           if (mounted) resolveAddressIfNeeded();
         });
       }
-      _prevStep = _step;
+      _prevStep = _page;
     }
     _nameCtrl.addListener(_markDirty);
     _descCtrl.addListener(_markDirty);
@@ -367,7 +383,11 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     } else if (_ctrl.lastErrorType != 'StayRegistrationRequired') {
       return;
     }
-    setState(() => _step = 0);
+    _leaveMap();
+    setState(() {
+      _step = 0;
+      _sub = 1;
+    });
     if (focus != null) {
       final f = focus;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -398,7 +418,12 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   void _handleLocationStale() {
     if (!mounted || _step < 1) return;
     if (_onboarding && _step > 2) return;
-    if (_step != 1) setState(() => _step = 1);
+    if (_step != 1 || _sub != 0) {
+      setState(() {
+        _step = 1;
+        _sub = 0;
+      });
+    }
     AppToast.info('Your location may have changed — please recheck your pin.');
   }
 
@@ -550,7 +575,105 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     _dirty = true;
   }
 
+  void _leaveMap() {
+    if (_step == 1 && (!_onboarding || _sub == 0)) setLocationStepActive(false);
+  }
+
+  bool _aboutValid() {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      AppToast.error('Please enter your stay name');
+      _nameFocusNode.requestFocus();
+      return false;
+    }
+    if (name.length < 2) {
+      AppToast.error('Stay name must be 2 to 80 characters');
+      _nameFocusNode.requestFocus();
+      return false;
+    }
+    if (_stayTypeId == null) {
+      AppToast.error('Please select a stay type');
+      return false;
+    }
+    if (_vehicleAccess == null) {
+      AppToast.error('Please select vehicle access');
+      return false;
+    }
+    if (_hostLivesHere == null) {
+      AppToast.error('Please tell us if the host lives here');
+      return false;
+    }
+    return true;
+  }
+
+  void _handleOnboardingNext() {
+    if (_step == 0 && _sub == 0) {
+      if (!_aboutValid()) return;
+      FocusScope.of(context).unfocus();
+      setState(() => _sub = 1);
+      return;
+    }
+    if (_step == 0) {
+      setState(() => _showRegRequired = true);
+      final regError = _validateRegistration();
+      if (regError != null) {
+        AppToast.error(regError);
+        return;
+      }
+      FocusScope.of(context).unfocus();
+      setState(() {
+        _step = 1;
+        _sub = 0;
+      });
+      _enterLocationStep();
+      return;
+    }
+    if (_step == 1 && _sub == 0) {
+      if (pinnedOrLiveLocation == null) {
+        AppToast.error('Waiting for GPS location. Please enable location and try again.');
+        return;
+      }
+      snapLocationToUserIfUnset();
+      if (selectedDistrictId == null) {
+        AppToast.error('Please select a district to continue');
+        return;
+      }
+      setLocationStepActive(false);
+      setState(() => _sub = 1);
+      return;
+    }
+    if (_step == 1) {
+      if (selectedDistrictId == null) {
+        AppToast.error('Please select a district to continue');
+        return;
+      }
+      if (!hasAddressText) {
+        AppToast.error('Address is required');
+        focusAddressField();
+        return;
+      }
+      FocusScope.of(context).unfocus();
+      setState(() => _step = 2);
+      return;
+    }
+    if (_step == 2 && _photos.isEmpty) {
+      AppToast.error('Please add at least 1 photo of your stay');
+      return;
+    }
+    if (_step == 2) {
+      _save();
+    } else if (_step == 3) {
+      _roomsPrimary();
+    } else {
+      _submit();
+    }
+  }
+
   void _handleNext() {
+    if (_onboarding) {
+      _handleOnboardingNext();
+      return;
+    }
     if (_step == 0) {
       final name = _nameCtrl.text.trim();
       if (name.isEmpty) {
@@ -671,6 +794,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       setState(() {
         _showRegRequired = true;
         _step = 0;
+        _sub = 1;
       });
       return;
     }
@@ -740,6 +864,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       setState(() {
         _showRegRequired = true;
         _step = 0;
+        _sub = 1;
       });
       return;
     }
@@ -781,12 +906,18 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     if (ok) _savedBasicKey = bodyKey;
     if (!ok) {
       if (_ctrl.lastErrorType == 'OnboardingClosed' || _ctrl.lastErrorType == 'StayOutsideDistrict') {
-        setState(() => _step = 1);
+        setState(() {
+          _step = 1;
+          _sub = 0;
+        });
         _showOnboardingClosed(errorType: _ctrl.lastErrorType, serverMessage: _ctrl.lastErrorMessage);
         return;
       }
       if (_ctrl.lastErrorType == OwnerErrorTypes.phoneNotAllowed) {
-        setState(() => _step = 0);
+        setState(() {
+          _step = 0;
+          _sub = 0;
+        });
         return;
       }
       _showServerRegistrationError();
@@ -939,14 +1070,23 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   }
 
   void _goBackPage() {
-    if (_step == 1) setLocationStepActive(false);
-    setState(() => _step--);
+    _leaveMap();
+    if (_onboarding && _sub == 1 && _step <= 1) {
+      FocusScope.of(context).unfocus();
+      setState(() => _sub = 0);
+      if (_step == 1) _enterLocationStep();
+      return;
+    }
+    setState(() {
+      _step--;
+      if (_onboarding && _step <= 1) _sub = 1;
+    });
   }
 
   void _handleBack() {
     if (_onboarding) {
       if (_busy) return;
-      if (_step > 0) {
+      if (_step > 0 || _sub > 0) {
         _goBackPage();
         return;
       }
@@ -963,7 +1103,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     }
   }
 
-  bool get _gatedFirstPage => _onboarding && _step == 0 && !_ctrl.mainBelow;
+  bool get _gatedFirstPage => _onboarding && _step == 0 && _sub == 0 && !_ctrl.mainBelow;
 
   void _openMenu() {
     final s = _ctrl.stay.value;
@@ -992,7 +1132,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         child: child,
       );
 
-  Widget _page() => switch (_step) {
+  Widget _editPage() => switch (_step) {
         0 => _detailsStep(),
         1 => _pageScroll(1, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [locationStepWidget(), addressFieldsWidget()])),
         2 => Obx(key: const ValueKey(2), () => _photosStep()),
@@ -1008,8 +1148,8 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final reverse = _step < _prevStep;
-    _prevStep = _step;
+    final reverse = _page < _prevStep;
+    _prevStep = _page;
     final overall = _uploadProgress.clamp(0.0, 1.0);
     final percent = (overall * 100).toInt();
     return PopScope(
@@ -1019,9 +1159,10 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         _handleBack();
       },
       child: Stack(children: [
-        Scaffold(
+        if (_onboarding) _onboardingScaffold(reverse) else Scaffold(
+          resizeToAvoidBottomInset: false,
           backgroundColor: ListingPalette.forest.page,
-          body: Column(children: [
+          body: KeyboardShield(child: Column(children: [
             StayPageHeader(
               title: _title,
               subtitle: _onboarding ? 'Step ${_step + 1} of 5' : 'Step 1 of 3',
@@ -1048,29 +1189,32 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                   transitionType: SharedAxisTransitionType.horizontal,
                   child: child,
                 ),
-                child: _page(),
+                child: _editPage(),
               ),
             ),
-          ]),
-          bottomNavigationBar: ListenableBuilder(
-            listenable: _rooms,
-            builder: (context, _) => Obx(() {
-              final saving = _ctrl.isSaving.value;
-              final disabled = saving ||
-                  _isFinalizing ||
-                  _isUploading ||
-                  _submitting ||
-                  (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || !hasAddressText));
-              return FormFooter(
-                tone: _tone,
-                primaryLabel: _primaryLabel,
-                onPrimary: disabled ? null : _handleNext,
-                primaryLoading: saving || _isFinalizing || _submitting || (_isUploading && !_askingRetry),
-                note: _onboarding && _step == _lastStep ? StaySetupStrings.dashboardOpens : null,
-                secondaryLabel: _step > 0 && !_photosOnly ? 'Back' : null,
-                onSecondary: _step > 0 && !_photosOnly && !_submitting ? _goBackPage : null,
-              );
-            }),
+          ])),
+          bottomNavigationBar: KeyboardDock(
+            safeArea: false,
+            child: ListenableBuilder(
+              listenable: _rooms,
+              builder: (context, _) => Obx(() {
+                final saving = _ctrl.isSaving.value;
+                final disabled = saving ||
+                    _isFinalizing ||
+                    _isUploading ||
+                    _submitting ||
+                    (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || !hasAddressText));
+                return FormFooter(
+                  tone: _tone,
+                  primaryLabel: _primaryLabel,
+                  onPrimary: disabled ? null : _handleNext,
+                  primaryLoading: saving || _isFinalizing || _submitting || (_isUploading && !_askingRetry),
+                  note: _onboarding && _step == _lastStep ? StaySetupStrings.dashboardOpens : null,
+                  secondaryLabel: _step > 0 && !_photosOnly ? 'Back' : null,
+                  onSecondary: _step > 0 && !_photosOnly && !_submitting ? _goBackPage : null,
+                );
+              }),
+            ),
           ),
         ),
         if (_isUploading && !_askingRetry)
@@ -1082,8 +1226,430 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           ),
         Obx(() => _ctrl.isSaving.value || _submitting ? _savingBusy() : const SizedBox.shrink()),
         if (_isFinalizing) const StayBusy(message: 'Please wait...'),
-        if (_step == 1 && showAddressResolveOverlay) const StayBusy(message: 'Please wait...', art: ListingArt.compass),
+        if (_step == 1 && showAddressResolveOverlay && !_onMapPage) const StayBusy(message: 'Please wait...', art: ListingArt.compass),
       ]),
+    );
+  }
+
+  // ── Onboarding look (mock SO2a..SO6): header arrow, thin 7-part bar, one question per page, pinned CTA ──
+
+  String get _obLabel => switch (_page) {
+        0 => StayOnboardingStrings.nextRegistration,
+        1 => StayOnboardingStrings.nextLocation,
+        2 => StayOnboardingStrings.confirmLocation,
+        3 => StayOnboardingStrings.nextPhotos,
+        4 => StayOnboardingStrings.nextRooms,
+        5 => switch (_rooms.action) {
+            StayRoomsAction.add => StayRoomsFormController.addLabel,
+            StayRoomsAction.save => StayRoomsFormController.saveLabel,
+            StayRoomsAction.next => StayOnboardingStrings.nextRules,
+          },
+        _ => StaySetupStrings.submit,
+      };
+
+  bool get _obDisabled =>
+      _ctrl.isSaving.value ||
+      _isFinalizing ||
+      _isUploading ||
+      _submitting ||
+      (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || (_sub == 1 && !hasAddressText)));
+
+  Widget _obCta() => ListenableBuilder(
+        listenable: _rooms,
+        builder: (context, _) => Obx(() {
+          final saving = _ctrl.isSaving.value;
+          final note = _step == _lastStep ? StaySetupStrings.dashboardOpens : null;
+          return FlowCta(
+            tone: _tone,
+            label: _obLabel,
+            onNext: _obDisabled ? null : _handleNext,
+            loading: saving || _isFinalizing || _submitting || (_isUploading && !_askingRetry),
+            above: note == null
+                ? null
+                : Text(note, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, height: 1.35)),
+          );
+        }),
+      );
+
+  Widget _roundButton({required IconData icon, required String label, VoidCallback? onTap}) {
+    final size = PageHeader3D.buttonSize;
+    return Tap3D(
+      onTap: onTap,
+      label: label,
+      exclude: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow)),
+        child: Icon(icon, size: DS.s(26), color: _tone.text),
+      ),
+    );
+  }
+
+  Widget _backButton() => _roundButton(
+        icon: Icons.chevron_left_rounded,
+        label: MaterialLocalizations.of(context).backButtonTooltip,
+        onTap: _isUploading ? null : _handleBack,
+      );
+
+  Widget _obHeader() {
+    final size = PageHeader3D.buttonSize;
+    return Padding(
+      padding: DS.insets(l: 18, t: 8, r: 18),
+      child: SizedBox(
+        height: size,
+        child: Row(children: [
+          if (_gatedFirstPage) SizedBox(width: size) else _backButton(),
+          const Spacer(),
+          if (_gatedFirstPage) _roundButton(icon: Icons.more_vert_rounded, label: StaySetupStrings.menuLabel, onTap: _openMenu),
+        ]),
+      ),
+    );
+  }
+
+  Widget _obPage(int page, {required String title, required String sub, required List<Widget> children, List<Widget> top = const []}) =>
+      SingleChildScrollView(
+        key: ValueKey('ob-$page'),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+        padding: EdgeInsets.only(bottom: DS.s(24)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ...top,
+          QuestionBlock(title: title, sub: sub, tone: _tone),
+          Padding(
+            padding: DS.gapInsets(l: 20, t: 24, r: 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+          ),
+        ]),
+      );
+
+  Widget _labelGap() => Gap.v(14);
+
+  // Quiet Skip on an optional field (mock .skp): shown while the field is empty, moves on like Next.
+  Widget _skipLabel(String text, TextEditingController ctrl) => ValueListenableBuilder<TextEditingValue>(
+        valueListenable: ctrl,
+        builder: (context, v, _) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(child: FieldLabel(text, first: true)),
+          if (v.text.trim().isEmpty)
+            Padding(
+              padding: EdgeInsets.only(right: DS.s(8), bottom: DS.s(7)),
+              child: Tap3D(
+                onTap: _busy ? null : _handleNext,
+                label: StayOnboardingStrings.skip,
+                child: Text(StayOnboardingStrings.skip, style: Ink3D.text(12.5, FontWeight.w600, Ink3D.hint, letterSpacing: 0)),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _stayTypeGrid({int columns = 3}) => Obx(() {
+        final types = _types.types;
+        if (types.isEmpty) {
+          if (_types.isLoading.value) return PillStatusBox.loading(tone: _tone);
+          return PillStatusBox.retry(tone: _tone, text: "Couldn't load stay types. Tap to retry.", onTap: _types.load);
+        }
+        return OptionTileGrid(
+          tone: _tone,
+          columns: columns,
+          items: StayOptionTiles.stayTypes([for (final t in types) t.name]),
+          isSelected: (i) => _stayTypeId == types[i].id,
+          onTap: (i) => setState(() {
+            _stayTypeId = types[i].id;
+            _dirty = true;
+          }),
+        );
+      });
+
+  Widget _vehicleGrid() => OptionTileGrid(
+        tone: _tone,
+        items: StayOptionTiles.vehicleAccess,
+        isSelected: (i) => _vehicleAccess == StayOptionSets.vehicleAccess[i].value,
+        onTap: (i) => setState(() {
+          _vehicleAccess = StayOptionSets.vehicleAccess[i].value;
+          _dirty = true;
+        }),
+      );
+
+  Widget _hostGrid() => OptionTileGrid(
+        tone: _tone,
+        columns: 2,
+        items: StayOptionTiles.hostLivesHere,
+        isSelected: (i) => _hostLivesHere == (i == 0),
+        onTap: (i) => setState(() {
+          _hostLivesHere = i == 0;
+          _dirty = true;
+        }),
+      );
+
+  Widget _nameField({String? label}) => PillField(
+        tone: _tone,
+        label: label,
+        controller: _nameCtrl,
+        focusNode: _nameFocusNode,
+        maxLength: 80,
+        inputFormatters: noEmojiInputFormatters,
+        textCapitalization: TextCapitalization.words,
+        hint: 'e.g. Himalayan Home',
+      );
+
+  Widget _descField({String? label}) => PillField(
+        tone: _tone,
+        label: label,
+        controller: _descCtrl,
+        maxLines: 3,
+        maxLength: 300,
+        inputFormatters: noEmojiInputFormatters,
+        hint: 'Describe amenities, nearby facilities, rules...',
+      );
+
+  // SO2a. Facilities only in Edit stay; Vehicle access and Host lives here stay required (open owner decision).
+  Widget _aboutPage() => _obPage(
+        0,
+        title: StayOnboardingStrings.aboutHeading,
+        sub: StayOnboardingStrings.aboutSub,
+        top: [
+          if (_ctrl.stay.value?.isRejected ?? false)
+            StayStrip(
+              art: ListingArt.warning,
+              text: StaySetupStrings.notApproved(_ctrl.stay.value?.rejectedReason),
+              fill: StayLook.redSoft,
+              ink: StayLook.redText,
+              margin: DS.insets(l: 18, t: 14, r: 18),
+            ),
+        ],
+        children: [
+          _nameField(label: StayOnboardingStrings.stayName),
+          _labelGap(),
+          const FieldLabel(StayOnboardingStrings.stayType, first: true),
+          _stayTypeGrid(columns: 2),
+          _labelGap(),
+          const FieldLabel(StayOnboardingStrings.vehicleAccess, first: true),
+          _vehicleGrid(),
+          _labelGap(),
+          const FieldLabel(StayOnboardingStrings.hostLivesHere, first: true),
+          _hostGrid(),
+          _labelGap(),
+          _skipLabel(StayOnboardingStrings.description, _descCtrl),
+          _descField(),
+        ],
+      );
+
+  // SO2b: type dropdown, number below it, document name only for Other, GSTIN optional on the same page.
+  Widget _registrationPage() => _obPage(
+        1,
+        title: StayOnboardingStrings.registrationHeading,
+        sub: StayOnboardingStrings.registrationSub,
+        children: [
+          _registrationFields(),
+          _labelGap(),
+          _skipLabel(StayOnboardingStrings.gstin, _gstinCtrl),
+          _gstinFields(),
+        ],
+      );
+
+  // SO3: full-screen map, city search on top, bottom confirm card; the pin is placed by a tap as before.
+  Widget _pinPage() {
+    final pad = MediaQuery.viewPaddingOf(context);
+    final hasGps = userLocation != null;
+    final hint = hasGps
+        ? (selectedLocation != null ? 'Pinned — tap inside your district to adjust' : 'Tap inside your district to pin your stay')
+        : 'Waiting for your GPS location...';
+    return Stack(
+      key: const ValueKey('ob-2'),
+      children: [
+        Positioned.fill(
+          child: hasGps
+              ? ColoredBox(color: StayOwnerInk.mapBase, child: pinMap())
+              : LayoutBuilder(builder: (context, box) => MapWait3D(tone: _tone, text: 'Getting your location...', height: box.maxHeight / DS.s(1))),
+        ),
+        Positioned(
+          left: 0,
+          top: pad.top,
+          right: 0,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            FlowStepBar(tone: _tone, count: _pageCount, index: _page),
+            Padding(
+              padding: DS.insets(l: 18, t: 10, r: 18),
+              child: Row(children: [
+                _backButton(),
+                Gap.h(10),
+                Expanded(child: mapOverlay ?? const SizedBox.shrink()),
+              ]),
+            ),
+          ]),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: DS.insets(l: 12, r: 16, b: 12),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(child: Text(StayOnboardingStrings.osm, style: Ink3D.text(9.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0))),
+                if (hasGps)
+                  Tooltip(
+                    message: StayOnboardingStrings.myLocation,
+                    excludeFromSemantics: true,
+                    child: Tap3D(
+                      onTap: recenterOnUser,
+                      label: StayOnboardingStrings.myLocation,
+                      child: Container(
+                        width: DS.s(44),
+                        height: DS.s(44),
+                        padding: DS.all(7),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: DS.shadows(StayOwnerInk.roundButton)),
+                        child: Image.asset(ListingArt.compass, fit: BoxFit.contain),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+            _pinCard(hint, pad.bottom),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _pinCard(String hint, double safeBottom) {
+    final district = resolvedDistrictName;
+    final place = trimmedAddress;
+    final resolving = isResolvingDistrict;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(26))),
+        boxShadow: DS.shadows(Ink3D.topEdge),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: safeBottom),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: DS.gapInsets(l: 20, t: 18, r: 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              Semantics(header: true, child: Text(StayOnboardingStrings.pinHeading, style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.2))),
+              Gap.v(6),
+              HintLine3D(tone: _tone, busy: isFetchingBoundary, text: hint),
+              if (resolving || district != null)
+                Container(
+                  padding: DS.sym(h: 14, v: 10),
+                  decoration: BoxDecoration(color: _tone.haloBase.withValues(alpha: Alpha.soft), borderRadius: DS.circular(16)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(
+                      resolving ? StayOnboardingStrings.detecting : (place.isEmpty ? StayOnboardingStrings.noValue : place),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: PillField.textStyle,
+                    ),
+                    if (!resolving && district != null)
+                      Text(StayOnboardingStrings.districtLine(district), style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                  ]),
+                ),
+            ]),
+          ),
+          _obCta(),
+        ]),
+      ),
+    );
+  }
+
+  Widget _readOnlyPlace(String label, String? value, {bool first = false}) => PillPickerField(
+        tone: _tone,
+        label: label,
+        firstLabel: first,
+        value: value ?? (isResolvingDistrict ? StayOnboardingStrings.detecting : StayOnboardingStrings.noValue),
+        trailing: const SizedBox.shrink(),
+        onTap: null,
+      );
+
+  // SO3d: district and city read-only from the pin, address required (500 with counter).
+  Widget _addressPage() => _obPage(
+        3,
+        title: StayOnboardingStrings.addressHeading,
+        sub: StayOnboardingStrings.addressSub,
+        children: [
+          _readOnlyPlace(StayOnboardingStrings.district, resolvedDistrictName, first: true),
+          _labelGap(),
+          _readOnlyPlace(StayOnboardingStrings.city, resolvedCityName),
+          _labelGap(),
+          PillField(
+            tone: _tone,
+            label: StayOnboardingStrings.address,
+            firstLabel: false,
+            controller: addressController,
+            focusNode: addressFocusNode,
+            maxLength: addressMaxLength,
+            inputFormatters: noEmojiInputFormatters,
+            hint: 'Street, landmark, nearby place...',
+          ),
+        ],
+      );
+
+  Widget _obBody() => switch (_page) {
+        0 => _aboutPage(),
+        1 => _registrationPage(),
+        2 => _pinPage(),
+        3 => _addressPage(),
+        4 => Obx(key: const ValueKey('ob-4'), () => _photosStep()),
+        5 => _obPage(5,
+            title: StayOnboardingStrings.roomsHeading,
+            sub: StayRoomsFormController.onboardingHint,
+            children: [StayRoomsForm(controller: _rooms, tone: _tone, plain: true)]),
+        _ => _obPage(6,
+            title: StayOnboardingStrings.rulesHeading,
+            sub: StayOnboardingStrings.rulesSub,
+            children: [StayRulesForm(controller: _rules, tone: _tone, plain: true)]),
+      };
+
+  Widget _onboardingScaffold(bool reverse) {
+    final map = _onMapPage;
+    final pages = PageTransitionSwitcher(
+      duration: templateTransitionDuration,
+      reverse: reverse,
+      layoutBuilder: (entries) => Stack(alignment: Alignment.topCenter, children: entries),
+      transitionBuilder: (child, animation, secondaryAnimation) => SharedAxisTransition(
+        fillColor: Colors.transparent,
+        animation: animation,
+        secondaryAnimation: secondaryAnimation,
+        transitionType: SharedAxisTransitionType.horizontal,
+        child: child,
+      ),
+      child: _obBody(),
+    );
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      backgroundColor: DesignColors.scaffold,
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient(_tone)),
+        child: KeyboardShield(
+          child: map
+              ? pages
+              : SafeArea(
+                  bottom: false,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        _obHeader(),
+                        FlowStepBar(tone: _tone, count: _pageCount, index: _page),
+                        Expanded(child: pages),
+                      ]),
+                    ),
+                  ),
+                ),
+        ),
+      ),
+      bottomNavigationBar: map
+          ? null
+          : Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
+                child: KeyboardDock(child: _obCta()),
+              ),
+            ),
     );
   }
 
@@ -1111,64 +1677,24 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           _card(
             art: ListingArt.stay,
             title: 'Stay Name',
-            child: PillField(
-              tone: _tone,
-              controller: _nameCtrl,
-              focusNode: _nameFocusNode,
-              maxLength: 80,
-              inputFormatters: noEmojiInputFormatters,
-              textCapitalization: TextCapitalization.words,
-              hint: 'e.g. Himalayan Home',
-            ),
+            child: _nameField(),
           ),
           _card(
             art: ListingArt.stay,
             title: 'Stay Type',
-            child: Obx(() {
-              final types = _types.types;
-              if (types.isEmpty) {
-                if (_types.isLoading.value) return PillStatusBox.loading(tone: _tone);
-                return PillStatusBox.retry(tone: _tone, text: "Couldn't load stay types. Tap to retry.", onTap: _types.load);
-              }
-              return OptionTileGrid(
-                tone: _tone,
-                items: StayOptionTiles.stayTypes([for (final t in types) t.name]),
-                isSelected: (i) => _stayTypeId == types[i].id,
-                onTap: (i) => setState(() {
-                  _stayTypeId = types[i].id;
-                  _dirty = true;
-                }),
-              );
-            }),
+            child: _stayTypeGrid(),
           ),
           _registrationCard(),
           _gstinCard(),
           _card(
             art: StayOwnerArt.automobile,
             title: 'Vehicle Access',
-            child: OptionTileGrid(
-              tone: _tone,
-              items: StayOptionTiles.vehicleAccess,
-              isSelected: (i) => _vehicleAccess == StayOptionSets.vehicleAccess[i].value,
-              onTap: (i) => setState(() {
-                _vehicleAccess = StayOptionSets.vehicleAccess[i].value;
-                _dirty = true;
-              }),
-            ),
+            child: _vehicleGrid(),
           ),
           _card(
             art: ListingArt.key,
             title: 'Host Lives Here',
-            child: OptionTileGrid(
-              tone: _tone,
-              columns: 2,
-              items: StayOptionTiles.hostLivesHere,
-              isSelected: (i) => _hostLivesHere == (i == 0),
-              onTap: (i) => setState(() {
-                _hostLivesHere = i == 0;
-                _dirty = true;
-              }),
-            ),
+            child: _hostGrid(),
           ),
           _card(
             art: ListingArt.sunrise,
@@ -1196,14 +1722,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
             art: ListingArt.speechBalloon,
             title: 'Description',
             optional: true,
-            child: PillField(
-              tone: _tone,
-              controller: _descCtrl,
-              maxLines: 3,
-              maxLength: 300,
-              inputFormatters: noEmojiInputFormatters,
-              hint: 'Describe amenities, nearby facilities, rules...',
-            ),
+            child: _descField(),
           ),
         ]),
       );
@@ -1245,10 +1764,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     _selectRegType(picked);
   }
 
-  Widget _registrationCard() => _card(
-        art: ListingArt.clipboard,
-        title: 'Registration',
-        child: Obx(() {
+  Widget _registrationCard() => _card(art: ListingArt.clipboard, title: 'Registration', child: _registrationFields());
+
+  Widget _registrationFields() => Obx(() {
           final types = _regTypes.types;
           if (types.isEmpty) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1303,16 +1821,13 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
               ),
             ],
           ]);
-        }),
-      );
+        });
 
-  Widget _gstinCard() {
+  Widget _gstinCard() => _card(art: ListingArt.moneyBag, title: 'GSTIN', optional: true, child: _gstinFields());
+
+  Widget _gstinFields() {
     final hasSaved = (_ctrl.stay.value?.hasGstin ?? false) && _gstinCtrl.text.isEmpty;
-    return _card(
-      art: ListingArt.moneyBag,
-      title: 'GSTIN',
-      optional: true,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         PillField(
           tone: _tone,
           controller: _gstinCtrl,
@@ -1335,8 +1850,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
               _dirty = true;
             }),
           ),
-      ]),
-    );
+      ]);
   }
 
   Widget _photoTile(int i) {
@@ -1413,13 +1927,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       else if (!_onboarding)
         Opacity(opacity: Alpha.v40, child: PhotoAddTile3D(tone: _tone, label: StaySetupStrings.addPhoto, onTap: null)),
     ];
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: DS.s(24)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _card(
-          art: ListingArt.camera,
-          title: StaySetupStrings.photosTitle,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Align(alignment: Alignment.centerRight, child: Text(StaySetupStrings.photoMeter(_photos.length, max), style: Ink3D.text(13, FontWeight.w700, _tone.text))),
             Gap.v(10),
             if (_photos.isEmpty && hidden.isEmpty)
@@ -1449,10 +1957,16 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                 padding: EdgeInsets.only(top: DS.gv(6)),
                 child: Semantics(liveRegion: true, child: Text(_photoError!, style: Ink3D.text(12, FontWeight.w600, DesignColors.error))),
               ),
-            Gap.v(8),
-            Text(StayGateStrings.photoHint, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey)),
-          ]),
-        ),
+            if (!_onboarding) ...[
+              Gap.v(8),
+              Text(StayGateStrings.photoHint, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey)),
+            ],
+          ]);
+    if (_onboarding) return _obPage(4, title: StayOnboardingStrings.photosHeading, sub: StayGateStrings.photoHint, children: [content]);
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: DS.s(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _card(art: ListingArt.camera, title: StaySetupStrings.photosTitle, child: content),
       ]),
     );
   }

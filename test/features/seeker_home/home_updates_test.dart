@@ -3,6 +3,7 @@ import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/seeker_home/home_updates.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
@@ -31,8 +32,8 @@ SocialMe _me({int invites = 2, int follow = 3, int join = 1}) {
   final j = socialMeJson(profile: myProfileJson());
   j['counts'] = {
     ...(j['counts'] as Map),
-    'followRequests': follow,
-    'tripInvites': invites,
+    'friendRequests': follow,
+    'invites': invites,
     'joinRequests': join,
   };
   return SocialMe.fromJson(j);
@@ -46,7 +47,7 @@ void _putMe(SocialMe? me) {
 final List<String> _visited = [];
 
 List<GetPage<dynamic>> _pages() => [
-      for (final r in [AppRoutes.myTrips, AppRoutes.people, AppRoutes.followRequests, AppRoutes.joinRequests, AppRoutes.travelBuddies])
+      for (final r in [AppRoutes.notifications, OutingRouteNames.friendRequests])
         GetPage(
           name: r,
           page: () {
@@ -58,7 +59,7 @@ List<GetPage<dynamic>> _pages() => [
 
 Widget _host() => const Scaffold(body: SingleChildScrollView(child: HomeUpdates()));
 
-const _ids = ['invites', 'follow', 'join'];
+const _ids = ['invites', 'friends', 'join'];
 
 Color? _pillColor(WidgetTester t, String id) {
   final boxes = find.descendant(of: find.byKey(ValueKey('home-upd-$id')), matching: find.byType(IgnorePointer));
@@ -101,9 +102,9 @@ void main() {
     expect(find.text('0'), findsOneWidget);
     expect(find.text('99+'), findsOneWidget);
     expect(_pillColor(t, 'invites'), const Color(0xFFFF5287));
-    expect(_pillColor(t, 'follow'), Ink3D.grey);
+    expect(_pillColor(t, 'friends'), Ink3D.grey);
     expect(find.bySemanticsLabel('Trip invites, 2'), findsOneWidget);
-    expect(find.bySemanticsLabel('Follow requests, 0'), findsOneWidget);
+    expect(find.bySemanticsLabel('Friend requests, 0'), findsOneWidget);
     await drain(t);
   });
 
@@ -118,29 +119,26 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('taps open My trips Joined and Follow requests', (t) async {
+  testWidgets('taps open the inbox and Friend requests', (t) async {
     _putMe(_me());
     await pumpSocial(t, _host(), pages: _pages());
     await t.tap(find.byKey(const ValueKey('home-upd-invites')));
     await settle(t);
-    expect(Get.arguments, {'tab': 'joined'});
     Get.back();
     await settle(t);
-    await t.tap(find.byKey(const ValueKey('home-upd-follow')));
+    await t.tap(find.byKey(const ValueKey('home-upd-friends')));
     await settle(t);
-    expect(Get.arguments, {'tab': 'received'});
-    expect(_visited, [AppRoutes.myTrips, AppRoutes.followRequests]);
+    expect(_visited, [AppRoutes.notifications, OutingRouteNames.friendRequests]);
     await drain(t);
   });
 
   for (final join in [0, 1, 7]) {
-    testWidgets('join tile always opens Travel groups on My posts ($join requests)', (t) async {
+    testWidgets('join tile always opens the requests inbox ($join requests)', (t) async {
       _putMe(_me(join: join));
       await pumpSocial(t, _host(), pages: _pages());
       await t.tap(find.byKey(const ValueKey('home-upd-join')));
       await settle(t);
-      expect(_visited, [AppRoutes.travelBuddies]);
-      expect(Get.arguments, {'tab': 'mine'});
+      expect(_visited, [AppRoutes.notifications]);
       await drain(t);
     });
   }
@@ -152,7 +150,7 @@ void main() {
     _putMe(_me());
     await pumpSocial(t, _host(), pages: _pages());
     expect(find.byKey(const ValueKey('home-upd-invites')), findsNothing);
-    expect(find.byKey(const ValueKey('home-upd-follow')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-upd-friends')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-upd-join')), findsOneWidget);
     await drain(t);
   });

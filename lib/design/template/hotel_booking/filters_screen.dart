@@ -106,7 +106,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
             textAlign: TextAlign.left,
             style: TextStyle(
                 color: TemplateTokens.grey,
-                fontSize: MediaQuery.of(context).size.width > 360 ? 18 : 16,
+                fontSize: MediaQuery.sizeOf(context).width > 360 ? 18 : 16,
                 fontWeight: FontWeight.normal),
           ),
         ),
@@ -219,7 +219,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
             textAlign: TextAlign.left,
             style: TextStyle(
                 color: TemplateTokens.grey,
-                fontSize: MediaQuery.of(context).size.width > 360 ? 18 : 16,
+                fontSize: MediaQuery.sizeOf(context).width > 360 ? 18 : 16,
                 fontWeight: FontWeight.normal),
           ),
         ),
@@ -249,7 +249,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
             textAlign: TextAlign.left,
             style: TextStyle(
                 color: TemplateTokens.grey,
-                fontSize: MediaQuery.of(context).size.width > 360 ? 18 : 16,
+                fontSize: MediaQuery.sizeOf(context).width > 360 ? 18 : 16,
                 fontWeight: FontWeight.normal),
           ),
         ),
@@ -344,7 +344,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
             textAlign: TextAlign.left,
             style: TextStyle(
                 color: TemplateTokens.grey,
-                fontSize: MediaQuery.of(context).size.width > 360 ? 18 : 16,
+                fontSize: MediaQuery.sizeOf(context).width > 360 ? 18 : 16,
                 fontWeight: FontWeight.normal),
           ),
         ),
@@ -371,7 +371,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
       ),
       child: Padding(
         padding: EdgeInsets.only(
-            top: MediaQuery.of(context).padding.top, left: 8, right: 8),
+            top: MediaQuery.paddingOf(context).top, left: 8, right: 8),
         child: Row(
           children: <Widget>[
             Container(

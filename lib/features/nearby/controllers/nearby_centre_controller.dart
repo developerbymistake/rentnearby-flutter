@@ -19,6 +19,7 @@ class NearbyCentreController extends GetxController {
   final _pinLabel = Rxn<String>();
   final _workers = <Worker>[];
   bool _mirrored = false;
+  bool _muted = false;
   LatLng? _lastGps;
 
   LocationController get _loc => Get.find<LocationController>();
@@ -33,8 +34,8 @@ class NearbyCentreController extends GetxController {
     super.onInit();
     final loc = _loc;
     _lastGps = loc.userLocation.value;
-    _workers.add(ever(loc.searchPinOverride, (_) => _bump()));
-    _workers.add(ever(loc.locationSelectionChanged, (_) => _bump()));
+    _workers.add(ever(loc.searchPinOverride, (_) => _bumpFromLoc()));
+    _workers.add(ever(loc.locationSelectionChanged, (_) => _bumpFromLoc()));
     _workers.add(ever(loc.userLocation, _onGps));
   }
 
@@ -47,6 +48,20 @@ class NearbyCentreController extends GetxController {
   }
 
   void _bump() => centreVersion.value++;
+
+  // Own mirror writes would bump once per field; setPin/clearPin bump once at the end instead.
+  void _bumpFromLoc() {
+    if (!_muted) _bump();
+  }
+
+  void _quiet(void Function() write) {
+    _muted = true;
+    try {
+      write();
+    } finally {
+      _muted = false;
+    }
+  }
 
   void _onGps(LatLng? p) {
     if (p == null || hasPin) {
@@ -77,7 +92,7 @@ class NearbyCentreController extends GetxController {
     final d = loc.selectedDistrict.value;
     final c = loc.autoCity.value;
     if (d != null && c != null) {
-      loc.beginSearchOverride(d, c, pin, label);
+      _quiet(() => loc.beginSearchOverride(d, c, pin, label));
       _mirrored = true;
     }
     _bump();
@@ -89,7 +104,7 @@ class NearbyCentreController extends GetxController {
     final loc = _loc;
     if (_mirrored) {
       _mirrored = false;
-      if (loc.searchPinOverride.value != null) loc.endSearchOverride();
+      if (loc.searchPinOverride.value != null) _quiet(loc.endSearchOverride);
     }
     _bump();
   }

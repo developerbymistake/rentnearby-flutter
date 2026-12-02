@@ -5,6 +5,7 @@ import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
 import '../../../utils/network_retry.dart';
 import '../../owner_core/json/owner_json.dart';
+import '../../stay_owner/enquiries_tab/stay_work_format.dart';
 import '../../stay_owner/home/stay_owner_home_controller.dart';
 import '../../trip/data/trip_enquiry_repository.dart';
 import '../../trip/models/trip_enquiry_model.dart';
@@ -24,7 +25,7 @@ class StayEnquiryBucket {
   static bool hasEnded(TripEnquiryModel e) {
     final out = e.checkOut;
     if (out == null) return false;
-    final now = DateTime.now();
+    final now = StayWorkFormat.now();
     return DateTime(out.year, out.month, out.day).isBefore(DateTime(now.year, now.month, now.day));
   }
 

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
-import 'package:bakhli/screens/login_screen.dart';
 import 'package:bakhli/screens/phone_verify_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -55,19 +54,6 @@ void _expectHeaderAndCard(WidgetTester t, Size size, String title) {
   expect(t.takeException(), isNull);
 }
 
-Future<void> _toLoginOtp(WidgetTester t) async {
-  await t.enterText(find.byType(TextFormField).first, '9876543210');
-  FocusManager.instance.primaryFocus?.unfocus();
-  await t.tap(find.bySemanticsLabel('I agree to the Terms of Service and Privacy Policy'));
-  await t.pump();
-  await t.tap(find.text('Send OTP').last);
-  await t.pump();
-  await t.pump(const Duration(milliseconds: 500));
-  await t.tap(find.text('Confirm').last);
-  await t.pump(const Duration(milliseconds: 900));
-  await t.pump(const Duration(milliseconds: 900));
-}
-
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -86,20 +72,6 @@ void main() {
 
   for (final size in _sizes) {
     final tag = '${size.width.toInt()}x${size.height.toInt()}';
-
-    testWidgets('login phone, tapped field, keyboard 300 $tag', (t) async {
-      await _open(t, const LoginScreen(), size);
-      await _openKeyboard(t, find.byType(EditableText).first);
-      _expectHeaderAndCard(t, size, 'Bakhli');
-    });
-
-    testWidgets('login otp, tapped field, keyboard 300 $tag', (t) async {
-      await _open(t, const LoginScreen(), size);
-      await _toLoginOtp(t);
-      expect(find.text('Verify OTP'), findsOneWidget);
-      await _openKeyboard(t, find.byType(EditableText).first);
-      _expectHeaderAndCard(t, size, 'Bakhli');
-    });
 
     for (final change in [true, false]) {
       final name = change ? 'Change Number' : 'Verify Mobile';

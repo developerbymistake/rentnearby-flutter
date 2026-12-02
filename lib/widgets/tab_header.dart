@@ -12,13 +12,16 @@ import '../features/trip/enquiries/my_enquiry_count_controller.dart';
 double _u(double v) => DS.s(v, scaled: false);
 
 class TabHeaderIcons extends StatelessWidget {
-  const TabHeaderIcons({super.key, this.onSettings, this.settingsOnly = false});
+  const TabHeaderIcons({super.key, this.onSettings, this.settingsOnly = false, this.eyePill});
 
   static const Key settingsKey = ValueKey('tab_header_settings');
   static Color get gearTint => ListingPalette.coral.g1;
 
   final VoidCallback? onSettings;
   final bool settingsOnly;
+
+  /// Optional pill left of the gear (own profile P1: the profile views count).
+  final Widget? eyePill;
 
   static RxInt? _count<T extends GetxController>(RxInt Function(T) read) =>
       Get.isRegistered<T>() ? read(Get.find<T>()) : null;
@@ -36,9 +39,11 @@ class TabHeaderIcons extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = onSettings;
     if (settingsOnly && settings != null) {
+      final gear = _TabHeaderIcon(key: settingsKey, asset: ListingArt.gear, label: 'Settings', unread: null, onTap: settings, tint: gearTint);
+      final pill = eyePill;
       return Padding(
         padding: EdgeInsets.only(bottom: _u(2)),
-        child: _TabHeaderIcon(key: settingsKey, asset: ListingArt.gear, label: 'Settings', unread: null, onTap: settings, tint: gearTint),
+        child: pill == null ? gear : Row(mainAxisSize: MainAxisSize.min, children: [pill, SizedBox(width: _u(10)), gear]),
       );
     }
     return Padding(
@@ -116,13 +121,14 @@ class _TabHeaderIcon extends StatelessWidget {
 }
 
 class TabHeader extends StatelessWidget {
-  const TabHeader({super.key, required this.title, required this.subtitle, required this.color, this.onSettings, this.settingsOnly = false});
+  const TabHeader({super.key, required this.title, required this.subtitle, required this.color, this.onSettings, this.settingsOnly = false, this.eyePill});
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final Color color;
   final VoidCallback? onSettings;
   final bool settingsOnly;
+  final Widget? eyePill;
 
   @override
   Widget build(BuildContext context) {
@@ -148,15 +154,16 @@ class TabHeader extends StatelessWidget {
                         child: Text(title, maxLines: 1, style: Ink3D.text(28, FontWeight.w700, Ink3D.title, height: 1.25, scaled: false)),
                       ),
                     ),
-                    Padding(
-                      padding: EdgeInsets.only(top: _u(3)),
-                      child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0, scaled: false)),
-                    ),
+                    if (subtitle case final line?)
+                      Padding(
+                        padding: EdgeInsets.only(top: _u(3)),
+                        child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0, scaled: false)),
+                      ),
                   ],
                 ),
               ),
               SizedBox(width: _u(10)),
-              TabHeaderIcons(onSettings: onSettings, settingsOnly: settingsOnly),
+              TabHeaderIcons(onSettings: onSettings, settingsOnly: settingsOnly, eyePill: eyePill),
             ],
           ),
         ),
@@ -174,14 +181,16 @@ class TabHeaderFrame extends StatelessWidget {
     required this.child,
     this.onSettings,
     this.settingsOnly = false,
+    this.eyePill,
   });
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final Color color;
   final Widget child;
   final VoidCallback? onSettings;
   final bool settingsOnly;
+  final Widget? eyePill;
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +198,7 @@ class TabHeaderFrame extends StatelessWidget {
       lightIcons: false,
       child: Column(
         children: [
-          TabHeader(title: title, subtitle: subtitle, color: color, onSettings: onSettings, settingsOnly: settingsOnly),
+          TabHeader(title: title, subtitle: subtitle, color: color, onSettings: onSettings, settingsOnly: settingsOnly, eyePill: eyePill),
           Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: child)),
         ],
       ),

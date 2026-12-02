@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/home_controller.dart';
@@ -160,15 +161,12 @@ List<GetPage<dynamic>> routeStubs() => [
         AppRoutes.notifications,
         AppRoutes.chatsList,
         AppRoutes.stayDetail,
-        AppRoutes.myTrips,
         AppRoutes.tripExpenses,
-        AppRoutes.buddies,
-        AppRoutes.travelBuddies,
-        AppRoutes.people,
-        AppRoutes.followRequests,
-        AppRoutes.tripOverview,
         AppRoutes.tripReplies,
-        AppRoutes.tripDayPlan,
+        OutingRouteNames.page,
+        OutingRouteNames.myOutings,
+        OutingRouteNames.friendRequests,
+        OutingRouteNames.create,
       ])
         GetPage(
           name: r,

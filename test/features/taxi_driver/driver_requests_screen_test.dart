@@ -144,7 +144,7 @@ void main() {
       expect(_in(_ringingId, find.text(l)), findsOneWidget);
     }
     expect(_in(_ringingId, find.text('Traveller')), findsNothing);
-    expect(_in(_ringingId, find.text('Kathgodam to Nainital, Ranikhet')), findsOneWidget);
+    expect(_in(_ringingId, find.text('Kathgodam to Nainital')), findsOneWidget);
     expect(_key('request_accept_$_ringingId'), findsOneWidget);
     expect(_key('request_accept_$_bookedId'), findsNothing);
     expect(_key('request_accept_$_missedId'), findsNothing);

@@ -13,8 +13,8 @@ class _Repo extends TripEnquiryRepository {
   final calls = <String>[];
 
   @override
-  Future<SimilarStays> similar({required String tripId, required String stepKey, String? likeListingId, int limit = 3}) async {
-    calls.add('$tripId|$stepKey|$likeListingId');
+  Future<SimilarStays> similar({required String tripId, String? likeListingId, DateTime? checkIn, DateTime? checkOut, int limit = 3}) async {
+    calls.add('$tripId|$likeListingId');
     return reply;
   }
 }
@@ -77,7 +77,7 @@ void main() {
   testWidgets('shows Ask these N for the pre-ticked rows and sends nothing on its own', (t) async {
     final repo = _Repo(SimilarStays.fromJson({'free': 2, 'items': [_stay('a', fast: true), _stay('b'), _stay('c')]}));
     await _pump(t, repo);
-    expect(repo.calls, ['t1|stay:1|like']);
+    expect(repo.calls, ['t1|like']);
     expect(find.text(TripStringsEnq.askThese(2)), findsOneWidget);
     expect(find.textContaining(TripStringsEnq.repliesInDay), findsOneWidget);
     await t.tap(find.text('Stay c'));

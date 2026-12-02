@@ -139,7 +139,7 @@ class AuthController extends GetxController {
       case AppPlace.profile:
         openTab(AppTabs.profile);
       case AppPlace.trips:
-        Get.toNamed(AppRoutes.tripWhere);
+        break;
       case AppPlace.taxi:
         if (!detail && _tabs.isTaxiActive) Get.toNamed(AppRoutes.taxiList);
       case AppPlace.stays:
@@ -217,7 +217,6 @@ class AuthController extends GetxController {
   bool canOpenRoute(String route) {
     if (!AppRoutes.isRegistered(route)) return false;
     if (AppRoutes.travellerOnly.contains(route) && !canUseTravellerFeatures) return false;
-    if (AppRoutes.ownerOnly.contains(route) && !isOwner) return false;
     if (AppRoutes.stayOwnerOnly.contains(route) && !canListStays.value) return false;
     if (AppRoutes.taxiDriverOnly.contains(route) && !canListTaxis.value) return false;
     final tab = TabShell.tabForRoute(shellKind.value, route, null);
@@ -296,13 +295,25 @@ class AuthController extends GetxController {
 
   // ── Phone Login ───────────────────────────────────────────────────────────
 
+  /// Set when the last send was refused by the 60 s resend cooldown: seconds to wait and the server text.
+  int? otpWaitSeconds;
+  String? otpWaitMessage;
+
   Future<bool> sendLoginOtp(String phone) async {
+    otpWaitSeconds = null;
+    otpWaitMessage = null;
     try {
       isLoading.value = true;
       await ApiService.post('/auth/phone/send-otp', {'phoneNumber': phone});
       return true;
     } catch (e) {
-      AppToast.error(_otpSendError(e));
+      final wait = _otpCooldownSeconds(e);
+      if (wait != null) {
+        otpWaitSeconds = wait;
+        otpWaitMessage = _serverMessage(e) ?? 'Please wait before asking for a new code.';
+      } else {
+        AppToast.error(_otpSendError(e));
+      }
       return false;
     } finally {
       isLoading.value = false;
@@ -435,10 +446,16 @@ class AuthController extends GetxController {
     await StorageService.saveToken(token);
     final had = canUseTravellerFeatures;
     _syncRoleFromToken(token);
-    if (had && !canUseTravellerFeatures) TravellerSession.clear();
+    if (had && !canUseTravellerFeatures) {
+      TravellerSession.clear();
+      if (previousUserId != null) unawaited(SocialSessionHooks.wipeOutings(previousUserId));
+    }
     final userModel = UserModel.fromJson(userData);
     StorageService.saveUser(userModel);
-    if (previousUserId != null && previousUserId != userModel.id) unawaited(QuoteLocalWipe.run(previousUserId));
+    if (previousUserId != null && previousUserId != userModel.id) {
+      unawaited(QuoteLocalWipe.run(previousUserId));
+      unawaited(SocialSessionHooks.wipeOutings(previousUserId));
+    }
     user.value = userModel;
     _syncProfileFields(userModel);
     signupUsername.value = null;
@@ -494,6 +511,9 @@ class AuthController extends GetxController {
     }
     try {
       unawaited(NotificationService.to.clearDistrictTopic().catchError((_) {}));
+    } catch (_) {}
+    try {
+      await SocialSessionHooks.wipeOutings(buddyUserId).timeout(hubDisconnectTimeout);
     } catch (_) {}
     try {
       await StorageService.clearAll();
@@ -832,6 +852,29 @@ class AuthController extends GetxController {
     final mins = totalMinutes % 60;
     if (mins == 0) return '$hours hour${hours == 1 ? '' : 's'}';
     return '$hours hour${hours == 1 ? '' : 's'} $mins minute${mins == 1 ? '' : 's'}';
+  }
+
+  static const String otpCooldownType = 'OtpResendCooldown';
+
+  static String? _serverMessage(dynamic e) {
+    if (e is! DioException) return null;
+    final data = e.response?.data;
+    final error = data is Map ? data['error'] : null;
+    final m = error is Map ? error['message'] : null;
+    return m is String && m.trim().isNotEmpty ? m : null;
+  }
+
+  static int? _otpCooldownSeconds(dynamic e) {
+    if (e is! DioException || e.response?.statusCode != 429) return null;
+    final data = e.response?.data;
+    final error = data is Map ? data['error'] : null;
+    if (error is! Map || error['type'] != otpCooldownType) return null;
+    final header = int.tryParse(e.response?.headers.value('retry-after') ?? '');
+    final inner = data is Map ? data['data'] : null;
+    final raw = (inner is Map ? inner['retryAfterSeconds'] : null) ?? (error['data'] is Map ? (error['data'] as Map)['retryAfterSeconds'] : null);
+    final body = raw is num ? raw.toInt() : int.tryParse('${raw ?? ''}');
+    final s = header ?? body ?? 60;
+    return s.clamp(1, 600);
   }
 
   static String _otpSendError(dynamic e) {

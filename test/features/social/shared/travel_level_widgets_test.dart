@@ -21,7 +21,6 @@ Widget _list(List<Widget> children) => Scaffold(body: SingleChildScrollView(chil
 
 final _pages = [
   GetPage(name: AppRoutes.travelLevels, page: () => const TravelLevelsScreen()),
-  GetPage(name: AppRoutes.people, page: () => const Scaffold(body: Text('PEOPLE'))),
   GetPage(name: AppRoutes.settings, page: () => const Scaffold(body: Text('SETTINGS'))),
   GetPage(name: AppRoutes.editProfile, page: () => const Scaffold(body: Text('EDIT'))),
 ];
@@ -90,34 +89,27 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('my profile: white stat tiles, Trips = completed trips, panel opens the Travel levels page', (t) async {
+  testWidgets('my profile (RC-10): the level is the chip under the name; no panel; the Travel levels row opens the page', (t) async {
     final server = installServer();
     server.on('GET', '/social/me', socialMeJson(profile: myProfileJson(completedTrips: 124, level: 4)));
     putSeeker();
     Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), size: const Size(392, 2000), pages: _pages);
-    final trips = t.widget<Text>(find.text('124'));
-    expect(trips.style!.color, ProfileStatColors.trips);
-    expect(t.widget<Text>(find.text('128')).style!.color, ProfileStatColors.followers);
-    expect(t.widget<Text>(find.text('41')).style!.color, ProfileStatColors.following);
-    await t.tap(find.byKey(LevelPanelCard.panelKey));
+    await pumpSocial(t, const SeekerProfileScreen(), size: const Size(392, 2400), pages: _pages);
+    expect(find.byType(LevelPanelCard), findsNothing);
+    expect(find.descendant(of: find.byType(LevelChip), matching: find.text('Level 4')), findsOneWidget);
+    await t.tap(find.byKey(SeekerProfileScreen.levelsKey));
     await settle(t);
     expect(find.byType(TravelLevelsScreen), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('another traveller: trophy and count right of the name row', (t) async {
+  testWidgets('another traveller (RC-8): no level mark and no trip count', (t) async {
     final server = installServer();
     server.on('GET', '/social/travellers/kavya', travellerJson(completedTrips: 46, level: 3));
     putSeeker();
     await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    expect(find.byKey(TravellerLevelMark.markKey), findsOneWidget);
-    expect(t.widget<Text>(find.descendant(of: find.byType(ProfileCounters), matching: find.text('46'))).style!.color, ProfileStatColors.trips);
-    expect(find.descendant(of: find.byKey(TravellerLevelMark.markKey), matching: find.text('46')), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is Art3D && w.asset == ListingArt.trophyLevel3), findsOneWidget);
-    final mark = t.getRect(find.byKey(TravellerLevelMark.markKey));
-    final name = t.getRect(find.text('Kavya Sharma').first);
-    expect(mark.left, greaterThan(name.right));
+    expect(find.byKey(TravellerLevelMark.markKey), findsNothing);
+    expect(find.text('46'), findsNothing);
     await drain(t);
   });
 

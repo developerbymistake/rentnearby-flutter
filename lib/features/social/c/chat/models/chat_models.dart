@@ -1,4 +1,5 @@
 import '../../../../buddy/shared/buddy_json.dart';
+import '../../../../outings/models/outing_models.dart';
 import '../../../shared/social_models.dart';
 
 abstract final class RoomKind {
@@ -19,6 +20,8 @@ abstract final class RoomLock {
   static const String left = 'left';
   static const String plus = 'plus';
   static const String ownerOnly = 'ownerOnly';
+  // The outing is locked, hidden or ended more than 48 h ago: members read, nobody sends.
+  static const String readOnly = 'readOnly';
 }
 
 abstract final class RoomBucket {
@@ -38,6 +41,8 @@ class RoomTrip {
     this.isOwner = false,
     this.ownerName = '',
     this.onlyOwnerSends = false,
+    this.outingKind = OutingKind.plan,
+    this.readOnly = false,
   });
 
   final String tripId;
@@ -49,8 +54,10 @@ class RoomTrip {
   final bool isOwner;
   final String ownerName;
   final bool onlyOwnerSends;
+  final OutingKind outingKind;
+  final bool readOnly;
 
-  RoomTrip copyWith({bool? onlyOwnerSends, String? ownerName}) => RoomTrip(
+  RoomTrip copyWith({bool? onlyOwnerSends, String? ownerName, bool? readOnly}) => RoomTrip(
         tripId: tripId,
         title: title,
         memberCount: memberCount,
@@ -60,6 +67,8 @@ class RoomTrip {
         isOwner: isOwner,
         ownerName: ownerName ?? this.ownerName,
         onlyOwnerSends: onlyOwnerSends ?? this.onlyOwnerSends,
+        outingKind: outingKind,
+        readOnly: readOnly ?? this.readOnly,
       );
 
   factory RoomTrip.fromJson(Map<String, dynamic> j) => RoomTrip(
@@ -72,6 +81,8 @@ class RoomTrip {
         isOwner: BuddyJson.boolean(j['isOwner']),
         ownerName: BuddyJson.str(j['ownerName']),
         onlyOwnerSends: BuddyJson.boolean(j['onlyOwnerSends']),
+        outingKind: OutingKind.parse(j['outingKind']),
+        readOnly: BuddyJson.boolean(j['readOnly']),
       );
 }
 
@@ -84,8 +95,8 @@ class ChatRoomModel {
     this.peer,
     this.trip,
     this.subtitle,
-    this.peerFollowsMe = false,
-    this.iFollowPeer = false,
+    this.peerIsFriend = false,
+    this.muted = false,
     this.lastSeq = 0,
     this.lastReadSeq = 0,
     this.peerLastReadSeq,
@@ -103,8 +114,8 @@ class ChatRoomModel {
   final SocialPerson? peer;
   final RoomTrip? trip;
   final String? subtitle;
-  final bool peerFollowsMe;
-  final bool iFollowPeer;
+  final bool peerIsFriend;
+  final bool muted;
   final int lastSeq;
   final int lastReadSeq;
   final int? peerLastReadSeq;
@@ -130,6 +141,7 @@ class ChatRoomModel {
     int? unread,
     DateTime? lastMessageAt,
     String? preview,
+    bool? muted,
   }) =>
       ChatRoomModel(
         roomId: roomId,
@@ -139,8 +151,8 @@ class ChatRoomModel {
         peer: peer,
         trip: trip ?? this.trip,
         subtitle: subtitle,
-        peerFollowsMe: peerFollowsMe,
-        iFollowPeer: iFollowPeer,
+        peerIsFriend: peerIsFriend,
+        muted: muted ?? this.muted,
         lastSeq: lastSeq ?? this.lastSeq,
         lastReadSeq: lastReadSeq ?? this.lastReadSeq,
         peerLastReadSeq: peerLastReadSeq ?? this.peerLastReadSeq,
@@ -162,8 +174,8 @@ class ChatRoomModel {
       peer: peer == null ? null : SocialPerson.fromJson(peer),
       trip: trip == null ? null : RoomTrip.fromJson(trip),
       subtitle: BuddyJson.strOrNull(j['subtitle']),
-      peerFollowsMe: BuddyJson.boolean(j['peerFollowsMe']),
-      iFollowPeer: BuddyJson.boolean(j['iFollowPeer']),
+      peerIsFriend: BuddyJson.boolean(j['peerIsFriend']),
+      muted: BuddyJson.boolean(j['muted']),
       lastSeq: BuddyJson.integer(j['lastSeq']),
       lastReadSeq: BuddyJson.integer(j['lastReadSeq']),
       peerLastReadSeq: BuddyJson.intOrNull(j['peerLastReadSeq']),

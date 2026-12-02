@@ -5,7 +5,6 @@ import '../buddy_feedback.dart';
 import '../data/buddies_api.dart';
 import '../models/buddy_models.dart';
 import 'buddy_list_state.dart';
-import 'buddy_summary_controller.dart';
 
 class BlockedPeopleController extends GetxController {
   BlockedPeopleController({this.api = const BuddiesApi()});
@@ -62,7 +61,6 @@ class BlockedPeopleController extends GetxController {
       final before = items.length;
       items.removeWhere((e) => e.userId == userId);
       if (items.length != before && count.value > 0) count.value--;
-      BuddySummaryController.maybe?.load();
     } else {
       BuddyFeedback.writeFailed(r);
     }

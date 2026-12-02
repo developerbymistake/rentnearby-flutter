@@ -121,7 +121,7 @@ class _TourOverlayState extends State<TourOverlay>
     // 0.0, which _SpotlightPainter reads as the ring's static base state.
     if (!_pulseDecided) {
       _pulseDecided = true;
-      if (!MediaQuery.of(context).disableAnimations) {
+      if (!MediaQuery.disableAnimationsOf(context)) {
         _pulseController.repeat(reverse: true);
       }
     }
@@ -160,8 +160,8 @@ class _TourOverlayState extends State<TourOverlay>
     _shownRect = targetRect;
     _watchTarget();
     if (targetRect == null) return const SizedBox.shrink();
-    final screenSize = MediaQuery.of(context).size;
-    final viewPadding = MediaQuery.of(context).viewPadding;
+    final screenSize = MediaQuery.sizeOf(context);
+    final viewPadding = MediaQuery.viewPaddingOf(context);
     final isLast = widget.index == widget.total - 1;
     // Picks whichever side genuinely has more room, not a fixed screen-height
     // split — a target sitting anywhere past the halfway point can still have

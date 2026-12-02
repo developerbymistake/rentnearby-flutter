@@ -1,46 +1,42 @@
 import '../../shared/buddy_json.dart';
 
 abstract final class NoticeKinds {
-  static const String buddyRequest = 'BuddyRequest';
-  static const String tripInvite = 'TripInvite';
+  static const String friendRequest = 'FriendRequest';
+  static const String friendAccepted = 'FriendAccepted';
+  static const String planInvite = 'PlanInvite';
+  static const String planJoined = 'PlanJoined';
+  static const String memberRemoved = 'MemberRemoved';
+  static const String planUpdated = 'PlanUpdated';
+  static const String planDeleted = 'PlanDeleted';
+  static const String planHidden = 'PlanHidden';
+  static const String linkJoined = 'LinkJoined';
+  static const String friendJoined = 'FriendJoined';
   static const String paymentSaidPaid = 'PaymentSaidPaid';
   static const String settleReminder = 'SettleReminder';
   static const String paymentNotReceived = 'PaymentNotReceived';
   static const String expensesChanged = 'ExpensesChanged';
-  static const String tripRemoved = 'TripRemoved';
-  static const String tripDeleted = 'TripDeleted';
-  static const String buddyAccepted = 'BuddyAccepted';
-  static const String newBuddy = 'NewBuddy';
-  static const String tripJoined = 'TripJoined';
-  static const String planUpdated = 'PlanUpdated';
   static const String expenseAdded = 'ExpenseAdded';
   static const String shareChanged = 'ShareChanged';
-  static const String followRequest = 'FollowRequest';
-  static const String newFollower = 'NewFollower';
-  static const String followAccepted = 'FollowAccepted';
   static const String joinRequest = 'JoinRequest';
   static const String joinAccepted = 'JoinAccepted';
   static const String joinDeclined = 'JoinDeclined';
-  static const String followedPosted = 'FollowedPosted';
   static const String nearbyPosted = 'NearbyPosted';
+  static const String planLimitsChanged = 'PlanLimitsChanged';
+  static const String plansStarting = 'PlansStarting';
 
-  static const List<String> social = [followRequest, newFollower, followAccepted, joinRequest, joinAccepted, joinDeclined, followedPosted, nearbyPosted];
+  static const List<String> social = [joinRequest, joinAccepted, joinDeclined, nearbyPosted, planHidden, linkJoined, friendJoined];
+
+  static const List<String> money = [paymentSaidPaid, settleReminder, paymentNotReceived, expensesChanged, expenseAdded, shareChanged];
 
   static const List<String> all = [
-    buddyRequest,
-    tripInvite,
-    paymentSaidPaid,
-    settleReminder,
-    paymentNotReceived,
-    expensesChanged,
-    tripRemoved,
-    tripDeleted,
-    buddyAccepted,
-    newBuddy,
-    tripJoined,
+    friendRequest,
+    friendAccepted,
+    planInvite,
+    planJoined,
+    memberRemoved,
     planUpdated,
-    expenseAdded,
-    shareChanged,
+    planDeleted,
+    ...money,
     ...social,
   ];
 

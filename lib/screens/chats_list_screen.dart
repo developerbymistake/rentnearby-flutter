@@ -8,13 +8,12 @@ import '../config/shell_kind.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
 import '../features/social/c/chat/chats_inbox_widgets.dart';
+import '../features/social/c/chat/chat_strings_outing.dart';
 import '../features/social/c/chat/chats_strings.dart';
 import '../features/social/c/chat/models/chat_models.dart';
 import '../features/social/c/chat/rooms_controller.dart';
 import '../features/social/c/chat/social_room_rows.dart';
-import '../features/social/c/social_strings_c.dart';
 import '../features/social/c/widgets/icon_title_header.dart';
-import '../features/social/shared/social_nav.dart';
 import '../features/social/shared/social_strings.dart';
 import '../models/conversation_model.dart';
 import '../utils/input_formatters.dart';
@@ -158,6 +157,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     return KitStatusBar(
       lightIcons: false,
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: ListingPalette.forest.page,
         body: SafeArea(
           bottom: false,
@@ -182,8 +182,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
               ),
               if (rooms != null) _chips(rooms),
               Expanded(
-                child: _body(),
+                child: KeyboardShield(child: _body()),
               ),
+              const KeyboardDock(safeArea: false, child: SizedBox(width: double.infinity)),
             ],
           ),
         ),
@@ -325,7 +326,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   Widget _buildGroupsEmpty() => ListView(
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          ChatStateCard3D(tone: _tone, art: ListingArt.luggage, title: SocialStringsC.noTripChats, message: SocialStringsC.noTripChatsLine),
+          ChatStateCard3D(tone: _tone, art: ListingArt.luggage, title: ChatStrings.noTripChats, message: ChatStrings.noTripChatsLine),
         ],
       );
 
@@ -339,11 +340,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   Widget _buildSocialEmpty() => ListView(
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          ChatStateCard3D(tone: _tone, art: ListingArt.speechBalloon, title: SocialStringsC.noChats, message: SocialStringsC.noChatsLine),
-          Padding(
-            padding: DS.gapInsets(l: 60, t: 18, r: 60),
-            child: GradientPillButton(tone: ListingTone.indigo, label: SocialStringsC.findBuddies, onTap: SocialNav.openPeople),
-          ),
+          ChatStateCard3D(tone: _tone, art: ListingArt.speechBalloon, title: ChatStrings.noChats, message: ChatStrings.noChatsLine),
         ],
       );
 

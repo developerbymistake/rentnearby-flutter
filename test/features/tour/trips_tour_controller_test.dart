@@ -1,9 +1,11 @@
+import 'package:bakhli/config/app_constants.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/app_tour_state.dart';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/controllers/tour_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/navigation/tour_keys.dart';
 import 'package:bakhli/services/storage_service.dart';
 import 'package:bakhli/widgets/tour_overlay.dart';
@@ -14,7 +16,7 @@ import 'package:get_storage/get_storage.dart';
 
 import 'trips_tour_harness.dart';
 
-const _seenKey = 'tour_trips_seen_v1';
+const _seenKey = AppConstants.tourTripsSeenKey;
 bool get _seen => StorageService.getTourSeen(_seenKey);
 
 Future<void> _wait(WidgetTester t, [int ms = 1600]) => advance(t, Duration(milliseconds: ms));
@@ -36,7 +38,7 @@ void _expectStep(int index) {
   expect(tourStepIndex.value, index);
   expect(tourTotalSteps.value, 2);
   expect(currentTourLabel.value, 'Trips Tour');
-  expect(currentTourStep.value!.key, index == 0 ? TourKeys.tripsWhereTile : TourKeys.tripsBuddyTile);
+  expect(currentTourStep.value!.key, index == 0 ? TourKeys.tripsPlanCard : TourKeys.tripsEventCard);
 }
 
 Rect _rectOf(WidgetTester t, GlobalKey key) => t.getRect(find.byKey(key));
@@ -83,7 +85,7 @@ void main() {
     await _wait(t, 1000);
     _expectStep(0);
     expect(find.text('TRIPS TOUR · 1 OF 2'), findsOneWidget);
-    expect(find.text('Where to next?'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TourOverlay), matching: find.text(OutingStrings.tourPlanTitle)), findsOneWidget);
     expect(_seen, isFalse);
   });
 
@@ -95,7 +97,7 @@ void main() {
     await _wait(t, 800);
     _expectStep(1);
     expect(find.text('TRIPS TOUR · 2 OF 2'), findsOneWidget);
-    expect(find.text('Find a buddy'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TourOverlay), matching: find.text(OutingStrings.tourEventTitle)), findsOneWidget);
     await t.tap(find.text('Finish'));
     await _wait(t, 300);
     _expectNothing();
@@ -201,7 +203,7 @@ void main() {
     await pumpTourHarness(t, tab: AppTabs.trips);
     await _wait(t);
     _expectStep(0);
-    final where = _rectOf(t, TourKeys.tripsWhereTile);
+    final where = _rectOf(t, TourKeys.tripsPlanCard);
     await t.tapAt(Offset((where.left - DS.s(8)) / 2, where.center.dy));
     await _wait(t, 300);
     _expectStep(0);
@@ -209,7 +211,7 @@ void main() {
     await _wait(t, 800);
     _expectStep(1);
     expect(_seen, isFalse);
-    await t.tapAt(_rectOf(t, TourKeys.tripsBuddyTile).center);
+    await t.tapAt(_rectOf(t, TourKeys.tripsEventCard).center);
     await _wait(t, 300);
     _expectNothing();
     expect(_seen, isTrue);

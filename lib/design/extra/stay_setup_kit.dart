@@ -51,7 +51,7 @@ class SetupKit {
       AnimationController(duration: const Duration(milliseconds: 600), vsync: vsync);
 
   static void play(AnimationController c, BuildContext context, {bool restart = false}) {
-    if (MediaQuery.of(context).disableAnimations) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       c.value = 1;
     } else if (restart) {
       c.forward(from: 0);

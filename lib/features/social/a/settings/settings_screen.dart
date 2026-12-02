@@ -5,34 +5,51 @@ import '../../../../config/app_routes.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../screens/profile_screen.dart';
-import '../../../buddy/buddies/controllers/buddy_summary_controller.dart';
+import '../../../../utils/app_toast.dart';
+import '../../../buddy/buddies/data/buddies_api.dart';
+import '../../../buddy/buddies/models/buddy_models.dart';
+import '../../../buddy/buddy_live.dart';
+import '../../../buddy/shared/buddy_result.dart';
 import '../../../buddy/shared/buddy_look.dart';
 import '../../../buddy/shared/widgets/buddy_page.dart';
-import '../../../buddy/shared/widgets/buddy_sheet.dart';
-import '../../../buddy/shared/widgets/buddy_snack.dart';
-import '../../c/plus/seeker_plan_keys.dart';
+import '../../../outings/models/outing_models.dart';
+import '../../../outings/outing_nav.dart';
+import '../../../owner_core/plan/plan_card_state.dart';
+import '../../../plan_limits/plus_gate.dart';
+import '../../../plan_limits/seeker_plan_copy.dart';
+import '../../../plan_limits/seeker_plan_keys.dart';
 import '../../shared/social_formats.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_models.dart';
-import '../../shared/social_nav.dart';
-import '../../shared/social_safety_strings.dart';
 import '../../shared/social_strings.dart';
 import '../../shared/widgets/safety_guidelines_sheet.dart';
+import '../profile/profile_sections.dart';
 import '../social_strings_a.dart';
 import '../widgets/social_chips_a.dart';
 import '../widgets/social_section_card.dart';
-import 'notification_switches.dart';
+import 'pages/about_screen.dart';
+import 'pages/settings_pages.dart';
 import 'settings_controller.dart';
+import 'settings_parts.dart';
+import 'settings_strings.dart';
 
+/// P8 / P8b: the Seeker's Settings (owners keep these rows in [ProfileScreen]). Plus card on top, Plus perks, Account,
+/// Privacy, Notifications, Support, About, Logout and Delete account.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
-  static const Key privateKey = ValueKey('settings_private');
+  static const Key plusKey = ProfilePlusCard.cardKey;
+  static const Key travelModeKey = ValueKey('settings_travel_mode');
+  static const Key badgeKey = ValueKey('settings_plus_badge');
+  static const Key contactKey = ValueKey('settings_contact_visible');
+  static const Key visibilityKey = ValueKey('settings_profile_visibility');
   static const Key policyKey = ValueKey('settings_policy');
   static const Key blockedKey = ValueKey('settings_blocked');
-  static const Key plusKey = ValueKey('settings_plus');
   static const Key safetyKey = ValueKey('settings_safety_tips');
-  static const Key nearbyKey = NotificationSwitches.nearbyKey;
+  static const Key notificationsKey = ValueKey('settings_notifications');
+  static const Key supportKey = ValueKey('settings_support');
+  static const Key feedbackKey = ValueKey('settings_feedback');
+  static const Key aboutKey = ValueKey('settings_about');
   static const Key logoutKey = ValueKey('settings_logout');
   static const Key deleteKey = ValueKey('settings_delete');
   static const Key verifiedPillKey = ValueKey('settings_phone_verified');
@@ -47,73 +64,196 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final String _tag = 'settings-${identityHashCode(this)}';
   late final SocialSettingsController c = Get.put(SocialSettingsController(), tag: _tag);
   final _auth = Get.find<AuthController>();
+  final _blocked = RxnInt();
+  Worker? _blocksWorker;
+  int _blocksGen = 0;
 
   @override
   void initState() {
     super.initState();
+    _loadBlocked();
+    _blocksWorker = ever(BuddyLive.blocks, (_) => _loadBlocked());
     SeekerPlanKeys.plans?.refreshPlan();
-    BuddySummaryController.maybe?.load();
     SocialMeController.maybe?.refreshQuiet();
   }
 
   @override
   void dispose() {
+    _blocksWorker?.dispose();
     Get.delete<SocialSettingsController>(tag: _tag);
     super.dispose();
   }
 
+  static Widget get _chevron => Icon(Icons.chevron_right_rounded, size: DS.s(22), color: DesignColors.textDisabled);
+
   Future<void> _set(String key, Object value) async {
     final error = await c.updatePrivacy(key, value);
-    if (!mounted) return;
-    if (error != null) BuddySnack.show(context, error, danger: true);
+    if (error != null) {
+      AppToast.error(error);
+    } else {
+      AppToast.success(SettingsStrings.saved);
+    }
   }
 
-  Future<void> _pickPolicy(String current) async {
-    final picked = await BuddySheet.show<String>(
-      context,
-      title: SocialStringsA.whoCanMessage,
-      subtitle: SocialStringsA.whoCanMessageLine,
-      builder: (ctx) => _PolicySheet(current: current),
+  Future<void> _pick({required String title, required String current, required List<(String, String, String?)> options, required String key, Object Function(String v)? map}) async {
+    final picked = await Sheet3D.show<String>(context, builder: (_) => ValueSheet(title: title, current: current, options: options));
+    if (picked != null && picked != current) await _set(key, map == null ? picked : map(picked));
+  }
+
+  Future<void> _pickVisibility(bool isPrivate) => _pick(
+        title: SettingsStrings.profileVisibility,
+        current: isPrivate ? SettingsStrings.friendsOnly : SettingsStrings.everyone,
+        options: const [
+          (SettingsStrings.everyone, SettingsStrings.everyone, SettingsStrings.everyoneProfileLine),
+          (SettingsStrings.friendsOnly, SettingsStrings.friendsOnly, SettingsStrings.friendsProfileLine),
+        ],
+        key: 'isPrivate',
+        map: (v) => v == SettingsStrings.friendsOnly,
+      );
+
+  Future<void> _pickPolicy(String current) => _pick(
+        title: SettingsStrings.whoCanMessage,
+        current: MessagePolicies.of(current),
+        options: const [
+          (MessagePolicies.everyone, SettingsStrings.everyone, SettingsStrings.everyoneMessageLine),
+          (MessagePolicies.friends, SettingsStrings.friendsOnly, null),
+        ],
+        key: 'messagePolicy',
+      );
+
+  Future<void> _badge(bool show) async {
+    final error = await c.setPlusBadge(show);
+    if (error != null) AppToast.error(error);
+  }
+
+  Future<void> _loadBlocked() async {
+    final gen = ++_blocksGen;
+    final r = await const BuddiesApi().blocks();
+    if (!mounted || gen != _blocksGen || r is! BuddyOk<BlockedList>) return;
+    _blocked.value = r.value.count;
+  }
+
+  static String? _blockedLine(int? n) => n == null ? null : (n > 0 ? SettingsStrings.blocked(n) : SettingsStrings.blockedNone);
+
+  Widget _blockedRow(int? n) => IconRow3D(
+        key: SettingsScreen.blockedKey,
+        art: ListingArt.shield,
+        title: SettingsStrings.blockedPeople,
+        subtitle: _blockedLine(n),
+        divider: true,
+        trailing: _chevron,
+        onTap: () => Get.toNamed(AppRoutes.buddiesBlocked),
+      );
+
+  Widget _plusCard(SocialMe? me) {
+    final isPlus = me?.plus.isPlus ?? false;
+    if (isPlus) {
+      final plan = SeekerPlanKeys.seekerPlan();
+      final status = plan == null ? null : const SeekerPlanCopy().profileLine(plan);
+      return ProfilePlusCard(
+        title: SettingsStrings.plusName,
+        line: status == null ? SettingsStrings.plusActive : '${SettingsStrings.plusActive} · $status',
+        action: SettingsStrings.manage,
+        margin: DS.gapInsets(l: 20, t: 34, r: 20),
+        onTap: () => Get.toNamed(AppRoutes.plansBilling),
+      );
+    }
+    final l = me?.itemLimits;
+    final known = l != null && !l.isUnknown;
+    return ProfilePlusCard(
+      title: SettingsStrings.plusName,
+      line: SettingsStrings.plusFreeLine(known ? l.plans.paidLimit : null, known ? l.events.paidLimit : null),
+      action: SettingsStrings.getPlus,
+      margin: DS.gapInsets(l: 20, t: 34, r: 20),
+      onTap: () => Get.toNamed(AppRoutes.plansBilling),
     );
-    if (picked != null && picked != current) await _set('messagePolicy', picked);
   }
 
-  Widget _section(String label, List<Widget> children) => LabeledRowsSection(label: label, children: children);
-
-  Widget _switch(String key, bool value, {Key? switchKey}) => Obx(() => Switch3D(
-        key: switchKey,
-        tone: ListingTone.indigo,
-        value: value,
-        semanticsLabel: key,
-        onChanged: c.busy.contains(key) ? null : (v) => _set(key, v),
-      ));
-
-  String? _blockedLine() {
-    final n = BuddySummaryController.maybe?.summary.value.blocked ?? 0;
-    return n > 0 ? SocialStringsA.blockedCount(n) : null;
+  Widget _perks(SocialMe? me) {
+    final isPlus = me?.plus.isPlus ?? false;
+    final travel = me?.itemLimits.travelMode ?? isPlus;
+    final badgeOnSale = isPlus || me?.itemLimits.planState != PlanCardState.paymentOff;
+    return LabeledRowsSection(label: SettingsStrings.perksLabel, children: [
+      IconRow3D(
+        key: SettingsScreen.travelModeKey,
+        art: ListingArt.airplane,
+        title: SettingsStrings.travelMode,
+        subtitleChild: RowSubLine(text: SettingsStrings.travelModeLine, plusTag: !travel),
+        trailing: _chevron,
+        onTap: travel ? () => OutingNav.openFeed(kind: OutingKind.event) : () => PlusGate.show(context, PlusFeatures.travelMode),
+      ),
+      if (badgeOnSale)
+        IconRow3D(
+          key: SettingsScreen.badgeKey,
+          art: ListingArt.crown,
+          title: SettingsStrings.plusBadge,
+          subtitleChild: RowSubLine(text: SettingsStrings.plusBadgeLine, plusTag: !isPlus),
+          divider: true,
+          onTap: isPlus ? null : () => PlusGate.show(context, PlusFeatures.plusBadge),
+          trailing: isPlus
+              ? Obx(() => Switch3D(
+                    tone: ListingTone.indigo,
+                    value: SocialMeController.maybe?.plus.showBadge ?? false,
+                    semanticsLabel: SettingsStrings.plusBadge,
+                    onChanged: c.busy.contains(SocialSettingsController.badgeKey) ? null : _badge,
+                  ))
+              : Switch3D(
+                  tone: ListingTone.indigo,
+                  value: false,
+                  semanticsLabel: SettingsStrings.plusBadge,
+                  onChanged: (_) => PlusGate.show(context, PlusFeatures.plusBadge),
+                ),
+        ),
+    ]);
   }
 
   Widget _phoneRow() => Obx(() {
         final verified = _auth.profilePhoneVerified.value;
         final locked = _auth.profilePhoneChangeLocked.value;
         return IconRow3D(
-          art: ListingArt.key,
+          art: ListingArt.mobilePhone,
           title: '+91 ${SocialFormats.maskPhone(_auth.profilePhone.value)}',
-          subtitle: verified ? null : SocialStringsA.notVerified,
+          subtitle: verified ? SettingsStrings.phone : SocialStringsA.notVerified,
           subtitleChild: verified
-              ? const Align(alignment: Alignment.centerLeft, child: TagChip(key: SettingsScreen.verifiedPillKey, text: SocialStringsA.verified, kind: TagKind.place, small: true))
+              ? Wrap(spacing: DS.gh(6), crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(SettingsStrings.phone, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                  const TagChip(key: SettingsScreen.verifiedPillKey, text: SocialStringsA.verified, kind: TagKind.place, small: true),
+                ])
               : null,
           trailing: locked
               ? null
               : Tap3D(
                   onTap: ProfileActions.changePhone,
-                  label: SocialStringsA.change,
+                  label: SettingsStrings.change,
                   exclude: true,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: DS.s(KitMetrics.touch)),
-                    child: Center(widthFactor: 1, child: Text(SocialStringsA.change, style: Ink3D.text(13, FontWeight.w700, ListingTone.indigo.g2))),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Container(
+                        padding: DS.sym(h: 10, v: 3),
+                        decoration: BoxDecoration(color: BuddyLook.pillOff, borderRadius: DS.circular(12)),
+                        child: Text(SettingsStrings.change, style: Ink3D.text(12.5, FontWeight.w700, ListingTone.indigo.g2, letterSpacing: 0)),
+                      ),
+                    ),
                   ),
                 ),
+        );
+      });
+
+  Widget _contactRow() => Obx(() {
+        final on = _auth.user.value?.isContactVisible ?? true;
+        return IconRow3D(
+          key: SettingsScreen.contactKey,
+          art: ListingArt.speechBalloon,
+          title: SettingsStrings.contactVisible,
+          divider: true,
+          trailing: Switch3D(
+            tone: ListingTone.indigo,
+            value: on,
+            semanticsLabel: SettingsStrings.contactVisible,
+            onChanged: _auth.isLoading.value ? null : (v) => ProfileActions.confirmContactVisibility(context, v, seeker: true),
+          ),
         );
       });
 
@@ -129,102 +269,117 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Padding(
       key: SettingsScreen.profileLoadingKey,
       padding: DS.gapInsets(l: 16, t: 12, r: 16, b: 4),
-      child: Column(
-        children: [
-          for (var i = 0; i < 2; i++) ...[if (i > 0) Gap.v(12), SkeletonBox(height: DS.s(44), borderRadius: DS.circular(14))],
-        ],
-      ),
+      child: Column(children: [for (var i = 0; i < 2; i++) ...[if (i > 0) Gap.v(12), SkeletonBox(height: DS.s(44), borderRadius: DS.circular(14))]]),
     );
   }
 
+  List<Widget> _privacy(MyProfile? p) => [
+        if (p != null) ...[
+          Obx(() {
+            final isPrivate = c.valueOf<bool>('isPrivate', p.isPrivate);
+            return IconRow3D(
+              key: SettingsScreen.visibilityKey,
+              art: ListingArt.locked,
+              title: SettingsStrings.profileVisibility,
+              subtitle: isPrivate ? SettingsStrings.friendsOnly : SettingsStrings.everyone,
+              trailing: _chevron,
+              onTap: c.busy.contains('isPrivate') ? null : () => _pickVisibility(isPrivate),
+            );
+          }),
+          Obx(() {
+            final policy = MessagePolicies.of(c.valueOf<String>('messagePolicy', p.messagePolicy));
+            return IconRow3D(
+              key: SettingsScreen.policyKey,
+              art: ListingArt.speechBalloon,
+              title: SettingsStrings.whoCanMessage,
+              subtitle: policy == MessagePolicies.friends ? SettingsStrings.friendsOnly : SettingsStrings.everyone,
+              divider: true,
+              trailing: _chevron,
+              onTap: c.busy.contains('messagePolicy') ? null : () => _pickPolicy(policy),
+            );
+          }),
+        ] else
+          _profileState(),
+        Obx(() => _blockedRow(_blocked.value)),
+        IconRow3D(
+          key: SettingsScreen.safetyKey,
+          art: ListingArt.bulb,
+          title: SettingsStrings.safetyTips,
+          divider: true,
+          trailing: _chevron,
+          onTap: () => SafetyGuidelinesSheet.showReadOnly(context),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
-    final chevron = Icon(Icons.chevron_right_rounded, size: DS.s(22), color: DesignColors.textDisabled);
+    final version = AboutScreen.versionName();
     return BuddyPage(
-      title: SocialStringsA.settingsLabel,
+      title: SettingsStrings.title,
       body: Obx(() {
         final me = SocialMeController.maybe?.me.value;
         final p = me?.profile;
-        final limits = me?.limits ?? SocialLimits.free;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _section(SocialStringsA.accountLabel, [
-              _phoneRow(),
+            _plusCard(me),
+            _perks(me),
+            LabeledRowsSection(label: SettingsStrings.accountLabel, children: [_phoneRow(), _contactRow()]),
+            LabeledRowsSection(label: SettingsStrings.privacyLabel, children: _privacy(p)),
+            LabeledRowsSection(label: SettingsStrings.notificationsLabel, children: [
               IconRow3D(
-                key: SettingsScreen.plusKey,
-                art: ListingArt.moneyBag,
-                title: SocialStringsA.plus,
-                subtitle: SeekerPlanKeys.statusLine() ?? (limits.isPlus ? SocialStringsA.plusOn : SocialStringsA.free),
-                divider: true,
-                trailing: chevron,
-                onTap: () => SocialNav.openPlus(from: 'settings'),
+                key: SettingsScreen.notificationsKey,
+                art: ListingArt.bell,
+                title: SettingsStrings.notifications,
+                subtitle: SettingsStrings.notificationsLine,
+                trailing: _chevron,
+                onTap: () => Get.toNamed(AppRoutes.notificationSettings),
               ),
             ]),
-            _section(SocialStringsA.privacyLabel, [
-              if (p != null) ...[
-                IconRow3D(
-                  art: ListingArt.locked,
-                  title: SocialStringsA.privateProfile,
-                  subtitle: SocialStringsA.privateProfileLine,
-                  trailing: _switch('isPrivate', p.isPrivate, switchKey: SettingsScreen.privateKey),
-                ),
-                IconRow3D(
-                  key: SettingsScreen.policyKey,
-                  art: ListingArt.speechBalloon,
-                  title: SocialStringsA.whoCanMessage,
-                  subtitle: SocialStringsA.policyLabel(p.messagePolicy),
-                  divider: true,
-                  trailing: chevron,
-                  onTap: () => _pickPolicy(p.messagePolicy),
-                ),
-              ] else
-                _profileState(),
+            LabeledRowsSection(label: SettingsStrings.supportLabel, children: [
+              IconRow3D(key: SettingsScreen.supportKey, art: ListingArt.speechBalloon, title: SettingsStrings.contactSupport, trailing: _chevron, onTap: SettingsPages.openHelp),
               IconRow3D(
-                key: SettingsScreen.blockedKey,
-                art: ListingArt.shield,
-                title: SocialStringsA.blockedPeople,
-                subtitle: _blockedLine(),
+                key: SettingsScreen.feedbackKey,
+                art: ListingArt.memo,
+                title: SettingsStrings.sendFeedback,
+                subtitle: SettingsStrings.sendFeedbackLine,
                 divider: true,
-                trailing: chevron,
-                onTap: () => Get.toNamed(AppRoutes.buddiesBlocked),
+                trailing: _chevron,
+                onTap: SettingsPages.openFeedback,
               ),
+              IconRow3D(art: ListingArt.star, title: SettingsStrings.rateApp, divider: true, trailing: _chevron, onTap: ProfileActions.rateApp),
+              IconRow3D(art: ListingArt.airplane, title: SettingsStrings.shareApp, divider: true, trailing: _chevron, onTap: ProfileActions.shareApp),
+            ]),
+            LabeledRowsSection(label: SettingsStrings.aboutLabel, children: [
+              IconRow3D(art: ListingArt.clipboard, title: SettingsStrings.privacyPolicy, trailing: _chevron, onTap: ProfileActions.openPrivacy),
+              IconRow3D(art: ListingArt.clipboard, title: SettingsStrings.terms, divider: true, trailing: _chevron, onTap: ProfileActions.openTerms),
               IconRow3D(
-                key: SettingsScreen.safetyKey,
-                art: ListingArt.bulb,
-                title: SocialSafetyStrings.tipsRow,
+                key: SettingsScreen.aboutKey,
+                art: ListingArt.gear,
+                title: SettingsStrings.about,
+                subtitle: version == null ? null : SettingsStrings.version(version),
                 divider: true,
-                trailing: chevron,
-                onTap: () => SafetyGuidelinesSheet.showReadOnly(context),
+                trailing: _chevron,
+                onTap: SettingsPages.openAbout,
               ),
-            ]),
-            if (p != null)
-              _section(SocialStringsA.notificationsLabel, NotificationSwitches.rows(context, c, p)),
-            _section(SocialStringsA.supportLabel, [
-              IconRow3D(art: ListingArt.speechBalloon, title: SocialStringsA.contactSupport, onTap: ProfileActions.contactSupport),
-              IconRow3D(art: ListingArt.star, title: SocialStringsA.rateApp, divider: true, onTap: ProfileActions.rateApp),
-              IconRow3D(art: ListingArt.airplane, title: SocialStringsA.shareApp, divider: true, onTap: ProfileActions.shareApp),
-            ]),
-            _section(SocialStringsA.legalLabel, [
-              IconRow3D(art: ListingArt.clipboard, title: SocialStringsA.privacyPolicy, onTap: ProfileActions.openPrivacy),
-              IconRow3D(art: ListingArt.clipboard, title: SocialStringsA.terms, divider: true, onTap: ProfileActions.openTerms),
             ]),
             Padding(
-              padding: DS.gapInsets(l: 18, t: 30, r: 18),
+              padding: DS.gapInsets(l: 20, t: 24, r: 20),
               child: GradientPillButton(
                 key: SettingsScreen.logoutKey,
                 tone: ListingTone.coral,
                 danger: true,
-                label: SocialStringsA.logout,
+                height: 60,
+                label: SettingsStrings.logout,
                 onTap: () => ProfileActions.confirmLogout(context),
               ),
             ),
             Padding(
-              padding: DS.gapInsets(t: 14, b: 10),
+              padding: DS.gapInsets(t: 12, b: 16),
               child: Center(
                 child: TextLink(
                   key: SettingsScreen.deleteKey,
-                  label: SocialStringsA.deleteAccount,
+                  label: SettingsStrings.deleteAccount,
                   onTap: _auth.isLoading.value ? null : () => ProfileActions.confirmDeleteAccount(context),
                 ),
               ),
@@ -236,60 +391,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-class _PolicySheet extends StatefulWidget {
-  const _PolicySheet({required this.current});
+/// P8v / P10: one value sheet (radio rows with an optional line, Save), the layout of the old policy sheet.
+class ValueSheet extends StatefulWidget {
+  const ValueSheet({super.key, required this.title, required this.current, required this.options});
 
+  final String title;
   final String current;
+  final List<(String value, String label, String? line)> options;
+
+  static Key optionKey(String v) => ValueKey('value_sheet_$v');
+  static const Key saveKey = ValueKey('value_sheet_save');
 
   @override
-  State<_PolicySheet> createState() => _PolicySheetState();
+  State<ValueSheet> createState() => _ValueSheetState();
 }
 
-class _PolicySheetState extends State<_PolicySheet> {
+class _ValueSheetState extends State<ValueSheet> {
   late String _value = widget.current;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final p in MessagePolicies.all)
-          Tap3D(
-            tapKey: ValueKey('policy_$p'),
-            onTap: () => setState(() => _value = p),
-            label: SocialStringsA.policyLabel(p),
-            selected: _value == p,
-            exclude: true,
-            child: Padding(
-              padding: DS.sym(h: 4, v: 12),
-              child: Row(
-                children: [
-                  Icon(_value == p ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                      size: DS.s(22), color: _value == p ? BuddyLook.tealEnd : BuddyLook.checkOff),
-                  Gap.h(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(SocialStringsA.policyLabel(p), style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                        if (p == MessagePolicies.everyone)
-                          Text(SocialStringsA.everyoneLine, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                      ],
-                    ),
+    final tone = ListingTone.indigo;
+    return Sheet3D(
+      tone: tone,
+      title: widget.title,
+      centerTitle: false,
+      footer: GradientPillButton(key: ValueSheet.saveKey, tone: tone, label: SettingsStrings.save, onTap: () => Navigator.of(context).pop(_value)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (value, label, line) in widget.options)
+            Padding(
+              padding: DS.gapInsets(b: 10),
+              child: Tap3D(
+                tapKey: ValueSheet.optionKey(value),
+                onTap: () => setState(() => _value = value),
+                label: line == null ? label : '$label. $line',
+                selected: _value == value,
+                exclude: true,
+                child: Container(
+                  padding: DS.sym(h: 14, v: 12),
+                  decoration: BoxDecoration(color: DesignColors.scaffold, borderRadius: DS.circular(16)),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(label, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                            if (line != null) Text(line, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, height: 1.4, letterSpacing: 0)),
+                          ],
+                        ),
+                      ),
+                      Gap.h(12),
+                      Icon(_value == value ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                          size: DS.s(24), color: _value == value ? tone.g2 : BuddyLook.checkOff),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        Gap.v(12),
-        GradientPillButton(
-          key: const ValueKey('policy_save'),
-          tone: BuddyLook.teal,
-          label: SocialStringsA.save,
-          onTap: () => Navigator.of(context).pop(_value),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -179,21 +179,21 @@ void main() {
   });
 
   group('traveller form step 1 (existing account)', () {
-    testWidgets('has no phone or username row and shows the prefilled name', (t) async {
+    testWidgets('has no phone, username or name row (asked once on Fill basic details)', (t) async {
       putSeeker(profileCompleted: false, gender: null);
       TripCityCatalog.to.seedForTest(const [
         TripCityModel(cityKey: 1, name: 'Rishikesh', districtName: 'Dehradun', stateName: 'Uttarakhand', latitude: 30.1, longitude: 78.3),
       ]);
       installServer();
       await pumpSocial(t, const OnboardingScreen(), pages: [GetPage(name: AppRoutes.main, page: () => const Scaffold(body: Text('MAIN')))]);
-      expect(find.text(SocialStringsA.obStep1), findsOneWidget);
+      expect(find.text(SocialStringsA.obYouSub), findsOneWidget);
       expect(find.byType(OnboardingStepYou), findsOneWidget);
       expect(find.byType(AuthVerifiedRow), findsNothing);
       expect(find.byType(UsernameLockedPill), findsNothing);
       expect(find.textContaining('+91 '), findsNothing);
       expect(find.text('Bakhli#48291736'), findsNothing);
-      expect((find.byKey(OnboardingWalk.nameKey).evaluate().single.widget as TextField).controller!.text, 'Rahul Verma');
-      expect(OnboardingWalk.controllerOf(t).name.value, 'Rahul Verma');
+      expect(find.byKey(const ValueKey('ob_name')), findsNothing);
+      expect(OnboardingWalk.controllerOf(t).gender.value, isNull);
       await drain(t);
       expect(t.takeException(), isNull);
     });

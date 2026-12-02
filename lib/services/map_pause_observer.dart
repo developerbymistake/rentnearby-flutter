@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import '../config/app_map_state.dart';
+import '../features/outings/outing_route_names.dart';
 
 const _pauseRoutes = {
   '/phone-verify',
@@ -24,15 +25,8 @@ const _pauseRoutes = {
   '/taxi-detail',
   '/taxi-list',
   '/taxi-browse',
-  '/trip-spots',
-  '/trip-plan',
   '/trip-stay',
-  '/trip-map',
   '/map-lab',
-  '/my-trips',
-  '/trip-name',
-  '/trip-customize',
-  '/trip-overview',
   '/trip-taxi-request',
   '/trip-taxi-status',
   '/taxi-request-ring',
@@ -41,6 +35,9 @@ const _pauseRoutes = {
   '/taxi-bookings',
   '/taxi-rating',
   '/taxi-ready',
+  OutingRouteNames.page,
+  OutingRouteNames.myOutings,
+  ...OutingRouteNames.pausesMaps,
 };
 
 class MapPauseObserver extends NavigatorObserver {

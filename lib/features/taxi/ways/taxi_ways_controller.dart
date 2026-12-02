@@ -1,7 +1,6 @@
 import 'package:get/get.dart';
 import '../../../models/place_result_model.dart';
 import '../../../utils/dio_error_mapper.dart';
-import '../../trip/controllers/trip_plan_controller.dart';
 import '../../trip/data/trip_segment_geometry_cache.dart';
 import 'models/taxi_ways_models.dart';
 import 'taxi_ways_repository.dart';
@@ -62,14 +61,7 @@ class TaxiWaysController extends GetxController {
 
   bool get lockedPeople => inTrip;
 
-  TripPlanController? get _tripController =>
-      Get.isRegistered<TripPlanController>() && TripPlanController.to.trip.value?.id == tripId ? TripPlanController.to : null;
-
-  int? get segmentDay {
-    final k = tripLegIndex;
-    if (!forSegment || k == null) return null;
-    return _tripController?.plan.value?.legStart(k);
-  }
+  int? get segmentDay => null;
 
   final result = Rxn<TaxiWaysResult>();
   final isLoading = false.obs;
@@ -139,7 +131,6 @@ class TaxiWaysController extends GetxController {
       for (final p in r.plans) {
         TripSegmentGeometryCache.putPlan(p);
       }
-      _syncGap(r);
     } catch (e) {
       if (myGen != _gen) return;
       if (DioErrorMapper.isNetworkError(e)) {
@@ -165,17 +156,6 @@ class TaxiWaysController extends GetxController {
     if (hub != null && hub.isNotEmpty) return hub;
     final to = r?.to.name;
     return to != null && to.isNotEmpty ? to : this.to.value.name;
-  }
-
-  void _syncGap(TaxiWaysResult r) {
-    final t = forSegment ? _tripController : null;
-    final k = tripLegIndex;
-    if (t == null || k == null) return;
-    if (r.hasWays) {
-      t.clearTravelGap(k);
-    } else {
-      t.markTravelGap(k, gapHub);
-    }
   }
 
   static String? _cut(String name) {

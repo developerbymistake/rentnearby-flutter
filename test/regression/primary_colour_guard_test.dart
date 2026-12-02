@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bakhli/design/extra/art_3d.dart';
 import 'package:bakhli/design/extra/kit_tone.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:bakhli/design/tokens/design_colors.dart';
@@ -8,6 +9,7 @@ import 'package:bakhli/design/tokens/template_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bakhli/features/buddy/viewer/viewer_look.dart';
+import 'package:bakhli/features/outings/outing_look.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_tile_config.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_tokens.dart';
 
@@ -120,8 +122,26 @@ void main() {
       DesignColors.brandTint,
       DesignColors.scaffold,
     ]);
-    final where = HubTiles.all.firstWhere((t) => t.id == 'where');
-    expect([where.c1, where.c2, where.text], [DesignColors.brandTint, DesignColors.brandLine, DesignColors.brandNavy]);
+    final plan = OutingLook.plan;
+    expect(plan, same(ListingTone.indigo), reason: 'the blue Plan a trip start card of frames 0 / 0b');
+    expect(plan.g1, ListingPalette.indigo.g1);
+    expect(plan.g2, ListingPalette.indigo.g2);
+    expect(plan.text, ListingPalette.indigo.text);
+    expect(plan.haloBase, ListingPalette.indigo.shadow);
+    expect(plan.shadow, ListingPalette.indigo.glowShadow);
+    expect(plan.button, DesignColors.brandRoyal);
+    expect(plan.text, DesignColors.brandNavy);
+    expect(plan.gradient.colors, [DesignColors.brandNavy, DesignColors.brandRoyal]);
+    expect(plan.gradient.begin, Alignment.topLeft);
+    expect(plan.gradient.end, Alignment.bottomRight);
+    for (final c in [plan.g1, plan.g2, plan.text, plan.haloBase, plan.button]) {
+      expect(_oldIndigo.hasMatch(c.toARGB32().toRadixString(16)), isFalse);
+    }
+    for (final t in HubTiles.all) {
+      expect(_oldIndigo.hasMatch(t.c1.toARGB32().toRadixString(16)), isFalse, reason: t.id);
+      expect(_oldIndigo.hasMatch(t.c2.toARGB32().toRadixString(16)), isFalse, reason: t.id);
+      expect(_contrast(t.text, t.c1), greaterThanOrEqualTo(4.5), reason: '${t.id} title on its tile');
+    }
     expect(TripLook.rail, DesignColors.brandRing);
     expect(ViewerLook.rail, DesignColors.brandRing);
     for (final c in [...HubTokens.pageGradient.colors, DesignColors.brandLine]) {

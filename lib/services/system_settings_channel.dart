@@ -24,6 +24,8 @@ class SystemSettingsChannel implements RingAlertControl {
   static const String _ring = 'openRingChannelSettings';
   static const String _notifications = 'openNotificationSettings';
   static const String _info = 'deviceInfo';
+  static const String _canFullScreen = 'canUseFullScreenIntent';
+  static const String _fullScreen = 'openFullScreenIntentSettings';
   static const String _hold = 'ringAlertHold';
   static const String _end = 'ringAlertEnd';
 
@@ -41,6 +43,19 @@ class SystemSettingsChannel implements RingAlertControl {
   Future<bool> openNotificationSettings() => _open(_notifications);
 
   Future<bool> openRingChannelSettings(String channelId) => _open(_ring, {'channelId': channelId});
+
+  Future<bool> openFullScreenIntentSettings() => _open(_fullScreen);
+
+  // Android 14+ may deny the full-screen ring screen to apps installed from Play; older versions and other platforms report true.
+  Future<bool> canUseFullScreenIntent() async {
+    try {
+      return await _channel.invokeMethod<bool>(_canFullScreen) != false;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException {
+      return true;
+    }
+  }
 
   Future<DeviceMaker?> deviceInfo() async {
     try {

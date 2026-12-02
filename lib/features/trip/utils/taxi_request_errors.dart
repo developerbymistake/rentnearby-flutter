@@ -3,7 +3,7 @@ import 'taxi_result.dart';
 
 class TaxiRequestErrors {
   static const String dayInPast = 'DayInPast';
-  static const String sightseeingDaysInvalid = 'SightseeingDaysInvalid';
+  static const String sightseeingDaysInvalid = 'SightseeingDatesInvalid';
 
   static bool isSeatsError(String? type) => type == TaxiErrorTypes.seatsTooFew || type == TaxiErrorTypes.tooManyTravellers;
 

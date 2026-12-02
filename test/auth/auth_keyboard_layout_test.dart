@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
-import 'package:bakhli/screens/login_screen.dart';
 import 'package:bakhli/screens/phone_verify_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import '../support/keyboard_probe.dart';
 import '../support/real_phone.dart';
 
 class _Auth extends AuthController {
@@ -27,9 +27,8 @@ class _Auth extends AuthController {
 const _sizes = <Size>[Size(392, 800), Size(360, 640)];
 const _scales = <double>[1.0, 1.3];
 
-void _setKeyboard(WidgetTester t, double h) {
-  t.view.viewInsets = FakeViewPadding(bottom: h);
-}
+Future<void> _setKeyboard(WidgetTester t, double h) =>
+    animateKeyboardInset(t, from: t.view.viewInsets.bottom / t.view.devicePixelRatio, to: h);
 
 Future<void> _open(WidgetTester t, Widget page, Size size, double scale, {Object? args}) async {
   await pumpPhone(t, const SizedBox(), size: size, devicePixelRatio: 1, textScale: scale);
@@ -65,18 +64,6 @@ Future<void> _expectFits(WidgetTester t, Size size, {required bool keyboard, req
   expect(t.takeException(), isNull);
 }
 
-Future<void> _toLoginOtp(WidgetTester t) async {
-  await t.enterText(find.byType(TextFormField).first, '9876543210');
-  FocusManager.instance.primaryFocus?.unfocus();
-  await t.tap(find.bySemanticsLabel('I agree to the Terms of Service and Privacy Policy'));
-  await t.pump();
-  await t.tap(find.text('Send OTP').last);
-  await _settle(t);
-  await t.tap(find.text('Confirm').last);
-  await t.pump(const Duration(milliseconds: 900));
-  await t.pump(const Duration(milliseconds: 900));
-}
-
 Future<void> _toVerifyOtp(WidgetTester t) async {
   await t.enterText(find.byType(TextFormField).first, '9876543210');
   FocusManager.instance.primaryFocus?.unfocus();
@@ -108,33 +95,12 @@ void main() {
     for (final scale in _scales) {
       final tag = '${size.width.toInt()}x${size.height.toInt()} scale $scale';
 
-      testWidgets('login phone card $tag', (t) async {
-        await _open(t, const LoginScreen(), size, scale);
-        await _expectFits(t, size, keyboard: false, title: 'Bakhli', strict: size.height >= 800 || scale == 1.0);
-        _setKeyboard(t, 300);
-        await _settle(t);
-        await _expectFits(t, size, keyboard: true, title: 'Bakhli', strict: size.height >= 800 || scale == 1.0);
-        _setKeyboard(t, 0);
-        await _settle(t);
-        await _expectFits(t, size, keyboard: false, title: 'Bakhli', strict: size.height >= 800 || scale == 1.0);
-      });
-
-      testWidgets('login otp card $tag', (t) async {
-        await _open(t, const LoginScreen(), size, scale);
-        await _toLoginOtp(t);
-        expect(find.text('Verify OTP'), findsOneWidget);
-        await _expectFits(t, size, keyboard: false, title: 'Bakhli', strict: size.height >= 800 || scale == 1.0);
-        _setKeyboard(t, 300);
-        await _settle(t);
-        await _expectFits(t, size, keyboard: true, title: 'Bakhli', strict: size.height >= 800);
-      });
-
       for (final change in [true, false]) {
         final name = change ? 'Change Number' : 'Verify Mobile';
         testWidgets('phone verify $name phone card $tag', (t) async {
           await _open(t, const PhoneVerifyScreen(), size, scale, args: {'isChange': change});
           await _expectFits(t, size, keyboard: false, title: name, strict: size.height >= 800 || scale == 1.0);
-          _setKeyboard(t, 300);
+          await _setKeyboard(t, 300);
           await _settle(t);
           await _expectFits(t, size, keyboard: true, title: name, strict: size.height >= 800);
           expect(find.byType(BackButtonListener), findsNothing);
@@ -144,7 +110,7 @@ void main() {
           await _open(t, const PhoneVerifyScreen(), size, scale, args: {'isChange': change});
           await _toVerifyOtp(t);
           expect(find.text('Enter OTP'), findsOneWidget);
-          _setKeyboard(t, 300);
+          await _setKeyboard(t, 300);
           await _settle(t);
           await _expectFits(t, size, keyboard: true, title: name, strict: size.height >= 800);
         });

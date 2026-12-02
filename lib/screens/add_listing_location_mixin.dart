@@ -104,6 +104,13 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
       _selectedLocation != null || _addressCtrl.text.isNotEmpty;
 
   void focusAddressField() => _addressFocusNode.requestFocus();
+  TextEditingController get addressController => _addressCtrl;
+  FocusNode get addressFocusNode => _addressFocusNode;
+  bool get isFetchingBoundary => _isFetchingBoundary;
+  void recenterOnUser() {
+    final me = _userLocation;
+    if (me != null) _animateTo(me, 15.0);
+  }
 
   // Opt-in hooks (taxi keeps the defaults).
   void onPinChanged({bool manual = true}) {}
@@ -316,7 +323,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
           enableInteraction: false);
       await ctrl.addLineLayer('district-boundary-source', 'district-boundary-border',
           LineLayerProperties(lineColor: _style.circleColorHex, lineWidth: 1.8,
-              lineOpacity: 0.65),
+              lineOpacity: 0.65, lineDasharray: const [3, 2]),
           enableInteraction: false);
       _boundarySourceAdded = true;
     } else {
@@ -490,50 +497,8 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
             MapWait3D(tone: _tone, text: 'Getting your location...')
           else
             MapFrame3D(
-              onMyLocation: () { if (_userLocation != null) _animateTo(_userLocation!, 15.0); },
-              child: _withOverlay(MapLibreMap(
-                styleString: 'assets/map_style.json',
-                initialCameraPosition: CameraPosition(
-                  target: _userLocation ?? const LatLng(AppConstants.fallbackLat, AppConstants.fallbackLng),
-                  zoom: 14.0,
-                ),
-                compassEnabled: false,
-                rotateGesturesEnabled: false,
-                tiltGesturesEnabled: false,
-                myLocationEnabled: false,
-                trackCameraPosition: true,
-                gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())},
-                attributionButtonMargins: const Point(-200.0, 0.0),
-                // Panning/zooming is capped to the current district's own padded bounds once its boundary loads.
-                cameraTargetBounds: _districtCameraBounds != null
-                    ? CameraTargetBounds(_districtCameraBounds!)
-                    : CameraTargetBounds.unbounded,
-                onMapCreated: (ctrl) {
-                  _mapController = ctrl;
-                  _nativePin = null;
-                  _boundarySourceAdded = false;
-                  _userDot = null;
-                },
-                onStyleLoadedCallback: _onStyleLoaded,
-                onCameraMove: (pos) { _currentZoom = pos.zoom; },
-                onCameraIdle: () {
-                  if (_currentZoom < _minZoom && _mapController != null && mounted) {
-                    _mapController!.animateCamera(CameraUpdate.zoomTo(_minZoom));
-                  }
-                },
-                onMapClick: (_, latLng) {
-                  final geojson = _districtBoundaryGeoJson;
-                  if (geojson != null && !isPointInGeoJsonFeatureCollection(latLng.latitude, latLng.longitude, geojson)) {
-                    final name = _locationCtrl.effectiveDistrict?.name;
-                    AppToast.warning(name != null ? 'You can only pin within $name district' : 'You can only pin within your current district');
-                    return;
-                  }
-                  _pinManuallyPlaced = true;
-                  setState(() => _selectedLocation = latLng);
-                  _setNativePin(latLng);
-                  onPinChanged();
-                },
-              )),
+              onMyLocation: recenterOnUser,
+              child: _withOverlay(pinMap()),
             ),
           Visibility(
             visible: pinned != null,
@@ -550,6 +515,51 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
       ),
     );
   }
+
+  // The bare pin map (tap to pin inside the district); hosts place it full screen or inside MapFrame3D.
+  Widget pinMap() => MapLibreMap(
+      styleString: 'assets/map_style.json',
+      initialCameraPosition: CameraPosition(
+        target: _userLocation ?? const LatLng(AppConstants.fallbackLat, AppConstants.fallbackLng),
+        zoom: 14.0,
+      ),
+      compassEnabled: false,
+      rotateGesturesEnabled: false,
+      tiltGesturesEnabled: false,
+      myLocationEnabled: false,
+      trackCameraPosition: true,
+      gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())},
+      attributionButtonMargins: const Point(-200.0, 0.0),
+      // Panning/zooming is capped to the current district's own padded bounds once its boundary loads.
+      cameraTargetBounds: _districtCameraBounds != null
+          ? CameraTargetBounds(_districtCameraBounds!)
+          : CameraTargetBounds.unbounded,
+      onMapCreated: (ctrl) {
+        _mapController = ctrl;
+        _nativePin = null;
+        _boundarySourceAdded = false;
+        _userDot = null;
+      },
+      onStyleLoadedCallback: _onStyleLoaded,
+      onCameraMove: (pos) { _currentZoom = pos.zoom; },
+      onCameraIdle: () {
+        if (_currentZoom < _minZoom && _mapController != null && mounted) {
+          _mapController!.animateCamera(CameraUpdate.zoomTo(_minZoom));
+        }
+      },
+      onMapClick: (_, latLng) {
+        final geojson = _districtBoundaryGeoJson;
+        if (geojson != null && !isPointInGeoJsonFeatureCollection(latLng.latitude, latLng.longitude, geojson)) {
+          final name = _locationCtrl.effectiveDistrict?.name;
+          AppToast.warning(name != null ? 'You can only pin within $name district' : 'You can only pin within your current district');
+          return;
+        }
+        _pinManuallyPlaced = true;
+        setState(() => _selectedLocation = latLng);
+        _setNativePin(latLng);
+        onPinChanged();
+      },
+    );
 
   Widget _withOverlay(Widget map) {
     final overlay = mapOverlay;

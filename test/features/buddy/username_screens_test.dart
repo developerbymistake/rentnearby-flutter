@@ -225,11 +225,11 @@ void main() {
     testWidgets('BUDDIES label above ACCOUNT with the username row and the Buddies row', (t) async {
       _setup();
       await _openProfile(t);
-      expect(find.text(BuddyStrings.sectionBuddies), findsOneWidget);
+      expect(find.text(BuddyStrings.sectionUsername), findsOneWidget);
       expect(find.text(_username), findsOneWidget);
       expect(find.text(BuddyStrings.myUsername), findsOneWidget);
       expect(find.text('Buddies'), findsOneWidget);
-      expect(t.getTopLeft(find.text(BuddyStrings.sectionBuddies)).dy, lessThan(t.getTopLeft(find.text('ACCOUNT')).dy));
+      expect(t.getTopLeft(find.text(BuddyStrings.sectionUsername)).dy, lessThan(t.getTopLeft(find.text('ACCOUNT')).dy));
       await _finish(t);
     });
 
@@ -304,7 +304,7 @@ void main() {
       a.roleKey.value = 'STAY_OWNER';
       await _openProfile(t);
       expect(find.text(_username), findsNothing);
-      expect(find.text(BuddyStrings.sectionBuddies), findsNothing);
+      expect(find.text(BuddyStrings.sectionUsername), findsNothing);
       await _finish(t);
     });
   });

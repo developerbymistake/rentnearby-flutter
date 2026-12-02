@@ -1,8 +1,6 @@
-import 'package:bakhli/config/app_routes.dart';
-import 'package:bakhli/features/buddy/shared/buddy_result.dart';
-import 'package:bakhli/features/buddy/triplimit/trip_limit_api.dart';
-import 'package:bakhli/features/buddy/triplimit/trip_limit_gate.dart';
-import 'package:bakhli/features/buddy/triplimit/trip_limit_models.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
+import 'package:bakhli/features/plan_limits/item_limit_gate.dart';
+import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/features/trip/widgets/trip_popular_rail.dart';
@@ -32,29 +30,22 @@ class _Catalog extends TripCityCatalog {
       ];
 }
 
-class _FreeSlots extends TripLimitApi {
-  const _FreeSlots();
-
-  @override
-  Future<BuddyResult<TripSlots>> slots() async => const BuddyOk(TripSlots(limit: 1, count: 0, trips: []));
-}
-
 void main() {
   tearDown(() {
-    TripLimitGate.debugReset();
+    ItemLimitGate.debugReset();
     Get.reset();
   });
 
-  testWidgets('See all on the Home popular rail opens Where to next', (t) async {
-    TripLimitGate.api = const _FreeSlots();
+  testWidgets('See all on the Home popular rail opens the plan create flow', (t) async {
+    ItemLimitGate.limits = () => SeekerItemLimits.unknown;
     Get.put<TripCityCatalog>(_Catalog(), permanent: true);
     await t.pumpWidget(GetMaterialApp(
       home: const Scaffold(body: SingleChildScrollView(child: TripPopularRail())),
-      getPages: [GetPage(name: AppRoutes.tripWhere, page: () => const Scaffold(body: Text('where-page')))],
+      getPages: [GetPage(name: OutingRouteNames.create, page: () => const Scaffold(body: Text('create-page')))],
     ));
     await t.pumpAndSettle();
     await t.tap(find.text('See all'));
     await t.pumpAndSettle();
-    expect(find.text('where-page'), findsOneWidget);
+    expect(find.text('create-page'), findsOneWidget);
   });
 }

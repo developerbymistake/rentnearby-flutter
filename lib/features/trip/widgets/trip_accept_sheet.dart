@@ -1,46 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_trip_replies.dart';
-import 'package:get/get.dart';
 import '../../../models/browse_item.dart';
 import '../../../utils/app_toast.dart';
 import '../controllers/trip_enquiry_controller.dart';
-import '../controllers/trip_plan_controller.dart';
 import '../models/trip_enquiry_model.dart';
 import '../models/trip_offer_model.dart';
 import '../trip_strings.dart';
 import '../utils/trip_format.dart';
 import 'trip_sheet_frame.dart';
-
-class TripReplaceTarget {
-  final TripEnquiryModel row;
-  final int day;
-
-  const TripReplaceTarget(this.row, this.day);
-
-  static TripReplaceTarget? find({
-    required String? tripId,
-    required DateTime? checkIn,
-    required int nights,
-    String? selfId,
-    String? replaceEnquiryId,
-  }) {
-    if (tripId == null || checkIn == null || !Get.isRegistered<TripPlanController>()) return null;
-    final c = Get.find<TripPlanController>();
-    if (c.trip.value?.id != tripId) return null;
-    final first = c.dayOfDate(checkIn);
-    if (first == null) return null;
-    TripReplaceTarget? any;
-    for (var d = first; d < first + (nights < 1 ? 1 : nights); d++) {
-      for (final e in c.enquiriesForNight(d)) {
-        if (!e.isBooked || e.id == selfId) continue;
-        if (e.id == replaceEnquiryId) return TripReplaceTarget(e, d);
-        any ??= TripReplaceTarget(e, d);
-      }
-    }
-    return any;
-  }
-}
 
 class TripAcceptSheet extends StatefulWidget {
   const TripAcceptSheet._({required this.enquiry, required this.offer, this.replaceEnquiryId});
@@ -68,23 +36,6 @@ class _TripAcceptSheetState extends State<TripAcceptSheet> {
   bool _tell = true;
   bool _busy = false;
   String? _error;
-  TripReplaceTarget? _target;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.offer.isRevised) {
-      final offer = widget.offer;
-      final enq = widget.enquiry;
-      _target = TripReplaceTarget.find(
-        tripId: enq.tripId,
-        checkIn: offer.checkIn ?? enq.checkIn,
-        nights: offer.nights > 0 ? offer.nights : enq.nights,
-        selfId: enq.id,
-        replaceEnquiryId: widget.replaceEnquiryId,
-      );
-    }
-  }
 
   bool get _revised => widget.offer.isRevised;
 
@@ -113,7 +64,7 @@ class _TripAcceptSheetState extends State<TripAcceptSheet> {
     if (_busy) return;
     setState(() => _busy = true);
     final ctrl = TripEnquiryController.to;
-    String? replaceId = _target?.row.id;
+    String? replaceId = widget.replaceEnquiryId;
     try {
       while (true) {
         final res = await ctrl.accept(
@@ -203,13 +154,11 @@ class _TripAcceptSheetState extends State<TripAcceptSheet> {
         ],
       );
     }
-    final target = _target;
     return TripSheetFrame(
       tone: _tone,
       art: ListingArt.key,
       size: SheetSize.confirm,
-      title: target == null ? TripStrings.acceptQuestion : TripStrings.replaceFor(target.row.listingName, TripStrings.night(target.day)),
-      description: target == null ? null : TripStrings.replaceTold(target.row.listingName),
+      title: TripStrings.acceptQuestion,
       footnote: TripStrings.stayPayLine,
       footer: GradientPillButton(tone: _tone, label: TripStrings.acceptOffer, loading: _busy, onTap: _busy ? null : _submit),
       children: [

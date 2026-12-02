@@ -5,7 +5,6 @@ import '../../../design/design.dart';
 import '../../buddy/buddy_routes.dart';
 import 'chat/chat_requests_screen.dart';
 import 'chat/dm_room_screen.dart';
-import 'plus/seeker_plus_screen.dart';
 
 GetPage<dynamic> _page(String name, GetPageBuilder page) =>
     GetPage(name: name, page: page, customTransition: TemplateTransition(), transitionDuration: templateTransitionDuration);
@@ -22,5 +21,4 @@ final List<GetPage<dynamic>> socialPagesC = [
     );
   }),
   _page(AppRoutes.chatRequests, () => const ChatRequestsScreen()),
-  _page(AppRoutes.seekerPlus, () => SeekerPlusScreen(from: BuddyArgs.textOrNull(BuddyArgs.current, 'from'))),
 ];

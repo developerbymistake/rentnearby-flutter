@@ -4,18 +4,18 @@ import 'package:bakhli/features/trip/widgets/hub/hub_tile.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_tile_config.dart';
 import 'package:flutter/material.dart';
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('hub shows the eight mock tiles in order; where, stays, taxi, groups and buddy are live', () {
+  test('hub shows the kept tiles in order; stays, taxi and groups are live', () {
     final v = HubTiles.visible();
-    expect(v.map((t) => t.id).toList(), ['where', 'stays', 'taxi', 'groups', 'buddy', 'rentals', 'adventures', 'guide']);
-    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['where', 'stays', 'taxi', 'groups', 'buddy']);
+    expect(v.map((t) => t.id).toList(), ['stays', 'taxi', 'groups', 'rentals', 'adventures', 'guide']);
+    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['stays', 'taxi', 'groups']);
     expect(v.where((t) => t.status == HubTileStatus.soon).map((t) => t.id).toList(), ['rentals', 'adventures', 'guide']);
     expect(v.firstWhere((t) => t.id == 'stays').route, AppRoutes.stayBrowse);
     expect(v.firstWhere((t) => t.id == 'taxi').route, AppRoutes.taxiBrowse);
-    expect(v.firstWhere((t) => t.id == 'groups').route, AppRoutes.travelBuddies);
-    expect(v.firstWhere((t) => t.id == 'buddy').route, AppRoutes.people);
+    expect(v.firstWhere((t) => t.id == 'groups').route, OutingRouteNames.feed);
   });
 
   test('stays, taxi and rent a bike tiles carry the mock copy', () {
@@ -28,37 +28,30 @@ void main() {
     expect(tile('rentals').title, 'RENT A BIKE');
   });
 
-  test('tile sides alternate left and right', () {
-    expect([for (final t in HubTiles.all) t.side], [
-      for (var i = 0; i < HubTiles.all.length; i++) i.isEven ? HubTileSide.textLeft : HubTileSide.textRight,
-    ]);
+  test('tile sides of the kept tiles: taxi and adventures put the text left, the rest right', () {
+    expect({for (final t in HubTiles.all) t.id: t.side}, {
+      'stays': HubTileSide.textRight,
+      'taxi': HubTileSide.textLeft,
+      'groups': HubTileSide.textRight,
+      'rentals': HubTileSide.textRight,
+      'adventures': HubTileSide.textLeft,
+      'guide': HubTileSide.textRight,
+    });
   });
 
-  test('groups and buddy tiles carry their copy', () {
+  test('groups tile carries its copy and art', () {
     final groups = HubTiles.all.firstWhere((t) => t.id == 'groups');
     expect(groups.line, 'Join destination and activity');
     expect(groups.title, 'TRAVEL GROUPS');
-    final buddy = HubTiles.all.firstWhere((t) => t.id == 'buddy');
-    expect(buddy.line, 'Find your perfect');
-    expect(buddy.title, 'TRAVEL BUDDY');
-  });
-
-  test('groups tile has its own art, not the buddy art', () {
-    final groups = HubTiles.all.firstWhere((t) => t.id == 'groups');
-    final buddy = HubTiles.all.firstWhere((t) => t.id == 'buddy');
-    final groupsArt = groups.art.map((a) => a.asset).toList();
-    expect(groupsArt, [HubArt.buddies]);
-    expect(groupsArt.any(buddy.art.map((a) => a.asset).contains), isFalse);
+    expect(groups.art.map((a) => a.asset).toList(), [HubArt.buddies]);
   });
 
   test('each tile shows its mock picture', () {
     final art = {for (final t in HubTiles.all) t.id: t.art.map((a) => a.asset).toList()};
     expect(art, {
-      'where': [HubArt.travelingCouple],
       'stays': [HubArt.camping, HubArt.childStay],
       'taxi': ['assets/images/design/hub/yellow_taxi.png'],
       'groups': [HubArt.buddies],
-      'buddy': [HubArt.finder],
       'rentals': [HubArt.rentals],
       'adventures': [HubArt.adventure],
       'guide': [HubArt.trekking, HubArt.guide],
@@ -66,7 +59,7 @@ void main() {
     final size = {for (final t in HubTiles.all) t.id: t.art.first.size};
     expect(size['stays'], 165);
     expect(size['taxi'], 205);
-    for (final id in ['where', 'groups', 'buddy', 'rentals', 'adventures', 'guide']) {
+    for (final id in ['groups', 'rentals', 'adventures', 'guide']) {
       expect(HubTiles.all.firstWhere((t) => t.id == id).art.every((a) => a.size == 190), isTrue, reason: id);
     }
     for (final t in HubTiles.all) {

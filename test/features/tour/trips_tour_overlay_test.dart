@@ -2,6 +2,7 @@ import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/app_tour_state.dart';
 import 'package:bakhli/controllers/tour_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/navigation/tour_keys.dart';
 import 'package:bakhli/widgets/tour_overlay.dart';
 import 'package:flutter/gestures.dart';
@@ -40,7 +41,7 @@ void main() {
   });
 
   Future<void> checkStep(WidgetTester t, Size size, int step) async {
-    final key = step == 0 ? TourKeys.tripsWhereTile : TourKeys.tripsBuddyTile;
+    final key = step == 0 ? TourKeys.tripsPlanCard : TourKeys.tripsEventCard;
     final tile = t.getRect(find.byKey(key));
     final spot = _spotlight(t);
     final expected = tile.inflate(DS.s(8));
@@ -85,7 +86,7 @@ void main() {
     await advance(t, const Duration(milliseconds: 2400));
     expect(find.byType(TourOverlay), findsOneWidget);
     expect(find.byKey(const ValueKey('tour-card-0')), findsOneWidget);
-    expect(find.text('Where to next?'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TourOverlay), matching: find.text(OutingStrings.tourPlanTitle)), findsOneWidget);
     await t.pumpAndSettle();
     expect(t.binding.hasScheduledFrame, isFalse);
     expect(find.byKey(const ValueKey('tour-card-0')), findsOneWidget);

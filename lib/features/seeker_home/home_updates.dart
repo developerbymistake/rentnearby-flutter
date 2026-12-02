@@ -9,16 +9,16 @@ import '../../design/design.dart';
 import '../../navigation/traveller_gate.dart';
 import '../social/shared/social_me_controller.dart';
 import '../social/shared/social_models.dart';
-import '../social/shared/social_nav.dart';
+import '../outings/outing_nav.dart';
 import '../trip/widgets/hub/hub_art.dart';
 import 'strings/seeker_home_strings.dart';
 
 abstract final class HomeUpdateTargets {
-  static void tripInvites() => Get.toNamed(AppRoutes.myTrips, arguments: {'tab': 'joined'});
+  static void tripInvites() => Get.toNamed(AppRoutes.notifications);
 
-  static void followRequests() => SocialNav.openFollowRequests();
+  static void friendRequests() => OutingNav.openFriendRequests();
 
-  static void joinRequests() => SocialNav.openTravelBuddies(tab: SocialNav.groupsMine);
+  static void joinRequests() => Get.toNamed(AppRoutes.notifications);
 }
 
 class _UpdateTile {
@@ -54,23 +54,23 @@ class HomeUpdates extends StatelessWidget {
           title: SeekerHomeStrings.tileInvitesTitle,
           tone: ListingTone.cB,
           art: ListingArt.memo,
-          count: me?.tripInvites ?? 0,
+          count: me?.counts.invites ?? 0,
           onTap: HomeUpdateTargets.tripInvites,
         ),
       _UpdateTile(
-        id: 'follow',
-        title: SeekerHomeStrings.tileFollowTitle,
+        id: 'friends',
+        title: SeekerHomeStrings.tileFriendsTitle,
         tone: ListingTone.teal,
         art: HubArt.manRaising,
-        count: me?.followRequests ?? 0,
-        onTap: HomeUpdateTargets.followRequests,
+        count: me?.counts.friendRequests ?? 0,
+        onTap: HomeUpdateTargets.friendRequests,
       ),
       _UpdateTile(
         id: 'join',
         title: SeekerHomeStrings.tileJoinTitle,
         tone: ListingTone.coral,
         art: ListingArt.tent,
-        count: me?.joinRequests ?? 0,
+        count: me?.counts.joinRequests ?? 0,
         onTap: HomeUpdateTargets.joinRequests,
       ),
     ];

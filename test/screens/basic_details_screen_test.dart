@@ -15,6 +15,7 @@ import 'package:get/get.dart';
 
 import '../support/onboarding_walk.dart';
 import '../support/owner_fakes.dart';
+import '../support/page_keyboard_probe.dart';
 import '../support/real_phone.dart';
 
 const _phone = '9876543210';
@@ -117,15 +118,28 @@ void main() {
       expect(find.text(BasicDetailsStrings.subtitle), findsOneWidget);
       expect(find.text(BasicDetailsStrings.button), findsOneWidget);
       expect(find.text(BasicDetailsStrings.fullName), findsOneWidget);
-      expect(find.byType(OnboardingStepDots), findsNothing, reason: 'one page, no step dots');
+      final bar = t.widget<FlowStepBar>(find.byType(FlowStepBar));
+      expect((bar.count, bar.index), (ObLook.travellerSegments, ObLook.segBasic), reason: 'O4: thin bar, first of 4 segments');
+      expect(find.textContaining('Step '), findsNothing);
+      expect(find.byKey(OnboardingTopBar.backKey), findsOneWidget, reason: 'back to login until the account exists');
       expect(find.byType(OnboardingPhotoRow), findsOneWidget);
-      expect(find.byType(AuthVerifiedRow), findsOneWidget);
+      expect(find.byKey(OnboardingPhotoRow.skipKey), findsOneWidget);
+      expect(find.text(AuthVerifiedRow.verifiedLabel), findsOneWidget);
       expect(find.text('+91 $_phone'), findsOneWidget);
       expect(find.byType(UsernameLockedPill), findsOneWidget);
       expect(find.text(_username), findsOneWidget);
       expect(find.byKey(OnboardingWalk.basicNameKey), findsOneWidget);
       await _drain(t);
       expect(t.takeException(), isNull);
+    });
+  }
+
+  for (final (size, scale) in const [(pageProbeSize, pageProbeTextScale), (phoneSize, 1.0)]) {
+    testWidgets('keyboard per frame: Get Started rides the keyboard, the caret stays visible ($size, $scale)', (t) async {
+      _setup();
+      await _open(t, size: size, scale: scale);
+      await probePageKeyboardFrames(t, header: find.byType(OnboardingTopBar), stepBar: find.byType(FlowStepBar), cta: OnboardingWalk.finish, field: find.byKey(OnboardingWalk.basicNameKey));
+      await _drain(t);
     });
   }
 
@@ -191,6 +205,18 @@ void main() {
     await t.pump(const Duration(milliseconds: 700));
     expect(find.byType(BasicDetailsScreen), findsNothing);
     expect(find.text('page ${AppRoutes.login}'), findsOneWidget);
+    await _drain(t);
+  });
+
+  testWidgets('O4: Skip on the photo row drops a picked photo and moves to the name', (t) async {
+    _setup();
+    final photo = Get.find<ProfilePhotoController>();
+    await _open(t, size: pageProbeSize, scale: pageProbeTextScale);
+    photo.localPath.value = 'picked.jpg';
+    await t.pump();
+    await t.tap(find.byKey(OnboardingPhotoRow.skipKey));
+    await t.pump();
+    expect(photo.localPath.value, isNull);
     await _drain(t);
   });
 

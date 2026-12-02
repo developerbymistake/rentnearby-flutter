@@ -4,7 +4,7 @@ import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/owner_core/data/owner_cache.dart';
 import 'package:bakhli/features/owner_core/plan/plan_gate.dart';
 import 'package:bakhli/features/stay/setup/stay_basic_details_screen.dart';
-import 'package:bakhli/features/stay/setup/stay_city_search.dart';
+import 'package:bakhli/features/owner_core/onboarding/owner_city_search.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/models/city_model.dart';

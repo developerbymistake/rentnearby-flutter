@@ -19,7 +19,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import '../../../support/owner_fakes.dart';
+import '../../../support/page_keyboard_probe.dart';
 import 'stay_setup_fixtures.dart';
+
+Finder _bar(int page) => find.byWidgetPredicate((w) => w is FlowStepBar && w.count == 7 && w.index == page - 1);
 
 Future<void> _settle(WidgetTester t) async {
   for (var i = 0; i < 4; i++) {
@@ -43,6 +46,28 @@ Future<void> _open(WidgetTester t, {Widget home = const StayBasicDetailsScreen(o
       GetPage(name: AppRoutes.main, page: () => const Scaffold(body: Text('main page'))),
     ],
     builder: (context, c) => Stack(fit: StackFit.expand, children: [Positioned.fill(child: c!), Overlay(key: AppToast.overlayKey)]),
+  ));
+  await _settle(t);
+}
+
+Future<void> _openSmall(WidgetTester t) async {
+  DS.applyApproved();
+  addTearDown(DS.debugReset);
+  final view = t.view;
+  view.devicePixelRatio = 1;
+  view.physicalSize = pageProbeSize;
+  addTearDown(() {
+    view.resetPhysicalSize();
+    view.resetDevicePixelRatio();
+  });
+  await t.pumpWidget(GetMaterialApp(
+    theme: AppTheme.theme,
+    home: const StayBasicDetailsScreen(onboarding: true),
+    getPages: [GetPage(name: AppRoutes.main, page: () => const Scaffold(body: Text('main page')))],
+    builder: (context, c) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(pageProbeTextScale)),
+      child: Stack(fit: StackFit.expand, children: [Positioned.fill(child: c!), Overlay(key: AppToast.overlayKey)]),
+    ),
   ));
   await _settle(t);
 }
@@ -71,14 +96,15 @@ void main() {
   }
 
   void expectRoomFormRequiredTag() {
-    expect(find.descendant(of: find.byType(FormSectionCard), matching: find.text('REQUIRED')), findsOneWidget);
+    expect(find.text('Room Type'), findsOneWidget);
+    expect(find.byType(FormSectionCard), findsNothing);
     expectNoPlanRows();
   }
 
   testWidgets('a resumed draft opens on Rooms with 0 or 1 saved room and on Rules with 2', (t) async {
     setupFor(stayModel(draftJson(step1: true)));
     await _open(t);
-    expect(find.text('Step 4 of 5'), findsOneWidget);
+    expect(_bar(6), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
     expect(find.byType(RoomCard3D), findsNothing);
     expect(find.text('Add room'), findsOneWidget);
@@ -89,7 +115,7 @@ void main() {
 
     setupFor(stayModel(draftJson(step1: true, roomCount: 1)));
     await _open(t);
-    expect(find.text('Step 4 of 5'), findsOneWidget);
+    expect(_bar(6), findsOneWidget);
     expect(find.text('Deluxe'), findsOneWidget);
     expect(find.byType(RoomCard3D), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
@@ -102,7 +128,7 @@ void main() {
 
     setupFor(stayModel(draftJson(step1: true, rooms: true)));
     await _open(t);
-    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(_bar(7), findsOneWidget);
     await _close(t);
   });
 
@@ -111,7 +137,7 @@ void main() {
     await _open(t);
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text('Step 4 of 5'), findsOneWidget);
+    expect(_bar(6), findsOneWidget);
     expect(find.byType(RoomCard3D), findsNWidgets(2));
     expect(find.text('Next: Rules'), findsOneWidget);
     expect(find.text('Add room'), findsNothing);
@@ -133,12 +159,12 @@ void main() {
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rooms']);
     expect(FakeStayRepo.last!.lastRooms!.last['pricePerNight'], 5000);
-    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(_bar(7), findsOneWidget);
     await t.tap(find.text('Pets allowed'));
     await t.pump();
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text('Step 4 of 5'), findsOneWidget);
+    expect(_bar(6), findsOneWidget);
     expect(find.text('Deluxe'), findsOneWidget);
     expect(find.text('Family Room'), findsOneWidget);
     expect(find.byType(DashedAddRow3D), findsNothing);
@@ -156,7 +182,7 @@ void main() {
   testWidgets('Submit saves rules then submits and opens main', (t) async {
     setupFor(stayModel(draftJson(step1: true, rooms: true)));
     await _open(t);
-    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(_bar(7), findsOneWidget);
     expect(find.text('Dashboard opens after submit'), findsOneWidget);
     await t.tap(find.text('Submit').last);
     await _settle(t);
@@ -174,7 +200,7 @@ void main() {
     await t.tap(find.text('Submit').last);
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rules']);
-    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(_bar(7), findsOneWidget);
     await t.tap(find.text('Submit').last);
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rules', 'rules', 'submit']);
@@ -185,12 +211,12 @@ void main() {
   testWidgets('Back on page 1 opens role correction only when allowed', (t) async {
     setupFor(null, canCorrect: false);
     await _open(t);
-    expect(find.text('Step 1 of 5'), findsOneWidget);
+    expect(_bar(1), findsOneWidget);
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
     await t.binding.handlePopRoute();
     await _settle(t);
     expect(find.text('role page'), findsNothing);
-    expect(find.text('Step 1 of 5'), findsOneWidget);
+    expect(_bar(1), findsOneWidget);
     await _close(t);
 
     setupFor(null);
@@ -251,7 +277,8 @@ void main() {
 
     await t.tap(find.text('Add room'));
     await _settle(t);
-    expect(find.text('Room 1'), findsOneWidget);
+    // Mock SO5: the first room form has no "Room N" label; the label comes once a room is saved (SO5b).
+    expect(find.text('Room 1'), findsNothing);
     expect(find.text('Save'), findsOneWidget);
     expect(find.text('Add room'), findsNothing);
     expectRoomFormRequiredTag();
@@ -260,6 +287,7 @@ void main() {
     await t.tap(find.text('Save'));
     await _settle(t);
     expect(find.byType(RoomCard3D), findsOneWidget);
+    expect(find.text('ROOM 1'), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
     expect(find.text('Add room'), findsOneWidget);
     expect(find.text('Next: Rules'), findsNothing);
@@ -284,7 +312,7 @@ void main() {
     await _settle(t);
     expect(FakeStayRepo.last!.calls, ['rooms']);
     expect([for (final r in FakeStayRepo.last!.lastRooms!) r['roomName']], ['Standard', 'Suite']);
-    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(_bar(7), findsOneWidget);
     await _close(t);
   });
 
@@ -328,7 +356,7 @@ void main() {
     await _open(t, home: const Scaffold(body: Text('below')));
     Get.to<void>(() => const StayBasicDetailsScreen(onboarding: true));
     await _settle(t);
-    expect(find.text('Step 1 of 5'), findsOneWidget);
+    expect(_bar(1), findsOneWidget);
     await t.binding.handlePopRoute();
     await _settle(t);
     expect(find.text('Discard changes?'), findsNothing);
@@ -458,5 +486,14 @@ void main() {
     expect(r.changedSince(rules), isTrue);
     r.update(() => r.pets = false);
     expect(r.changedSince(rules), isFalse);
+  });
+
+  testWidgets('keyboard per frame on Details (320x568 @1.3): header and steps fixed, the footer rides the keyboard, caret visible', (t) async {
+    setupFor(null);
+    await _openSmall(t);
+    expect(_bar(1), findsOneWidget);
+    await probePageKeyboardFrames(t, header: find.byIcon(Icons.more_vert_rounded), stepBar: find.byType(FlowStepBar), cta: find.byKey(FlowCta.nextKey), field: find.byType(TextField).first);
+    expect(_bar(1), findsOneWidget, reason: 'the step bar stays with the keyboard');
+    await _close(t);
   });
 }

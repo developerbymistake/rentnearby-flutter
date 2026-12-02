@@ -1,31 +1,46 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
-import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_buddy.dart';
 import 'package:bakhli/features/buddy/buddy_strings.dart';
+import 'package:bakhli/features/friends/controllers/friend_quota_controller.dart';
+import 'package:bakhli/features/friends/models/friend_models.dart';
+import 'package:bakhli/features/outings/data/outing_paths.dart';
+import 'package:bakhli/features/outings/data/outing_repository.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
+import 'package:bakhli/features/profile_views/profile_views_pill.dart';
 import 'package:bakhli/features/social/a/profile/profile_sections.dart';
+import 'package:bakhli/features/social/a/profile/profile_strings.dart';
 import 'package:bakhli/features/social/a/profile/seeker_profile_screen.dart';
-import 'package:bakhli/features/social/a/social_strings_a.dart';
-import 'package:bakhli/features/social/a/widgets/social_section_card.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
+import 'package:bakhli/features/social/shared/widgets/travel_level_widgets.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/screens/profile_screen.dart';
+import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import '../../../support/buddy_render.dart';
+import '../../../support/five_sizes.dart';
+import '../../friends/friends_test_kit.dart';
+import '../../outings/data/fake_outing_transport.dart';
 import '../shared/social_test_support.dart';
 
 final _pages = [
-  GetPage(name: AppRoutes.people, page: () => Scaffold(body: Text('PEOPLE ${(Get.arguments as Map)['tab']}'))),
-  GetPage(name: AppRoutes.followList, page: () => Scaffold(body: Text('FOLLOW ${(Get.arguments as Map)['tab']}'))),
   GetPage(name: AppRoutes.settings, page: () => const Scaffold(body: Text('SETTINGS'))),
   GetPage(name: AppRoutes.editProfile, page: () => const Scaffold(body: Text('EDIT'))),
   GetPage(name: AppRoutes.myFiledReports, page: () => const Scaffold(body: Text('REPORTS'))),
-  GetPage(name: AppRoutes.myTrips, page: () => const Scaffold(body: Text('TRIPS'))),
+  GetPage(name: AppRoutes.plansBilling, page: () => const Scaffold(body: Text('PLANS'))),
+  GetPage(name: OutingRouteNames.myOutings, page: () => const Scaffold(body: Text('MY OUTINGS'))),
+  GetPage(name: OutingRouteNames.friends, page: () => const Scaffold(body: Text('FRIENDS'))),
+  GetPage(name: OutingRouteNames.friendRequests, page: () => Scaffold(body: Text('REQUESTS ${(Get.arguments as Map?)?[OutingRouteArgs.tab]}'))),
+  GetPage(name: OutingRouteNames.profileViews, page: () => const Scaffold(body: Text('VIEWS'))),
+  GetPage(name: AppRoutes.travelLevels, page: () => const Scaffold(body: Text('LEVELS'))),
+  GetPage(name: AppRoutes.chatsList, page: () => const Scaffold(body: Text('CHATS'))),
 ];
+
+const Size _tall = Size(392, 2400);
 
 void main() {
   useBuddyRenderScale();
@@ -33,81 +48,135 @@ void main() {
   setUp(Get.reset);
   tearDown(Get.reset);
 
-  for (final size in socialSizes) {
-    for (final scale in socialScales) {
-      testWidgets('my profile shows identity, counters, About, the username row and no chips ($size, $scale)', (t) async {
-        final server = installServer();
-        server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-        putSeeker();
-        Get.put(SocialMeController(), permanent: true);
-        await pumpSocial(t, const SeekerProfileScreen(), size: size, textScale: scale, pages: _pages);
-        expect(find.text('Rahul Verma'), findsOneWidget);
-        expect(find.text('Bakhli#${'me'.hashCode.abs()}'), findsWidgets);
-        expect(find.text('Dehradun'), findsOneWidget);
-        expect(find.text('128'), findsOneWidget);
-        expect(find.text('41'), findsOneWidget);
-        expect(find.text(BuddyStrings.myUsername), findsOneWidget);
-        expect(find.text(SocialStringsA.editTitle), findsOneWidget);
-        expect(find.text(SocialStringsA.myQr), findsNothing);
-        expect(find.text('Hills over beaches. Chai at every stop.'), findsOneWidget);
-        expect(find.byType(ProfileChipsSection), findsNothing);
-        expect(find.text('Photography'), findsNothing);
-        expect(find.text('Manali'), findsNothing);
-        expect(find.text('9897012345'), findsNothing);
-        await drain(t);
-        expect(t.takeException(), isNull);
-      });
-    }
-  }
-
-  testWidgets('counters open the Followers/Following page, the gear opens Settings, Edit Profile opens the editor', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
-    await t.tap(find.text(SocialStringsA.followers));
-    await settle(t);
-    expect(find.text('FOLLOW followers'), findsOneWidget);
-    expect(find.textContaining('PEOPLE'), findsNothing);
-    Get.back();
-    await settle(t);
-    await t.tap(find.descendant(of: find.byType(ProfileCounters), matching: find.text(SocialStringsA.followingTab)));
-    await settle(t);
-    expect(find.text('FOLLOW following'), findsOneWidget);
-    Get.back();
-    await settle(t);
-    await t.tap(find.byKey(SeekerProfileScreen.settingsKey));
-    await settle(t);
-    expect(find.text('SETTINGS'), findsOneWidget);
-    Get.back();
-    await settle(t);
-    await t.tap(find.byKey(SeekerProfileScreen.editKey));
-    await settle(t);
-    expect(find.text('EDIT'), findsOneWidget);
-    await drain(t);
+  test('age from birth month and year', () {
+    expect(SeekerProfileScreen.ageOf(5, 2001, DateTime(2026, 12, 2)), 25);
+    expect(SeekerProfileScreen.ageOf(12, 2001, DateTime(2026, 11, 2)), 24);
+    expect(SeekerProfileScreen.ageOf(0, 0), isNull);
   });
 
-  testWidgets('the Profile header shows only the settings gear (no bell, chat or enquiries)', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
+  testWidgets('P1: eye pill and gear, ring with %, name and age, level chip, Edit profile, 3 tiles, Plus banner; no LevelPanelCard', (t) async {
+    await putMe(installServer());
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.byType(ProfileViewsPill), findsOneWidget);
     expect(find.byKey(SeekerProfileScreen.settingsKey), findsOneWidget);
-    expect(find.bySemanticsLabel('Notifications'), findsNothing);
-    expect(find.bySemanticsLabel('Chats'), findsNothing);
-    expect(find.bySemanticsLabel('Enquiries'), findsNothing);
+    expect(find.byType(CompletionRing), findsOneWidget);
+    expect(find.textContaining('Neha Bisht, '), findsOneWidget);
+    expect(find.byType(LevelChip), findsOneWidget);
+    expect(find.byKey(ProfileHeroCard.editKey), findsOneWidget);
+    expect(find.byType(ProfileTile), findsNWidgets(3));
+    expect(find.text(ProfileStrings.plusTitle), findsOneWidget);
+    expect(find.byType(LevelPanelCard), findsNothing, reason: 'RC-10');
+    expect(find.text('Followers'), findsNothing);
+    expect(find.text('Following'), findsNothing);
+    final pill = find.byKey(ProfileViewsPill.pillKey);
+    expect(find.descendant(of: pill, matching: find.text('2')), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('a load failure shows Retry', (t) async {
+  testWidgets('P1: tiles show the numbers and open My Trips, Friends and Friend requests', (t) async {
+    await putMe(installServer(), me: meJson(friends: 12, friendRequests: 2, plansUsed: 3, eventsUsed: 1));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('4')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(ProfileTiles.friendsKey), matching: find.text('12')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(ProfileTiles.requestsKey), matching: find.text('2')), findsOneWidget);
+    for (final (key, page) in [(ProfileTiles.tripsKey, 'MY OUTINGS'), (ProfileTiles.friendsKey, 'FRIENDS'), (ProfileTiles.requestsKey, 'REQUESTS null')]) {
+      await t.tap(find.byKey(key));
+      await settle(t);
+      expect(find.text(page), findsOneWidget);
+      Get.back();
+      await settle(t);
+    }
+    await t.tap(find.byKey(ProfileViewsPill.pillKey));
+    await settle(t);
+    expect(find.text('VIEWS'), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('completion % comes from the real fields (photo, About, Interests, Skills, Places, home city)', (t) async {
+    await putMe(installServer(), me: meJson(about: '', skills: const [], homeCity: null));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.descendant(of: find.byKey(CompletionRing.badgeKey), matching: find.text('45%')), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('P1b: the request-limit banner shows while the daily cap is used, and hides at availableAt', (t) async {
+    final tr = await putMe(installServer());
+    final at = DateTime.now().toUtc().add(const Duration(seconds: 3));
+    tr.when('GET', OutingPaths.friendQuota, (_) => OutingWire(status: 200, body: envelope({
+          ...sample('friend_quota.json'),
+          'used': 2,
+          'max': 2,
+          'availableAt': at.toIso8601String(),
+          'serverNow': DateTime.now().toUtc().toIso8601String(),
+        })));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.byKey(RequestLimitBanner.bannerKey), findsOneWidget);
+    expect(find.text(ProfileStrings.limitTitle), findsOneWidget);
+    expect(t.getRect(find.byKey(RequestLimitBanner.bannerKey)).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).bottom));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 3500)));
+    await t.pump(const Duration(seconds: 5));
+    await t.pump();
+    expect(find.byKey(RequestLimitBanner.bannerKey), findsNothing);
+    await drain(t);
+  });
+
+  testWidgets('P2 / P2+: Activity (My Trips, Sent requests, Jobs as today, My Journeys, My Reports), More (Travel levels, Chats), kept username row', (t) async {
+    final tr = await putMe(installServer());
+    tr.when('GET', OutingPaths.friendQuota, (_) => OutingWire(status: 200, body: envelope({...sample('friend_quota.json'), 'used': 0, 'availableAt': null, 'waiting': 4})));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.text(ProfileStrings.activity), findsOneWidget);
+    expect(find.text(ProfileStrings.tripsLine(3, 1)), findsOneWidget);
+    expect(find.text(ProfileStrings.waiting(4)), findsOneWidget);
+    expect(find.text(ProfileStrings.myReports), findsOneWidget);
+    expect(find.text(ProfileStrings.more), findsOneWidget);
+    expect(find.byKey(SeekerProfileScreen.levelsKey), findsOneWidget);
+    expect(find.byKey(SeekerProfileScreen.chatsKey), findsOneWidget);
+    final row = find.byKey(SeekerProfileScreen.usernameKey);
+    expect(find.descendant(of: row, matching: find.byKey(SeekerProfileScreen.myQrKey)), findsOneWidget);
+    expect(find.descendant(of: row, matching: find.text(BuddyStrings.myUsername)), findsOneWidget);
+    expect(t.widget<BuddyRoundButton>(find.byKey(SeekerProfileScreen.copyKey)).onTap, isNotNull);
+    expect(t.getRect(row).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).bottom));
+    await t.tap(find.byKey(SeekerProfileScreen.sentKey));
+    await settle(t);
+    expect(find.text('REQUESTS ${FriendRequestBox.sent.wire}'), findsOneWidget);
+    Get.back();
+    await settle(t);
+    await t.tap(find.byKey(SeekerProfileScreen.levelsKey));
+    await settle(t);
+    expect(find.text('LEVELS'), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('P1 (UIC-7, UIC-14): name and tile numbers keep the old hero styles (22 / 18 w700); no header subtitle', (t) async {
+    await putMe(installServer(), me: meJson(friends: 12, friendRequests: 2, plansUsed: 3, eventsUsed: 1));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    final name = t.widget<Text>(find.byKey(ProfileHeroCard.nameKey)).style!;
+    expect((name.fontSize, name.fontWeight), (Ink3D.text(22, FontWeight.w700, Ink3D.title).fontSize, FontWeight.w700));
+    final number = t.widget<Text>(find.descendant(of: find.byKey(ProfileTiles.friendsKey), matching: find.text('12'))).style!;
+    expect((number.fontSize, number.fontWeight), (Ink3D.text(18, FontWeight.w700, Ink3D.title).fontSize, FontWeight.w700));
+    expect(find.text('Your traveller profile'), findsNothing);
+    await drain(t);
+  });
+
+  testWidgets('a Plus member: no upgrade banner, the crown next to the name', (t) async {
+    await putMe(installServer(), me: meJson(isPlus: true, showBadge: true));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.byKey(SeekerProfileScreen.plusKey), findsNothing);
+    expect(find.text(ProfileStrings.plusTitle), findsNothing);
+    expect(find.bySemanticsLabel('Bakhli Plus'), findsWidgets);
+    await drain(t);
+  });
+
+  testWidgets('a load failure shows Retry; the quota is read once when the profile opens', (t) async {
     final server = installServer();
     server.on('GET', '/social/me', null, status: 500);
     putSeeker();
     Get.put(SocialMeController(), permanent: true);
+    final tr = installFriends();
+    tr.when('GET', OutingPaths.friendQuota, (_) => OutingWire(status: 200, body: envelope(sample('friend_quota.json'))));
     await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
-    expect(find.text(SocialStringsA.profileLoadFailed), findsOneWidget);
+    expect(find.text('Retry'), findsWidgets);
+    expect(FriendQuotaController.to.quota.value, isNotNull);
     await drain(t);
   });
 
@@ -120,100 +189,15 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('I-11/18/19 About sits in the header card; the username + Edit profile rows, then Activity, then public trips', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), size: const Size(392, 2400), pages: _pages);
-    final hero = find.byType(ProfileHeroCard);
-    final about = find.descendant(of: hero, matching: find.byKey(ProfileHeroCard.aboutKey));
-    expect(about, findsOneWidget);
-    expect(t.getRect(about).bottom, lessThanOrEqualTo(t.getRect(find.byType(ProfileCounters)).top));
-    expect(find.byType(ProfileChipsSection), findsNothing);
-    final user = t.getRect(find.byKey(SeekerProfileScreen.usernameKey));
-    final edit = t.getRect(find.byKey(SeekerProfileScreen.editKey));
-    final activity = t.getRect(find.byKey(SeekerProfileScreen.activityKey));
-    expect(user.top, greaterThan(t.getRect(hero).bottom));
-    expect(edit.top, greaterThanOrEqualTo(user.bottom - 0.5));
-    expect(activity.top, greaterThan(edit.bottom));
-    expect(find.descendant(of: find.byKey(SeekerProfileScreen.activityKey), matching: find.text(SocialStringsA.activityLabel)), findsOneWidget);
-    expect(find.descendant(of: find.byKey(SeekerProfileScreen.activityKey), matching: find.text(SocialStringsA.myReports)), findsOneWidget);
-    expect(find.byType(LabeledRowsSection), findsNWidgets(2));
-    expect(find.byType(IconRow3D), findsWidgets);
-    await drain(t);
-  });
-
-  testWidgets('I-18 My Trips and My Reports in the Activity section open their pages', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), size: const Size(392, 2400), pages: _pages);
-    await t.tap(find.text(SocialStringsA.myTrips));
-    await settle(t);
-    expect(find.text('TRIPS'), findsOneWidget);
-    Get.back();
-    await settle(t);
-    await t.tap(find.text(SocialStringsA.myReports));
-    await settle(t);
-    expect(find.text('REPORTS'), findsOneWidget);
-    await drain(t);
-  });
-
-  testWidgets('I-11 the username row has a QR and a Copy round button', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
-    final row = find.byKey(SeekerProfileScreen.usernameKey);
-    expect(find.descendant(of: row, matching: find.byKey(SeekerProfileScreen.myQrKey)), findsOneWidget);
-    expect(find.descendant(of: row, matching: find.byKey(SeekerProfileScreen.copyKey)), findsOneWidget);
-    expect(t.widget<BuddyRoundButton>(find.byKey(SeekerProfileScreen.copyKey)).onTap, isNotNull);
-    expect(find.descendant(of: row, matching: find.text('Bakhli#${'me'.hashCode.abs()}')), findsOneWidget);
-    await drain(t);
-  });
-
-  testWidgets('the Profile avatar has no pencil badge and the gear is coral', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
-    expect(find.byIcon(Icons.edit_rounded), findsNothing);
-    expect(find.bySemanticsLabel(SocialStringsA.changePhoto), findsNothing);
-    final gear = t.widget<RoundIconButton3D>(find.descendant(of: find.byKey(SeekerProfileScreen.settingsKey), matching: find.byType(RoundIconButton3D)));
-    expect(gear.tint, ListingPalette.coral.g1);
-    await drain(t);
-  });
-  testWidgets('Q1: the QR button opens the QR sheet with my name and username', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
-    expect(find.byKey(SeekerProfileScreen.editKey), findsOneWidget);
-    await t.tap(find.byKey(SeekerProfileScreen.myQrKey));
-    await settle(t);
-    expect(find.text(BuddyStrings.qrTitle), findsOneWidget, reason: 'I-11: the My QR pill is gone; only the sheet title says My QR');
-    expect(find.text(BuddyStrings.qrSubtitle), findsOneWidget);
-    expect(find.bySemanticsLabel(BuddyStrings.qrLabel), findsOneWidget);
-    expect(find.text('Bakhli#${'me'.hashCode.abs()}'), findsWidgets);
-    expect(find.text('Rahul Verma'), findsNWidgets(2));
-    await drain(t);
-  });
-
-  testWidgets('Q1: My QR is off while the username is not there yet', (t) async {
-    final server = installServer();
-    server.on('GET', '/social/me', socialMeJson(profile: {...myProfileJson(), 'username': null}));
-    putSeeker();
-    Get.put(SocialMeController(), permanent: true);
-    await pumpSocial(t, const SeekerProfileScreen(), pages: _pages);
-    await t.tap(find.byKey(SeekerProfileScreen.myQrKey), warnIfMissed: false);
-    await settle(t);
-    expect(find.text(BuddyStrings.qrSubtitle), findsNothing);
-    expect(t.widget<BuddyRoundButton>(find.byKey(SeekerProfileScreen.copyKey)).onTap, isNull);
-    await drain(t);
-  });
+  for (final size in sevenSizes) {
+    for (final scale in textScales) {
+      testWidgets('P1 / P2 fit at ${sizeLabel(size)} @$scale (right column, tiles, banners)', (t) async {
+        await putMe(installServer());
+        await pumpAtSize(t, const SeekerProfileScreen(), size, textScale: scale);
+        await settle(t);
+        expect(t.takeException(), isNull);
+        await drain(t);
+      });
+    }
+  }
 }

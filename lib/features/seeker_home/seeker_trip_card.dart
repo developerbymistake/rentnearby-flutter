@@ -1,14 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../config/app_routes.dart';
 import '../../design/design.dart';
 import '../../design/tokens/owner_tokens.dart';
-import '../buddy/buddy_navigation.dart';
-import '../trip/controllers/trip_plan_controller.dart';
-import '../trip/models/trip_plan_model.dart';
+import '../outings/outing_nav.dart';
 import '../trip/trip_navigation.dart';
 import 'seeker_feed_controller.dart';
 import 'seeker_feed_model.dart';
@@ -18,87 +13,17 @@ import 'strings/seeker_home_strings.dart';
 abstract final class SeekerTripActions {
   static void planTrip() => TripNavigation.openTripsTab();
 
-  // Owner: the overview, then the step named by nextStep on top of it (D-18), so Back is the overview.
-  // Viewer: the read-only trip view; the owner routes answer 404 for a joined trip.
   static Future<void> continueTrip(SeekerTripCard card) async {
     SeekerFeedController.maybe?.markStatusOpened();
     final id = card.tripId;
     if (id == null || id.isEmpty) return;
-    if (card.isViewer) {
-      await BuddyNavigation.openTripView(id);
-      return;
-    }
-    final step = card.nextStep;
-    final overview = TripNavigation.continueTrip(id);
-    if (step != null) unawaited(openStepWhenReady(id, step));
-    await overview;
-  }
-
-  static const Duration stepWait = Duration(seconds: 10);
-
-  @visibleForTesting
-  static Future<bool> openStepWhenReady(String tripId, SeekerNextStep step, {Duration timeout = stepWait}) async {
-    final kind = step.kind;
-    if (kind == SeekerStepKind.journey || kind == SeekerStepKind.unknown) return false;
-    if (!await _overviewReady(tripId, timeout)) return false;
-    final context = Get.context;
-    if (context == null || !context.mounted) return false;
-    switch (kind) {
-      case SeekerStepKind.stay:
-        return TripNavigation.openStayFlow(context, leg: TripEasyRowKey.parse(step.key)?.legIndex);
-      case SeekerStepKind.taxi:
-        return TripNavigation.openTaxiFlow(context);
-      case SeekerStepKind.plan:
-        await TripNavigation.openDayPlan(tripId);
-        return true;
-      case SeekerStepKind.journey:
-      case SeekerStepKind.unknown:
-        return false;
-    }
-  }
-
-  static Future<bool> _overviewReady(String tripId, Duration timeout) async {
-    bool ready() {
-      if (!Get.isRegistered<TripPlanController>()) return false;
-      final c = TripPlanController.to;
-      return c.trip.value?.id == tripId && c.plan.value != null && !c.tripGone.value;
-    }
-
-    bool onOverview() => Get.currentRoute == AppRoutes.tripOverview;
-    if (ready() && onOverview()) return true;
-    if (!Get.isRegistered<TripPlanController>()) return false;
-    final c = TripPlanController.to;
-    final done = Completer<bool>();
-    void check(Object? _) {
-      if (done.isCompleted) return;
-      if (c.tripGone.value) {
-        done.complete(false);
-      } else if (ready()) {
-        done.complete(true);
-      }
-    }
-
-    final workers = [ever(c.trip, check), ever(c.plan, check), ever(c.tripGone, check)];
-    check(null);
-    try {
-      final ok = await done.future.timeout(timeout, onTimeout: () => false);
-      return ok && onOverview();
-    } finally {
-      for (final w in workers) {
-        w.dispose();
-      }
-    }
+    await OutingNav.openPage<void>(id);
   }
 
   static void openToday(SeekerTripCard card) {
     final id = card.tripId;
     if (id == null || id.isEmpty) return;
-    final day = card.today?.dayNumber;
-    if (card.isViewer) {
-      BuddyNavigation.openDayPlan(id, day: day);
-    } else {
-      TripNavigation.openDayPlan(id, day: day);
-    }
+    OutingNav.openPage<void>(id);
   }
 
   static void openStatus(SeekerStatus status, SeekerTripCard card) {
@@ -106,9 +31,9 @@ abstract final class SeekerTripActions {
     final tripId = status.tripId ?? card.tripId;
     if (tripId == null || tripId.isEmpty || card.isViewer) return;
     if (status.kind == SeekerStatusKind.reply) {
-      Get.toNamed(AppRoutes.tripReplies, arguments: {'tripId': tripId, 'enquiryId': status.enquiryId});
+      TripNavigation.openReplies(tripId, enquiryId: status.enquiryId);
     } else {
-      TripNavigation.continueTrip(tripId);
+      OutingNav.openPage<void>(tripId);
     }
   }
 }

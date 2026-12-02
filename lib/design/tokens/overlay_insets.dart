@@ -10,9 +10,8 @@ abstract final class OverlayInsets {
   static const double pillGap = 12;
 
   static double dock(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final floor = BarMetrics.bodyBottom(media.viewPadding.bottom);
-    return math.max(floor, media.padding.bottom + BarMetrics.bodyGap);
+    final floor = BarMetrics.bodyBottom(MediaQuery.viewPaddingOf(context).bottom);
+    return math.max(floor, MediaQuery.paddingOf(context).bottom + BarMetrics.bodyGap);
   }
 
   static double pillBottom(BuildContext context) => dock(context);

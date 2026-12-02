@@ -546,7 +546,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
         borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(22))),
         boxShadow: DS.shadows(Ink3D.topEdge),
       ),
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(10), DS.s(14), MediaQuery.viewPaddingOf(context).bottom + DS.s(12)),
+      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(10), DS.s(14), MediaQuery.paddingOf(context).bottom + DS.s(12)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -564,6 +564,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
     final c = _c;
     if (c == null) {
       return Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: OwnerLook.stay.page,
         body: Column(children: [
           const StayCalHeader(title: StayQuoteStrings.newQuotation),
@@ -576,25 +577,28 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
       c.errors.length;
       c.business.value;
       return Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: OwnerLook.stay.page,
         body: Column(children: [
           StayCalHeader(title: _title(d), subtitle: _subtitle(c)),
           Expanded(
-            child: ListView(
-              padding: DS.insets(b: 24),
-              children: [
-                _typeBlock(c, d),
-                _guest(c),
-                _stay(c, d),
-                _items(c, d),
-                _totals(c, d),
-                if (d.kind == QuoteKind.proforma) _payments(c, d),
-                _noteCard(c),
-                _termsCard(c, d),
-              ],
+            child: KeyboardShield(
+              child: ListView(
+                padding: DS.insets(b: 24),
+                children: [
+                  _typeBlock(c, d),
+                  _guest(c),
+                  _stay(c, d),
+                  _items(c, d),
+                  _totals(c, d),
+                  if (d.kind == QuoteKind.proforma) _payments(c, d),
+                  _noteCard(c),
+                  _termsCard(c, d),
+                ],
+              ),
             ),
           ),
-          _bar(c),
+          KeyboardDock(safeArea: false, child: _bar(c)),
         ]),
       );
     });

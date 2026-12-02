@@ -1,14 +1,13 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/features/buddy/buddies/controllers/buddy_summary_controller.dart';
 import 'package:bakhli/features/buddy/buddy_bindings.dart';
 import 'package:bakhli/features/buddy/notices/controllers/notices_controller.dart';
 import 'package:bakhli/features/buddy/offline/expense_queue_service.dart';
 import 'package:bakhli/features/owner_core/session/owner_session_hooks.dart';
 import 'package:bakhli/features/seeker_home/seeker_feed_controller.dart';
 import 'package:bakhli/features/seeker_home/seeker_home_bindings.dart';
-import 'package:bakhli/features/trip/controllers/my_trips_controller.dart';
+import 'package:bakhli/features/outings/controllers/my_outings_controller.dart';
 import 'package:bakhli/features/trip/enquiries/my_enquiry_count_controller.dart';
 import 'package:bakhli/features/trip/traveller_session.dart';
 import 'package:bakhli/navigation/traveller_gate.dart';
@@ -25,19 +24,17 @@ class _Auth extends AuthController {
   void onInit() {}
 }
 
-class _Trips extends MyTripsController {
+class _Trips extends MyOutingsController {
   int loads = 0;
 
   @override
-  Future<void> load() async {
-    loads++;
-  }
-}
-
-class _Summary extends BuddySummaryController {
-  @override
   // ignore: must_call_super
   void onInit() {}
+
+  @override
+  Future<void> reloadAll() async {
+    loads++;
+  }
 }
 
 class _Count extends MyEnquiryCountController {
@@ -70,7 +67,7 @@ void main() {
       _as(role);
       SeekerHomeBindings.ensure();
       expect(Get.isRegistered<SeekerFeedController>(), isFalse, reason: role);
-      expect(Get.isRegistered<MyTripsController>(), isFalse, reason: role);
+      expect(Get.isRegistered<MyOutingsController>(), isFalse, reason: role);
     }
   });
 
@@ -83,14 +80,13 @@ void main() {
     _as(UserRoleKeys.stayOwner);
     BuddyBindings.ensure(traveller: false);
     expect(Get.isRegistered<NoticesController>(), isTrue);
-    expect(Get.isRegistered<BuddySummaryController>(), isFalse);
     expect(Get.isRegistered<ExpenseQueueService>(), isFalse);
   });
 
   test('TripPushSync: a driver push never reloads My Trips for a driver', () {
     _as(UserRoleKeys.taxiDriver);
     final trips = _Trips();
-    Get.put<MyTripsController>(trips);
+    Get.put<MyOutingsController>(trips);
     TripPushSync.refreshNow(AppRoutes.taxiRequests);
     expect(trips.loads, 0);
   });
@@ -98,7 +94,7 @@ void main() {
   test('TripPushSync: the same push reloads My Trips for a seeker', () {
     _as(UserRoleKeys.seeker);
     final trips = _Trips();
-    Get.put<MyTripsController>(trips);
+    Get.put<MyOutingsController>(trips);
     TripPushSync.refreshNow(AppRoutes.taxiRequests);
     expect(trips.loads, 1);
   });
@@ -108,12 +104,10 @@ void main() {
     box.write('trip_list_cache_u', '[]');
     box.write('trip_today_t1', '{}');
     box.write('trip_cities_cache', '{}');
-    Get.put<MyTripsController>(MyTripsController(), permanent: true);
-    Get.put<BuddySummaryController>(_Summary());
+    Get.put<MyOutingsController>(_Trips(), permanent: true);
     Get.put<MyEnquiryCountController>(_Count());
     TravellerSession.clear();
-    expect(Get.isRegistered<MyTripsController>(), isFalse);
-    expect(Get.isRegistered<BuddySummaryController>(), isFalse);
+    expect(Get.isRegistered<MyOutingsController>(), isFalse);
     expect(Get.isRegistered<MyEnquiryCountController>(), isFalse);
     expect(box.hasData('trip_list_cache_u'), isFalse);
     expect(box.hasData('trip_today_t1'), isFalse);

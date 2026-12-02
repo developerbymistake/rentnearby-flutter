@@ -11,6 +11,7 @@ import 'package:bakhli/features/taxi/requests/widgets/driver_ready_strip.dart';
 import 'package:bakhli/features/trip/utils/taxi_result.dart';
 import 'package:bakhli/services/system_settings_channel.dart';
 import 'package:bakhli/services/taxi_ring_service.dart';
+import 'package:bakhli/widgets/ring/ring_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,10 +88,12 @@ void main() {
   late List<MethodCall> calls;
   late int fallbacks;
   late SystemSettingsChannel settings;
+  late bool fullScreenAllowed;
   const channel = MethodChannel(SystemSettingsChannel.channelName);
 
   void nativeAnswers(bool opened) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'canUseFullScreenIntent') return fullScreenAllowed;
       calls.add(call);
       if (call.method == 'deviceInfo') return {'manufacturer': 'Samsung', 'sdk': 34};
       return opened;
@@ -104,6 +107,7 @@ void main() {
     ring = Completer<DateTime>();
     calls = [];
     fallbacks = 0;
+    fullScreenAllowed = true;
     settings = SystemSettingsChannel(channel: channel, fallback: () async => fallbacks++);
     nativeAnswers(true);
   });
@@ -171,6 +175,42 @@ void main() {
     expect(calls.map((c) => c.method), ['openNotificationSettings', 'openRingChannelSettings', 'openBatterySettings']);
     expect(calls[1].arguments, {'channelId': TaxiRingNotification.ringChannelId});
     expect(fallbacks, 0);
+  });
+
+  // V-TS-3: Android 14+ without the full-screen right shows one more row that opens the system page; back in the app it goes away.
+  testWidgets('full_screen_row_only_when_the_right_is_off_and_opens_its_settings', (tester) async {
+    await pumpScreen(tester);
+    expect(find.byKey(const ValueKey('ready_row_full_screen')), findsNothing);
+
+    fullScreenAllowed = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('ready_row_full_screen')), findsOneWidget);
+    expect(find.text(RingReadyStrings.fullScreenTitle), findsOneWidget);
+    expect(find.text(RingReadyStrings.fullScreenFix), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('ready_fix_full_screen')));
+    await tester.tap(find.byKey(const ValueKey('ready_fix_full_screen')));
+    await tester.pump();
+    expect(calls.map((c) => c.method), ['openFullScreenIntentSettings']);
+    expect(fallbacks, 0);
+
+    fullScreenAllowed = true;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('ready_row_full_screen')), findsNothing);
+  });
+
+  test('full_screen_check_is_true_without_a_native_side', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    expect(await settings.canUseFullScreenIntent(), isTrue);
+    fullScreenAllowed = false;
+    nativeAnswers(true);
+    expect(await settings.canUseFullScreenIntent(), isFalse);
   });
 
   test('missing_native_channel_falls_back_to_app_settings', () async {

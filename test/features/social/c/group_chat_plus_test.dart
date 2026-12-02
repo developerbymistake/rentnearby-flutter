@@ -2,9 +2,11 @@ import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/c/chat/dm_room_screen.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/room_controller.dart';
-import 'package:bakhli/features/social/c/social_strings_c.dart';
+import 'package:bakhli/features/social/c/chat/chat_strings_outing.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
+import 'package:bakhli/features/outings/data/outing_errors.dart';
+import 'package:bakhli/features/outings/requests/outing_limit_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -16,17 +18,7 @@ import 'social_c_test_kit.dart';
 
 const _trip = {'tripId': 't1', 'title': 'Manali', 'memberCount': 4, 'photoUrls': <String>[]};
 
-SocialLimits _limits({required bool groupChat}) => SocialLimits(
-      isPlus: groupChat,
-      canUpgrade: true,
-      activeTrips: const LimitUse(limit: 2, used: 0),
-      publicTrips: const LimitUse(limit: 1, used: 0),
-      joinRequests: const LimitUse(limit: 1, used: 0),
-      newChats: const LimitUse(limit: 3, used: 0),
-      genderOnlyTrips: false,
-      nearMe: false,
-      groupChat: groupChat,
-    );
+SocialMe _limits({required bool groupChat}) => groupChatMe(groupChat: groupChat);
 
 FakeChatApi _tripApi({String lock = 'none', bool canSend = true}) => FakeChatApi()
   ..roomResult = BuddyOk(roomOf(kind: 'T', lock: lock, canSend: canSend, trip: _trip))
@@ -134,9 +126,8 @@ void main() {
       await pumpSocial(t, DmRoomScreen(controller: controller(_tripApi(lock: RoomLock.plus, canSend: false))));
       expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
       expect(find.byKey(const ValueKey('dm_lock_plus')), findsOneWidget);
-      expect(find.text(SocialStringsC.freeMessageUsedTitle), findsOneWidget);
-      expect(find.text(SocialStringsC.freeMessageUsedLine), findsOneWidget);
-      expect(find.text(SocialStringsC.chatMorePlus), findsOneWidget);
+      expect(find.text(ChatStrings.freeMessageUsedTitle), findsOneWidget);
+      expect(find.text(ChatStrings.chatMorePlus), findsOneWidget);
       expect(t.takeException(), isNull);
       await disposeSocial(t);
     });
@@ -149,8 +140,11 @@ void main() {
       await disposeSocial(t);
     });
 
-    testWidgets('UC36 Plus lapses mid-chat: the PlusRequired send shows the Plus sheet and the panel replaces the composer', (t) async {
+    testWidgets('UC36 Plus lapses mid-chat: the PlusRequired send opens the Plus gate and the bar replaces the composer', (t) async {
       Get.put<SocialMeController>(FakeSocialMeController(_limits(groupChat: true)), permanent: true);
+      final prompted = <Object>[];
+      OutingLimitPrompt.handler = (_, f) async => prompted.add(f);
+      addTearDown(OutingLimitPrompt.debugReset);
       final api = _tripApi()..sendResults.add(const BuddyRefused(type: 'PlusRequired', statusCode: 403));
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));
       await t.enterText(find.byKey(const ValueKey('dm_composer')), 'Hello group');
@@ -158,8 +152,8 @@ void main() {
       await t.tap(find.byKey(const ValueKey('dm_send')));
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const ValueKey('plus_limit_sheet')), findsOneWidget);
-      expect(find.text(SocialStringsC.freeMessageUsedTitle), findsWidgets);
+      expect(prompted.single, isA<OutingPlusRequired>());
+      expect(find.text(ChatStrings.freeMessageUsedTitle), findsWidgets);
       expect(find.text('Hello group'), findsNothing, reason: 'nothing stored in the chat');
       expect(find.byKey(const ValueKey('dm_lock_plus')), findsOneWidget);
       expect(find.byKey(const ValueKey('dm_composer')), findsNothing);

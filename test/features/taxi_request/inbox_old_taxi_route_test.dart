@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
@@ -63,7 +64,7 @@ class _Svc extends NotificationService {
 
 void main() {
   for (final old in AppRoutes.retiredTripTaxiRoutes) {
-    testWidgets('inbox row with $old opens the trip plan', (t) async {
+    testWidgets('inbox row with $old opens the outing page', (t) async {
       Get.testMode = true;
       addTearDown(Get.reset);
       Get.put<NotificationRepository>(_Repo(old));
@@ -77,7 +78,7 @@ void main() {
         getPages: [
           GetPage(name: '/n', page: () => const NotificationsScreen()),
           GetPage(
-            name: AppRoutes.tripPlan,
+            name: OutingRouteNames.page,
             page: () {
               opened = Get.arguments;
               return const Scaffold(body: Text('plan'));
@@ -91,10 +92,10 @@ void main() {
       await t.tap(find.text('Driver replied'));
       await t.pumpAndSettle();
 
-      expect(auth.asked, [AppRoutes.tripPlan]);
-      expect(Get.currentRoute, AppRoutes.tripPlan);
+      expect(auth.asked, [OutingRouteNames.page]);
+      expect(Get.currentRoute, OutingRouteNames.page);
       expect(find.text('plan'), findsOneWidget);
-      expect(opened, {'tripId': 't9', 'fresh': true});
+      expect(opened, {OutingRouteArgs.tripId: 't9'});
       expect(t.takeException(), isNull);
     });
   }

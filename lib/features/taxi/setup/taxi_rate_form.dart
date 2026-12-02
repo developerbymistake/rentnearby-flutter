@@ -68,9 +68,10 @@ class TaxiRateFormController extends ChangeNotifier {
 }
 
 class TaxiLocalRateCard extends StatelessWidget {
-  const TaxiLocalRateCard({super.key, required this.controller, required this.tone});
+  const TaxiLocalRateCard({super.key, required this.controller, required this.tone, this.flat = false});
   final TaxiRateFormController controller;
   final ListingTone tone;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -78,18 +79,12 @@ class TaxiLocalRateCard extends StatelessWidget {
         builder: (context, _) {
           final c = controller;
           final editable = c.editable;
-          return FormSectionCard(
-            key: c.cardKey,
-            tone: tone,
-            art: ListingArt.taxi,
-            artSide: FormArtSide.right,
-            title: 'Local sightseeing',
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(TaxiRateStrings.neededToList, style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12.5))),
+          final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (!flat) Text(TaxiRateStrings.neededToList, style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12.5))),
               PillField(
                 tone: tone,
                 label: TripStringsA3.driverRateLabel,
-                firstLabel: false,
+                firstLabel: flat,
                 controller: c.rateCtrl,
                 readOnly: !editable,
                 keyboardType: TextInputType.number,
@@ -114,10 +109,18 @@ class TaxiLocalRateCard extends StatelessWidget {
               ),
               Padding(
                 padding: EdgeInsets.only(top: DS.gv(12)),
-                child: Text('Travellers see this rate. You can quote a different fare for a trip after you read the itinerary.',
+                child: Text(flat ? 'Travellers see this rate.' : 'Travellers see this rate. You can quote a different fare for a trip after you read the itinerary.',
                     style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12))),
               ),
-            ]),
+            ]);
+          if (flat) return KeyedSubtree(key: c.cardKey, child: fields);
+          return FormSectionCard(
+            key: c.cardKey,
+            tone: tone,
+            art: ListingArt.taxi,
+            artSide: FormArtSide.right,
+            title: 'Local sightseeing',
+            child: fields,
           );
         },
       );

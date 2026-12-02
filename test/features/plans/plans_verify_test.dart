@@ -10,6 +10,7 @@ import 'package:bakhli/features/taxi_driver/plan/taxi_plan_copy.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/screens/plans_billing_screen.dart';
 import 'package:bakhli/screens/profile_screen.dart';
+import 'package:bakhli/widgets/plan_compare_table.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -74,13 +75,14 @@ void main() {
 
   group('o_pl_1 / o_pl_2 coupon and restore chips', () {
     for (final w in [320.0, 392.0]) {
-      testWidgets('both chips sit in one chip row under the cycle cards ($w)', (t) async {
+      testWidgets('both chips sit in one chip row under the compare table ($w)', (t) async {
         await _plans(t, Fx.free('Taxi'), w: w);
         final row = find.byType(PlanLinkChips);
         expect(row, findsOneWidget);
         expect(find.descendant(of: row, matching: find.text('Have a coupon?')), findsOneWidget);
         expect(find.descendant(of: row, matching: find.text('Restore purchases')), findsOneWidget);
-        expect(t.getTopLeft(row).dy, greaterThan(t.getBottomLeft(find.text('12 months').first).dy));
+        expect(find.text('12 months'), findsNothing, reason: 'one month only');
+        expect(t.getTopLeft(row).dy, greaterThanOrEqualTo(t.getBottomLeft(find.byType(PlanCompareTable)).dy - 0.5), reason: 'the chip row sits under the compare table');
         expect(t.takeException(), isNull);
       });
     }

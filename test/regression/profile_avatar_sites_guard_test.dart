@@ -43,8 +43,8 @@ void main() {
         if (!call.contains('photoUrl:') && !_noPersonInScope.contains(path)) missing.add('$path: ${call.split('\n').first}');
       }
     }
-    // 21 since social-next deleted the dead BuddiesScreen, find and requests widgets (7 sites, all with photoUrl).
-    expect(count, greaterThanOrEqualTo(21), reason: 'site count dropped: the scan is broken');
+    // 14 since the simple plans build (DECISION 2026-12-02) removed the old trip sharing / buddies pages under lib/features/buddy.
+    expect(count, greaterThanOrEqualTo(14), reason: 'site count dropped: the scan is broken');
     expect(missing, isEmpty);
   });
 

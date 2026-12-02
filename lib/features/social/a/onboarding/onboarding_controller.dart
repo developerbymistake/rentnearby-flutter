@@ -37,6 +37,9 @@ abstract final class ProfileRules {
   static List<int> birthYears(DateTime now) => [for (var y = now.year - adultYears; y >= oldestYear; y--) y];
 
   static bool isAdult(int month, int year, DateTime now) => (now.year * 12 + now.month) - (year * 12 + month) >= adultYears * 12;
+
+  /// Interests, skills and places are optional: empty is fine, a filled list keeps its min..max.
+  static bool listOk(int n, int min, int max) => n == 0 || (n >= min && n <= max);
 }
 
 class OnboardingController extends GetxController {
@@ -44,19 +47,15 @@ class OnboardingController extends GetxController {
       : _api = api,
         _clock = clock ?? DateTime.now;
 
-  static const int stepCount = 3;
+  static const int stepCount = 2;
 
   final SocialMeApi _api;
   final DateTime Function() _clock;
 
   final step = 0.obs;
-  final name = ''.obs;
-  final gender = RxnString(SocialStringsA.male);
+  final gender = RxnString();
   final birthMonth = RxnInt();
   final birthYear = RxnInt();
-  final interests = <String>[].obs;
-  final skills = <String>[].obs;
-  final places = <String>[].obs;
   final about = ''.obs;
   final submitting = false.obs;
   final error = RxnString();
@@ -65,27 +64,11 @@ class OnboardingController extends GetxController {
   final _homePicked = false.obs;
   Worker? _gpsWorker;
 
-  bool get homeCityFromGps => !_homePicked.value && homeCity.value != null;
-
-  List<String> get interestOptions {
-    final c = SocialMeController.maybe?.catalog.interests ?? const <String>[];
-    return c.isEmpty ? SocialCatalogDefaults.interests : c;
-  }
-
-  List<String> get skillOptions {
-    final c = SocialMeController.maybe?.catalog.skills ?? const <String>[];
-    return c.isEmpty ? SocialCatalogDefaults.skills : c;
-  }
-
   List<int> get years => ProfileRules.birthYears(_clock());
 
   @override
   void onInit() {
     super.onInit();
-    if (Get.isRegistered<AuthController>()) {
-      final n = Get.find<AuthController>().user.value?.name?.trim() ?? '';
-      if (n.isNotEmpty) name.value = n;
-    }
     if (Get.isRegistered<LocationController>()) {
       final loc = Get.find<LocationController>();
       _applyGpsCity(loc);
@@ -117,69 +100,27 @@ class OnboardingController extends GetxController {
     homeState.value = state.isEmpty ? null : state;
   }
 
-  String get trimmedName => name.value.trim();
+  void skipHomeCity() {
+    _homePicked.value = true;
+    homeCity.value = null;
+    homeState.value = null;
+  }
 
-  bool get _nameOk => trimmedName.isNotEmpty && trimmedName.length <= ProfileRules.nameMax;
-
-  bool get step1Ok => _nameOk && gender.value != null && birthMonth.value != null && birthYear.value != null;
-
-  bool get step2Ok =>
-      interests.length >= ProfileRules.interestsMin &&
-      interests.length <= ProfileRules.interestsMax &&
-      skills.length >= ProfileRules.skillsMin &&
-      skills.length <= ProfileRules.skillsMax;
-
-  bool get _placesOk => places.length >= ProfileRules.placesMin && places.length <= ProfileRules.placesMax;
+  bool get step1Ok => gender.value != null && birthMonth.value != null && birthYear.value != null;
 
   bool get _aboutOk => about.value.trim().isNotEmpty && about.value.trim().length <= ProfileRules.aboutMax;
 
-  bool get step3Ok => _placesOk && _aboutOk;
+  bool get step2Ok => _aboutOk;
 
-  bool get canNext => switch (step.value) {
-        0 => step1Ok,
-        1 => step2Ok,
-        _ => step3Ok,
-      };
+  bool get canNext => step.value == 0 ? step1Ok : step2Ok;
 
   String? get missingHint {
     if (canNext) return null;
-    switch (step.value) {
-      case 0:
-        if (trimmedName.length > ProfileRules.nameMax) return SocialStringsA.nameTooLong;
-        return SocialStringsA.step1Missing(name: !_nameOk, gender: gender.value == null, birth: birthMonth.value == null || birthYear.value == null);
-      case 1:
-        final i = ProfileRules.interestsMin - interests.length;
-        return SocialStringsA.step2Missing(
-          interests: i > 0 ? i : 0,
-          skills: skills.length >= ProfileRules.skillsMin ? 0 : ProfileRules.skillsMin - skills.length,
-          places: 0,
-        );
-      default:
-        if (!_placesOk) {
-          return SocialStringsA.step2Missing(interests: 0, skills: 0, places: ProfileRules.placesMin - places.length);
-        }
-        return SocialStringsA.writeAbout;
+    if (step.value == 0) {
+      return SocialStringsA.step1Missing(name: false, gender: gender.value == null, birth: birthMonth.value == null || birthYear.value == null);
     }
+    return SocialStringsA.writeAbout;
   }
-
-  void toggleInterest(String v) {
-    if (interests.remove(v)) return;
-    if (interests.length < ProfileRules.interestsMax) interests.add(v);
-  }
-
-  void toggleSkill(String v) {
-    if (skills.remove(v)) return;
-    if (skills.length < ProfileRules.skillsMax) skills.add(v);
-  }
-
-  void addPlace(String v) {
-    final t = v.trim();
-    if (t.isEmpty || places.length >= ProfileRules.placesMax) return;
-    if (places.any((p) => p.toLowerCase() == t.toLowerCase())) return;
-    places.add(t);
-  }
-
-  void removePlace(String v) => places.remove(v);
 
   bool next() {
     if (!canNext || step.value >= stepCount - 1) return false;
@@ -200,16 +141,13 @@ class OnboardingController extends GetxController {
         'gender': gender.value,
         'birthMonth': birthMonth.value,
         'birthYear': birthYear.value,
-        'interests': interests.toList(),
-        'skills': skills.toList(),
-        'places': places.toList(),
         'about': about.value.trim(),
         'homeCityName': ?homeCity.value,
         'homeStateName': ?homeState.value,
       };
 
   Future<bool> finish() async {
-    if (!step1Ok || !step2Ok || !step3Ok || submitting.value) return false;
+    if (!step1Ok || !step2Ok || submitting.value) return false;
     submitting.value = true;
     error.value = null;
     try {
@@ -221,14 +159,6 @@ class OnboardingController extends GetxController {
 
   Future<bool> _save() async {
     final auth = Get.find<AuthController>();
-    final current = auth.user.value?.name?.trim() ?? '';
-    if (trimmedName != current) {
-      final nameError = await auth.saveName(trimmedName);
-      if (nameError != null) {
-        error.value = nameError;
-        return false;
-      }
-    }
     final r = await _api.completeOnboarding(profileBody());
     switch (r) {
       case BuddyOk(:final value):

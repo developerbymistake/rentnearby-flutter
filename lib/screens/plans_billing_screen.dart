@@ -10,6 +10,15 @@ import '../controllers/plan_controller.dart';
 import '../features/owner_core/data/owner_cache.dart';
 import '../features/owner_core/home/owner_home_models.dart';
 import '../features/owner_core/plan/plan_card_state.dart';
+import '../features/plan_limits/item_limit_strings.dart';
+import '../features/plan_limits/locked_items_sheet.dart';
+import '../features/plan_limits/plan_limit_look.dart';
+import '../features/plan_limits/plan_limit_widgets.dart';
+import '../features/plan_limits/seeker_billing_parts.dart';
+import '../features/plan_limits/seeker_plan_copy.dart';
+import '../features/plan_limits/seeker_plan_keys.dart';
+import '../features/plan_limits/usage_meters.dart';
+import '../features/social/shared/social_me_controller.dart';
 import '../models/browse_item.dart';
 import '../models/my_plan_model.dart';
 import '../models/plan_model.dart';
@@ -18,7 +27,6 @@ import '../models/store_product.dart';
 import '../utils/app_toast.dart';
 import '../utils/input_formatters.dart';
 import '../widgets/plan_compare_table.dart';
-import '../widgets/plan_cycle_option.dart';
 import '../widgets/plan_subscription_card.dart';
 import '../widgets/plan_words.dart';
 import '../widgets/purchase_status_sheet.dart';
@@ -33,7 +41,6 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
   final _plans = Get.find<PlanController>();
   final _couponCtrl = TextEditingController();
   final _selectedPlanId = Rxn<String>();
-  final _cycles = <String, int>{}.obs;
   final _quote = Rxn<PlanQuote>();
   final _quoteLoading = false.obs;
   final _quoteError = Rxn<String>();
@@ -42,6 +49,9 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
   int _quoteSeq = 0;
   bool _sheetOpen = false;
   OwnerWeekly? _weekly;
+
+  // One billing cycle for every role (arch/04 S1); the wire field stays and is always 1.
+  static const int _cycle = 1;
   Worker? _purchaseWorker;
   Worker? _catalogWorker;
 
@@ -89,11 +99,6 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     if (!me.paymentEnabled || paid.isEmpty) return;
     final plan = paid.firstWhereOrNull((p) => p.playProductId != null && p.playProductId == me.play?.productId) ??
         paid.first;
-    final cycle = plan.prices
-            .firstWhereOrNull((x) => x.playBasePlanId != null && x.playBasePlanId == me.play?.basePlanId)
-            ?.cycleMonths ??
-        plan.prices.first.cycleMonths;
-    _cycles[plan.id] = cycle;
     _selectPlan(plan);
   }
 
@@ -125,10 +130,9 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
   Future<void> _requestQuote() async {
     final planId = _selectedPlanId.value;
     if (planId == null) return;
-    final cycle = _cycles[planId] ?? 1;
     final seq = ++_quoteSeq;
     final plan = _plans.plans.firstWhereOrNull((p) => p.id == planId);
-    if (plan != null && _isOwnedCycle(plan, cycle)) {
+    if (plan != null && _isOwned(plan)) {
       _quote.value = null;
       _quoteError.value = null;
       _quoteLoading.value = false;
@@ -136,7 +140,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     }
     _quoteLoading.value = true;
     _quoteError.value = null;
-    final result = await _plans.quote(planId, cycle, _appliedCoupon.value);
+    final result = await _plans.quote(planId, _cycle, _appliedCoupon.value);
     if (seq != _quoteSeq) return;
     _quoteLoading.value = false;
     switch (result) {
@@ -147,7 +151,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         if (result.errorType == 'CouponInvalid') {
           _appliedCoupon.value = null;
           _couponCtrl.clear();
-          AppToast.error(_plans.isPlay ? 'Coupon not valid with Google Play' : result.message);
+          AppToast.error(_isSeeker ? ItemLimitStrings.couponInvalid : (_plans.isPlay ? 'Coupon not valid with Google Play' : result.message));
           _requestQuote();
           return;
         }
@@ -157,14 +161,6 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
 
   void _selectPlan(PlanModel plan) {
     if (_selectedPlanId.value == plan.id) return;
-    _selectedPlanId.value = plan.id;
-    _cycles.putIfAbsent(plan.id, () => plan.prices.isEmpty ? 1 : plan.prices.first.cycleMonths);
-    _quote.value = null;
-    _requestQuote();
-  }
-
-  void _selectCycle(PlanModel plan, int cycle) {
-    _cycles[plan.id] = cycle;
     _selectedPlanId.value = plan.id;
     _quote.value = null;
     _requestQuote();
@@ -185,22 +181,19 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     _requestQuote();
   }
 
-  Future<void> _buy(PlanModel plan) async {
-    final cycle = _cycles[plan.id] ?? 1;
-    await _plans.purchase(plan, cycle, _appliedCoupon.value);
-  }
+  Future<void> _buy(PlanModel plan) => _plans.purchase(plan, _cycle, _appliedCoupon.value);
 
   Future<void> _startTrial(PlanModel plan) async {
     if (_plans.isPlay) {
-      await _plans.purchase(plan, 1, null, useTrial: true);
+      await _plans.purchase(plan, _cycle, null, useTrial: true);
     } else {
       await _plans.startTrial(plan.id);
     }
   }
 
-  bool _isOwnedCycle(PlanModel plan, int cycle) {
+  bool _isOwned(PlanModel plan) {
     final p = _plans.myPlan.value.play;
-    final price = plan.priceFor(cycle);
+    final price = plan.priceFor(_cycle);
     return p != null &&
         p.ownsActivePlan &&
         plan.playProductId != null &&
@@ -209,27 +202,13 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         p.basePlanId == price!.playBasePlanId;
   }
 
-  String _symbol(StorePrice p) => p.currencyCode == 'INR' ? '₹' : '${p.currencyCode} ';
+  bool get _isSeeker => _plans.myPlan.value.featureKey == SeekerPlanKeys.featureKey;
 
-  int _savePercent(PlanModel plan, PlanPriceModel price) {
-    if (!_plans.isPlay) return price.savePercent;
-    final one = _plans.storePriceFor(plan, 1);
-    final cur = _plans.storePriceFor(plan, price.cycleMonths);
-    if (one == null || cur == null || price.cycleMonths <= 1 || one.raw <= 0) return 0;
-    final pct = ((1 - cur.raw / (one.raw * price.cycleMonths)) * 100).round();
-    return pct > 0 ? pct : 0;
+  String? _monthlyPrice(PlanModel plan) {
+    if (_plans.isPlay) return _plans.storePriceFor(plan, _cycle)?.formatted;
+    final price = plan.priceFor(_cycle);
+    return price == null ? null : BrowseItem.inr(price.priceInr);
   }
-
-  static String _cycleTitle(int m) => PlanWords.cycle(m);
-
-  static String _billedText(int m, String formatted) => switch (m) {
-        1 => 'Billed monthly',
-        3 => 'Billed $formatted every 3 months',
-        12 => 'Billed $formatted a year',
-        _ => 'Billed $formatted every $m months',
-      };
-
-  String _perMonth(StorePrice sp, int m) => '${_symbol(sp)}${(sp.raw / m).round()}';
 
   @override
   Widget build(BuildContext context) {
@@ -239,18 +218,23 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
       return KitStatusBar(
         lightIcons: false,
         child: Scaffold(
+          resizeToAvoidBottomInset: false,
           backgroundColor: PlanLook.pageOf(key),
           body: SafeArea(
             bottom: false,
             child: Column(children: [
+              // Keyboard page rule: the header stays fixed, only the list viewport shrinks and the bar rides the keyboard.
+              _header(tone, _plans.myPlan.value.featureKey),
               Expanded(
-                child: RefreshIndicator(
-                  color: tone.g2,
-                  onRefresh: () => _load(force: true).then((_) => _autoSelect()),
-                  child: _list(tone),
+                child: KeyboardShield(
+                  child: RefreshIndicator(
+                    color: tone.g2,
+                    onRefresh: () => _load(force: true).then((_) => _autoSelect()),
+                    child: _list(tone),
+                  ),
                 ),
               ),
-              _stickyBar(),
+              KeyboardDock(safeArea: false, child: _stickyBar()),
             ]),
           ),
         ),
@@ -268,6 +252,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
   }
 
   Widget _header(ListingTone tone, String? key) => PageHeader3D(
+        key: const ValueKey('plans_header'),
         tone: tone,
         title: PlanWords.title,
         subtitle: key == null ? null : PlanCopies.of(key)?.subtitle,
@@ -286,7 +271,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     final state = PlanCardStates.ofPlan(me);
     final copy = PlanCopies.of(me.featureKey);
     final values = PlanValues.fromCatalog(_plans.plans);
-    final barVisible = me.featureKey != null && me.paymentEnabled && paidPlans.isNotEmpty && PlanCardStates.showsCycles(state);
+    final barVisible = _barVisible(me, paidPlans, state) || _seekerFootLabel(me, state) != null;
     final weekly = _weekly;
     final week = copy != null && copy.showsWeek && state == PlanCardState.plus && weekly != null ? copy.weekCells(weekly) : const <(String, String)>[];
     final List<Widget> children;
@@ -296,6 +281,8 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     } else if (me.featureKey == null) {
       settled = !loading;
       children = loading ? _loadingBlocks() : [_emptyState(tone)];
+    } else if (_isSeeker) {
+      children = _seekerChildren(me, state, paidPlans, values, catalogLoading, tone);
     } else {
       children = [
         _currentPlanCard(me, tone, state, copy, values),
@@ -321,7 +308,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
           const SizedBox.shrink()
         else if (!me.paymentEnabled)
           _comingSoon(copy, tone)
-        else if (PlanCardStates.showsCycles(state) || PlanCardStates.showsCompare(state)) ...[
+        else if (PlanCardStates.showsBuy(state) || PlanCardStates.showsCompare(state)) ...[
           if (paidPlans.isEmpty)
             _plansPlaceholder(catalogLoading, tone)
           else
@@ -338,7 +325,6 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.only(bottom: DS.s(KitMetrics.sectionGap) + (barVisible ? 0 : AppInsets.bottomViewPadding(context))),
         children: [
-          _header(tone, me.featureKey),
           for (final w in children)
             if (!settled) w else StaggerItem(index: math.min(i++, 7), child: w),
         ],
@@ -348,22 +334,98 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
 
   List<Widget> _loadingBlocks() => const [PlanSkeleton3D()];
 
+  // Seeker frames S1-S5b: one 1-month Plus, the dark hero or the current-plan card, usage, perks, notes, coupon and restore.
+  List<Widget> _seekerChildren(MyPlanModel me, PlanCardState state, List<PlanModel> paidPlans, PlanValues values, bool catalogLoading, ListingTone tone) {
+    final copy = PlanCopies.of(me.featureKey) ?? const SeekerPlanCopy();
+    final plus = paidPlans.isEmpty ? null : paidPlans.first;
+    final price = plus == null ? null : _monthlyPrice(plus);
+    final limits = SocialMeController.maybe?.itemLimits;
+    final buy = me.paymentEnabled && PlanCardStates.showsBuy(state) && !PlanCardStates.plusValues(state) && state != PlanCardState.onHold;
+    final coupon = buy && plus != null && _couponAllowed(plus) && _couponOpen;
+    if (!me.paymentEnabled && state != PlanCardState.adminGrant) {
+      return [_comingSoon(copy, tone)];
+    }
+    final rows = copy.compareRows(values);
+    final endsAt = me.play?.expiryAt ?? me.endsAt;
+    final resumes = me.play?.pausedAutoResumeAt;
+    final locked = (state == PlanCardState.ended || state == PlanCardState.free) && limits != null && limits.lockedTotal > 0
+        ? <Widget>[
+            PlanNoteBox(text: ItemLimitStrings.lockedNote(limits.plans.locked, limits.events.locked), tone: PlanNoteTone.red, icon: NoteIcon.lock),
+            Padding(
+              padding: DS.insets(l: 20, t: 4, r: 20),
+              child: Center(
+                child: PlanTextAction(
+                  key: const ValueKey('plans_manage_locked'),
+                  label: '${ItemLimitStrings.manageLocked} ›',
+                  onTap: () => LockedItemsSheet.show(context),
+                ),
+              ),
+            ),
+          ]
+        : const <Widget>[];
+    return [
+      if (coupon) _couponRow(tone),
+      if (state == PlanCardState.free || state == PlanCardState.unknown) ...[
+        PlusHeroCard(price: price),
+        if (paidPlans.isEmpty && catalogLoading)
+          const PlanSkeleton3D(hero: false, rows: 2)
+        else if (rows.isNotEmpty)
+          Padding(
+            padding: DS.insets(t: 14),
+            child: PlanCompareTable(
+              rows: const [],
+              planRows: rows,
+              paidNames: const [ItemLimitStrings.plus],
+              accent: PlanAccent.of(me.featureKey),
+              featureKey: me.featureKey,
+              headLabel: ItemLimitStrings.whatYouGetHead,
+              showBest: false,
+            ),
+          ),
+        const UsageMeters(),
+        ...locked,
+        const PlusPerkCards(),
+      ] else ...[
+        PlanSubscriptionCard(me: me, accent: PlanAccent.of(me.featureKey), state: state, price: price),
+        const UsageMeters(),
+        if (PlanCardStates.plusValues(state) && state != PlanCardState.cancelled && state != PlanCardState.grace) PlusHaveList(lines: SeekerPlanCopy.haveLines(values)),
+        if (state == PlanCardState.cancelled && endsAt != null && limits != null && !limits.isUnknown)
+          PlanNoteBox(text: ItemLimitStrings.afterEnd(ItemLimitStrings.date(endsAt), limits.plans.freeLimit, limits.events.freeLimit), tone: PlanNoteTone.amber),
+        if (state == PlanCardState.grace) const PlanNoteBox(text: ItemLimitStrings.graceNote, tone: PlanNoteTone.red),
+        if (state == PlanCardState.onHold)
+          PlanNoteBox(
+            text: me.play?.paused == true ? ItemLimitStrings.pausedNote(resumes == null ? null : ItemLimitStrings.date(resumes)) : ItemLimitStrings.onHoldNote,
+            tone: PlanNoteTone.amber,
+          ),
+        ...locked,
+      ],
+      if (buy && _plans.isPlay)
+        PlusLinksAndFinePrint(
+          onCoupon: plus != null && _couponAllowed(plus) && !_couponOpen ? () => _showCoupon.value = true : null,
+          restoreLabel: _restoreChip().$1,
+          onRestore: _restoreChip().$2,
+          showFinePrint: state == PlanCardState.free || state == PlanCardState.unknown,
+        ),
+    ];
+  }
+
+  bool _couponAllowed(PlanModel plan) {
+    final isPlay = _plans.isPlay;
+    final price = plan.priceFor(_cycle) ?? (plan.prices.isEmpty ? null : plan.prices.first);
+    if (price == null) return false;
+    final notConfigured = isPlay && (plan.playProductId == null || price.playBasePlanId == null);
+    final owned = isPlay && _isOwned(plan);
+    return !notConfigured && !owned && _plans.myPlan.value.play?.ownsActivePlan != true;
+  }
+
   List<Widget> _purchaseSection(MyPlanModel me, List<PlanModel> paidPlans, Color accent, ListingTone tone, PlanCardState state, PlanRoleCopy? copy, PlanValues values) {
     final isPlay = _plans.isPlay;
-    final owns = me.play?.ownsActivePlan == true;
     final selectedId = _selectedPlanId.value;
     final selected = paidPlans.firstWhereOrNull((p) => p.id == selectedId);
     final otherAccounts = _plans.otherAccountProducts.toSet();
     final otherAccount =
         isPlay && selected?.playProductId != null && otherAccounts.contains(selected!.playProductId);
-    var showCoupon = false;
-    if (selected != null) {
-      final cycle = _cycles[selected.id] ?? selected.prices.first.cycleMonths;
-      final price = selected.priceFor(cycle) ?? selected.prices.first;
-      final notConfigured = isPlay && (selected.playProductId == null || price.playBasePlanId == null);
-      final ownedCycle = isPlay && _isOwnedCycle(selected, cycle);
-      showCoupon = !notConfigured && !ownedCycle && !owns;
-    }
+    final showCoupon = selected != null && _couponAllowed(selected);
     final rows = copy?.compareRows(values) ?? const <PlanRowData>[];
     return [
       if (PlanCardStates.showsCompare(state) && rows.isNotEmpty)
@@ -377,25 +439,22 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
             featureKey: me.featureKey,
           ),
         ]),
-      if (PlanCardStates.showsCycles(state))
+      if (PlanCardStates.showsBuy(state))
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        owns
-            ? const PlanSectionTitle(title: PlanWords.changeDuration, subtitle: PlanWords.nextRenewal)
-            : PlanSectionTitle(title: PlanWords.pickHowLong, subtitle: isPlay ? PlanWords.autoRenews : 'Prepaid. Pick how long.'),
-        for (final plan in paidPlans) ...[
-          if (paidPlans.length > 1) _planChipRow(plan, tone),
-          ..._cycleRows(plan, accent, me.featureKey),
-        ],
-        if (otherAccount)
-          Padding(
-            padding: EdgeInsets.fromLTRB(DS.s(22), DS.gv(14), DS.s(22), 0),
-            child: Text('Subscribed on another Bakhli account',
-                style: TypeTokens.style(12.5, FontWeight.w500, color: TypeTokens.secondary)),
-          ),
-        if (showCoupon && _couponOpen) _couponRow(tone),
-      ]),
+          if (paidPlans.length > 1) ...[
+            const PlanSectionTitle(title: PlanWords.whatYouGet, subtitle: PlanWords.autoRenews),
+            for (final plan in paidPlans) _planChipRow(plan, tone),
+          ],
+          if (otherAccount)
+            Padding(
+              padding: EdgeInsets.fromLTRB(DS.s(22), DS.gv(14), DS.s(22), 0),
+              child: Text('Subscribed on another Bakhli account',
+                  style: TypeTokens.style(12.5, FontWeight.w500, color: TypeTokens.secondary)),
+            ),
+          if (showCoupon && _couponOpen) _couponRow(tone),
+        ]),
       PlanLinkChips(chips: [
-        if (showCoupon && !_couponOpen && PlanCardStates.showsCycles(state)) ('Have a coupon?', () => _showCoupon.value = true),
+        if (showCoupon && !_couponOpen && PlanCardStates.showsBuy(state)) ('Have a coupon?', () => _showCoupon.value = true),
         if (isPlay && PlanCardStates.showsCompare(state)) _restoreChip(),
       ]),
     ];
@@ -408,62 +467,6 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         onTap: () => _selectPlan(plan),
       );
 
-  List<Widget> _cycleRows(PlanModel plan, Color accent, String? featureKey) {
-    final isPlay = _plans.isPlay;
-    final storeState = _plans.storeState.value;
-    final selectedCycle = _cycles[plan.id] ?? plan.prices.first.cycleMonths;
-    final isSelectedPlan = _selectedPlanId.value == plan.id;
-    final saves = [for (final p in plan.prices) _savePercent(plan, p)];
-    final maxSave = saves.isEmpty ? 0 : saves.reduce((a, b) => a > b ? a : b);
-    final bestIndex = maxSave > 0 ? saves.indexOf(maxSave) : -1;
-    return [
-      for (var i = 0; i < plan.prices.length; i++)
-        Builder(builder: (_) {
-          final price = plan.prices[i];
-          final cycle = price.cycleMonths;
-          final save = saves[i];
-          final saveText = save > 0 ? ' · Save $save%' : '';
-          final selected = isSelectedPlan && selectedCycle == cycle;
-          if (!isPlay) {
-            return PlanCycleOption(
-              title: _cycleTitle(cycle),
-              subtitle: _billedText(cycle, BrowseItem.inr(price.priceInr)),
-              price: BrowseItem.inr(cycle == 1 ? price.priceInr : price.perMonthInr),
-              perMonth: cycle == 1 ? '${BrowseItem.inr(price.priceInr)} / mo' : '/ mo$saveText',
-              best: i == bestIndex,
-              selected: selected,
-              onTap: () => _selectCycle(plan, cycle),
-              accent: accent,
-              index: i,
-              featureKey: featureKey,
-            );
-          }
-          final sp = _plans.storePriceFor(plan, cycle);
-          final notConfigured = plan.playProductId == null || price.playBasePlanId == null;
-          final storeLoading =
-              !notConfigured && (storeState == StoreState.loading || storeState == StoreState.idle);
-          final priceUnavailable = !notConfigured && !storeLoading && sp == null;
-          final subtitle = _isOwnedCycle(plan, cycle)
-              ? 'Your current cycle'
-              : (sp != null ? _billedText(cycle, sp.formatted) : (cycle == 1 ? 'Billed monthly' : ''));
-          return PlanCycleOption(
-            title: _cycleTitle(cycle),
-            subtitle: subtitle,
-            price: sp == null ? null : (cycle == 1 ? sp.formatted : _perMonth(sp, cycle)),
-            perMonth: sp == null ? null : (cycle == 1 ? '${sp.formatted} / mo' : '/ mo$saveText'),
-            best: i == bestIndex,
-            selected: selected,
-            onTap: () => _selectCycle(plan, cycle),
-            accent: accent,
-            unavailableText: notConfigured ? 'Not available yet' : (priceUnavailable ? 'Price unavailable' : null),
-            onRetry: priceUnavailable ? () => _plans.loadStore(force: true) : null,
-            index: i,
-            featureKey: featureKey,
-          );
-        }),
-    ];
-  }
-
   bool get _couponOpen => _showCoupon.value || _appliedCoupon.value != null;
 
   Widget _comingSoon(PlanRoleCopy? copy, ListingTone tone) => PlanStateCard3D(
@@ -473,17 +476,49 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         message: copy?.offLine,
       );
 
+  bool _barVisible(MyPlanModel me, List<PlanModel> paidPlans, PlanCardState state) {
+    if (me.featureKey == null || !me.paymentEnabled || paidPlans.isEmpty || !PlanCardStates.showsBuy(state)) return false;
+    if (_isSeeker && (PlanCardStates.plusValues(state) || state == PlanCardState.onHold)) return false;
+    return true;
+  }
+
+  // The pinned button of a Seeker who cannot buy right now (S2, S3, S5, S5b): Google Play does the change.
+  String? _seekerFootLabel(MyPlanModel me, PlanCardState state) {
+    if (!_isSeeker || !me.paymentEnabled || me.play == null) return null;
+    return switch (state) {
+      PlanCardState.trial || PlanCardState.plus => PlanWords.manageInPlay,
+      PlanCardState.cancelled => ItemLimitStrings.resubscribe,
+      PlanCardState.grace => ItemLimitStrings.fixPayment,
+      PlanCardState.onHold => me.play?.paused == true ? ItemLimitStrings.resumeInPlay : ItemLimitStrings.fixPayment,
+      _ => null,
+    };
+  }
+
+  Widget _seekerFoot(String label) => Container(
+        key: const ValueKey('plans_seeker_foot'),
+        padding: EdgeInsets.fromLTRB(DS.s(20), DS.s(12), DS.s(20), DS.s(22) + MediaQuery.paddingOf(context).bottom),
+        child: GradientPillButton(
+          key: const ValueKey('plans_seeker_cta'),
+          tone: PlanLimitLook.action,
+          label: label,
+          height: 60,
+          onTap: _plans.openManageSubscription,
+        ),
+      );
+
   Widget _stickyBar() {
     final me = _plans.myPlan.value;
     final paidPlans = _plans.plans.where((p) => !p.isDefault && p.prices.isNotEmpty).toList();
     final selectedId = _selectedPlanId.value;
     final appliedCoupon = _appliedCoupon.value;
     final state = PlanCardStates.ofPlan(me);
-    if (me.featureKey == null || !me.paymentEnabled || paidPlans.isEmpty || !PlanCardStates.showsCycles(state)) return const SizedBox.shrink();
+    final foot = _seekerFootLabel(me, state);
+    if (foot != null) return _seekerFoot(foot);
+    if (!_barVisible(me, paidPlans, state)) return const SizedBox.shrink();
+    final seeker = _isSeeker;
     final plan = paidPlans.firstWhereOrNull((p) => p.id == selectedId) ?? paidPlans.first;
     final selected = selectedId == plan.id;
-    final cycle = _cycles[plan.id] ?? plan.prices.first.cycleMonths;
-    final price = plan.priceFor(cycle) ?? plan.prices.first;
+    final price = plan.priceFor(_cycle) ?? plan.prices.first;
     final quote = selected ? _quote.value : null;
     final quoteLoading = selected && _quoteLoading.value;
     final quoteError = selected ? _quoteError.value : null;
@@ -491,41 +526,44 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     final isPlay = _plans.isPlay;
     final storeState = _plans.storeState.value;
     final storeCount = _plans.storeProducts.length;
-    final storePrice = isPlay && storeCount >= 0 ? _plans.storePriceFor(plan, cycle) : null;
+    final storePrice = isPlay && storeCount >= 0 ? _plans.storePriceFor(plan, _cycle) : null;
     final notConfigured = isPlay && (plan.playProductId == null || price.playBasePlanId == null);
     final storeLoading = isPlay && !notConfigured && (storeState == StoreState.loading || storeState == StoreState.idle);
     final priceUnavailable = isPlay && !notConfigured && !storeLoading && storePrice == null;
-    final ownedCycle = isPlay && _isOwnedCycle(plan, cycle);
+    final owned = isPlay && _isOwned(plan);
     final holdBlocked = isPlay && PlanStateCopy.blocksPurchase(me);
     final trialOffer = isPlay ? _plans.trialOfferFor(plan) : null;
     // The server catalog is the switch: no trial days on the plan = no trial, even if Google still lists an offer.
     final trialDays = trialOffer != null && trialOffer.trialDays > 0 ? trialOffer.trialDays : plan.trialDays;
-    final canTrial = cycle == 1 &&
-        state == PlanCardState.free &&
+    final canTrial = state == PlanCardState.free &&
         me.trialAvailable &&
         plan.trialDays > 0 &&
         trialDays > 0 &&
         (isPlay ? trialOffer != null && !me.hasPaidPlan && !holdBlocked && !notConfigured : true);
-    final ctaDisabled =
-        purchasing || quoteLoading || notConfigured || storeLoading || priceUnavailable || holdBlocked || ownedCycle;
+    final ctaDisabled = purchasing || quoteLoading || notConfigured || storeLoading || priceUnavailable || holdBlocked || owned;
 
     final quoteSp = quote != null && quote.storePriceRequired ? _plans.storePriceFor(plan, quote.cycleMonths) : null;
-    final fallbackPrice = isPlay ? (storePrice != null ? '${storePrice.formatted} today' : null) : '${BrowseItem.inr(price.priceInr)} today';
+    final monthly = _monthlyPrice(plan);
+    final fallbackPrice = seeker
+        ? (monthly == null ? null : ItemLimitStrings.perMonth(monthly))
+        : (isPlay ? (storePrice != null ? '${storePrice.formatted} today' : null) : '${BrowseItem.inr(price.priceInr)} today');
 
     Widget right;
-    if (ownedCycle || notConfigured || quoteError != null) {
+    if (owned || notConfigured || quoteError != null) {
       right = const SizedBox.shrink();
     } else if (storeLoading || (quoteLoading && quote == null)) {
       right = PlanBar3D.placeholder;
     } else if (priceUnavailable) {
-      right = PlanBar3D.price('Price unavailable', muted: true);
+      right = PlanBar3D.price(ItemLimitStrings.priceUnavailable, muted: true);
     } else if (quote != null && quote.isTrial) {
       right = PlanBar3D.price(PlanWords.freeFor(trialDays), good: true);
     } else if (quote != null && !quote.requiresPayment) {
       right = PlanBar3D.price('₹0 today');
     } else if (quote != null && quote.storePriceRequired) {
-      right = quoteSp != null ? PlanBar3D.price('${quoteSp.formatted} today') : const SizedBox.shrink();
-    } else if (quote != null) {
+      right = quoteSp != null ? PlanBar3D.price(seeker ? ItemLimitStrings.perMonth(quoteSp.formatted) : '${quoteSp.formatted} today') : const SizedBox.shrink();
+    } else if (quote != null && quote.discountInr + quote.creditInr > 0) {
+      right = PlanBar3D.price('${BrowseItem.inr(quote.payableInr)} today');
+    } else if (quote != null && !seeker) {
       right = PlanBar3D.price('${BrowseItem.inr(quote.payableInr)} today');
     } else {
       right = fallbackPrice != null ? PlanBar3D.price(fallbackPrice) : const SizedBox.shrink();
@@ -558,25 +596,25 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         noteKind = PlanNoteKind.good;
       }
     }
+    if (note == null && !seeker) note = PlanWords.renewsMonthly;
 
-    final label = quoteLoading && quote == null && !ownedCycle && !notConfigured
+    final label = quoteLoading && quote == null && !owned && !notConfigured
         ? _buyLabel(plan, state)
-        : _ctaLabel(plan, state, selected, quote, ownedCycle: ownedCycle, notConfigured: notConfigured, holdBlocked: holdBlocked);
+        : _ctaLabel(plan, state, selected, quote, owned: owned, notConfigured: notConfigured, holdBlocked: holdBlocked);
 
     final tone = PlanLook.toneOf(me.featureKey);
-    final monthly = isPlay ? _plans.storePriceFor(plan, 1) : null;
     return PlanBar3D(
       tone: tone,
-      left: PlanWords.planCycle(plan.name, cycle),
+      left: seeker ? ItemLimitStrings.renewsMonthly : PlanWords.planMonthly(plan.name, monthly),
       right: right,
       note: note,
       noteKind: noteKind,
       ctaLabel: label,
       ctaLoading: purchasing && selected,
       onCta: ctaDisabled ? null : () => _onCta(plan, selected),
-      trialLabel: canTrial ? PlanWords.tryFree(trialDays) : null,
+      trialLabel: canTrial ? (seeker ? ItemLimitStrings.startFreeTrial : PlanWords.tryFree(trialDays)) : null,
       onTrial: purchasing ? null : () => _startTrial(plan),
-      trialNote: canTrial && monthly != null ? 'Then ${monthly.formatted}/month. Cancel anytime in Google Play.' : null,
+      trialNote: canTrial && monthly != null ? 'Then $monthly/month. Cancel anytime in Google Play.' : null,
     );
   }
 
@@ -660,13 +698,15 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     _buy(plan);
   }
 
-  static String _buyLabel(PlanModel plan, PlanCardState state) =>
-      state == PlanCardState.ended ? PlanWords.subscribeAgain : 'Continue with ${plan.name}';
+  String _buyLabel(PlanModel plan, PlanCardState state) {
+    if (_isSeeker) return state == PlanCardState.ended ? ItemLimitStrings.resubscribe : ItemLimitStrings.getPlus;
+    return state == PlanCardState.ended ? PlanWords.subscribeAgain : 'Continue with ${plan.name}';
+  }
 
   String _ctaLabel(PlanModel plan, PlanCardState state, bool selected, PlanQuote? quote,
-      {required bool ownedCycle, required bool notConfigured, required bool holdBlocked}) {
+      {required bool owned, required bool notConfigured, required bool holdBlocked}) {
     if (notConfigured) return 'Not available';
-    if (ownedCycle) return PlanWords.currentPlan;
+    if (owned) return PlanWords.currentPlan;
     if (holdBlocked) return _buyLabel(plan, state);
     if (!selected) return 'Select';
     if (quote == null) return 'Retry';
@@ -677,11 +717,13 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
   Widget _couponRow(ListingTone tone) {
     final applied = _appliedCoupon.value;
     return PlanCouponRow3D(
+      key: const ValueKey('plans_coupon_row'),
       tone: tone,
       art: ListingArt.moneyBag,
       applied: applied != null,
       onTap: applied == null ? _applyCoupon : _clearCoupon,
       field: TextField(
+        key: const ValueKey('plans_coupon_field'),
         controller: _couponCtrl,
         enabled: applied == null,
         textCapitalization: TextCapitalization.characters,
@@ -691,7 +733,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
           isCollapsed: true,
           filled: false,
           contentPadding: EdgeInsets.zero,
-          hintText: 'Coupon code',
+          hintText: _isSeeker ? 'Enter coupon code' : 'Coupon code',
           hintStyle: PlanCouponRow3D.hintStyle(),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,

@@ -28,8 +28,6 @@ class _StayFilterSortSheetState extends State<StayFilterSortSheet> {
 
   Worker? _externalResetWorker;
   bool _closing = false;
-  double? _baseHeight;
-  double? _baseTopPadding;
 
   static const _sortOptions = [
     (value: 'nearest', label: 'Nearest'),
@@ -68,14 +66,6 @@ class _StayFilterSortSheetState extends State<StayFilterSortSheet> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final media = MediaQuery.of(context);
-    _baseHeight ??= media.size.height;
-    _baseTopPadding ??= media.padding.top;
-  }
-
-  @override
   void dispose() {
     _externalResetWorker?.dispose();
     super.dispose();
@@ -83,11 +73,9 @@ class _StayFilterSortSheetState extends State<StayFilterSortSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final baseHeight = _baseHeight ?? media.size.height;
-    final baseTopPadding = _baseTopPadding ?? media.padding.top;
-    final maxHeight = (baseHeight - baseTopPadding) * 0.94;
-    final sheetHeight = (baseHeight * 0.78).clamp(0.0, maxHeight);
+    final height = MediaQuery.sizeOf(context).height;
+    final maxHeight = (height - MediaQuery.viewPaddingOf(context).top) * 0.94;
+    final sheetHeight = (height * 0.78).clamp(0.0, maxHeight);
     return SizedBox(
       height: sheetHeight + Sheet3D.artRoom,
       child: Align(

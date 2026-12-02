@@ -36,6 +36,7 @@ import '../../../widgets/nearest_confirm_sheet.dart';
 import '../../../widgets/nearest_control_bar.dart';
 import '../models/stay_nearby_model.dart';
 import 'stay_bottom_sheet.dart';
+import 'stay_centre_follow.dart';
 import 'stay_guest_controller.dart';
 import 'stay_landing_controller.dart';
 import 'stay_map_load_logic.dart';
@@ -99,7 +100,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
 
   List<_MapMarkerData> _markerData = [];
   double _radius = AppConstants.defaultRadiusKm;
-  double? _preSearchRadius;
+  final _follow = StayCentreFollow();
   double _lastClusterZoom = 0;
   bool _markersDirty = false;
   bool _mapReady = false;
@@ -155,17 +156,10 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
     _workers.add(
       ever(_centre.centreVersion, (_) {
       if (!mounted) return;
-      if (_hasPin && _preSearchRadius == null) {
-        _preSearchRadius = _radius;
-        if (_radius < AppConstants.defaultRadiusKm) setState(() => _radius = AppConstants.defaultRadiusKm);
-      } else if (!_hasPin && _preSearchRadius != null) {
-        setState(() => _radius = _preSearchRadius!);
-        _preSearchRadius = null;
-      }
-      if (_onStaysTab && !mapShouldPause.value) {
+      if (_follow.centreChanged(mapLive: _onStaysTab && !mapShouldPause.value)) {
         _precomputeCircleCache();
         _loadNearby();
-        if (_mapReady) _fitToRadius();
+        _fitToRadius();
       } else {
         _stale = true;
       }
@@ -273,9 +267,9 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
       _workers.add(
       ever(_auth.tabIndex, (index) {
       if (index == AppTabs.stays) {
-        if (_stale && !mapShouldPause.value) {
-          _loadNearby();
-          if (_mapReady && !_isCameraMoving) _fitToRadius();
+        if (!mapShouldPause.value) {
+          if (_stale) _loadNearby();
+          if (_follow.fitOnReturn(stale: _stale, cameraMoving: _isCameraMoving)) _fitToRadius();
         }
       } else {
         if (_radarController.isAnimating) {
@@ -327,10 +321,6 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
     );
 
     _mapActive = !mapShouldPause.value;
-    if (_hasPin) {
-      _preSearchRadius = _radius;
-      if (_radius < AppConstants.defaultRadiusKm) _radius = AppConstants.defaultRadiusKm;
-    }
     if (!mapShouldPause.value) {
       _precomputeCircleCache();
       _loadNearby(keepNearest: true);
@@ -375,7 +365,8 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
   LatLng get _searchCenter => _centre.centre;
 
   void _fitToRadius() {
-    if (!_mapReady || !mounted) return;
+    if (!_mapReady || !mounted || _mapController == null) return;
+    _follow.fitted();
     final center = _searchCenter;
     _cameraCenter = center;
     _precomputeCircleCache();

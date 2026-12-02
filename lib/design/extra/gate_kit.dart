@@ -21,6 +21,7 @@ import 'trip_kit.dart';
 import 'package:bakhli/design/tokens/shadow_tokens.dart';
 import '../tokens/alpha_tokens.dart';
 import 'package:bakhli/design/tokens/design_scale.dart';
+import 'app_sheet.dart';
 
 class GateKit {
   GateKit._();
@@ -509,25 +510,28 @@ class GateSearchBar extends StatelessWidget {
           ),
           SizedBox(width: DS.s(10)),
           Expanded(
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
+            child: DeferredAutofocus(
               autofocus: autofocus,
-              inputFormatters: inputFormatters,
-              onChanged: onChanged,
-              cursorColor: FitnessAppTheme.nearlyDarkBlue,
-              style: FitnessAppTheme.body1.copyWith(fontSize: DS.f(16)),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: DS.s(14)),
-                hintText: hint,
-                hintStyle: FitnessAppTheme.body1.copyWith(
-                  fontSize: DS.f(16),
-                  color: FitnessAppTheme.deactivatedText,
+              focusNode: focusNode,
+              builder: (context, node) => TextField(
+                controller: controller,
+                focusNode: node,
+                inputFormatters: inputFormatters,
+                onChanged: onChanged,
+                cursorColor: FitnessAppTheme.nearlyDarkBlue,
+                style: FitnessAppTheme.body1.copyWith(fontSize: DS.f(16)),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(vertical: DS.s(14)),
+                  hintText: hint,
+                  hintStyle: FitnessAppTheme.body1.copyWith(
+                    fontSize: DS.f(16),
+                    color: FitnessAppTheme.deactivatedText,
+                  ),
                 ),
               ),
             ),
@@ -566,14 +570,14 @@ class GateStatusPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = tone ?? ListingTone.indigo;
-    final mq = MediaQuery.of(context);
-    final scale = mq.textScaler.scale(1);
+    final viewPadding = MediaQuery.viewPaddingOf(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     final panel = Container(
       width: double.infinity,
       constraints: BoxConstraints(
-        minHeight: panelHeight + mq.viewPadding.bottom,
+        minHeight: panelHeight + viewPadding.bottom,
       ),
-      padding: EdgeInsets.fromLTRB(DS.s(24), DS.s(30), DS.s(24), DS.s(34) + mq.viewPadding.bottom),
+      padding: EdgeInsets.fromLTRB(DS.s(24), DS.s(30), DS.s(24), DS.s(34) + viewPadding.bottom),
       decoration: BoxDecoration(
         color: FitnessAppTheme.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(32))),
@@ -643,7 +647,7 @@ class GateStatusPage extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: mq.viewPadding.top),
+                padding: EdgeInsets.only(top: viewPadding.top),
                 child: LayoutBuilder(
                   builder: (context, top) {
                     final size = (top.maxHeight - DS.s(40))
@@ -670,7 +674,7 @@ class GateStatusPage extends StatelessWidget {
             ),
             ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: (box.maxHeight - mq.viewPadding.top - DS.s(20))
+                maxHeight: (box.maxHeight - viewPadding.top - DS.s(20))
                     .clamp(panelHeight, double.infinity)
                     .toDouble(),
               ),
@@ -708,13 +712,12 @@ class GateHeroHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.paddingOf(context).top;
-    final clamped = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
       ),
-      child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: clamped),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
         child: Container(
           width: double.infinity,
           height: height,

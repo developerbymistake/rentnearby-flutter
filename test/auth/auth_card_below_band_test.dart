@@ -1,11 +1,7 @@
 import 'dart:io';
 
-import 'package:bakhli/config/basic_details_strings.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
-import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
-import 'package:bakhli/screens/basic_details_screen.dart';
-import 'package:bakhli/screens/login_screen.dart';
 import 'package:bakhli/screens/phone_verify_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import '../support/keyboard_probe.dart';
 import '../support/real_phone.dart';
 
 class _Auth extends AuthController {
@@ -43,25 +40,6 @@ Future<void> _open(WidgetTester t, Widget page, Size size, double scale, {Object
 Future<void> _settle(WidgetTester t) async {
   await t.pump();
   await t.pump(const Duration(milliseconds: 500));
-}
-
-Future<void> _toOtp(WidgetTester t, {required bool login}) async {
-  await t.enterText(find.byType(TextFormField).first, '9876543210');
-  FocusManager.instance.primaryFocus?.unfocus();
-  await _settle(t);
-  if (login) {
-    await t.ensureVisible(find.bySemanticsLabel('I agree to the Terms of Service and Privacy Policy'));
-    await t.pump();
-    await t.tap(find.bySemanticsLabel('I agree to the Terms of Service and Privacy Policy'));
-  }
-  await t.pump();
-  await t.ensureVisible(find.text('Send OTP').last);
-  await _settle(t);
-  await t.tap(find.text('Send OTP').last);
-  await _settle(t);
-  await t.tap(find.text('Confirm').last);
-  await t.pump(const Duration(milliseconds: 900));
-  await t.pump(const Duration(milliseconds: 900));
 }
 
 Future<void> _toVerifyOtp(WidgetTester t) async {
@@ -129,23 +107,6 @@ void main() {
       for (final kb in _keyboards) {
         final tag = '${size.width.toInt()}x${size.height.toInt()} scale $scale kb ${kb.toInt()}';
 
-        testWidgets('login phone card below band $tag', (t) async {
-          await _open(t, const LoginScreen(), size, scale);
-          final base = _snap(t);
-          t.view.viewInsets = FakeViewPadding(bottom: kb);
-          await _settle(t);
-          await _expectStays(t, size, kb, base, 'login', 'Bakhli', 'Plan your next trip');
-        });
-
-        testWidgets('login otp card below band $tag', (t) async {
-          await _open(t, const LoginScreen(), size, scale);
-          await _toOtp(t, login: true);
-          final base = _snap(t);
-          t.view.viewInsets = FakeViewPadding(bottom: kb);
-          await _settle(t);
-          await _expectStays(t, size, kb, base, 'login', 'Bakhli', 'Plan your next trip');
-        });
-
         for (final change in [false, true]) {
           final name = change ? 'Change Number' : 'Verify Mobile';
           final sub = change ? 'Enter your new mobile number' : 'Required to post listings';
@@ -153,7 +114,7 @@ void main() {
           testWidgets('$name phone card below band $tag', (t) async {
             await _open(t, const PhoneVerifyScreen(), size, scale, args: {'isChange': change});
             final base = _snap(t);
-          t.view.viewInsets = FakeViewPadding(bottom: kb);
+            await animateKeyboardInset(t, to: kb);
             await _settle(t);
             await _expectStays(t, size, kb, base, '$name phone', name, sub);
           });
@@ -163,19 +124,12 @@ void main() {
             await _toVerifyOtp(t);
             expect(find.text('Enter OTP'), findsOneWidget);
             final base = _snap(t);
-          t.view.viewInsets = FakeViewPadding(bottom: kb);
+            await animateKeyboardInset(t, to: kb);
             await _settle(t);
             await _expectStays(t, size, kb, base, '$name otp', name, sub);
           });
         }
 
-        testWidgets('basic details card below band $tag', (t) async {
-          await _open(t, const BasicDetailsScreen(), size, scale, args: {'phone': '9876543210'});
-          final base = _snap(t, card: OnboardingCard);
-          t.view.viewInsets = FakeViewPadding(bottom: kb);
-          await _settle(t);
-          await _expectStays(t, size, kb, base, 'basic details', BasicDetailsStrings.title, BasicDetailsStrings.subtitle, cardType: OnboardingCard);
-        });
       }
     }
   }

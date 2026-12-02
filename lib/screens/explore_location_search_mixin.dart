@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import '../config/module_palette.dart';
 import '../design/design.dart';
 import '../controllers/location_controller.dart';
+import '../features/nearby/controllers/nearby_centre_controller.dart';
 import '../models/location_context.dart';
 import '../models/place_result_model.dart';
 import '../utils/app_toast.dart';
@@ -25,7 +27,7 @@ mixin ExploreLocationSearchMixin<T extends StatefulWidget> on State<T> {
   bool get isSearchActive => _locSearchCtrl.searchPinOverride.value != null;
   String? get searchOverrideLabel => _locSearchCtrl.searchPinLabel.value;
   bool get searchResolving => _locSearchCtrl.searchResolving.value;
-  get searchPalette => templateModulePalette;
+  ModulePalette get searchPalette => templateModulePalette;
 
   /// Tap handler for the search toggle button.
   Future<void> onSearchToggleTap(BuildContext context) async {
@@ -49,6 +51,12 @@ mixin ExploreLocationSearchMixin<T extends StatefulWidget> on State<T> {
     return true;
   }
 
+  // Photon found the place: it is used as a plain pin even outside every district, never refused with a toast.
+  void _pinOnly(PlaceResult picked) {
+    _locSearchCtrl.searchResolving.value = false;
+    NearbyCentreController.to.setPin(picked.latLng, picked.name);
+  }
+
   Future<void> _applyPickedPlace(PlaceResult picked) async {
     final myGeneration = _locSearchCtrl.beginSearchResolve();
     try {
@@ -57,16 +65,14 @@ mixin ExploreLocationSearchMixin<T extends StatefulWidget> on State<T> {
       if (_abandonResolve(myGeneration)) return;
       final nearestCity = ctx.nearestCity;
       if (nearestCity == null) {
-        _locSearchCtrl.searchResolving.value = false;
-        AppToast.error('Could not determine a city for that location.');
+        _pinOnly(picked);
         return;
       }
       _locSearchCtrl.beginSearchOverride(
           ctx.district, nearestCity, picked.latLng, picked.name);
     } on DistrictNotFoundException {
       if (_abandonResolve(myGeneration)) return;
-      _locSearchCtrl.searchResolving.value = false;
-      AppToast.error("This area isn't in a serviceable location yet.");
+      _pinOnly(picked);
     } catch (_) {
       if (_abandonResolve(myGeneration)) return;
       _locSearchCtrl.searchResolving.value = false;

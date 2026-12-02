@@ -6,6 +6,7 @@ abstract final class BuddyLive {
   static final RxInt buddies = 0.obs;
   static final RxInt notices = 0.obs;
   static final RxInt sharedTrips = 0.obs;
+  static final RxInt blocks = 0.obs;
   static final Rx<String?> goneTrip = Rx<String?>(null);
   static final Map<String, RxInt> _tripView = {};
   static final Map<String, RxInt> _expenses = {};
@@ -74,12 +75,12 @@ abstract final class BuddyWireTypes {
   };
 }
 
+// Friend changes arrive as PlanChanged scopes friends / friendRequests (SocialLive), which bump BuddyLive.buddies (RR-9).
 abstract final class BuddyHubEvents {
-  static const String buddiesChanged = 'BuddiesChanged';
   static const String tripViewChanged = 'TripViewChanged';
   static const String tripExpensesChanged = 'TripExpensesChanged';
 
-  static const List<String> all = [buddiesChanged, tripViewChanged, tripExpensesChanged];
+  static const List<String> all = [tripViewChanged, tripExpensesChanged];
 }
 
 abstract final class BuddyPushSync {
@@ -134,8 +135,6 @@ abstract final class BuddyPushSync {
   static void onHubEvent(String name, Map<String, dynamic> data) {
     final tripId = _tripId(data);
     switch (name) {
-      case BuddyHubEvents.buddiesChanged:
-        _buddies = true;
       case BuddyHubEvents.tripViewChanged:
         if (tripId != null) _views.add(tripId);
         _shared = true;

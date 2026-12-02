@@ -85,15 +85,7 @@ PlanModel _paid(String key, String id, String name, List<int> rupees, {Map<Strin
               ? const {PlanFeatureKeys.priority: 1, PlanFeatureKeys.featured: 1, PlanFeatureKeys.jobsPosts: 5}
               : const {PlanFeatureKeys.priority: 1, PlanFeatureKeys.featured: 1}),
       prices: [
-        for (final (i, m) in [1, 3, 12].indexed)
-          PlanPriceModel(
-            cycleMonths: m,
-            priceInr: rupees[i],
-            perMonthInr: (rupees[i] / m).round(),
-            savePercent: [0, 11, 16][i],
-            playBasePlanId: noBase.contains(m) ? null : 'p$m',
-            playTrialOfferId: m == 1 ? 'trial' : null,
-          ),
+        PlanPriceModel(cycleMonths: 1, priceInr: rupees[0], playBasePlanId: noBase.contains(1) ? null : 'p1', playTrialOfferId: 'trial'),
       ],
       playProductId: 'prod_$id',
     );
@@ -103,11 +95,7 @@ final _stayPro = _paid('Stay', 'spro', 'Stay Pro', [499, 1349, 4999],
     f: const {PlanFeatureKeys.priority: 1, PlanFeatureKeys.featured: 1, PlanFeatureKeys.jobsPosts: 10});
 final _taxiPlus = _paid('Taxi', 'tp', 'Taxi Plus', [199, 549, 1999]);
 
-Map<String, StorePrice> _store(PlanModel p, List<int> r) => {
-      '${p.id}:1': _sp('₹${r[0]}', r[0].toDouble()),
-      '${p.id}:3': _sp('₹${r[1]}', r[1].toDouble()),
-      '${p.id}:12': _sp(r[2] >= 1000 ? '₹${r[2] ~/ 1000},${(r[2] % 1000).toString().padLeft(3, '0')}' : '₹${r[2]}', r[2].toDouble()),
-    };
+Map<String, StorePrice> _store(PlanModel p, List<int> r) => {'${p.id}:1': _sp('₹${r[0]}', r[0].toDouble())};
 
 PlanQuote _q(PlanModel p, int cycle,
         {String intent = 'New', int list = 0, int discount = 0, int credit = 0, int? pay, bool requires = true, String? coupon, bool trial = false, bool store = true, String? mode}) =>
@@ -248,7 +236,6 @@ void main() {
   Future<void> mainState(WidgetTester t, {double w = 360, double s = 1.0}) async {
     _install(me: _stayFree(), plans: [_stayPlus], prices: stayPrices, trial: _trialOffer, quote: stayQuote());
     await _pump(t, const PlansBillingScreen(), w: w, s: s);
-    await _tapText(t, '3 months');
     await _scrollTo(t, 0);
   }
 
@@ -268,7 +255,6 @@ void main() {
   testWidgets('p_main at mock size 390x844', (t) async {
     _install(me: _stayFree(), plans: [_stayPlus], prices: stayPrices, trial: _trialOffer, quote: stayQuote());
     await _pump(t, const PlansBillingScreen(), w: 390, h: 816);
-    await _tapText(t, '3 months');
     await _scrollTo(t, 0);
     await _snap(t, 'p_main_390');
   });
@@ -276,8 +262,7 @@ void main() {
   testWidgets('p_main taps reach callbacks', (t) async {
     final c = _install(me: _stayFree(), plans: [_stayPlus], prices: stayPrices, trial: _trialOffer, quote: stayQuote());
     await _pump(t, const PlansBillingScreen());
-    await _tapText(t, '12 months');
-    expect(find.text('Stay Plus · 12 months'), findsOneWidget);
+    expect(find.text('Stay Plus · ₹299 a month'), findsOneWidget);
     await _tapText(t, 'Restore purchases');
     expect(c.restoreCalls, 1);
     await _tapText(t, 'Have a coupon?');
@@ -326,7 +311,6 @@ void main() {
           : _q(_stayPlus, cycle, list: 799, discount: 50, pay: 749, coupon: coupon, store: false)),
     );
     await _pump(t, const PlansBillingScreen());
-    await _tapText(t, '3 months');
     await _tapText(t, 'Have a coupon?');
     await t.enterText(find.byType(TextField), 'welcome50');
     await _tapText(t, 'Apply');
@@ -357,7 +341,6 @@ void main() {
       await _pump(t, const PlansBillingScreen(), w: w, s: s);
       await _snap(t, 'p_owned_top_$tag');
       debugDisableShadows = false;
-      await _tapText(t, '3 months');
       await _scrollTo(t, 0);
       await _snap(t, 'p_active_$tag');
       debugDisableShadows = false;
@@ -377,7 +360,6 @@ void main() {
     await _scrollTo(t, 930);
     await _snap(t, 'p_owned');
     debugDisableShadows = false;
-    await _tapText(t, '12 months');
     await _scrollTo(t, 870);
     await _snap(t, 'p_gadjust');
   });
@@ -390,7 +372,7 @@ void main() {
   });
 
   testWidgets('p_unavail', (t) async {
-    final plan = _paid('Stay', 'sp', 'Stay Plus', [299, 799, 2999], noBase: {3, 12});
+    final plan = _paid('Stay', 'sp', 'Stay Plus', [299, 799, 2999]);
     final c = _install(me: _stayFree(), plans: [plan], quote: stayQuote());
     c.otherAccountProducts.add('prod_sp');
     await _pump(t, const PlansBillingScreen());
@@ -399,10 +381,9 @@ void main() {
   });
 
   testWidgets('p_notcfg', (t) async {
-    final plan = _paid('Stay', 'sp', 'Stay Plus', [299, 799, 2999], noBase: {3});
+    final plan = _paid('Stay', 'sp', 'Stay Plus', [299, 799, 2999], noBase: {1});
     _install(me: _stayFree(), plans: [plan], prices: stayPrices, quote: stayQuote());
     await _pump(t, const PlansBillingScreen());
-    await _tapText(t, '3 months');
     await _scrollTo(t, 700);
     await _snap(t, 'p_notcfg');
   });
@@ -415,7 +396,6 @@ void main() {
       quote: stayQuote(),
     );
     await _pump(t, const PlansBillingScreen());
-    await _tapText(t, '3 months');
     await _scrollTo(t, 250);
     await _snap(t, 'p_hold');
   });
@@ -439,7 +419,6 @@ void main() {
     await _pump(t, const PlansBillingScreen());
     await _snap(t, 'p_renew_top');
     debugDisableShadows = false;
-    await _tapText(t, '3 months');
     await _scrollTo(t, 700);
     await _snap(t, 'p_renew');
   });
@@ -454,7 +433,6 @@ void main() {
           : _q(_stayPlus, cycle, list: 799, discount: 799, pay: 0, requires: false, coupon: 'FREE100', store: false)),
     );
     await _pump(t, const PlansBillingScreen());
-    await _tapText(t, '3 months');
     await _tapText(t, 'Have a coupon?');
     await t.enterText(find.byType(TextField), 'free100');
     await _tapText(t, 'Apply');
@@ -713,7 +691,8 @@ void main() {
       await _pump(t, const TermsOfServiceScreen(), w: w, s: s);
       await _snap(t, 'tos_top_$tag');
       debugDisableShadows = false;
-      final f = find.text('Plans and Subscriptions');
+      final f = find.text('8. Subscriptions');
+      expect(f, findsOneWidget, reason: 'the G2 Terms subscription heading');
       await t.ensureVisible(f);
       await t.pump(const Duration(milliseconds: 200));
       await _snap(t, 'tos_plans_$tag');

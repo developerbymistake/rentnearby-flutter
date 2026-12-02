@@ -76,7 +76,7 @@ class SimilarStaysCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (reference.tripId == null || reference.day == null) return const SizedBox.shrink();
+    if (!SimilarStaysSheet.canShow(reference)) return const SizedBox.shrink();
     return GreyPillBox(
       margin: EdgeInsets.fromLTRB(DS.s(20), DS.gv(10), DS.s(20), 0),
       padding: DS.insets(l: 14, t: 14, r: 14, b: 14),
@@ -86,8 +86,11 @@ class SimilarStaysCard extends StatelessWidget {
 }
 
 class SimilarStaysSheet {
+  /// A stay row on dates (07 3.7): the trip and its own check-in and check-out.
+  static bool canShow(TripEnquiryModel r) => r.tripId != null && !r.isTaxi && r.checkIn != null && r.checkOut != null;
+
   static Future<void> show(BuildContext context, {required TripEnquiryModel reference, String? title}) async {
-    if (reference.tripId == null || reference.day == null) return;
+    if (!canShow(reference)) return;
     await TripSheetFrame.show<void>(context, _SheetBody(reference: reference, title: title));
   }
 }
@@ -147,7 +150,7 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
   Future<void> _fetch() async {
     try {
       final r = widget.reference;
-      final data = await _repo.similar(tripId: r.tripId!, stepKey: r.stepKeyOrLeg, likeListingId: r.listingId.isEmpty ? null : r.listingId);
+      final data = await _repo.similar(tripId: r.tripId!, likeListingId: r.listingId.isEmpty ? null : r.listingId, checkIn: r.checkIn, checkOut: r.checkOut);
       if (!mounted) return;
       setState(() {
         _data = data;
@@ -186,11 +189,10 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
     final ctrl = TripEnquiryController.to;
     final batch = await ctrl.sendEnquiryFor(
       r.tripId!,
-      day: r.day!,
+      checkIn: r.checkIn!,
+      checkOut: r.checkOut!,
       stayIds: ids,
       names: names,
-      nights: r.nights,
-      stepKey: r.stepKeyOrLeg,
       clientRequestId: const Uuid().v4(),
     );
     if (!mounted) return;

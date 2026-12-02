@@ -55,4 +55,24 @@ abstract final class TaxiSetupStrings {
   static const base = 'Base';
   static const submitting = 'Submitting...';
   static const submittedToast = 'Submitted for review';
+
+  static const vehicleHeading = 'Your vehicle';
+  static const vehicleSub = 'Vehicle type, seats and plate';
+  static const driverHeading = 'Driver details';
+  static const driverSub = 'Licence, date of birth and contact';
+  static const rateSub = 'Needed to list your taxi';
+  static const baseHeading = 'Pin your base';
+  static const confirmLocation = 'Confirm location';
+  static const dlShortHelp = 'Only admin sees this. e.g. UK07 20150012345';
+  static const keptShort = 'Kept for checks only.';
+  static const contactNote = 'Travellers contact you here.';
+  static const gettingLocation = 'Getting your location...';
+  static const waitingGps = 'Waiting for your GPS location...';
+  static const pinnedHint = 'Pinned — tap inside your district to adjust';
+  static const pinHint = 'Tap inside your district to pin your taxi';
+  static const detecting = 'Detecting…';
+  static const pinServed = 'Pin inside a served district';
+  static const osmCredit = '© OpenStreetMap contributors';
+  static const menu = 'Menu';
+  static const skip = 'Skip';
 }

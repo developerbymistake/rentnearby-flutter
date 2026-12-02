@@ -102,8 +102,9 @@ void main() {
     r.dispose();
   });
 
-  test('both map screens use the shared helper on the connectivity signal and dispose it', () {
-    for (final f in ['lib/features/trip/screens/trip_map_screen.dart', 'lib/features/stay/guest/stay_map_screen.dart']) {
+  // The trip map screen was removed with the old planner (DECISION 2026-12-02); the stay map is the one map screen left.
+  test('the stay map uses the shared helper on the connectivity signal and disposes it', () {
+    for (final f in ['lib/features/stay/guest/stay_map_screen.dart']) {
       final src = File(f).readAsStringSync();
       expect(src.contains('_packRetry = PackRetry('), isTrue, reason: f);
       expect(src.contains('retryPhotos: () => _disc?.retryPhotos()'), isTrue, reason: f);

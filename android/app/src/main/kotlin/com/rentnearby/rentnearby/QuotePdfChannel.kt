@@ -35,8 +35,10 @@ import android.provider.MediaStore
 import android.util.Base64
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -410,6 +412,12 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 return true
             }
         }
+        view.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Log.w(TAG, "template error: ${m.message()} (${m.lineNumber()})")
+                return true
+            }
+        }
         // Attached at (0,0) under the Flutter view (index 0): drawn by the system, covered by Flutter, never focusable.
         val box = FrameLayout(activity)
         box.clipChildren = false
@@ -460,6 +468,8 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         val path = url.path ?: return empty404()
         return try {
             when {
+                path.endsWith(".html") && path.removePrefix("/").removeSuffix(".html") in TEMPLATES ->
+                    ok("text/html", asset("assets/quote_templates${path}"))
                 path == "/quote.css" -> ok("text/css", asset("assets/quote_templates/quote.css"))
                 path == "/quote.js" -> ok("application/javascript", asset("assets/quote_templates/quote.js"))
                 path.startsWith("/fonts/") && path.endsWith(".ttf") -> {
@@ -485,8 +495,8 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         template = name
         pageReady = false
         onReady = { job.guard(then) }
-        val html = String(asset("assets/quote_templates/$name.html"), Charsets.UTF_8)
-        view.loadDataWithBaseURL(ORIGIN, html, "text/html", "utf-8", null)
+        // A data: document now reaches shouldInterceptRequest too (WebView 1xx), so the page itself is served by intercept.
+        view.loadUrl("$ORIGIN$name.html")
     }
 
     private fun warmUp(job: Job, name: String?) {
@@ -516,8 +526,13 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         loadTemplate(job, name) {
             val view = webView ?: throw Fail("RenderFailed", "gone")
             val id = ++seq
-            view.evaluateJavascript("window.__quote&&__quote.render('$b64',$minFit,$id)", null)
-            poll(job, view, id, System.currentTimeMillis() + JS_TIMEOUT_MS, then)
+            view.evaluateJavascript("window.__quote&&__quote.render('$b64',$minFit,$id)") { started ->
+                job.guard {
+                    if (view !== webView) return@guard
+                    if (started != "true") throw Fail("RenderFailed", "template not loaded")
+                    poll(job, view, id, System.currentTimeMillis() + JS_TIMEOUT_MS, then)
+                }
+            }
         }
     }
 

@@ -2,69 +2,68 @@ import 'package:flutter/material.dart';
 import '../design/design.dart';
 import '../widgets/legal_page_3d.dart';
 
+// G2: DRAFT text for the owner and a lawyer (COPY_FOR_OWNER.md section 14); never pushed to Website or whatsapp.
 class TermsOfServiceScreen extends StatelessWidget {
   const TermsOfServiceScreen({super.key});
+
+  static const String draftLine = 'Draft text, to be checked by a lawyer';
 
   @override
   Widget build(BuildContext context) {
     return LegalPage3D(
       title: 'Terms of Service',
-      updated: 'Last updated: November 27, 2026',
+      updated: 'Last updated: 2 December 2026 · $draftLine',
       art: ListingArt.clipboard,
-      intro: 'By using Bakhli, you agree to these Terms of Service. Please read them carefully before proceeding.',
-      caption: '© 2026 Bakhli. All rights reserved.',
+      intro: 'By using Bakhli you agree to these terms. Please read them once; they are short.',
+      caption: '$draftLine.\n© 2026 Bakhli. All rights reserved.',
       sections: [
-          _sb('About Bakhli', 'Bakhli is a digital platform that helps travellers in India plan trips, find stays, local taxis and jobs at stays, and get in touch with hosts, drivers and other users directly.\n\nBakhli is only an intermediary that facilitates information and communication between users. Bakhli is not an agent, employer, hotel, travel agency, tour operator or taxi operator, and does not itself provide any stay, ride, job or travel service. All stay, ride, job and travel arrangements, including enquiries, offers, bookings, agreements and payments, take place directly and only between the users concerned.'),
-          _sb('Eligibility', 'Bakhli is designed for individuals who are 18 years of age or older. By creating an account, you confirm that you meet this age requirement.'),
-          _sb('Your Account and Role', 'Each mobile number may be linked to one Bakhli account. You are solely responsible for the security and activity of your account. Sign-in is completed with a one-time password.\n\nWhen you first sign in you choose one role: Traveller, Stay Owner or Taxi Driver. An account has one role at a time. A change of role is subject to the options available in the app and to approval by Bakhli, and may remove the content linked to your earlier role.\n\nThe information and content you provide are given by you voluntarily, and you are solely responsible for them, including for having the right to provide them.'),
-          _sp('Listing and Posting Rules', [
-            'All details must be accurate, complete and a truthful representation of the stay, vehicle or job.',
-            'Photos must be genuine images of what is being listed.',
-            'Each stay, vehicle or job may be listed only once, and you must have the right to list it.',
-            'Listings must be real and located within India.',
-            'Taxi Drivers must hold a valid driving licence of the class needed to drive a transport vehicle, and a valid registration, permit, fitness certificate and insurance for the vehicle. They must give true and correct identity, licence and vehicle details.',
-            'Stay Owners must hold every registration, licence or permission their stay needs under local, state and central law, and must give true and correct registration and tax details.',
-            'Job posts must be genuine and lawful, must be posted by the employer or its authorised person, and must not ask candidates for money or fees of any kind.',
-            'Where the app allows it, you can control the visibility of your contact information in your profile settings.',
-          ]),
-          _sp('Prohibited Conduct', [
-            'Submitting false, inaccurate or misleading information.',
-            'Creating multiple accounts or misrepresenting your identity.',
-            'Entering or sharing another person\'s personal details without their permission.',
-            'Copying or extracting content from Bakhli without prior written consent.',
-            'Using the contact details of other users for anything other than the purpose for which they were shared.',
-            'Spam, harassment, threats, or conduct that is harmful or disrespectful toward other users.',
-            'Posting content that is unlawful, obscene, hateful, defamatory, threatening or that invades the privacy of another person.',
-            'Using Bakhli for any unlawful purpose, or for any purpose unrelated to planning trips or finding or offering stays, rides or jobs.',
-          ]),
-          _sb('Listings, Jobs and Taxi Information', 'All stays, job posts and taxi details on Bakhli are published by the users themselves. Their accuracy, completeness and availability are the sole responsibility of the user who posted them. Bakhli does not inspect, authenticate or endorse any stay, host, employer, driver, vehicle, licence or job offer, or the information they contain.\n\nBakhli may ask Taxi Drivers and Stay Owners for identity, licence, registration or tax details and may review them. Any such review is limited. It is not a confirmation that a licence, registration, vehicle, stay or person is genuine, lawful, valid or current, and it is not an endorsement, rating or guarantee of any kind.'),
-          _sb('Trip Planner and Map Information', 'Trip plans, day plans, maps, places, routes, distances, travel times, fares and other trip information in Bakhli are suggestions only. They may come in part from third-party and open data sources and may be incomplete, inaccurate or out of date. Check road, weather and local conditions yourself before you travel. You use this information at your own discretion and risk.'),
-          _sb('Enquiries, Bookings and Payments', 'Enquiries, offers, replies and booking details exchanged in Bakhli are communications between users. A booking or any other arrangement is made only between the traveller and the host or driver concerned.\n\nAny payment for a stay, a ride or a job, including any advance, is made directly between the users concerned, outside Bakhli. Bakhli is not a party to such payments and is not responsible for any payment, refund, cancellation or dispute between users.\n\nIf you enter another person\'s details, such as a host\'s phone number, you must have the right to share them.'),
-          _sb('Responsibility of Taxi Drivers and Stay Owners', 'If you register as a Taxi Driver or a Stay Owner, all responsibility for the truth, validity and legality of the identity, licence, registration, tax and any other details you give, and for the vehicle or stay itself, including its documents, permits, fitness, insurance and taxes, the security and well-being of passengers and guests, any payment you ask for or receive, and compliance with every applicable law, lies fully and only with you.\n\nBakhli, its owner, its developers and its administrators carry no responsibility for any of these details, the vehicle or the stay, and are not a party to any ride, stay or other arrangement between you and another user.\n\nYou agree to indemnify and hold harmless Bakhli, its owner, its developers and its administrators against every claim, fine, penalty, loss or expense arising from these details, the vehicle, the stay, or any ride or stay you provide.\n\nBakhli may reject, hide or remove your listing, and may suspend your account, where any of these details are missing, false or no longer valid. Plan fees already paid are not refunded in such cases.'),
-          _sb('Check Before You Pay or Travel', 'Bakhli strongly encourages every user to check things personally. Check the stay, the host, the driver, the vehicle and the fare before you pay any advance or travel. Check the employer and the job before accepting it. Do not make advance payments unless you are sure.\n\nAny decision to visit, meet, travel, pay, take a job or enter into an arrangement is made entirely at your own discretion and risk.'),
-          _sbp('Plans and Subscriptions', 'Users may choose a paid plan with the features shown in the app.', [
-            'Paid plans are subscriptions bought through the app store. The price, the billing period and any offer are shown before you buy.',
-            'A subscription renews automatically at the end of each billing period until you cancel it. You can cancel at any time in the subscription settings of the app store you used. Cancelling stops future renewals, and your plan stays active until the end of the period you have already paid for.',
-            'A trial may be offered to eligible users, as shown at the time of purchase. If you do not cancel before the trial ends, the subscription starts at the listed price.',
-            'Payments are made to and processed by the app store under its own terms. Any applicable taxes are shown at the time of purchase.',
-            'Bakhli does not refund a subscription when you cancel it, change your role or delete your account, or when a listing is removed or an account is suspended for breaking these Terms. Refund requests are handled under the app store\'s policies, and Bakhli is not responsible for decisions made by the app store.',
-            'If a payment fails, the app store may retry it for some time and then place the subscription on hold. Paid features stay unavailable until the payment is fixed.',
-            'When a paid plan ends, its paid features are no longer available.',
-            'Bakhli may change plans, prices, features or offers from time to time. Changes for existing subscribers follow the app store\'s rules.',
-          ]),
-          _sb('Contact Visibility', 'Stays and taxi listings show the information travellers need to find and contact the owner, such as location, photos and prices. Depending on your settings and the feature used, your name and contact numbers may be shown to other users. When you send an enquiry or a booking request, your name and contact details may be shared with the host or driver concerned.'),
-          _sb('Chat and Notifications', 'Bakhli provides in-app chat between users, including messages for enquiries, offers and bookings. Messages may remain available to the other user. You agree to receive push notifications about your account, trips, enquiries, plans and activity. You can turn them off in your phone settings.'),
-          _sb('Your Content', 'By adding any content on Bakhli, such as a stay, a taxi, a post or a profile, you grant Bakhli a non-exclusive, royalty-free right to display that content to other users and to promote it within Bakhli. Ownership of your content remains with you, and you may remove your content where the app allows.'),
-          _sb('Intellectual Property', 'The Bakhli name, design, layout, features and software are the property of Bakhli. Content such as photos and descriptions submitted by users remains the property of the respective user. Users must not copy, download, reproduce, distribute or make any use of content posted by other users without their explicit consent.'),
-          _sb('Review, Rejection and Removal', 'Bakhli reserves the right to review, approve, reject, hide or remove any listing, post or content at its sole discretion, including in response to a user report or a violation of these Terms. A reason may be given where reasonably possible. Plan fees already paid are not refunded in such cases.'),
-          _sb('Account Suspension', 'Bakhli reserves the right to restrict or permanently discontinue access to any account found to be in violation of these Terms, or associated with conduct that is harmful to other users. Such action may be taken at any time without prior notice.'),
-          _sb('Scope of Responsibility', 'Bakhli\'s role is limited to providing information and enabling communication between users. Any arrangement that follows, including enquiries, bookings, agreements, payments, stays, rides, jobs, journeys, meetings and other dealings, takes place solely between the parties involved. Bakhli bears no responsibility for the outcome of any such arrangement, nor for any loss, injury, delay, inconvenience or dispute that may arise from it.'),
-          _sb('Disclaimer and Limitation of Liability', 'Bakhli is provided on an "as is" and "as available" basis. Bakhli makes no warranty about the availability, prices or quality of any stay, ride or job, the accuracy of maps, places, distances, routes, travel times or other trip information, any content posted by users or taken from third parties, or the conduct of any user.\n\nTo the maximum extent permitted by law, Bakhli, its owner, its developers and its administrators are not liable for any indirect, incidental or consequential loss, or for any loss arising from dealings between users, from content posted by users, or from trip information.\n\nWhere liability cannot be excluded, it is limited to the amount you paid to Bakhli for your plan in the three months before the claim arose. Nothing in these Terms limits any right that you have under applicable law and that cannot be limited.'),
-          _sb('Indemnity', 'You agree to indemnify and hold harmless Bakhli, its owner, its developers and its administrators from any claim, loss or expense arising from your listings, posts, enquiries, bookings or content, from any licence, registration, vehicle or stay you list, from any arrangement or payment between you and another user, or from your breach of these Terms or of any law.'),
-          _sb('Account Deletion', 'You can delete your account from within the app. Some information may be kept after deletion, as explained in the Privacy Policy.'),
-          _sb('Governing Law and Jurisdiction', 'These Terms of Service are governed by and construed in accordance with the laws of India. Any dispute, claim, or controversy arising out of or in connection with these Terms, or from the use of Bakhli, shall be subject to the exclusive jurisdiction of the competent courts of India.'),
-          _sb('Changes to These Terms', 'These Terms of Service may be updated from time to time. The revised version will be available within the app and on our website along with an updated date. Continued use of Bakhli following any update shall be considered acceptance of the revised terms.'),
-          _sb('Contact Us', 'For any questions related to these Terms, please write to us:\n\nEmail: supportbakhli@gmail.com'),
+        _sp('1. About Bakhli', [
+          'Platform only – Bakhli helps people plan trips, meet other travellers, and find stays, taxis and jobs at stays. Bakhli is an intermediary. It is not a travel agency, tour operator, hotel, taxi operator or employer, and does not itself provide any trip, stay, ride or job.',
+          'Between members – every plan, event, meeting, booking, agreement and payment is made directly and only between the members involved.',
+        ]),
+        _sp('2. Who can use Bakhli', [
+          'Age – you must be 18 or older.',
+          'One account – one account per mobile number. Keep your sign-in safe; you are responsible for activity on your account.',
+          'Role – an account has one role at a time. A change of role depends on the options in the app and may remove content linked to the earlier role.',
+          'True details – the details you give, including your gender and age, must be true.',
+        ]),
+        _sp('3. Plans, events and meeting people', [
+          'Made by members – plans and events are created by members, not by Bakhli. We do not check people, places or plans, and we do not guarantee that a plan or event will happen as described.',
+          'Your choice, your risk – deciding to join, meet, travel or share costs with anyone is your own decision and at your own risk. Use your own judgement and follow our Safety Tips.',
+          "Owner's choices – the person who creates a plan or event decides who joins, may remove members, and may change or cancel it.",
+          'No payments to strangers – never send money, fees or advances to people you meet on Bakhli. Bakhli is not a party to any payment between members.',
+        ]),
+        _sp('4. Your content and conduct', [
+          'Your content – you keep ownership of what you post. You allow Bakhli to show it to other members and inside the app, for free, while it is on Bakhli.',
+          "Follow the rules – you agree to follow our Community Guidelines. You must not post false, unlawful, hateful, obscene, threatening or misleading content, harass anyone, sell trips or packages, create fake or multiple accounts, share another person's details without permission, or use the app for any unlawful purpose.",
+          "Others' content – do not copy or reuse content of other members without their consent.",
+        ]),
+        _sp('5. Stays, taxis and jobs', [
+          'Posted by members – stays, taxi details and job posts are published by members, who are fully responsible for them and for every licence, registration, permit, insurance and tax they need.',
+          'Limited review – any review of details by Bakhli is limited and is not a confirmation, endorsement or guarantee.',
+          'Check first – check the stay, host, driver, vehicle, fare, employer and job yourself before you pay or travel.',
+        ]),
+        _sb('6. Trip information', 'Maps, places, routes, distances, times and fares in the app are suggestions and may be incomplete or out of date. Check conditions yourself before you travel.'),
+        _sb('7. Messages and notifications',
+            'Bakhli offers chat between members. Messages may remain available to the other member. You agree to receive notifications about your account and activity; you can change them in the app or your phone settings.'),
+        _sp('8. Subscriptions', [
+          'Through the app store – paid plans are subscriptions bought through the app store. The price, the billing period and any offer are shown before you buy.',
+          'Renewal and cancelling – a subscription renews automatically until you cancel it in the app store. Cancelling stops future renewals; paid features stay until the end of the period already paid.',
+          'Trials – a trial may be offered to eligible members. If you do not cancel before it ends, the subscription starts at the listed price.',
+          "Refunds – Bakhli does not refund a subscription when you cancel, change your role or delete your account, or when content is removed or an account is suspended for breaking these terms. Refunds are handled under the app store's policies.",
+          'Payment problems and ending – if a payment fails the app store may retry and then hold the subscription; paid features are unavailable until it is fixed. When a paid plan ends, its paid features end, and items beyond the free limits may become unavailable until you subscribe again or remove them.',
+          "Changes – Bakhli may change plans, prices or features. Changes for existing subscribers follow the app store's rules.",
+        ]),
+        _sb('9. Review, removal and suspension',
+            'Bakhli may review, hide or remove any content, and may limit, suspend or close any account that breaks these terms or harms others, at any time, with or without notice. Fees already paid are not refunded in such cases.'),
+        _sb('10. Disclaimer and limitation of liability',
+            'Bakhli is provided "as is" and "as available". To the fullest extent the law allows, Bakhli, its owner, developers and administrators are not liable for the conduct of any member, for any meeting, trip, plan, event, stay, ride, job or payment between members, for content posted by members or taken from third parties, or for any indirect or consequential loss. Where liability cannot be excluded, it is limited to the amount you paid to Bakhli in the three months before the claim. Nothing here limits a right you have under law that cannot be limited.'),
+        _sb('11. Indemnity',
+            'You agree to indemnify Bakhli, its owner, developers and administrators against any claim, loss or expense arising from your content, your dealings with other members, any stay, vehicle or job you list, or your breach of these terms or of any law.'),
+        _sb('12. Deleting your account', 'You can delete your account in the app at any time. Some information may be kept, as explained in the Privacy Policy.'),
+        _sb('13. Governing law', 'These terms are governed by the laws of India. Disputes are subject to the exclusive jurisdiction of the competent courts of [city, to be confirmed], India.'),
+        _sb('14. Changes to these terms', 'We may update these terms. The new version will be in the app with an updated date. Using Bakhli after an update means you accept it.'),
+        _sb('15. Contact us', 'supportbakhli@gmail.com'),
       ],
     );
   }
@@ -72,7 +71,4 @@ class TermsOfServiceScreen extends StatelessWidget {
   LegalSectionData _sb(String title, String body) => LegalSectionData(title, body: body);
 
   LegalSectionData _sp(String title, List<String> points) => LegalSectionData(title, bullets: points);
-
-  LegalSectionData _sbp(String title, String body, List<String> points) =>
-      LegalSectionData(title, body: body, bullets: points);
 }

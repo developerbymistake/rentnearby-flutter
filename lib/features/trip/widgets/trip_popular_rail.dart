@@ -99,7 +99,7 @@ class _TripPopularRailState extends State<TripPopularRail> {
                   index: i,
                   width: width,
                   hub: true,
-                  onTap: () => TripNavigation.startWithCities([cities[i]]),
+                  onTap: TripNavigation.openWhereToNext,
                 ),
               ),
             ),

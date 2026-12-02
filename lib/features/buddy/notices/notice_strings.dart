@@ -1,18 +1,8 @@
 abstract final class NoticeStrings {
-  static const String tagBuddies = 'BUDDIES';
-  static const String tagTrip = 'TRIP';
   static const String tagExpenses = 'EXPENSES';
-  static const String badgeNew = 'NEW';
 
   static const String someone = 'Someone';
   static const String yourTrip = 'your trip';
-
-  static const String buddyRequestTitle = 'New buddy request';
-  static String buddyRequestOne(String actor) => '$actor wants to be your buddy.';
-  static String buddyRequestMany(int count) => '$count people want to be your buddy.';
-
-  static const String tripInviteTitle = 'Trip invite';
-  static String tripInviteBody(String actor, String trip) => '$actor invited you to $trip.';
 
   static String saidPaidTitle(String actor) => '$actor says paid';
   static String saidPaidOne(String amount, String trip) => '$amount for $trip. Mark it received when it is in your account.';
@@ -31,29 +21,6 @@ abstract final class NoticeStrings {
   static String expensesOne(String actor, String trip) => '$actor updated the expenses of $trip.';
   static String expensesMany(int count, String trip) => '$count updates on $trip.';
 
-  static const String removedTitle = 'Removed from a trip';
-  static String removedBody(String actor, String trip) => '$actor removed you from $trip.';
-
-  static const String deletedTitle = 'Trip deleted';
-  static String deletedBody(String actor) => '$actor deleted a trip you were on.';
-  static const String deletedNoActor = 'A trip you were on was deleted.';
-
-  static const String acceptedTitle = 'Request accepted';
-  static String acceptedOne(String actor) => '$actor is now your buddy.';
-  static String acceptedMany(String actor, int others) => '$actor and $others others are now your buddies.';
-
-  static const String newBuddyTitle = 'New buddy';
-  static String newBuddyOne(String actor) => 'You and $actor are buddies now.';
-  static String newBuddyMany(int count) => 'You and $count new buddies.';
-
-  static String joinedTitle(String actor) => '$actor joined your trip';
-  static String joinedBody(String trip, int travellers) => '$trip now has $travellers travellers.';
-  static String joinedNoCount(String trip) => '$trip has new travellers.';
-
-  static const String planTitle = 'Plan updated';
-  static String planDay(String actor, int day, String trip) => '$actor changed Day $day of $trip.';
-  static String planNoDay(String actor, String trip) => '$actor changed the plan of $trip.';
-
   static const String expenseAddedTitle = 'New expense';
   static String expenseAddedShare(String? item, String share) => '${item == null ? '' : '$item. '}Your share $share.';
   static String expenseAddedNoAmount(String trip) => 'A new expense was added to $trip.';
@@ -62,15 +29,53 @@ abstract final class NoticeStrings {
   static String shareChangedNow(String? item, String share) => '${item == null ? '' : '$item. '}Now $share.';
   static String shareChangedNoAmount(String trip) => 'Your share changed on $trip.';
 
-  static String followRequest(String actor) => '$actor wants to follow you';
-  static String newFollower(String actor) => '$actor started following you';
-  static String followAccepted(String actor) => '$actor accepted your follow request';
-  static String joinRequest(String actor, String? city) => city == null ? '$actor asked to join your trip' : '$actor asked to join your $city trip';
-  static String joinAccepted(String actor, String? city) => city == null ? '$actor accepted your request' : '$actor accepted you on $city';
-  static const String joinAcceptedPreview = 'You are in. It is in My Trips.';
-  static String joinDeclined(String? city) => city == null ? 'Not this time' : 'Not this time for $city';
-  static String followedPosted(String actor, String? city) => city == null ? '$actor posted a trip' : '$actor posted a trip to $city';
-  static String nearbyPostedOne(String actor) => '$actor posted a trip near you';
-  static String nearbyPostedMany(int n) => '$n new trips near you';
-  static String quoted(String text) => '“$text”';
+  // Plans, events and friends (COPY_FOR_OWNER section 11, notice rows; frames N1-N1c).
+  static const String chipAll = 'All';
+  static const String chipRequests = 'Requests';
+  static const String chipPlans = 'Plans & Events';
+  static const String tagFriends = 'FRIENDS';
+  static const String tagPlan = 'PLAN';
+  static String aPlan(bool event) => event ? 'an event' : 'a plan';
+  static String friendRequestRow(String first) => '$first sent you a friend request';
+  static const String friendRequestLine = 'Tap to accept or decline';
+  static String friendAcceptedRow(String first) => '$first accepted your friend request';
+  static const String friendAcceptedLine = 'You are now friends';
+  static String joinRequestRow(String first, String title) => '$first asked to join $title';
+  static const String joinRequestLine = 'New request';
+  static String joinAcceptedRow(String title) => 'You are in $title';
+  static const String joinAcceptedLine = 'Say hello in the group chat';
+  static const String joinDeclinedRow = 'Request not accepted';
+  static String joinDeclinedLine(String title) => 'Your request for $title was not accepted this time';
+  static String planInviteRow(String first, String title) => '$first invited you to $title';
+  static const String planInviteLine = 'Accept or decline';
+  static String joinedRow(String first, String title) => '$first joined $title';
+  static String linkJoinedRow(String first, String title) => '$first joined $title with your link';
+  static const String goingNowLine = 'Open it to see who is going';
+  static String removedRow(String title) => 'You are no longer in $title';
+  static const String removedLine = 'The owner removed you from this plan';
+  static String updatedRow(String title) => '$title was updated';
+  static const String updatedLine = 'Open it to see what is new';
+  static String cancelledRow(String title) => '$title was cancelled';
+  static const String cancelledLine = 'The owner cancelled this plan';
+  static const String hiddenRow = 'A plan is no longer available';
+  static const String hiddenLine = 'It was removed after a review';
+  static String nearbyRow(String first) => '$first posted a plan near you';
+  static const String nearbyLine = 'Open it to have a look';
+  static const String lockedRow = 'Some plans are locked';
+  static const String lockedLine = 'Subscribe again to unlock them, or delete some';
+  static const String startsRow = 'Your plan starts soon';
+  static const String startsLine = 'Check who is going and say hello';
+  static const String expensesRow = 'Trip expenses changed';
+  static const String expensesLine = 'Open expenses to see the update';
+
+  static const String friendRequestKind = 'Friend request';
+  static String wantsToJoin(String title) => 'Wants to join $title';
+  static String invitedYouTo(String title) => 'Invited you to $title';
+  static const String noRequestsTitle = 'No pending requests';
+  static const String noRequestsLine = 'Friend and plan requests will show up here';
+  static const String noNoticesTitle = 'No notifications yet';
+  static const String noNoticesLine = 'Updates about your plans, events and friends show up here.';
+  static const String noPlanNoticesTitle = 'No updates yet';
+  static const String noPlanNoticesLine = 'News about your plans and events shows up here.';
+  static const String friendAccepted = 'You are now friends';
 }

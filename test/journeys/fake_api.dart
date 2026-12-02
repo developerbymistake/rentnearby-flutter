@@ -1,9 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/features/trip/models/trip_enquiry_model.dart';
-import 'package:bakhli/features/trip/models/trip_plan_model.dart';
 import 'package:bakhli/features/trip/utils/trip_clock.dart';
 import 'package:bakhli/services/api_service.dart';
 import 'package:dio/dio.dart';
@@ -85,24 +83,7 @@ FakeTripAdapter installFakeApi(List<FakeRoute> routes) {
 
 // ---------- shared builders ----------
 
-TripSpotRef journeySpot(String id) =>
-    TripSpotRef(id: id, name: 'Place $id', latitude: 29.4, longitude: 79.4, category: 'attraction', visitMinutes: 60);
-
 DateTime journeyStart() => TripClock.today().add(const Duration(days: 10));
-
-// legs: days per city, in order; one place a day; start date ten days from today.
-TripPlan journeyPlan(List<int> legDays, {DateTime? start}) {
-  final legs = <TripCityLeg>[];
-  final days = <TripDay>[];
-  var day = 1;
-  for (var i = 0; i < legDays.length; i++) {
-    legs.add(TripCityLeg.fromCity(i + 1, TripCityModel(cityKey: 210000001 + i, name: 'City ${i + 1}', latitude: 29.4 + i, longitude: 79.4)));
-    for (var n = 0; n < legDays[i]; n++, day++) {
-      days.add(TripDay(day: day, leg: i + 1, spots: [journeySpot('s$day')]));
-    }
-  }
-  return TripPlan(legs: legs, days: days, settings: TripSettings(startDate: start ?? journeyStart(), adults: 2, kids: 0));
-}
 
 String journeyDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

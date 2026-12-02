@@ -9,11 +9,8 @@ import '../shared/buddy_result.dart';
 import '../shared/strings_shared.dart';
 import '../shared/widgets/buddy_snack.dart';
 import '../sharing/data/trip_members_api.dart';
-import 'data/trip_viewer_api.dart';
 
 abstract final class ViewerDeps {
-  static TripViewerApi get viewer => Get.isRegistered<TripViewerApi>() ? Get.find<TripViewerApi>() : const TripViewerApi();
-
   static TripMembersApi get members => Get.isRegistered<TripMembersApi>() ? Get.find<TripMembersApi>() : const TripMembersApi();
 
   static LedgerApi get ledger => Get.isRegistered<LedgerApi>() ? Get.find<LedgerApi>() : const LedgerApi();

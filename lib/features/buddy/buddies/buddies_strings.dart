@@ -1,8 +1,6 @@
 abstract final class BuddiesStrings {
-  static const String title = 'Buddies';
   static const String blockedTitle = 'Blocked people';
   static const String unblock = 'Unblock';
-  static const String rowFallback = 'Friends you travel with';
 
   static const String report = 'Report';
   static const String block = 'Block';
@@ -25,6 +23,4 @@ abstract final class BuddiesStrings {
   static const String blockedNote = 'They cannot find you, send you a request or invite you.';
   static const String noOneBlocked = 'No one blocked';
 
-  static String newRequests(int n) => n == 1 ? '1 new request' : '$n new requests';
-  static String buddyCount(int n) => n == 1 ? '1 buddy' : '$n buddies';
 }

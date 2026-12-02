@@ -276,10 +276,11 @@ class StayRoomsFormController extends ChangeNotifier {
 }
 
 class StayRoomsForm extends StatelessWidget {
-  const StayRoomsForm({super.key, required this.controller, required this.tone, this.after, this.before, this.card, this.afterRooms});
+  const StayRoomsForm({super.key, required this.controller, required this.tone, this.after, this.before, this.card, this.afterRooms, this.plain = false});
 
   final StayRoomsFormController controller;
   final ListingTone tone;
+  final bool plain;
   final Widget Function()? after;
   final Widget Function()? before;
   final Widget Function(int i)? card;
@@ -351,12 +352,7 @@ class StayRoomsForm extends StatelessWidget {
     required void Function(String) onMeals,
   }) {
     final value = roomName == null ? null : StayOptionSets.labelOf(StayOptionSets.roomNames, roomName);
-    return FormSectionCard(
-      tone: tone,
-      art: ListingArt.bed,
-      title: 'Room $number',
-      tag: 'Required',
-      child: Column(
+    final fields = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PillPickerField(
@@ -396,7 +392,23 @@ class StayRoomsForm extends StatelessWidget {
             onTap: (i) => onMeals(StayOptionSets.meals[i].value),
           ),
         ],
-      ),
+      );
+    if (plain) {
+      // Onboarding look (mock SO5/SO5b): the one form on the page, a "Room N" label only once a room is saved.
+      return Padding(
+        padding: DS.gapInsets(t: controller.rooms.isEmpty ? 0 : 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (controller.rooms.isNotEmpty) FieldLabel('Room $number', first: true),
+          fields,
+        ]),
+      );
+    }
+    return FormSectionCard(
+      tone: tone,
+      art: ListingArt.bed,
+      title: 'Room $number',
+      tag: 'Required',
+      child: fields,
     );
   }
 

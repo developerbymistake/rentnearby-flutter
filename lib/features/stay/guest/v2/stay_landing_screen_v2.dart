@@ -79,6 +79,7 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
     if (!widget.root) {
       final page = _buildPage(_pushedBottom);
       return Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: ListingPalette.forest.page,
         body: KitStatusBar(
           lightIcons: false,
@@ -98,6 +99,7 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
     return TabEntrance(
       tab: AppTabs.stays,
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: ListingPalette.forest.page,
         body: Obx(
           () => TabHeaderFrame(

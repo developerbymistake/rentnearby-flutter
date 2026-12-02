@@ -1,19 +1,19 @@
 import 'package:iconsax/iconsax.dart';
 import '../../config/tour_registry.dart';
 import '../../navigation/tour_keys.dart';
-import 'trip_strings_hub.dart';
+import '../outings/outing_strings.dart';
 
 List<TourStep> tripsTourSteps() => [
       TourStep(
-        key: TourKeys.tripsWhereTile,
+        key: TourKeys.tripsPlanCard,
         icon: Iconsax.location,
-        title: TripStringsHub.tourWhereTitle,
-        body: TripStringsHub.tourWhereBody,
+        title: OutingStrings.tourPlanTitle,
+        body: OutingStrings.tourPlanBody,
       ),
       TourStep(
-        key: TourKeys.tripsBuddyTile,
+        key: TourKeys.tripsEventCard,
         icon: Iconsax.people,
-        title: TripStringsHub.tourBuddyTitle,
-        body: TripStringsHub.tourBuddyBody,
+        title: OutingStrings.tourEventTitle,
+        body: OutingStrings.tourEventBody,
       ),
     ];

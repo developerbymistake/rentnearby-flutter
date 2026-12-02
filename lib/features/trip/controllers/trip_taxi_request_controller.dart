@@ -5,13 +5,12 @@ import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../services/notification_hub_service.dart';
+import '../../outings/data/outing_repository.dart';
 import '../data/taxi_request_repository.dart';
 import '../data/trip_enquiry_repository.dart';
 import '../models/taxi_request_models.dart';
-import '../trip_strings_steps_k3.dart';
 import '../utils/taxi_request_form.dart';
 import '../utils/taxi_result.dart';
-import 'trip_plan_controller.dart';
 
 enum TaxiAction { places, send, cancelLegacy, load, loadTrip, cancel, changePickup, askMore, select, notAgreed, endTrip, rate }
 
@@ -30,12 +29,10 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
     Future<bool> Function(String tripId)? refreshPlan,
     void Function()? onLegacyClosed,
     String Function()? newClientId,
-    Future<bool> Function()? flushPlan,
     DateTime Function()? now,
   })  : _realtimeOverride = realtime,
-        _flushPlan = flushPlan ?? _flushPlanController,
-        _refreshPlan = refreshPlan ?? _refreshPlanController,
-        _onLegacyClosed = onLegacyClosed ?? _refreshPlanEnquiries,
+        _refreshPlan = refreshPlan ?? _refreshOuting,
+        _onLegacyClosed = onLegacyClosed ?? _noop,
         _newClientId = newClientId ?? (() => const Uuid().v4()),
         _now = now ?? DateTime.now;
 
@@ -47,16 +44,13 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
     if (Get.isRegistered<TripTaxiRequestController>()) Get.find<TripTaxiRequestController>().onTaxiPush();
   }
 
-  static Future<bool> _refreshPlanController(String tripId) => Get.isRegistered<TripPlanController>()
-      ? Get.find<TripPlanController>().refreshTaxiState(tripId: tripId)
-      : Future.value(false);
-
-  static Future<bool> _flushPlanController() =>
-      Get.isRegistered<TripPlanController>() ? Get.find<TripPlanController>().flushPendingSave() : Future.value(true);
-
-  static void _refreshPlanEnquiries() {
-    if (Get.isRegistered<TripPlanController>()) unawaited(Get.find<TripPlanController>().refreshEnquiries());
+  // The page shows the taxi lock; its cached copy is dropped so the next read is fresh.
+  static Future<bool> _refreshOuting(String tripId) async {
+    OutingRepository.instance.cache.evictTrip(tripId);
+    return true;
   }
+
+  static void _noop() {}
 
   final TaxiRequestRepository _repo;
   final TripEnquiryRepository _enquiries;
@@ -64,7 +58,6 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
   final Future<bool> Function(String tripId) _refreshPlan;
   final void Function() _onLegacyClosed;
   final String Function() _newClientId;
-  final Future<bool> Function() _flushPlan;
   final DateTime Function() _now;
 
   final places = Rxn<TaxiPickupPlaces>();
@@ -77,9 +70,6 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
   final lapse = Rxn<TaxiLapse>();
 
   String? _tripId;
-  List<int> _planDays = const [];
-  Set<int> _pastDays = const {};
-  List<TaxiDayStat> _dayStats = const [];
   String? _clientRequestId;
   String? _attachedId;
   String? _subscribedId;
@@ -150,9 +140,10 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
     }
   }
 
-  Future<TaxiResult<TaxiPickupPlaces>> loadPlaces(String tripId,
-          {required List<int> planDays, List<TaxiDayStat> dayStats = const [], Set<int> pastDays = const {}}) =>
-      _run(TaxiAction.places, () async {
+  String? get tripId => _tripId;
+
+  /// Pickup places carry the trip city, dates, kind and places count; a rough plan answers 409 `TripDatesRequired`.
+  Future<TaxiResult<TaxiPickupPlaces>> loadPlaces(String tripId) => _run(TaxiAction.places, () async {
         if (_tripId != tripId) {
           places.value = null;
           form.value = null;
@@ -160,9 +151,6 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
           _clientRequestId = null;
         }
         _tripId = tripId;
-        _planDays = List.unmodifiable(planDays);
-        _pastDays = Set.unmodifiable(pastDays);
-        _dayStats = List.unmodifiable(dayStats);
         final r = await _repo.pickupPlaces(tripId);
         if (r case TaxiOk<TaxiPickupPlaces>(:final value)) {
           places.value = value;
@@ -173,22 +161,14 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
       });
 
   TaxiRequestForm _formFor(TaxiPickupPlaces value, TaxiRequestForm? old) {
-    final fresh = TaxiRequestForm.initial(places: value, planDays: _planDays, pastDays: _pastDays);
-    if (old == null) return fresh;
-    final days = old.days.where((d) => _planDays.contains(d) && !fresh.isPast(d)).toSet();
-    return TaxiRequestForm(
-      places: value,
-      planDays: _planDays,
-      pickupOn: old.pickupOn && !fresh.pickupPast,
-      sightseeingOn: old.sightseeingOn,
-      dropOn: old.dropOn && !fresh.dropPast,
-      pickupCityKey: value.pickupByKey(old.pickupCityKey)?.cityKey,
-      dropSame: old.dropSame,
-      dropCityKey: value.dropByKey(old.dropCityKey)?.cityKey,
-      days: days,
-      seats: TaxiSeats.atLeast(old.seats, value.travellers),
-      pastDays: fresh.pastDays,
-    );
+    final fresh = TaxiRequestForm.initial(places: value, today: _istDay());
+    if (old == null || old.isEvent != fresh.isEvent) return fresh;
+    return fresh.carryFrom(old);
+  }
+
+  DateTime _istDay() {
+    final ist = _now().toUtc().add(const Duration(minutes: 330));
+    return DateTime(ist.year, ist.month, ist.day);
   }
 
   void editForm(TaxiRequestForm Function(TaxiRequestForm current) change) {
@@ -203,10 +183,9 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
   Future<TaxiResult<TaxiRequest>> _send() async {
     final f = form.value;
     final tripId = _tripId;
-    if (f == null || tripId == null || !f.canSend) return TaxiFailed(message: f?.summary ?? '');
-    if (!await _flushPlan()) return const TaxiFailed(message: TripStringsStepsK3.notSavedToTrip);
+    if (f == null || tripId == null || f.blockAt(_now().toUtc()) != TaxiFormBlock.none) return TaxiFailed(message: f?.summary ?? '');
     final cid = _clientRequestId ??= _newClientId();
-    final r = await _repo.create(tripId, f.toBody(cid, _dayStats));
+    final r = await _repo.create(tripId, f.toBody(cid));
     switch (r) {
       case TaxiOk<TaxiRequest>(:final value):
         _clientRequestId = null;

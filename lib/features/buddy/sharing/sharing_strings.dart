@@ -1,18 +1,14 @@
 abstract final class SharingStrings {
   static const String travellersTitle = 'Travellers';
-  static const String buddyInviteTitle = 'Invite travellers';
   static const String expensesTitle = 'Trip expenses';
   static const String deleteTrip = 'Delete trip';
-  static const String inviteBuddies = 'Invite buddies';
 
-  static const String inviteFriendsLine = 'Invite your friends on this trip';
   static const String invite = 'Invite';
   static const String manage = 'Manage';
   static const String noExpensesYet = 'No expenses yet';
   static const String addExpense = 'Add expense';
   static const String view = 'View';
   static const String settled = 'Settled';
-  static const String allSetInvite = 'All set. Invite your friends.';
   static const String addPlacesFirst = 'Add places to the plan first.';
 
   static String sharedWith(int n) => 'Shared with $n ${n == 1 ? 'person' : 'people'}';
@@ -24,46 +20,22 @@ abstract final class SharingStrings {
   static String spentOpen(String spent, int n) => 'Spent $spent · $n ${n == 1 ? 'payment' : 'payments'} open';
   static String spentSettled(String spent) => 'Spent $spent · All settled';
 
-  static const String inviteTitle = 'Invite to this trip';
-  static const String inviteSubtitle = 'They join as viewers after they accept.';
-  static const String inviteFootnote = 'Only your buddies are listed here. To invite someone else, add them as a buddy first.';
-  static const String inviteSentBadge = 'Invite sent';
   static const String onThisTripBadge = 'On this trip';
   static const String sendInvite = 'Send invite';
-  static String sendInviteN(int n) => n > 0 ? 'Send invite ($n)' : sendInvite;
   static String seatsLeft(int n) => '$n ${n == 1 ? 'seat' : 'seats'} left';
   static String onlySeatsLeft(int n) => 'Only $n ${n == 1 ? 'seat' : 'seats'} left. A trip can have up to 12 travellers.';
   static const String tripIsFull = 'This trip is full';
-  static String couldNotInvite(String name) => 'Could not invite $name.';
-  static String inviteSentTo(String name) => 'Invite sent to $name';
-  static String invitesSentTo(int n) => 'Invites sent to $n buddies';
   static const String tripCompleted = 'This trip is complete. Plan changes are off.';
-  static const String noBuddiesYet = 'No buddies yet';
-  static const String noBuddiesLine = 'Add a buddy first, then invite them to your trip.';
-  static const String findABuddy = 'Find a buddy';
-  static const String followFootnote = 'People you follow are listed here. Buddies have a star.';
-  static const String myBuddies = 'My buddies';
-  static const String myBuddiesLine = 'Select all your buddies';
-  static const String peopleYouFollow = 'People you follow';
   static const String sendInvites = 'Send invites';
-  static String sendInvitesN(int n) => n > 0 ? 'Send invites ($n)' : sendInvites;
   static const String backToPlan = 'Back to plan';
-  static const String noFollowsYet = 'No one to invite yet';
-  static const String noFollowsLine = 'Follow people first, then invite them to your trip.';
-  static const String findPeople = 'Find people';
-  static String invitesSent(int n) => 'Invites sent to $n people';
 
   static String countTitle(int n, int max) => '$n of $max travellers';
   static const String joinedSection = 'JOINED';
-  static const String invitedSection = 'INVITED';
   static String you(String name) => '$name (You)';
   static const String createdTheTrip = 'Created the trip';
   static String joinedOn(String date) => 'Joined $date';
-  static const String inviteWaitingRow = 'Invite sent, waiting';
   static const String owner = 'Owner';
   static const String viewer = 'Viewer';
-  static const String cancelInvite = 'Cancel invite';
-  static const String inviteCancelled = 'Invite cancelled';
   static const String openExpenses = 'Open expenses';
   static const String moreOptions = 'More options';
   static String dotLine(String? username, String tail) => username == null || username.isEmpty ? tail : '$username · $tail';

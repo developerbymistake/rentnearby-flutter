@@ -90,7 +90,7 @@ void main() {
           onOpen: () {},
           onCall: () {},
           onShortlist: () {},
-          fit: TripStayFit(id: 'a', fits: fits, nearestKm: 0.4, detourKm: 0),
+          fit: TripStayFit(id: 'a', fits: fits, nearestKm: 0.4),
         ),
       );
       expect(find.text('YOUR GROUP'), findsNothing, reason: '$fits');

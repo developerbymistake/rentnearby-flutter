@@ -1,15 +1,6 @@
 import '../../shared/buddy_json.dart';
 import '../../shared/models/person_models.dart';
 
-enum BuddyRelation { none, requestedByMe, requestedMe, buddy, cooldown, self }
-
-BuddyRelation _relation(Object? v) => BuddyJson.pick(v, {for (final r in BuddyRelation.values) r.name: r}, BuddyRelation.none);
-
-abstract final class BuddySource {
-  static const String search = 'Search';
-  static const String qr = 'Qr';
-}
-
 abstract final class BuddyContext {
   static const String request = 'Request';
   static const String buddy = 'Buddy';
@@ -19,63 +10,6 @@ abstract final class BuddyContext {
   static const String tripPost = 'TripPost';
   static const String chat = 'Chat';
   static const String joinReq = 'JoinReq';
-}
-
-class FoundPerson extends BuddyPerson {
-  const FoundPerson({
-    required super.userId,
-    required super.name,
-    required super.username,
-    required super.initial,
-    super.photoUrl,
-    required this.relation,
-    this.requestId,
-    this.expiresAt,
-    this.followState = 'none',
-  });
-
-  final BuddyRelation relation;
-  final String? requestId;
-  final DateTime? expiresAt;
-  // Does the caller follow this person: following | requested | none.
-  final String followState;
-
-  factory FoundPerson.fromJson(Map<String, dynamic> j) => FoundPerson(
-        userId: BuddyJson.str(j['userId']),
-        name: BuddyJson.str(j['name']),
-        username: BuddyJson.strOrNull(j['username']),
-        initial: BuddyJson.str(j['initial']),
-        photoUrl: BuddyJson.photo(j['photoUrl']),
-        relation: _relation(j['relation']),
-        requestId: BuddyJson.strOrNull(j['requestId']),
-        expiresAt: BuddyJson.time(j['expiresAt']),
-        followState: BuddyJson.str(j['followState'], 'none'),
-      );
-
-  FoundPerson copyWith({BuddyRelation? relation, String? requestId, DateTime? expiresAt}) => FoundPerson(
-        userId: userId,
-        name: name,
-        username: username,
-        initial: initial,
-        photoUrl: photoUrl,
-        relation: relation ?? this.relation,
-        requestId: requestId ?? this.requestId,
-        expiresAt: expiresAt ?? this.expiresAt,
-        followState: followState,
-      );
-}
-
-class FindResult {
-  const FindResult({required this.found, this.person});
-
-  final bool found;
-  final FoundPerson? person;
-
-  factory FindResult.fromJson(Map<String, dynamic> j) {
-    final p = BuddyJson.mapOrNull(j['person']);
-    final found = BuddyJson.boolean(j['found']) && p != null;
-    return FindResult(found: found, person: found ? FoundPerson.fromJson(p) : null);
-  }
 }
 
 abstract final class BuddyTripState {
@@ -125,38 +59,6 @@ class BuddyItem {
         gender: BuddyJson.str(j['gender']),
         tripsTogether: BuddyJson.integer(j['tripsTogether']),
         mutualCount: BuddyJson.integer(j['mutualCount']),
-      );
-}
-
-class BuddyList {
-  const BuddyList({required this.items, required this.count, this.nextCursor});
-
-  final List<BuddyItem> items;
-  final int count;
-  final String? nextCursor;
-
-  factory BuddyList.fromJson(Map<String, dynamic> j) => BuddyList(
-        items: BuddyJson.list(j['items'], BuddyItem.fromJson),
-        count: BuddyJson.integer(j['count']),
-        nextCursor: BuddyJson.strOrNull(j['nextCursor']),
-      );
-}
-
-class BuddySummary {
-  const BuddySummary({this.buddies = 0, this.newBuddies = 0, this.receivedPending = 0, this.blocked = 0});
-
-  final int buddies;
-  final int newBuddies;
-  final int receivedPending;
-  final int blocked;
-
-  static const BuddySummary empty = BuddySummary();
-
-  factory BuddySummary.fromJson(Map<String, dynamic> j) => BuddySummary(
-        buddies: BuddyJson.integer(j['buddies']),
-        newBuddies: BuddyJson.integer(j['newBuddies']),
-        receivedPending: BuddyJson.integer(j['receivedPending']),
-        blocked: BuddyJson.integer(j['blocked']),
       );
 }
 

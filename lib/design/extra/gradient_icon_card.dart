@@ -48,9 +48,8 @@ class GradientIconCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool hasValue = value != null && value!.isNotEmpty;
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15)),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
       child: PressScale(
       child: SizedBox(
       width: DS.s(width),

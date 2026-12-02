@@ -307,9 +307,10 @@ class TaxiListController extends GetxController {
       } else {
         final city = await nearestCityOf(f.latLng.latitude, f.latLng.longitude);
         if (myGen != _gen) return;
-        if (city == null) throw StateError('cities unavailable');
-        if (!city.available) {
+        if (city.state == NearestCityState.miss) {
           res = (items: const <TaxiBrowseItem>[], hasMore: false);
+        } else if (city.state != NearestCityState.found) {
+          throw StateError('nearest city ${city.state.name}');
         } else {
           res = await _repo.browseLocal(
             date: day,

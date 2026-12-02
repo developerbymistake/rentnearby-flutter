@@ -87,97 +87,105 @@ class DriverDatesConflict {
 class DriverTripStop {
   final String name;
   final String date;
+  final String? time;
 
-  const DriverTripStop({required this.name, required this.date});
+  const DriverTripStop({required this.name, required this.date, this.time});
 
-  factory DriverTripStop.fromJson(Map<String, dynamic> j) => DriverTripStop(name: _str(j['name']), date: _str(j['date']));
+  factory DriverTripStop.fromJson(Map<String, dynamic> j) => DriverTripStop(name: _str(j['name']), date: _str(j['date']), time: _strOrNull(j['time']));
 
-  Map<String, dynamic> toJson() => {'name': name, 'date': date};
+  Map<String, dynamic> toJson() => {'name': name, 'date': date, 'time': time};
 }
 
 class DriverTripDrop {
   final String name;
   final bool sameAsPickup;
   final String date;
+  final String? time;
+  final bool eventPlace;
 
-  const DriverTripDrop({required this.name, required this.sameAsPickup, required this.date});
+  const DriverTripDrop({required this.name, required this.sameAsPickup, required this.date, this.time, this.eventPlace = false});
 
-  factory DriverTripDrop.fromJson(Map<String, dynamic> j) =>
-      DriverTripDrop(name: _str(j['name']), sameAsPickup: _bool(j['sameAsPickup']), date: _str(j['date']));
+  factory DriverTripDrop.fromJson(Map<String, dynamic> j) => DriverTripDrop(
+        name: _str(j['name']),
+        sameAsPickup: _bool(j['sameAsPickup']),
+        date: _str(j['date']),
+        time: _strOrNull(j['time']),
+        eventPlace: _bool(j['eventPlace']),
+      );
 
-  Map<String, dynamic> toJson() => {'name': name, 'sameAsPickup': sameAsPickup, 'date': date};
+  Map<String, dynamic> toJson() => {'name': name, 'sameAsPickup': sameAsPickup, 'date': date, 'time': time, 'eventPlace': eventPlace};
 }
 
-class DriverTripCity {
-  final String name;
-  final int nights;
-  final String from;
-  final String to;
-
-  const DriverTripCity({required this.name, required this.nights, required this.from, required this.to});
-
-  factory DriverTripCity.fromJson(Map<String, dynamic> j) =>
-      DriverTripCity(name: _str(j['name']), nights: _int(j['nights']), from: _str(j['from']), to: _str(j['to']));
-
-  Map<String, dynamic> toJson() => {'name': name, 'nights': nights, 'from': from, 'to': to};
-}
-
+/// One date of the trip (07 3.4): taxi needed or own plan, and that day's places when the traveller shared them.
 class DriverTripDay {
-  final int day;
   final String date;
-  final String city;
   final bool taxi;
-  final int km;
-  final int minutes;
   final List<String> places;
 
-  const DriverTripDay({
-    required this.day,
-    required this.date,
-    required this.city,
-    required this.taxi,
-    required this.km,
-    required this.minutes,
-    required this.places,
-  });
+  const DriverTripDay({required this.date, required this.taxi, required this.places});
 
   factory DriverTripDay.fromJson(Map<String, dynamic> j) => DriverTripDay(
-        day: _int(j['day']),
         date: _str(j['date']),
-        city: _str(j['city']),
         taxi: _bool(j['taxi']),
-        km: _int(j['km']),
-        minutes: _int(j['minutes']),
         places: [for (final p in (j['places'] is List ? j['places'] as List : const [])) if (p is String) p],
       );
 
-  Map<String, dynamic> toJson() =>
-      {'day': day, 'date': date, 'city': city, 'taxi': taxi, 'km': km, 'minutes': minutes, 'places': places};
+  Map<String, dynamic> toJson() => {'date': date, 'taxi': taxi, 'places': places};
 }
 
+/// The trip the driver reads (07 3.4): one city, dates, party, places; no km or minutes. An event has no days and its
+/// drop is the event place with a time.
 class DriverTrip {
   final String name;
+  final String kind;
+  final String city;
+  final int? adults;
+  final int? children;
+  final String? eventAt;
   final DriverTripStop pickup;
   final DriverTripDrop drop;
-  final List<DriverTripCity> cities;
   final List<DriverTripDay> days;
+  final List<String> places;
 
-  const DriverTrip({required this.name, required this.pickup, required this.drop, required this.cities, required this.days});
+  const DriverTrip({
+    required this.name,
+    this.kind = 'plan',
+    this.city = '',
+    this.adults,
+    this.children,
+    this.eventAt,
+    required this.pickup,
+    required this.drop,
+    required this.days,
+    this.places = const [],
+  });
+
+  bool get isEvent => kind.toLowerCase() == 'event';
 
   factory DriverTrip.fromJson(Map<String, dynamic> j) => DriverTrip(
         name: _str(j['name']),
+        kind: _str(j['kind']).isEmpty ? 'plan' : _str(j['kind']),
+        city: _str(j['city']),
+        adults: j['adults'] is num ? (j['adults'] as num).toInt() : null,
+        children: j['children'] is num ? (j['children'] as num).toInt() : null,
+        eventAt: _strOrNull(j['eventAt']),
         pickup: DriverTripStop.fromJson(_map(j['pickup'])),
         drop: DriverTripDrop.fromJson(_map(j['drop'])),
-        cities: _list(j['cities'], DriverTripCity.fromJson),
         days: _list(j['days'], DriverTripDay.fromJson),
+        places: [for (final p in (j['places'] is List ? j['places'] as List : const [])) if (p is String) p],
       );
 
   Map<String, dynamic> toJson() => {
         'name': name,
+        'kind': kind,
+        'city': city,
+        'adults': adults,
+        'children': children,
+        'eventAt': eventAt,
         'pickup': pickup.toJson(),
         'drop': drop.toJson(),
-        'cities': [for (final c in cities) c.toJson()],
         'days': [for (final d in days) d.toJson()],
+        'places': places,
       };
 }
 

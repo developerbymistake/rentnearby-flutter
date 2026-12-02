@@ -89,6 +89,7 @@ TaxiOwnerModel setupTaxi({
   int? km,
   String? plateUrl,
   String? displayUrl,
+  List<TaxiPhotoItem> displayPhotos = const [],
   bool everApproved = false,
   bool platePhotoLocked = false,
 }) =>
@@ -103,7 +104,8 @@ TaxiOwnerModel setupTaxi({
       seats: step1 ? 6 : null,
       plateDisplay: step1 ? 'UK 04 TA 2231' : null,
       platePhotoUrl: plateUrl,
-      displayPhotoUrl: displayUrl,
+      displayPhotoUrl: displayUrl ?? (displayPhotos.isEmpty ? null : displayPhotos.first.url),
+      displayPhotos: displayPhotos,
       platePhotoLocked: platePhotoLocked,
       everApproved: everApproved,
       contactPhone: step1 ? '9876511223' : null,

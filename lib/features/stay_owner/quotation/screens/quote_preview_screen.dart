@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -80,13 +81,35 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   }
 
   int _widthPx() {
-    final mq = MediaQuery.of(context);
-    return math.min((mq.size.width * mq.devicePixelRatio).round(), QuotePreviewScreen.maxWidthPx);
+    return math.min((MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round(), QuotePreviewScreen.maxWidthPx);
+  }
+
+  Future<QuotePreview> _preview(QuoteFormController c) {
+    final template = QuoteTemplates.safe(c.draft.value.template);
+    return _engine.preview(template, c.doc(), widthPx: _widthPx(), watermark: c.business.value.previewWatermark);
+  }
+
+  // A killed renderer fails once with renderFailed; one automatic retry builds a new WebView (same rule as the download).
+  Future<QuotePreview> _previewOnce(QuoteFormController c) async {
+    try {
+      return await _preview(c);
+    } on QuoteEngineException catch (e) {
+      if (e.failure != QuoteEngineFailure.renderFailed || _disposed) rethrow;
+      developer.log('preview failed, retrying: ${e.detail}', name: 'QuotePdf');
+      return _preview(c);
+    }
+  }
+
+  Future<void> _retry() async {
+    final c = _c;
+    if (c == null) return;
+    setState(() => _error = null);
+    await _render(c);
   }
 
   Future<void> _render(QuoteFormController c) async {
     try {
-      final p = await _engine.preview(QuoteTemplates.safe(c.draft.value.template), c.doc(), widthPx: _widthPx(), watermark: c.business.value.previewWatermark);
+      final p = await _previewOnce(c);
       final images = await QuotePageImage.decodeAll(p);
       if (_disposed) {
         QuotePageImage.disposeAll(images);
@@ -100,6 +123,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
       });
       QuotePageImage.disposeAll(old);
     } on QuoteEngineException catch (e) {
+      developer.log('preview failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
       if (!_disposed) setState(() => _error = QuoteDownloadController.messageOf(e.failure));
     }
   }
@@ -158,7 +182,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   }
 
   Widget _page() {
-    if (_error != null) return QuoteMessageCard(title: _error!);
+    if (_error != null) return QuoteMessageCard(title: _error!, actionLabel: StayQuoteStrings.tryAgain, onAction: _retry);
     if (_pages.isEmpty) return Padding(padding: DS.all(18), child: const SkeletonFormCard());
     return ValueListenableBuilder<bool>(
       valueListenable: _zoomed,

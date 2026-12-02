@@ -27,10 +27,5 @@ class TripMembersApi {
   Future<BuddyResult<int>> expenseCount(String tripId, String userId) => BuddyApiBase.run(() async => BuddyJson.integer(BuddyApiBase.dataOf(
       await BuddyApiBase.read(() => ApiService.get('/trips/$tripId/members/$userId/expense-count')))['count']));
 
-  Future<BuddyResult<List<InviteOption>>> inviteOptions(String userId) => BuddyApiBase.run(() async => [
-        for (final o in BuddyApiBase.listOf(await BuddyApiBase.read(() => ApiService.get('/trips/invite-options', params: {'userId': userId}))))
-          if (o is Map) InviteOption.fromJson(BuddyJson.map(o)),
-      ]);
-
   Future<BuddyResult<void>> deleteTrip(String tripId) => BuddyApiBase.run(() async => ApiService.deleteJson('/trips/$tripId'));
 }

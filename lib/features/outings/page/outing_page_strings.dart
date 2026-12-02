@@ -1,0 +1,23 @@
+import '../models/outing_models.dart';
+
+// Page words that are drawn in the mock but not in OutingStrings (frames 10b, E11, X1, D1, D2, F1, T1, P12).
+abstract final class OutingPageStrings {
+  static const String optional = 'optional';
+  static String addToYour(OutingKind k) => k == OutingKind.event ? 'Add to your event' : 'Add to your trip';
+  static const String stay = 'Stay';
+  static const String taxi = 'Taxi';
+  static const String requests = 'Join requests';
+  static const String moreOptions = 'More options';
+  static const String openMap = 'Open in maps';
+  static String placeRow(int n, String name, String category) => category.isEmpty ? '$n. $name' : '$n. $name, $category';
+  static const String dragHandle = 'Drag to reorder';
+  static const String locked = 'Locked';
+  static const String otherCityEvents = 'Events in other cities';
+  static const String changeCity = 'Change city';
+  static const String myTrips = 'My trips';
+  static const String addPlaces = 'Add places';
+  static const String addShort = 'Add';
+  static const String place = 'Place';
+  static const String noExpenses = 'No expenses yet.';
+  static const String travelModeSub = 'Browse events in any city with Plus';
+}

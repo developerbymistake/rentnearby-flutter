@@ -25,7 +25,7 @@ class AppConstants {
 
   static const String introCarouselSeenKey = 'intro_carousel_seen';
 
-  static const String tourTripsSeenKey = 'tour_trips_seen_v1';
+  static const String tourTripsSeenKey = 'tour_trips_seen_v2';
 
   // District-switch feature — cached reference data for the location picker.
   // (Not the user's manual browsing choice — that is in-memory only, see

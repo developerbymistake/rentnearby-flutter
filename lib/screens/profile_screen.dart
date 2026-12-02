@@ -15,6 +15,7 @@ import '../controllers/profile_photo_controller.dart';
 import '../controllers/plan_controller.dart';
 import '../models/my_plan_model.dart';
 import '../controllers/tab_config_controller.dart';
+import '../features/outings/outing_route_names.dart';
 import '../features/buddy/buddy_strings.dart';
 import '../features/buddy/username_actions.dart';
 import '../features/buddy/widgets/username_qr_sheet.dart';
@@ -26,7 +27,6 @@ import '../widgets/role_option_card.dart';
 import '../widgets/tab_header.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_of_service_screen.dart';
-import '../features/buddy/buddies/widgets/profile_buddies_row.dart';
 import '../features/buddy/offline/logout_guard.dart';
 import '../features/owner_core/plan/plan_card_state.dart';
 import '../features/owner_core/plan/profile_plan_card.dart';
@@ -84,7 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             item(Obx(() => _auth.isOwner ? _buildPlansCard() : const SizedBox.shrink())),
             Obx(() => ProfileRows.forShell(_auth.shellKind.value)),
             item(Obx(() => _auth.canUseTravellerFeatures
-                ? _sectionGroup(BuddyStrings.sectionBuddies, [_usernameTile(), const ProfileBuddiesRow()])
+                ? _sectionGroup(BuddyStrings.sectionUsername, [_usernameTile()])
                 : const SizedBox.shrink())),
             item(_sectionGroup('ACCOUNT', [
               _accountPhoneTile(),
@@ -93,7 +93,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ])),
             item(Obx(() {
               final rows = <({String art, String title, String route})>[
-                if (_auth.canOpenRoute(AppRoutes.myTrips)) (art: ListingArt.luggage, title: 'My Trips', route: AppRoutes.myTrips),
+                if (_auth.canOpenRoute(OutingRouteNames.myOutings)) (art: ListingArt.luggage, title: 'My Trips', route: OutingRouteNames.myOutings),
                 if (_auth.jobsBrowseEnabled && ProfileRows.showsJobsFeed(_auth.shellKind.value)) (art: ListingArt.briefcase, title: 'Jobs', route: AppRoutes.jobs),
                 if (_auth.canOpenRoute(AppRoutes.myJourneys))
                   (art: ListingArt.compass, title: 'My Journeys', route: AppRoutes.myJourneys),
@@ -611,32 +611,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _confirmVisibilityChange(bool turningOn) async {
-    await showDockSheet(
-      context,
-      isScrollControlled: false,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      builder: (sheetCtx) => RepliesEntrance(
-        child: _ProfileSheet(
-          tone: _tone,
-          art: ListingArt.star,
-          title: turningOn ? 'Show your contact details?' : 'Hide your contact details?',
-          body: turningOn
-              ? 'Owners and renters will be able to see your phone number on your listings.'
-              : "Owners and renters won't see your phone number on your listings anymore.",
-          primaryLabel: turningOn ? 'Yes, show it' : 'Yes, hide it',
-          onPrimary: () async {
-            Navigator.pop(sheetCtx);
-            final ok = await _auth.updateContactVisibility(turningOn);
-            if (ok && mounted) AppToast.success('Saved');
-          },
-          secondaryLabel: 'Cancel',
-          onSecondary: () => Navigator.pop(sheetCtx),
-        ),
-      ),
-    );
-  }
+  Future<void> _confirmVisibilityChange(bool turningOn) => ProfileActions.confirmContactVisibility(context, turningOn);
 
   Widget _logoutButton() {
     return Padding(
@@ -779,24 +754,27 @@ class _EditNameSheetState extends State<_EditNameSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _ProfileScreenState._fieldBox(TextFormField(
-                  controller: _ctrl,
+                _ProfileScreenState._fieldBox(DeferredAutofocus(
                   autofocus: true,
-                  readOnly: _saving,
-                  maxLength: 100,
-                  inputFormatters: noEmojiInputFormatters,
-                  style: Ink3D.text(16, FontWeight.w500, Ink3D.title, letterSpacing: 0),
-                  decoration: InputDecoration(
-                    hintText: 'Enter your full name',
-                    hintStyle: Ink3D.text(16, FontWeight.w400, Ink3D.hint, letterSpacing: 0),
-                    counterText: '',
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
-                    contentPadding: DS.sym(h: 22, v: 16),
+                  builder: (_, node) => TextFormField(
+                    controller: _ctrl,
+                    focusNode: node,
+                    readOnly: _saving,
+                    maxLength: 100,
+                    inputFormatters: noEmojiInputFormatters,
+                    style: Ink3D.text(16, FontWeight.w500, Ink3D.title, letterSpacing: 0),
+                    decoration: InputDecoration(
+                      hintText: 'Enter your full name',
+                      hintStyle: Ink3D.text(16, FontWeight.w400, Ink3D.hint, letterSpacing: 0),
+                      counterText: '',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      contentPadding: DS.sym(h: 22, v: 16),
+                    ),
+                    onChanged: (_) => setState(() => _error = null),
                   ),
-                  onChanged: (_) => setState(() => _error = null),
                 )),
                 if (error != null)
                   Padding(
@@ -879,21 +857,24 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               Gap.v(18),
               Text('Type DELETE to confirm', style: Ink3D.text(13, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
               Gap.v(8),
-              _ProfileScreenState._fieldBox(TextField(
-                controller: _ctrl,
+              _ProfileScreenState._fieldBox(DeferredAutofocus(
                 autofocus: true,
-                onChanged: (_) => setState(() {}),
-                textCapitalization: TextCapitalization.characters,
-                style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 2),
-                decoration: InputDecoration(
-                  hintText: 'DELETE',
-                  hintStyle: Ink3D.text(15, FontWeight.w400, Ink3D.hint, letterSpacing: 2),
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: OutlineInputBorder(
-                      borderRadius: DS.circular(38), borderSide: BorderSide(color: _ProfileScreenState._bad.g2, width: 1.5)),
-                  contentPadding: DS.sym(h: 20, v: 14),
+                builder: (_, node) => TextField(
+                  controller: _ctrl,
+                  focusNode: node,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.characters,
+                  style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 2),
+                  decoration: InputDecoration(
+                    hintText: 'DELETE',
+                    hintStyle: Ink3D.text(15, FontWeight.w400, Ink3D.hint, letterSpacing: 2),
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: OutlineInputBorder(
+                        borderRadius: DS.circular(38), borderSide: BorderSide(color: _ProfileScreenState._bad.g2, width: 1.5)),
+                    contentPadding: DS.sym(h: 20, v: 14),
+                  ),
                 ),
               )),
             ],

@@ -3,7 +3,6 @@ import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
-import 'package:bakhli/features/buddy/buddies/buddies_strings.dart';
 import 'package:bakhli/features/buddy/buddy_strings.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/models/user_model.dart';
@@ -63,7 +62,7 @@ Future<void> _finish(WidgetTester t) async {
   expect(t.takeException(), isNull);
 }
 
-const _travellerTexts = [BuddyStrings.sectionBuddies, _username, BuddiesStrings.title, 'My Trips', 'My Journeys'];
+const _travellerTexts = [BuddyStrings.sectionUsername, _username, 'My Trips', 'My Journeys'];
 
 void main() {
   setUpAll(loadRealFonts);

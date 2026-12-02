@@ -5,7 +5,7 @@ import 'package:bakhli/features/owner_core/data/owner_cache.dart';
 import 'package:bakhli/features/owner_core/data/owner_result.dart';
 import 'package:bakhli/features/seeker_home/seeker_feed_controller.dart';
 import 'package:bakhli/features/seeker_home/seeker_feed_model.dart';
-import 'package:bakhli/features/trip/models/trip_model.dart';
+import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -89,11 +89,18 @@ void main() {
   });
 
   test('FX-12 trips list: identical lists do not refetch; a real change refetches once', () async {
-    TripSummaryModel trip(String id, {String? start}) => TripSummaryModel.fromJson({'id': id, 'startDate': start});
-    final list = <TripSummaryModel>[].obs;
-    final offline = Rxn<DateTime>();
+    Outing trip(String id, {String? start}) => Outing.parse({
+          'tripId': id,
+          'kind': 'plan',
+          'title': id,
+          'city': {'key': 1, 'name': 'Nainital'},
+          'when': start == null ? {'mode': 'rough', 'months': 1} : {'mode': 'exact', 'startDate': start, 'endDate': start},
+          'myState': 'owner',
+        });
+    final list = <Outing>[].obs;
+    final offline = false.obs;
     final api = ScriptedFeedApi(() async => OwnerOk(feedWith('t1')));
-    final c = make(api)..attachTripsList(list, offlineCopyAt: offline);
+    final c = make(api)..attachTripsList(list, offline: offline);
     await pumpEventQueue();
     expect(api.calls, 1);
     list.assignAll(const []);
@@ -106,7 +113,7 @@ void main() {
     list.assignAll([trip('a', start: '2026-12-01')]);
     await Future<void>.delayed(const Duration(milliseconds: 350));
     expect(api.calls, 2);
-    offline.value = DateTime(2026);
+    offline.value = true;
     list.addAll([trip('b')]);
     await Future<void>.delayed(const Duration(milliseconds: 350));
     expect(api.calls, 2, reason: 'an offline copy of My trips never refetches the feed');

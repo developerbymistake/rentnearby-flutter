@@ -25,25 +25,6 @@ NotificationModel old(String id, DateTime at) =>
 
 void main() {
   group('NoticeCopy', () {
-    test('buddy request one and many', () {
-      final one = NoticeCopy.of(notice(NoticeKinds.buddyRequest, actor: 'Neha'))!;
-      expect(one.title, 'New buddy request');
-      expect(one.body, 'Neha wants to be your buddy.');
-      expect(one.tag, 'BUDDIES');
-      expect(one.route, '/buddies');
-      expect(one.args, {'tab': 'requests'});
-      expect(NoticeCopy.of(notice(NoticeKinds.buddyRequest, count: 3))!.body, '3 people want to be your buddy.');
-    });
-
-    test('trip invite', () {
-      final v = NoticeCopy.of(notice(NoticeKinds.tripInvite, refId: 'm1'))!;
-      expect(v.title, 'Trip invite');
-      expect(v.body, 'Rahul invited you to Uttarakhand Hills Trip.');
-      expect(v.tag, 'TRIP');
-      expect(v.route, '/trip-invite');
-      expect(v.args, {'memberId': 'm1'});
-    });
-
     test('settle reminder with amount grouped the Indian way', () {
       final v = NoticeCopy.of(notice(NoticeKinds.settleReminder, amount: 11816))!;
       expect(v.title, 'Time to settle up');
@@ -74,46 +55,6 @@ void main() {
       expect(NoticeCopy.of(notice(NoticeKinds.expensesChanged, count: 4))!.body, '4 updates on Uttarakhand Hills Trip.');
     });
 
-    test('removed and deleted', () {
-      final r = NoticeCopy.of(notice(NoticeKinds.tripRemoved))!;
-      expect(r.title, 'Removed from a trip');
-      expect(r.body, 'Rahul removed you from Uttarakhand Hills Trip.');
-      expect(r.route, '/trip-view');
-      final d = NoticeCopy.of(notice(NoticeKinds.tripDeleted))!;
-      expect(d.body, 'Rahul deleted a trip you were on.');
-      expect(d.args, {'tripId': 'trip-1', 'deleted': true});
-      expect(NoticeCopy.of(notice(NoticeKinds.tripDeleted, actor: null))!.body, 'A trip you were on was deleted.');
-    });
-
-    test('buddy accepted and new buddy, one and many', () {
-      final a = NoticeCopy.of(notice(NoticeKinds.buddyAccepted, actor: 'Aman'))!;
-      expect((a.title, a.body, a.tag, a.route, a.tone), ('Request accepted', 'Aman is now your buddy.', 'BUDDIES', '/buddies', NoticeTone.teal));
-      expect(a.args, {'tab': 'buddies'});
-      expect(NoticeCopy.of(notice(NoticeKinds.buddyAccepted, actor: 'Aman', count: 3))!.body, 'Aman and 2 others are now your buddies.');
-      final b = NoticeCopy.of(notice(NoticeKinds.newBuddy, actor: 'Neha'))!;
-      expect((b.title, b.body, b.tag, b.route), ('New buddy', 'You and Neha are buddies now.', 'BUDDIES', '/buddies'));
-      expect(b.args, {'tab': 'buddies'});
-      expect(NoticeCopy.of(notice(NoticeKinds.newBuddy, count: 4))!.body, 'You and 4 new buddies.');
-      expect(NoticeCopy.of(notice(NoticeKinds.newBuddy, actor: null))!.body, 'You and Someone are buddies now.');
-    });
-
-    test('trip joined uses the live traveller count, else a plain line', () {
-      final v = NoticeCopy.of(notice(NoticeKinds.tripJoined, actor: 'Aman', travellers: 2))!;
-      expect((v.title, v.body, v.tag, v.route, v.tone), ('Aman joined your trip', 'Uttarakhand Hills Trip now has 2 travellers.', 'TRIP', '/trip-travellers', NoticeTone.indigo));
-      expect(v.args, {'tripId': 'trip-1'});
-      expect(NoticeCopy.of(notice(NoticeKinds.tripJoined, actor: 'Aman', count: 3))!.body, 'Uttarakhand Hills Trip has new travellers.');
-      expect(NoticeCopy.of(notice(NoticeKinds.tripJoined, trip: null))!.body, 'your trip has new travellers.');
-    });
-
-    test('plan updated with and without a day', () {
-      final v = NoticeCopy.of(notice(NoticeKinds.planUpdated, actor: 'Neha', trip: 'Goa Beach Weekend', amount: 2))!;
-      expect((v.title, v.body, v.tag, v.route), ('Plan updated', 'Neha changed Day 2 of Goa Beach Weekend.', 'TRIP', '/trip-view'));
-      expect(v.args, {'tripId': 'trip-1'});
-      expect(NoticeCopy.of(notice(NoticeKinds.planUpdated, actor: 'Neha'))!.body, 'Neha changed the plan of Uttarakhand Hills Trip.');
-      expect(NoticeCopy.of(notice(NoticeKinds.planUpdated, amount: 3, count: 2))!.body, 'Rahul changed the plan of Uttarakhand Hills Trip.');
-      expect(NoticeCopy.of(notice(NoticeKinds.planUpdated, amount: 0))!.body, 'Rahul changed the plan of Uttarakhand Hills Trip.');
-    });
-
     test('expense added and share changed show the share with Indian grouping', () {
       final e = NoticeCopy.of(notice(NoticeKinds.expenseAdded, amount: 6400))!;
       expect((e.title, e.body, e.tag, e.route, e.tone), ('New expense', 'Your share ₹6,400.', 'EXPENSES', '/trip-expenses', NoticeTone.rose));
@@ -128,21 +69,33 @@ void main() {
       expect(NoticeCopy.of(notice(NoticeKinds.shareChanged))!.body, 'Your share changed on Uttarakhand Hills Trip.');
     });
 
-    test('notice json carries refTitle and travellers', () {
-      final n = Notice.fromJson({'id': 'n', 'kind': 'TripJoined', 'travellers': 3, 'refTitle': 'Taxi', 'count': 1, 'isRead': false});
-      expect((n.travellers, n.refTitle, n.markedRead().travellers, n.markedRead().refTitle), (3, 'Taxi', 3, 'Taxi'));
+    test('plan and friend kinds of the owner list use the traveller row copy (renamed kinds)', () {
+      final f = NoticeCopy.of(notice(NoticeKinds.friendRequest, actor: 'Neha Rawat'))!;
+      expect((f.title, f.route), ('Neha sent you a friend request', '/friend-requests'));
+      final i = NoticeCopy.of(notice(NoticeKinds.planInvite))!;
+      expect((i.title, i.route), ('Rahul invited you to Uttarakhand Hills Trip', '/outing'));
+      expect(i.args, {'tripId': 'trip-1'}, reason: 'the args map is compared by its entries, not by its static map type');
+      final r = NoticeCopy.of(notice(NoticeKinds.memberRemoved))!;
+      expect(r.title, 'You are no longer in Uttarakhand Hills Trip');
+      final d = NoticeCopy.of(notice(NoticeKinds.planDeleted))!;
+      expect(d.title, 'Uttarakhand Hills Trip was cancelled');
+      final j = NoticeCopy.of(notice(NoticeKinds.planJoined, actor: 'Aman'))!;
+      expect((j.title, j.route), ('Aman joined Uttarakhand Hills Trip', '/outing'));
+      final u = NoticeCopy.of(notice(NoticeKinds.planUpdated))!;
+      expect(u.title, 'Uttarakhand Hills Trip was updated');
     });
 
-    test('every new kind is known', () {
-      for (final k in [NoticeKinds.buddyAccepted, NoticeKinds.newBuddy, NoticeKinds.tripJoined, NoticeKinds.planUpdated, NoticeKinds.expenseAdded, NoticeKinds.shareChanged]) {
+    test('a plan the reader can no longer see says "a plan" and opens nothing', () {
+      final v = NoticeCopy.of(notice(NoticeKinds.planUpdated, trip: null))!;
+      expect(v.title, 'a plan was updated');
+      expect(v.route, isNull);
+    });
+
+    test('every kind of the list is known and has a view', () {
+      for (final k in NoticeKinds.all) {
         expect(notice(k).isKnown, isTrue, reason: k);
         expect(NoticeCopy.of(notice(k)), isNotNull, reason: k);
       }
-    });
-
-    test('fallbacks for missing actor and trip', () {
-      final v = NoticeCopy.of(notice(NoticeKinds.tripInvite, actor: null, trip: ' '))!;
-      expect(v.body, 'Someone invited you to your trip.');
     });
 
     test('unknown kind has no view', () {
@@ -161,25 +114,25 @@ void main() {
     DateTime at(int minutes) => t0.add(Duration(minutes: minutes));
 
     test('one list by time, newest first', () {
-      final items = InboxFeed.merge([old('o1', at(5)), old('o2', at(-5))], [notice(NoticeKinds.buddyRequest, id: 'n1', at: at(0))]);
+      final items = InboxFeed.merge([old('o1', at(5)), old('o2', at(-5))], [notice(NoticeKinds.friendRequest, id: 'n1', at: at(0))]);
       expect(items.map((e) => e.key), ['o:o1', 'n:n1', 'o:o2']);
     });
 
     test('ties keep old rows first, then notices', () {
-      final items = InboxFeed.merge([old('o1', at(0))], [notice(NoticeKinds.buddyRequest, id: 'n1', at: at(0))]);
+      final items = InboxFeed.merge([old('o1', at(0))], [notice(NoticeKinds.friendRequest, id: 'n1', at: at(0))]);
       expect(items.map((e) => e.key), ['o:o1', 'n:n1']);
     });
 
     test('notice with no updatedAt falls back to createdAt then epoch', () {
-      final n = Notice(id: 'x', kind: NoticeKinds.buddyRequest, count: 1, createdAt: at(3), isRead: false);
+      final n = Notice(id: 'x', kind: NoticeKinds.friendRequest, count: 1, createdAt: at(3), isRead: false);
       expect(InboxFeed.noticeTime(n), at(3));
-      final bare = Notice(id: 'y', kind: NoticeKinds.buddyRequest, count: 1, isRead: false);
+      final bare = Notice(id: 'y', kind: NoticeKinds.friendRequest, count: 1, isRead: false);
       expect(InboxFeed.merge([old('o', at(0))], [bare]).last.key, 'n:y');
     });
 
     test('rows older than the oldest loaded row of a list with more pages are held back', () {
       final oldRows = [old('o1', at(10)), old('o2', at(8))];
-      final notices = [notice(NoticeKinds.buddyRequest, id: 'n1', at: at(9)), notice(NoticeKinds.tripInvite, id: 'n2', at: at(1))];
+      final notices = [notice(NoticeKinds.friendRequest, id: 'n1', at: at(9)), notice(NoticeKinds.planInvite, id: 'n2', at: at(1))];
       final held = InboxFeed.merge(oldRows, notices, oldHasMore: true);
       expect(held.map((e) => e.key), ['o:o1', 'n:n1', 'o:o2']);
       final all = InboxFeed.merge(oldRows, notices);
@@ -188,7 +141,7 @@ void main() {
 
     test('notices having more pages hold back older old-rows', () {
       final oldRows = [old('o1', at(10)), old('o2', at(1))];
-      final notices = [notice(NoticeKinds.buddyRequest, id: 'n1', at: at(5))];
+      final notices = [notice(NoticeKinds.friendRequest, id: 'n1', at: at(5))];
       final held = InboxFeed.merge(oldRows, notices, noticesHasMore: true);
       expect(held.map((e) => e.key), ['o:o1', 'n:n1']);
     });

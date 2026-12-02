@@ -99,6 +99,7 @@ class FakeEngine implements QuoteEngineApi {
   final deleted = <String>[];
   final opened = <String>[];
   List<QuotePreviewPage> previewPages = const [];
+  final previewFailures = <QuoteEngineFailure>[];
   int _n = 0;
 
   static QuotePreviewPage tinyPage() => QuotePreviewPage(width: 2, height: 3, rgba: Uint8List(2 * 3 * 4));
@@ -124,6 +125,7 @@ class FakeEngine implements QuoteEngineApi {
   @override
   Future<QuotePreview> preview(String template, QuoteDoc doc, {required int widthPx, required bool watermark}) async {
     calls.add('preview:$watermark');
+    if (previewFailures.isNotEmpty) throw QuoteEngineException(previewFailures.removeAt(0), 'test');
     return QuotePreview(pages: previewPages, fit: 0);
   }
 

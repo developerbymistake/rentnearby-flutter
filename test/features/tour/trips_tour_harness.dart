@@ -6,7 +6,7 @@ import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/tour_controller.dart';
-import 'package:bakhli/features/trip/controllers/my_trips_controller.dart';
+import 'package:bakhli/features/outings/controllers/my_outings_controller.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/features/trip/screens/trips_discovery_screen.dart';
@@ -43,13 +43,14 @@ class _Catalog extends TripCityCatalog {
   Future<List<TripCityModel>> load({bool force = false}) async => const [];
 }
 
-class _Trips extends MyTripsController {
+class _Trips extends MyOutingsController {
   @override
-  Future<void> ensureLoaded() async {}
-  @override
-  Future<void> load({bool refresh = false}) async {}
+  // ignore: must_call_super
+  void onInit() {}
   @override
   Future<void> refreshIfStale() async {}
+  @override
+  Future<void> reloadAll() async {}
 }
 
 const harnessRoot = ValueKey('tour-harness-root');
@@ -133,7 +134,7 @@ Future<TourHarness> pumpTourHarness(
   Get.put<AuthController>(auth, permanent: true);
   Get.put<LocationController>(loc, permanent: true);
   Get.put<TripCityCatalog>(_Catalog(), permanent: true);
-  Get.put<MyTripsController>(_Trips(), permanent: true);
+  Get.put<MyOutingsController>(_Trips(), permanent: true);
   await t.pumpWidget(GetMaterialApp(
     debugShowCheckedModeBanner: false,
     theme: ThemeData(fontFamily: 'Poppins'),

@@ -47,13 +47,28 @@ void main() {
     final json = _sample('pickup_places.json');
     final p = TaxiPickupPlaces.fromJson(json);
     expect(p.paused, isFalse);
-    expect(p.firstCity.name, 'Nainital');
+    expect(p.city.name, 'Nainital');
+    expect(p.kind, TaxiTripKind.plan);
+    expect(p.dateFrom, DateTime(2026, 12, 18));
+    expect(p.dateTo, DateTime(2026, 12, 21));
+    expect(p.placesCount, 4);
+    expect(p.seatOptions, [4, 6, 7, 12]);
     expect(p.pickup.map((e) => e.name), ['Kathgodam', 'Haldwani']);
-    expect(p.drop.last.drivers, 7);
+    expect(p.drop.last.drivers, 9);
     expect(p.suggestedSeats, 4);
     expect(p.pickupByKey(2552100)!.name, 'Haldwani');
     expect(p.pickupByKey(1), isNull);
     expect(jsonDecode(jsonEncode(p.toJson())), json);
+  });
+
+  test('request_on_dates_has_no_day_numbers', () {
+    final r = TaxiRequest.fromJson(_sample('taxi_request_collecting.json'));
+    expect(r.kind, TaxiTripKind.plan);
+    expect(r.sightseeingDates, ['2026-12-18', '2026-12-19', '2026-12-21']);
+    expect(r.sightseeingDays, [DateTime(2026, 12, 18), DateTime(2026, 12, 19), DateTime(2026, 12, 21)]);
+    expect(r.placesShared, 4);
+    expect(r.drop!.eventPlace, isFalse);
+    expect(r.toJson().containsKey('sightseeingDays'), isFalse);
   });
 
   test('unknown_enum_text_becomes_unknown_and_keeps_raw', () {

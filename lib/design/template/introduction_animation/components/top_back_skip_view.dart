@@ -48,7 +48,7 @@ class TopBackSkipView extends StatelessWidget {
     return SlideTransition(
       position: _animation,
       child: Padding(
-        padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
         child: Container(
           height: 58,
           child: Padding(

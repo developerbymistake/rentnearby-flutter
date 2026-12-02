@@ -9,7 +9,7 @@ import 'taxi_request_controller_fakes.dart';
 
 TaxiRequestForm _form(int travellers, {int suggested = 4}) => TaxiRequestForm.initial(
       places: TaxiPickupPlaces.fromJson({...sampleJson('pickup_places.json'), 'travellers': travellers, 'suggestedSeats': suggested}),
-      planDays: const [1, 2, 3],
+      today: DateTime(2026, 12, 1),
     ).choosePickup(6377270);
 
 TaxiResult<Object> _error(int status, String type, [Map<String, dynamic>? data, String? message]) {
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('body carries 12 seats', () {
-    expect(_form(9).toBody('c', const [])['seats'], 12);
+    expect(_form(9).toBody('c')['seats'], 12);
   });
 
   test('overlap 409 keeps the other trip name', () {

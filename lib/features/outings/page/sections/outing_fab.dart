@@ -1,0 +1,66 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../design/design.dart';
+import '../../outing_look.dart';
+
+/// "Message group" (mock `.fab`): wide pill at the bottom centre, a round 58 button once the page scrolled
+/// ([collapsed]) unless [collapsible] is false (the ended bar of X5 / C4b keeps its text); `muted` = the grey
+/// `.fab.pend` look (offline copy, ended plan). Only this widget rebuilds on scroll.
+class OutingFab extends StatelessWidget {
+  const OutingFab({super.key, required this.collapsed, required this.label, required this.icon, required this.tone, required this.onTap, this.muted = false, this.collapsible = true});
+
+  final ValueListenable<bool> collapsed;
+  final bool collapsible;
+  final String label;
+  final IconData icon;
+  final ListingTone tone;
+  final VoidCallback onTap;
+  final bool muted;
+
+  static const Key fabKey = ValueKey('outing_fab');
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = muted ? Ink3D.copy : Colors.white;
+    final fill = muted ? Form3D.fillOff : null;
+    if (!collapsible) return _fab(false, fg, fill);
+    return ValueListenableBuilder<bool>(valueListenable: collapsed, builder: (context, round, _) => _fab(round, fg, fill));
+  }
+
+  Widget _fab(bool round, Color fg, Color? fill) {
+    final body = round
+        ? Container(
+            width: DS.s(OutingLook.fabRound),
+            height: DS.s(OutingLook.fabRound),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, gradient: muted ? null : tone.gradient, color: fill, boxShadow: muted ? null : OutingLook.fabGlow(tone)),
+            child: Icon(icon, size: DS.s(24), color: fg),
+          )
+        : Container(
+            constraints: BoxConstraints(minHeight: DS.s(OutingLook.fab)),
+            padding: DS.sym(h: 26, v: 10),
+            decoration: BoxDecoration(gradient: muted ? null : tone.gradient, color: fill, borderRadius: DS.circular(28), boxShadow: muted ? null : OutingLook.fabGlow(tone)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: DS.s(20), color: fg),
+                Gap.h(10),
+                Flexible(
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, fg, letterSpacing: 0)),
+                ),
+              ],
+            ),
+          );
+    return Align(
+      alignment: round ? Alignment.bottomRight : Alignment.bottomCenter,
+      child: Semantics(
+        key: fabKey,
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Tap3D(onTap: onTap, child: body),
+      ),
+    );
+  }
+}

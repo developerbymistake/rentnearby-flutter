@@ -7,6 +7,7 @@ import '../../../models/my_plan_model.dart';
 import '../../../models/plan_model.dart';
 import '../home/owner_home_models.dart';
 import '../json/owner_json.dart';
+import '../../plan_limits/seeker_plan_copy.dart';
 import '../../../widgets/plan_words.dart';
 import 'plan_keys.dart';
 
@@ -70,7 +71,7 @@ abstract final class PlanCardStates {
   static bool plusValues(PlanCardState s) =>
       s == PlanCardState.trial || s == PlanCardState.plus || s == PlanCardState.cancelled || s == PlanCardState.grace || s == PlanCardState.adminGrant;
 
-  static bool showsCycles(PlanCardState s) => s != PlanCardState.cancelled && s != PlanCardState.paymentOff && s != PlanCardState.unknown;
+  static bool showsBuy(PlanCardState s) => s != PlanCardState.cancelled && s != PlanCardState.paymentOff && s != PlanCardState.unknown;
 
   static bool showsCompare(PlanCardState s) => s == PlanCardState.free || s == PlanCardState.onHold || s == PlanCardState.ended;
 
@@ -141,7 +142,8 @@ abstract class PlanRoleCopy {
   const PlanRoleCopy();
 
   String get featureKey;
-  String get subtitle;
+  /// Line under the Plans & Billing title; null = title only (Seeker, frames S1-S5).
+  String? get subtitle;
   ListingTone get homeTone;
   String get offLine;
   String get onHoldBody;
@@ -180,15 +182,18 @@ abstract final class PlanChooseWords {
 abstract final class PlanCopies {
   static PlanRoleCopy? stay;
   static PlanRoleCopy? taxi;
+  static PlanRoleCopy seeker = const SeekerPlanCopy();
 
   static PlanRoleCopy? of(String? featureKey) => switch (featureKey) {
         'Stay' => stay,
         'Taxi' => taxi,
+        'Seeker' => seeker,
         _ => null,
       };
 
   static void reset() {
     stay = null;
     taxi = null;
+    seeker = const SeekerPlanCopy();
   }
 }

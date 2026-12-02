@@ -139,8 +139,9 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: ListingPalette.forest.page,
-      body: Column(children: [
+      body: KeyboardShield(child: Column(children: [
         StayPageHeader(
           title: StayShareStrings.title,
           subtitle: StayWorkStrings.shareHeaderSub,
@@ -156,17 +157,20 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
             return _form();
           }),
         ),
-      ]),
-      bottomNavigationBar: Obx(() {
-        final stay = _ctrl.stay.value;
-        if (stay == null && (_ctrl.loadFailed.value || _ctrl.hasLoaded.value)) return const SizedBox.shrink();
-        return FormFooter(
-          tone: _tone,
-          primaryLabel: StayWorkStrings.save,
-          onPrimary: stay == null || _saving ? null : _save,
-          primaryLoading: _saving,
-        );
-      }),
+      ])),
+      bottomNavigationBar: KeyboardDock(
+        safeArea: false,
+        child: Obx(() {
+          final stay = _ctrl.stay.value;
+          if (stay == null && (_ctrl.loadFailed.value || _ctrl.hasLoaded.value)) return const SizedBox.shrink();
+          return FormFooter(
+            tone: _tone,
+            primaryLabel: StayWorkStrings.save,
+            onPrimary: stay == null || _saving ? null : _save,
+            primaryLoading: _saving,
+          );
+        }),
+      ),
     ),
     );
   }
@@ -204,10 +208,9 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
       );
 
   Widget _form() {
-    final bottom = MediaQuery.viewInsetsOf(context).bottom + DS.s(24);
     return _centered(SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.only(bottom: bottom),
+      padding: EdgeInsets.only(bottom: DS.s(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           margin: DS.gapInsets(l: 14, t: 14, r: 14),

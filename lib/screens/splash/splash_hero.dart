@@ -151,9 +151,8 @@ class _SplashHeroState extends State<SplashHero> with TickerProviderStateMixin {
             offset: Offset(0, (1 - t) * DS.s(24) + float),
             child: Transform.scale(
               scale: 0.94 + 0.06 * t,
-              child: MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15)),
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.15,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: ShaderMask(
@@ -201,9 +200,8 @@ class _SplashHeroState extends State<SplashHero> with TickerProviderStateMixin {
           child: Transform.translate(offset: Offset(0, reduce ? 0 : (1 - t) * DS.s(14)), child: child),
         );
       },
-      child: MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3)),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(

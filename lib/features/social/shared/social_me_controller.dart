@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 
 import '../../buddy/buddy_live.dart';
 import '../../buddy/shared/buddy_result.dart';
+import '../../outings/models/outing_places.dart';
+import '../../plan_limits/item_limit_models.dart';
 import 'data/social_me_api.dart';
 import 'social_models.dart';
 import 'social_strings.dart';
@@ -26,11 +28,26 @@ class SocialMeController extends GetxController {
   Worker? _sharedWorker;
   Timer? _sharedTimer;
 
-  SocialLimits get limits => me.value?.limits ?? SocialLimits.free;
-
   MyProfile? get profile => me.value?.profile;
 
   SocialCatalogData get catalog => me.value?.catalog ?? SocialCatalogData.empty;
+
+  /// Plans / events / join-request numbers and planState (the limit gate reads only this; unknown never blocks).
+  SeekerItemLimits get itemLimits => me.value?.itemLimits ?? SeekerItemLimits.unknown;
+
+  MeCounts get counts => me.value?.counts ?? MeCounts.zero;
+
+  PlusState get plus => me.value?.plus ?? PlusState.none;
+
+  EventCityRef? get eventCity => me.value?.eventCity;
+
+  /// Server clock minus device clock at the last `/social/me`, for countdowns ("available again at").
+  Duration serverOffset = Duration.zero;
+
+  DateTime serverNow([DateTime? deviceNow]) => (deviceNow ?? DateTime.now()).toUtc().add(serverOffset);
+
+  /// Seam for APP-6 and SocialLive: one coalesced quiet refetch of `/social/me` (a purchase, a limits hint, a refusal).
+  Future<void> invalidate() => refreshQuiet();
 
   @override
   void onInit() {
@@ -56,11 +73,17 @@ class SocialMeController extends GetxController {
     if (gen != _gen) return;
     loading.value = false;
     if (result case BuddyOk<SocialMe>(:final value)) {
-      me.value = value;
-      failed.value = false;
+      _set(value);
     } else if (me.value == null) {
       failed.value = true;
     }
+  }
+
+  void _set(SocialMe value) {
+    final at = value.serverNow;
+    if (at != null) serverOffset = at.difference(DateTime.now().toUtc());
+    me.value = value;
+    failed.value = false;
   }
 
   Future<void> refreshQuiet() async {
@@ -72,8 +95,7 @@ class SocialMeController extends GetxController {
       if (gen != _gen) return;
       loading.value = false;
       if (result case BuddyOk<SocialMe>(:final value)) {
-        me.value = value;
-        failed.value = false;
+        _set(value);
       } else if (me.value == null) {
         failed.value = true;
       }
@@ -112,7 +134,7 @@ class SocialMeController extends GetxController {
     _gen++;
     loading.value = false;
     final current = me.value;
-    me.value = current == null ? SocialMe(profile: p, limits: SocialLimits.free) : current.copyWith(profile: p);
+    me.value = current == null ? SocialMe(profile: p) : current.copyWith(profile: p);
   }
 
   void applyUnread(ChatUnread u) {
@@ -120,9 +142,19 @@ class SocialMeController extends GetxController {
     if (current != null) me.value = current.copyWith(chatUnread: u);
   }
 
-  void applyFollowRequests(int n) {
+  void applyEventCity(EventCityRef? city) {
     final current = me.value;
-    if (current != null) me.value = current.copyWith(followRequests: n < 0 ? 0 : n);
+    if (current != null && city != null) me.value = current.copyWith(eventCity: city);
+  }
+
+  void applyPlusBadge(bool show) {
+    final current = me.value;
+    if (current != null) me.value = current.copyWith(plus: PlusState(isPlus: current.plus.isPlus, showBadge: show));
+  }
+
+  void applyFriendRequests(int n) {
+    final current = me.value;
+    if (current != null) me.value = current.copyWith(counts: current.counts.withFriendRequests(n));
   }
 
   void clear() {

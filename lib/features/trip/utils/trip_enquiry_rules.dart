@@ -1,44 +1,9 @@
-import 'dart:math' as math;
-import '../../../utils/search_fold.dart';
 import '../models/trip_enquiry_model.dart';
-import '../models/trip_plan_model.dart';
 import '../trip_constants.dart';
 import '../trip_strings.dart';
 import '../trip_strings_algo_aa.dart';
 import '../widgets/trip_status.dart';
 import 'trip_clock.dart';
-
-class TripPreviewDay {
-  final int day;
-  final List<String> spots;
-
-  const TripPreviewDay({required this.day, this.spots = const []});
-}
-
-class WrongCityInfo {
-  static const int removedCityLeg = 0;
-  static const int serverOnlyLeg = -1;
-
-  final int wrong;
-  final int total;
-  final int firstWrongDay;
-  final String dayCity;
-  final int homeLegIndex;
-  final int dayLegIndex;
-
-  const WrongCityInfo({
-    required this.wrong,
-    required this.total,
-    required this.firstWrongDay,
-    required this.dayCity,
-    required this.homeLegIndex,
-    required this.dayLegIndex,
-  });
-
-  bool get partial => wrong < total;
-
-  bool get cityRemoved => homeLegIndex == removedCityLeg;
-}
 
 class TripEnquiryRules {
   static const int istOffsetMinutes = 330;
@@ -119,37 +84,31 @@ class TripEnquiryRules {
 
   static String shortDay(DateTime d) => '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]}';
 
-  static String previewText({
+  /// "Dec 6" (the stay text's date form, invariant months).
+  static String monthDay(DateTime d) => '${_months[d.month - 1]} ${d.day}';
+
+  /// The stay ask text the host reads (07 D13), word for word with the server `TripEnquiryText.BuildStay`; pinned by
+  /// `test/contract_samples/stay_enquiry_text.json`.
+  static String stayPreview({
     required String city,
     required DateTime checkIn,
     required DateTime checkOut,
-    required bool allNights,
-    int? adults,
-    int? kids,
-    List<TripPreviewDay> days = const [],
+    required int adults,
+    int children = 0,
+    List<String> places = const [],
   }) {
-    final nights = DateTime.utc(checkOut.year, checkOut.month, checkOut.day)
-        .difference(DateTime.utc(checkIn.year, checkIn.month, checkIn.day))
-        .inDays;
-    final nightsPart = allNights && nights > 1 ? ' ($nights nights)' : '';
-    final b = StringBuffer('Hi, trip to ${clean(city)}, ${shortDay(checkIn)} to ${shortDay(checkOut)}$nightsPart, ${_people(adults, kids)}');
-    b.write('.');
-    for (final d in days) {
-      final spots = [for (final s in d.spots) clean(s)].where((s) => s.isNotEmpty).toList();
-      if (spots.isEmpty) continue;
-      final shown = spots.take(maxSpotsInText).join(', ');
-      final extra = spots.length > maxSpotsInText ? ' +${spots.length - maxSpotsInText} more' : '';
-      b.write(' Day ${d.day} spots: $shown$extra.');
-    }
-    b.write(' Is a room free? Please share the best price.');
-    return b.toString();
-  }
-
-  static String _people(int? adults, int? kids) {
-    if (adults == null) return '2 people';
+    final nights = DateTime.utc(checkOut.year, checkOut.month, checkOut.day).difference(DateTime.utc(checkIn.year, checkIn.month, checkIn.day)).inDays;
     final a = adults == 1 ? '1 adult' : '$adults adults';
-    final k = kids ?? 0;
-    return k > 0 ? '$a, $k ${k == 1 ? 'kid' : 'kids'}' : a;
+    final people = children > 0 ? '$a and ${children == 1 ? '1 child' : '$children children'}' : a;
+    final b = StringBuffer('We are $people. Check-in ${monthDay(checkIn)}, check-out ${monthDay(checkOut)} '
+        '(${nights == 1 ? '1 night' : '$nights nights'}) in ${clean(city)}.');
+    final names = [for (final p in places) clean(p)].where((p) => p.isNotEmpty).toList();
+    if (names.isNotEmpty) {
+      final shown = names.take(maxSpotsInText).join(', ');
+      final extra = names.length > maxSpotsInText ? ' +${names.length - maxSpotsInText} more' : '';
+      b.write(' Places we plan to visit: $shown$extra.');
+    }
+    return b.toString();
   }
 
   static String closesInLabel(DateTime expiresAt, DateTime now) {
@@ -173,97 +132,21 @@ class TripEnquiryRules {
     return n >= 1 && n <= dayCount ? n : null;
   }
 
-  static double _km(double lat1, double lon1, double lat2, double lon2) {
-    double rad(double d) => d * math.pi / 180;
-    final dLat = rad(lat2 - lat1);
-    final dLon = rad(lon2 - lon1);
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
-        math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.sin(dLon / 2) * math.sin(dLon / 2);
-    return 6371 * 2 * math.asin(math.min(1.0, math.sqrt(a)));
+  /// An open stay row whose nights left the plan's dates (the dates changed after the ask).
+  static bool isOutsideTrip(TripEnquiryModel e, DateTime? start, DateTime? end) {
+    if (e.isSegment || start == null || end == null) return false;
+    final a = DateTime(start.year, start.month, start.day), b = DateTime(end.year, end.month, end.day);
+    return datesOf(e).any((d) => d.isBefore(a) || !d.isBefore(b));
   }
 
-  static int? homeLegIndex(TripEnquiryModel e, TripPlan plan) {
-    if (plan.legs.isEmpty) return null;
-    final city = SearchFold.fold(e.context.city);
-    if (city.isNotEmpty) {
-      for (final l in plan.legs) {
-        if (SearchFold.fold(l.cityName) == city) return l.index;
-      }
-      return WrongCityInfo.removedCityLeg;
-    }
-    final lat = e.listingLatitude;
-    final lon = e.listingLongitude;
-    if (lat == null || lon == null) return null;
-    int? best;
-    var bestKm = double.infinity;
-    for (final l in plan.legs) {
-      if (!l.hasPoint) continue;
-      final km = _km(lat, lon, l.latitude, l.longitude);
-      if (km < bestKm) {
-        bestKm = km;
-        best = l.index;
-      }
-    }
-    return best;
-  }
-
-  static bool grewWithTrip(TripEnquiryModel e, int oldDays, int days) {
-    if (!e.isTaxi || e.isSegment || oldDays < 1 || days == oldDays || e.days.length != oldDays) return false;
-    final sorted = [...e.days]..sort();
-    return sorted.first == 1 && sorted.last == oldDays;
-  }
-
-  static WrongCityInfo? wrongCity(TripEnquiryModel e, TripPlan plan, TripSettings settings) {
-    final start = settings.startDate;
-    if (e.isSegment || start == null) return null;
-    final home = homeLegIndex(e, plan);
-    if (home == null || (!plan.isMultiCity && home != WrongCityInfo.removedCityLeg)) return null;
-    final dates = [...datesOf(e)]..sort();
-    var total = 0;
-    var wrong = 0;
-    int? first;
-    for (final date in dates) {
-      final day = dayOf(start, date, plan.days.length);
-      if (day == null) continue;
-      total++;
-      if (plan.legIndexOf(day) == home) continue;
-      wrong++;
-      first ??= day;
-    }
-    if (wrong == 0 || first == null) return null;
-    return WrongCityInfo(
-      wrong: wrong,
-      total: total,
-      firstWrongDay: first,
-      dayCity: plan.cityNameOf(first),
-      homeLegIndex: home,
-      dayLegIndex: plan.legIndexOf(first),
-    );
-  }
-
-  static bool isOutsideTrip(TripEnquiryModel e, TripSettings settings, int dayCount) {
-    final start = settings.startDate;
-    if (e.isSegment || start == null) return false;
-    return datesOf(e).any((d) => dayOf(start, d, dayCount) == null);
-  }
-
-  static bool contextStale(TripEnquiryModel e, TripPlan p) {
+  /// The host saw other places than the plan has now (07 3.8: "send updated plan" shows only then).
+  static bool contextStale(TripEnquiryModel e, List<String> planPlaces) {
     if (e.isTaxi || !e.isOpen) return false;
-    for (final d in e.context.days) {
-      TripDay? day;
-      for (final x in p.days) {
-        if (x.day == d.day) {
-          day = x;
-          break;
-        }
-      }
-      if (day == null) continue;
-      final now = [for (final s in day.spots) s.name.trim()];
-      final then = [for (final s in d.spots) s.trim()];
-      if (now.length != then.length) return true;
-      for (var i = 0; i < now.length; i++) {
-        if (now[i] != then[i]) return true;
-      }
+    final then = [for (final p in e.context.places) p.trim()];
+    final now = [for (final p in planPlaces) p.trim()];
+    if (now.length != then.length) return true;
+    for (var i = 0; i < now.length; i++) {
+      if (now[i] != then[i]) return true;
     }
     return false;
   }

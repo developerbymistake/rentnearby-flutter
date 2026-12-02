@@ -61,16 +61,24 @@ class TripSpotDetailSheet extends StatefulWidget {
       builder: (_) => LayoutBuilder(
         builder: (_, c) => SizedBox(
           height: math.max(0, c.maxHeight - gap),
-          child: TripSpotDetailSheet(
-            spot: spot,
-            selected: selected,
-            locked: locked,
-            onToggle: onToggle,
-            cityKey: cityKey,
-            version: version,
-            partial: partial,
-            showAction: showAction,
-            revalidate: revalidate,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: TripSpotDetailSheet(
+                  spot: spot,
+                  selected: selected,
+                  locked: locked,
+                  onToggle: onToggle,
+                  cityKey: cityKey,
+                  version: version,
+                  partial: partial,
+                  showAction: showAction,
+                  revalidate: revalidate,
+                ),
+              ),
+              const AppSheetSpacer(),
+            ],
           ),
         ),
       ),

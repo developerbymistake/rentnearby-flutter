@@ -23,35 +23,34 @@ class _CountingApi extends SocialMeApi {
   @override
   Future<BuddyResult<SocialMe>> me() async {
     calls++;
-    return BuddyOk(SocialMe.fromJson(_json({'tripInvites': calls})));
+    return BuddyOk(SocialMe.fromJson(_json({'invites': calls})));
   }
 }
 
 void main() {
   tearDown(Get.reset);
 
-  test('fromJson reads the trip invite and join request counts', () {
-    final me = SocialMe.fromJson(_json({'tripInvites': 2, 'joinRequests': 3}));
-    expect(me.tripInvites, 2);
-    expect(me.joinRequests, 3);
-    expect(me.followRequests, 2);
+  test('fromJson reads the invite, join request and friend request counts', () {
+    final me = SocialMe.fromJson(_json({'invites': 2, 'joinRequests': 3, 'friendRequests': 4}));
+    expect(me.counts.invites, 2);
+    expect(me.counts.joinRequests, 3);
+    expect(me.counts.friendRequests, 4);
   });
 
   test('missing or null values fall back to 0', () {
     final missing = SocialMe.fromJson(_json({}));
-    expect(missing.tripInvites, 0);
-    expect(missing.joinRequests, 0);
-    final empty = SocialMe.fromJson(_json({'tripInvites': null, 'joinRequests': null}));
-    expect(empty.tripInvites, 0);
-    expect(empty.joinRequests, 0);
+    expect(missing.counts.invites, 0);
+    expect(missing.counts.joinRequests, 0);
+    final empty = SocialMe.fromJson(_json({'invites': null, 'joinRequests': null}));
+    expect(empty.counts.invites, 0);
+    expect(empty.counts.joinRequests, 0);
   });
 
-  test('copyWith keeps the new counts', () {
-    final me = SocialMe.fromJson(_json({'tripInvites': 4, 'joinRequests': 5}));
-    final next = me.copyWith(followRequests: 9, chatUnread: ChatUnread.zero, guidelinesAccepted: true);
-    expect(next.followRequests, 9);
-    expect(next.tripInvites, 4);
-    expect(next.joinRequests, 5);
+  test('copyWith keeps the counts', () {
+    final me = SocialMe.fromJson(_json({'invites': 4, 'joinRequests': 5}));
+    final next = me.copyWith(chatUnread: ChatUnread.zero, guidelinesAccepted: true);
+    expect(next.counts.invites, 4);
+    expect(next.counts.joinRequests, 5);
   });
 
   test('a tripInvites hub scope reloads the shared trips list', () {
@@ -73,7 +72,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 1));
     await t.pump();
     expect(api.calls, 2);
-    expect(c.me.value?.tripInvites, 2);
+    expect(c.me.value?.counts.invites, 2);
   });
 
   testWidgets('no reload runs after the controller closes', (t) async {

@@ -4,9 +4,9 @@ import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_trip_replies.dart';
 import 'package:get/get.dart';
 import '../../../utils/contact_launcher.dart';
+import '../../outings/dates/outing_travel.dart';
+import '../../outings/dates/travel_strings.dart';
 import '../controllers/trip_enquiry_controller.dart';
-import '../controllers/trip_plan_controller.dart';
-import '../controllers/trip_shortlist_controller.dart';
 import '../controllers/trip_supply_controller.dart';
 import '../enquiries/similar_stays.dart';
 import '../enquiries/traveller_enquiry_card.dart';
@@ -14,12 +14,13 @@ import '../models/trip_enquiry_model.dart';
 import '../trip_navigation.dart';
 import '../trip_strings.dart';
 import '../trip_strings_a5.dart';
+import '../utils/trip_clock.dart';
 import '../utils/trip_format.dart';
-import '../widgets/trip_archived_view.dart';
 import '../widgets/trip_not_found_view.dart';
 import '../widgets/trip_status.dart';
 import 'trip_replies_leg_parts.dart';
 
+/// Stay replies of one outing (one city, rows by dates). Args `{tripId, enquiryId?}`.
 class TripRepliesScreen extends StatefulWidget {
   const TripRepliesScreen({super.key});
 
@@ -29,38 +30,25 @@ class TripRepliesScreen extends StatefulWidget {
 
 const int _maxOpenAsks = 3;
 
-class _Entry {
-  final String stayId;
-  final String name;
-  final TripEnquiryModel? enquiry;
-  const _Entry({required this.stayId, required this.name, this.enquiry});
-
-  TripDisplayStatus get status => enquiry?.display ?? TripDisplayStatus.shortlisted;
-}
-
 class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProviderStateMixin {
   late final AnimationController _anim;
   String _shown = '';
-  late final TripPlanController _c;
-  late final int _day;
+  final TripEnquiryController _enq = TripEnquiryController.to;
   String? _tripId;
   String? _enquiryId;
   String? _flashId;
   Timer? _flashTimer;
-  bool _started = false;
-  bool _retried = false;
+  OutingTravel? _travel;
+  bool _gone = false;
 
   @override
   void initState() {
     super.initState();
     _anim = AnimationController(duration: const Duration(milliseconds: 600), vsync: this);
-    _c = TripPlanController.to;
-    _c.openPages++;
     final args = Get.arguments;
     final map = args is Map ? args : const {};
-    final day = map['day'];
-    _day = (day is num ? day.toInt() : int.tryParse('${day ?? ''}')) ?? 1;
-    _tripId = map['tripId']?.toString();
+    final id = map['tripId']?.toString();
+    _tripId = id == null || id.isEmpty ? null : id;
     _enquiryId = map['enquiryId']?.toString();
     _flashId = _enquiryId;
     _flashTimer = Timer(const Duration(seconds: 3), () {
@@ -71,11 +59,6 @@ class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProvid
 
   @override
   void dispose() {
-    if (Get.isRegistered<TripPlanController>() && identical(Get.find<TripPlanController>(), _c)) {
-      _c.openPages--;
-      if (_c.openPages > 0) unawaited(_c.refreshEnquiries());
-      _c.releaseIfIdle();
-    }
     _flashTimer?.cancel();
     _anim.dispose();
     super.dispose();
@@ -90,31 +73,25 @@ class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProvid
   }
 
   Future<void> _load() async {
-    if (!mounted) return;
     final id = _tripId;
-    if (id != null && _c.trip.value?.id != id) {
-      await _c.open(id);
-    } else {
-      await _c.refreshEnquiries();
+    if (id == null) {
+      setState(() => _gone = true);
+      return;
     }
+    final focus = _enquiryId;
+    final travel = OutingTravel.load(id);
+    await Future.wait([_enq.loadTripRows(id), if (focus != null) _enq.refreshOne(focus)]);
+    final t = await travel;
     if (!mounted) return;
-    setState(() => _started = true);
-    final stale = _c.stayEnquiriesOf(_legIndex).any((e) => e.display == TripDisplayStatus.offered && e.openOffer == null);
-    if (stale && !_retried) {
-      _retried = true;
-      await _c.refreshEnquiries();
-    }
+    setState(() {
+      _travel = t.valueOrNull;
+      _gone = t.valueOrNull == null && t.failureOrNull?.status == 404;
+    });
   }
 
-  int get _legIndex => _c.legIndexOf(_day);
-
-  int get _rankDay {
-    final id = _enquiryId;
-    if (id == null) return _day;
-    for (final e in _c.enquiries) {
-      if (e.id == id) return _c.dayOfDate(e.checkIn) ?? e.day ?? _day;
-    }
-    return _day;
+  Future<void> _refresh() async {
+    final id = _tripId;
+    if (id != null) await _enq.loadTripRows(id);
   }
 
   static int _rank(TripDisplayStatus s) => switch (s) {
@@ -127,89 +104,76 @@ class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProvid
         _ => 6,
       };
 
-  List<_Entry> _entries() {
+  List<TripEnquiryModel> _entries() {
+    final id = _tripId;
+    if (id == null) return const [];
     final byStay = <String, TripEnquiryModel>{};
     final focus = _enquiryId;
-    if (focus != null) {
-      for (final e in _c.enquiries) {
-        if (e.id == focus) byStay[e.listingId] = e;
-      }
+    final rows = _enq.stayRowsOf(id);
+    for (final e in rows) {
+      if (e.id == focus) byStay[e.listingId] = e;
     }
-    for (final e in _c.stayEnquiriesOf(_legIndex)) {
+    for (final e in rows) {
       byStay.putIfAbsent(e.listingId, () => e);
     }
-    final out = <_Entry>[];
-    for (final e in byStay.values) {
-      out.add(_Entry(stayId: e.listingId, name: e.listingName, enquiry: e));
-    }
-    final indexed = out.asMap().entries.toList()
+    final indexed = byStay.values.toList().asMap().entries.toList()
       ..sort((a, b) {
-        final r = _rank(a.value.status).compareTo(_rank(b.value.status));
+        final r = _rank(a.value.display).compareTo(_rank(b.value.display));
         return r != 0 ? r : a.key.compareTo(b.key);
       });
     return [for (final x in indexed) x.value];
   }
 
-  String? _phone(_Entry x) {
-    final raw = x.enquiry?.owner.phone;
+  String? _phone(TripEnquiryModel e) {
+    final raw = e.owner.phone;
     if (raw != null && ContactLauncher.tenDigits(raw).isNotEmpty) return raw;
-    if (!Get.isRegistered<TripSupplyController>()) return null;
-    for (final s in Get.find<TripSupplyController>().stays) {
+    for (final s in TripSupplyController.to.stays) {
       final p = s.ownerPhone;
-      if (s.id == x.stayId && p != null && ContactLauncher.tenDigits(p).isNotEmpty) return p;
+      if (s.id == e.listingId && p != null && ContactLauncher.tenDigits(p).isNotEmpty) return p;
     }
     return null;
   }
 
-  int? _listed(_Entry x) {
-    final dated = x.enquiry?.status == TripEnquiryStatuses.asked ? x.enquiry?.listedPerNight : null;
+  int? _listed(TripEnquiryModel e) {
+    final dated = e.status == TripEnquiryStatuses.asked ? e.listedPerNight : null;
     if (dated != null) return dated;
-    if (!Get.isRegistered<TripSupplyController>()) return null;
-    for (final s in Get.find<TripSupplyController>().stays) {
-      if (s.id == x.stayId) return s.minPricePerNight;
+    for (final s in TripSupplyController.to.stays) {
+      if (s.id == e.listingId) return s.minPricePerNight;
     }
     return null;
-  }
-
-  bool get _archivedHere => _c.isArchived && (_tripId == null || _c.trip.value?.id == _tripId);
-
-  @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      _c.plan.value;
-      if (_archivedHere) return TripArchivedView(trip: _c.trip.value!);
-      return RepliesScaffold(
-        tone: ListingTone.forest,
-        title: TripStrings.stayReplies,
-        subtitle: _subtitle(),
-        art: ListingArt.hotel,
-        leg: TripRepliesLegParts.legLine(_c, _rankDay),
-        onBack: () => Get.back(),
-        body: _buildBody(),
-      );
-    });
   }
 
   String _subtitle() {
-    final date = _c.dateOf(_rankDay);
-    final city = _c.legOf(_rankDay).cityName;
-    if (date == null) return city.isEmpty ? _c.cityName : city;
-    final days = _c.legDays(_c.legIndexOf(_rankDay));
-    final first = days.isEmpty ? null : _c.dateOf(days.first);
-    final last = days.isEmpty ? null : _c.dateOf(days.last);
-    final from = first ?? date;
-    final to = last == null ? date : DateTime(last.year, last.month, last.day + 1);
-    return [city.isEmpty ? _c.cityName : city, TripFormat.dayMonthRange(from, to), _c.settings.peopleSummary]
-        .whereType<String>()
-        .where((t) => t.isNotEmpty)
+    final t = _travel;
+    if (t == null) return '';
+    final a = t.start, b = t.end;
+    return [t.city.name, if (a != null && b != null) TripFormat.dayMonthRange(a, b), TravelStrings.people(t.adults, t.children)]
+        .where((x) => x.isNotEmpty)
         .join(' · ');
   }
+
+  bool get _ended {
+    final end = _travel?.end;
+    return end != null && TripClock.dateOnly(end).isBefore(TripClock.today());
+  }
+
+  bool get _editable => (_travel?.writable ?? false) && !_ended;
+
+  @override
+  Widget build(BuildContext context) => RepliesScaffold(
+        tone: _tone,
+        title: TripStrings.stayReplies,
+        subtitle: _subtitle(),
+        art: ListingArt.hotel,
+        onBack: () => Get.back(),
+        body: _buildBody(),
+      );
 
   Widget _scroll(List<Widget> children, [String kind = 'list']) {
     _play(kind);
     return RefreshIndicator(
-      color: ListingTone.forest.g2,
-      onRefresh: _c.refreshEnquiries,
+      color: _tone.g2,
+      onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(bottom: DS.s(24) + MediaQuery.paddingOf(context).bottom),
@@ -225,84 +189,62 @@ class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProvid
     );
   }
 
-  Widget _buildBody() {
-    return Obx(() {
-      if (_c.tripGone.value) return const TripNotFoundView();
-      if (_c.plannerOff.value) {
+  Widget _buildBody() => Obx(() {
+        _enq.rows.length;
+        _enq.busyIds.length;
+        final id = _tripId;
+        if (_gone || id == null) return const TripNotFoundView();
+        final entries = _entries();
+        final loading = _enq.loadingTrips.contains(id);
+        if (entries.isEmpty && (loading || _travel == null && !_enq.failedTrips.contains(id))) {
+          _play('loading');
+          return ListView(
+            physics: const NeverScrollableScrollPhysics(),
+            children: const [ReplyCardSkeleton(), ReplyCardSkeleton(), ReplyCardSkeleton()],
+          );
+        }
+        if (entries.isEmpty && _enq.failedTrips.contains(id)) return _scroll([_error(_refresh)], 'failed');
+        if (entries.isEmpty) {
+          return _scroll([
+            RepliesEmpty(tone: _tone, art: ListingArt.roundPushpin, title: TripStrings.noRepliesYet, message: TripStrings.hostsReply),
+          ], 'empty');
+        }
+        final nothingToAsk = _editable && entries.every((e) => e.isRed);
         return _scroll([
-          RepliesEmpty(tone: _tone, art: ListingArt.compass, title: TripStrings.plannerOff, message: TripStrings.plannerOffSubtitle),
-        ], 'plannerOff');
-      }
-      final plan = _c.plan.value;
-      _c.enquiryList.length;
-      TripEnquiryController.to.busyIds.length;
-      if (plan == null && _c.openFailed.value) {
-        return _scroll([_error(_load)], 'openFailed');
-      }
-      final entries = plan == null ? const <_Entry>[] : _entries();
-      if (plan == null || (entries.isEmpty && (!_started || _c.enquiriesLoading.value))) {
-        _play('loading');
-        return ListView(
-          physics: const NeverScrollableScrollPhysics(),
-          children: const [ReplyCardSkeleton(), ReplyCardSkeleton(), ReplyCardSkeleton()],
-        );
-      }
-      if (entries.isEmpty && _c.enquiriesFailed.value) {
-        return _scroll([_error(_c.refreshEnquiries)], 'failed');
-      }
-      if (entries.isEmpty) {
-        return _scroll([
-          RepliesEmpty(tone: _tone, art: ListingArt.roundPushpin, title: TripStrings.noRepliesYet, message: TripStrings.hostsReply),
-        ], 'empty');
-      }
-      final nothingToAsk = !_c.isCompleted && entries.every((x) => x.enquiry?.isRed ?? false);
-      return _scroll([
-        if (nothingToAsk)
-          RepliesBanner(
-            bad: true,
-            art: ListingArt.roundPushpin,
-            text: TripStrings.allAsksEnded,
-            actionLabel: TripStrings.findAnother,
-            onAction: () => TripNavigation.reopenStayShortlist(_legIndex),
-          ),
-        for (var i = 0; i < entries.length; i++) _card(entries[i], i),
-        if (_similarRef(entries) case final ref?)
-          SimilarStaysCard(reference: ref, onFindAnother: () => TripNavigation.reopenStayShortlist(_legIndex)),
-        if (_canAskAnother(entries))
-          ArtPillButton(tone: _tone, art: ListingArt.hotel, label: TripStringsA5.askAnotherStay, onTap: () => TripNavigation.reopenStayShortlist(_legIndex)),
-      ], 'list');
-    });
-  }
+          if (nothingToAsk)
+            RepliesBanner(bad: true, art: ListingArt.roundPushpin, text: TripStrings.allAsksEnded, actionLabel: TripStrings.findAnother, onAction: _findAnother),
+          for (var i = 0; i < entries.length; i++) _card(entries[i]),
+          if (_similarRef(entries) case final ref?) SimilarStaysCard(reference: ref, onFindAnother: _findAnother),
+          if (_canAskAnother(entries)) ArtPillButton(tone: _tone, art: ListingArt.hotel, label: TripStringsA5.askAnotherStay, onTap: _findAnother),
+        ], 'list');
+      });
 
   static final ListingTone _tone = ListingTone.forest;
 
-  Widget _error(VoidCallback onRetry) => RepliesEmpty(
+  void _findAnother() {
+    final id = _tripId;
+    if (id != null) TripNavigation.openStay(id);
+  }
+
+  Widget _error(Future<void> Function() onRetry) => RepliesEmpty(
         tone: _tone,
         art: ListingArt.worldMap,
         title: TripStrings.couldNotLoad,
         message: TripStrings.checkConnection,
         actionLabel: TripStrings.retry,
-        onAction: onRetry,
+        onAction: () => onRetry(),
       );
 
-  String get _stepKey => 'stay:$_legIndex';
-
-  bool get _editable => !_c.isReadOnly && !_c.isDayPast(_day) && !_c.isCompleted;
-
-  bool _canAskAnother(List<_Entry> entries) {
-    if (_c.isReadOnly || _c.isDayPast(_day)) return false;
-    if (entries.any((x) => x.enquiry?.isBooked ?? false)) return false;
-    final free = Get.isRegistered<TripShortlistController>() ? TripShortlistController.to.freeOf(_stepKey, tripId: _c.trip.value?.id) : null;
-    if (free != null) return free > 0;
-    return entries.where((x) => (x.enquiry?.display.isOpen ?? false) && !(x.enquiry?.isQuiet ?? false)).length < _maxOpenAsks;
+  bool _canAskAnother(List<TripEnquiryModel> entries) {
+    if (!_editable || entries.any((e) => e.isBooked)) return false;
+    return entries.where((e) => e.display.isOpen && !e.isQuiet).length < _maxOpenAsks;
   }
 
-  TripEnquiryModel? _similarRef(List<_Entry> entries) {
-    if (!_editable || entries.any((x) => x.enquiry?.isBooked ?? false)) return null;
+  TripEnquiryModel? _similarRef(List<TripEnquiryModel> entries) {
+    if (!_editable || entries.any((e) => e.isBooked)) return null;
     TripEnquiryModel? best;
-    for (final x in entries) {
-      final e = x.enquiry;
-      if (e == null || e.tripId == null || e.day == null) continue;
+    for (final e in entries) {
+      if (!SimilarStaysSheet.canShow(e)) continue;
       final ended = e.isQuiet || e.isRed || (!e.isOpen && !e.isBooked);
       if (!ended) continue;
       final at = e.updatedAt ?? e.createdAt;
@@ -312,37 +254,31 @@ class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProvid
     return best;
   }
 
-  String? _legRange() {
-    final days = _c.legDays(_legIndex);
-    if (days.isEmpty) return null;
-    final first = _c.dateOf(days.first);
-    final last = _c.dateOf(days.last);
-    if (first == null || last == null) return null;
-    return TripFormat.dayMonthRange(first, DateTime(last.year, last.month, last.day + 1));
+  String? _range() {
+    final t = _travel;
+    final a = t?.start, b = t?.end;
+    return a == null || b == null ? null : TripFormat.dayMonthRange(a, b);
   }
 
-  Widget _card(_Entry x, int i) {
-    final e = x.enquiry;
-    if (e == null) return const SizedBox.shrink();
-    final busy = TripEnquiryController.to.busyIds.contains(e.id);
+  Widget _card(TripEnquiryModel e) {
+    final t = _travel;
     final notes = <(ReplyNote, String)>[
-      if (TripRepliesLegParts.wrongCityNote(context, _c, e) case final w?) (w, ListingArt.roundPushpin),
-      if (TripRepliesLegParts.oldDatesNote(_c, e) case final o?) (o, ListingArt.calendar),
+      if (t != null)
+        if (TripRepliesLegParts.oldDatesNote(t, e) case final o?) (o, ListingArt.calendar),
     ];
-    final canAsk = _editable && e.tripId != null && e.day != null;
     return TravellerEnquiryCard(
-      key: ValueKey('reply-${x.stayId}-${e.id}'),
+      key: ValueKey('reply-${e.listingId}-${e.id}'),
       enquiry: e,
-      phone: _phone(x),
-      listedPerNight: _listed(x),
-      busy: busy,
-      readOnly: _c.isReadOnly,
+      phone: _phone(e),
+      listedPerNight: _listed(e),
+      busy: _enq.busyIds.contains(e.id),
+      readOnly: !(t?.writable ?? false),
       highlighted: _flashId != null && _flashId == e.id,
       planNotes: notes,
-      tripRange: _legRange(),
-      onRefresh: _c.refreshEnquiries,
-      onSimilar: canAsk ? () => SimilarStaysSheet.show(context, reference: e) : null,
-      onFindAnother: _c.isReadOnly ? null : () => TripNavigation.reopenStayShortlist(_legIndex),
+      tripRange: _range(),
+      onRefresh: _refresh,
+      onSimilar: _editable && SimilarStaysSheet.canShow(e) ? () => SimilarStaysSheet.show(context, reference: e) : null,
+      onFindAnother: (t?.writable ?? false) ? _findAnother : null,
     );
   }
 }

@@ -91,12 +91,6 @@ void main() {
 
     final derived = SocialPerson.fromJson({'userId': 'x', 'name': 'Asha', 'completedTrips': 30});
     expect(derived.level, 3);
-
-    final trip = PublicTrip.fromJson({
-      'tripId': 't',
-      'owner': {'userId': 'o', 'name': 'Rahul Verma', 'completedTrips': 124, 'level': 4},
-    });
-    expect((trip.owner.completedTrips, trip.owner.level), (124, 4));
   });
 
   test('level-up inbox row shows the trophy of the level named in the copy', () {

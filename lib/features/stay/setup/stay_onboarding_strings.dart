@@ -1,0 +1,38 @@
+abstract final class StayOnboardingStrings {
+  static const aboutHeading = 'About your stay';
+  static const aboutSub = 'Tell us about your stay';
+  static const registrationHeading = 'Registration';
+  static const registrationSub = "Add your stay's registration details";
+  static const pinHeading = 'Pin your stay';
+  static const addressHeading = 'Stay address';
+  static const addressSub = 'Check the place and add the address';
+  static const photosHeading = 'Stay photos';
+  static const roomsHeading = 'Rooms';
+  static const rulesHeading = 'Rules';
+  static const rulesSub = 'Times, house rules and cancellation';
+
+  static const stayName = 'Stay Name';
+  static const stayType = 'Stay Type';
+  static const vehicleAccess = 'Vehicle Access';
+  static const hostLivesHere = 'Host Lives Here';
+  static const description = 'Description (optional)';
+  static const gstin = 'GSTIN (optional)';
+  static const district = 'District';
+  static const city = 'City / Area (optional)';
+  static const address = 'Address';
+  static const skip = 'Skip';
+  static const detecting = 'Detecting…';
+  static const noValue = '—';
+  static const myLocation = 'My location';
+  static const back = 'Back';
+  static const osm = '© OpenStreetMap contributors';
+
+  static const nextRegistration = 'Next: Registration';
+  static const nextLocation = 'Next: Location';
+  static const confirmLocation = 'Confirm location';
+  static const nextPhotos = 'Next: Photos';
+  static const nextRooms = 'Next: Rooms';
+  static const nextRules = 'Next: Rules';
+
+  static String districtLine(String name) => '$name district';
+}

@@ -30,9 +30,8 @@ class ShareEarlierSheet extends StatefulWidget {
   final ExpensesApi? api;
 
   static Future<ShareEnd?> show(BuildContext context, {required String tripId, required LatePrompt prompt, required List<MoneyPerson> travellers, ExpensesApi? api}) =>
-      showModalBottomSheet<ShareEnd>(
-        context: context,
-        isScrollControlled: true,
+      AppSheet.show<ShareEnd>(
+        context,
         useRootNavigator: true,
         backgroundColor: Colors.transparent,
         barrierColor: DesignColors.scrim,
@@ -75,10 +74,10 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
+    final height = MediaQuery.sizeOf(context).height;
     final name = widget.prompt.name;
     return ConstrainedBox(
-      constraints: BoxConstraints.tightFor(height: (mq.size.height - DS.s(300)).clamp(DS.s(360), mq.size.height - mq.padding.top - DS.s(56))),
+      constraints: BoxConstraints.tightFor(height: (height - DS.s(300)).clamp(DS.s(360), height - MediaQuery.viewPaddingOf(context).top - DS.s(56))),
       child: Material(
         color: DesignColors.surface,
         borderRadius: DS.br(const BorderRadius.only(topLeft: Radius.circular(32), topRight: Radius.circular(32))),
@@ -181,6 +180,7 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                   ],
                 ),
               ]),
+              const AppSheetSpacer(),
             ],
           );
         }),

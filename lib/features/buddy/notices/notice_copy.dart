@@ -1,5 +1,6 @@
 import '../../../config/app_routes.dart';
-import '../../social/shared/social_nav.dart';
+import '../../outings/models/outing_inbox_models.dart';
+import '../../outings/outing_route_names.dart';
 import '../shared/buddy_format.dart';
 import '../shared/buddy_look.dart';
 import 'models/notice_models.dart';
@@ -40,35 +41,15 @@ class NoticeView {
 }
 
 abstract final class NoticeCopy {
+  /// Rows of the plain owner-role list (`GET /notifications/notices` without a tab).
   static NoticeView? of(Notice n) {
     final actor = _text(n.actorName) ?? NoticeStrings.someone;
     final trip = _text(n.tripTitle) ?? NoticeStrings.yourTrip;
     final amount = n.amount;
     final many = n.count > 1;
-    final travellers = n.travellers;
     final item = _text(n.refTitle);
     final tripArgs = <String, dynamic>{'tripId': ?n.tripId};
     switch (n.kind) {
-      case NoticeKinds.buddyRequest:
-        return NoticeView(
-          title: NoticeStrings.buddyRequestTitle,
-          body: many ? NoticeStrings.buddyRequestMany(n.count) : NoticeStrings.buddyRequestOne(actor),
-          tag: NoticeStrings.tagBuddies,
-          art: BuddyArt.panda,
-          tone: NoticeTone.teal,
-          route: AppRoutes.buddies,
-          args: const {'tab': 'requests'},
-        );
-      case NoticeKinds.tripInvite:
-        return NoticeView(
-          title: NoticeStrings.tripInviteTitle,
-          body: NoticeStrings.tripInviteBody(actor, trip),
-          tag: NoticeStrings.tagTrip,
-          art: BuddyArt.luggage,
-          tone: NoticeTone.teal,
-          route: AppRoutes.tripInvite,
-          args: {'memberId': ?n.refId},
-        );
       case NoticeKinds.paymentSaidPaid:
         return NoticeView(
           title: NoticeStrings.saidPaidTitle(actor),
@@ -90,51 +71,6 @@ abstract final class NoticeCopy {
             NoticeStrings.notReceivedTitle, amount == null ? NoticeStrings.moneyNoAmount(trip) : NoticeStrings.notReceivedBody(actor, BuddyFormat.rupees(amount)), tripArgs);
       case NoticeKinds.expensesChanged:
         return _money(NoticeStrings.expensesTitle, many ? NoticeStrings.expensesMany(n.count, trip) : NoticeStrings.expensesOne(actor, trip), tripArgs);
-      case NoticeKinds.tripRemoved:
-        return NoticeView(
-          title: NoticeStrings.removedTitle,
-          body: NoticeStrings.removedBody(actor, trip),
-          tag: NoticeStrings.tagTrip,
-          art: BuddyArt.luggage,
-          tone: NoticeTone.indigo,
-          route: AppRoutes.tripView,
-          args: tripArgs,
-        );
-      case NoticeKinds.tripDeleted:
-        final named = _text(n.actorName);
-        return NoticeView(
-          title: NoticeStrings.deletedTitle,
-          body: named == null ? NoticeStrings.deletedNoActor : NoticeStrings.deletedBody(named),
-          tag: NoticeStrings.tagTrip,
-          art: BuddyArt.luggage,
-          tone: NoticeTone.indigo,
-          route: AppRoutes.tripView,
-          args: {...tripArgs, 'deleted': true},
-        );
-      case NoticeKinds.buddyAccepted:
-        return _buddies(NoticeStrings.acceptedTitle, many ? NoticeStrings.acceptedMany(actor, n.count - 1) : NoticeStrings.acceptedOne(actor));
-      case NoticeKinds.newBuddy:
-        return _buddies(NoticeStrings.newBuddyTitle, many ? NoticeStrings.newBuddyMany(n.count) : NoticeStrings.newBuddyOne(actor));
-      case NoticeKinds.tripJoined:
-        return NoticeView(
-          title: NoticeStrings.joinedTitle(actor),
-          body: travellers == null || travellers < 2 ? NoticeStrings.joinedNoCount(trip) : NoticeStrings.joinedBody(trip, travellers),
-          tag: NoticeStrings.tagTrip,
-          art: BuddyArt.luggage,
-          tone: NoticeTone.indigo,
-          route: AppRoutes.tripTravellers,
-          args: tripArgs,
-        );
-      case NoticeKinds.planUpdated:
-        return NoticeView(
-          title: NoticeStrings.planTitle,
-          body: many || amount == null || amount < 1 ? NoticeStrings.planNoDay(actor, trip) : NoticeStrings.planDay(actor, amount, trip),
-          tag: NoticeStrings.tagTrip,
-          art: BuddyArt.compass,
-          tone: NoticeTone.indigo,
-          route: AppRoutes.tripView,
-          args: tripArgs,
-        );
       case NoticeKinds.expenseAdded:
         return _money(
           NoticeStrings.expenseAddedTitle,
@@ -142,24 +78,6 @@ abstract final class NoticeCopy {
           tripArgs,
           BuddyArt.taxi,
         );
-      case NoticeKinds.followRequest:
-        return _social(n, NoticeStrings.followRequest(actor), null, AppRoutes.followRequests, const {'tab': SocialNav.tabReceived});
-      case NoticeKinds.newFollower:
-        return _social(n, NoticeStrings.newFollower(actor), null, AppRoutes.traveller, {'userId': ?n.actorUserId});
-      case NoticeKinds.followAccepted:
-        return _social(n, NoticeStrings.followAccepted(actor), null, AppRoutes.traveller, {'userId': ?n.actorUserId});
-      case NoticeKinds.joinRequest:
-        final note = _text(n.preview);
-        return _social(n, NoticeStrings.joinRequest(actor, _text(n.tripCity)), note == null ? null : NoticeStrings.quoted(note), AppRoutes.joinRequests, tripArgs, place: _text(n.tripCity));
-      case NoticeKinds.joinAccepted:
-        return _social(n, NoticeStrings.joinAccepted(actor, _text(n.tripCity)), NoticeStrings.joinAcceptedPreview, AppRoutes.tripView, tripArgs, place: _text(n.tripCity));
-      case NoticeKinds.joinDeclined:
-        return _social(n, NoticeStrings.joinDeclined(_text(n.tripCity)), null, AppRoutes.travelBuddies, const {}, place: _text(n.tripCity));
-      case NoticeKinds.followedPosted:
-        return _social(n, NoticeStrings.followedPosted(actor, _text(n.tripCity)), null, AppRoutes.tripPost, tripArgs, place: _text(n.tripCity));
-      case NoticeKinds.nearbyPosted:
-        final one = !many && n.tripId != null;
-        return _social(n, one ? NoticeStrings.nearbyPostedOne(actor) : NoticeStrings.nearbyPostedMany(n.count), null, one ? AppRoutes.tripPost : AppRoutes.travelBuddies, one ? tripArgs : const {});
       case NoticeKinds.shareChanged:
         return _money(
           NoticeStrings.shareChangedTitle,
@@ -168,33 +86,88 @@ abstract final class NoticeCopy {
           BuddyArt.hotel,
         );
     }
-    return null;
+    if (!NoticeKinds.known(n.kind)) return null;
+    return ofRow(NoticeRow(id: n.id, kind: n.kind, tripId: n.tripId, tripTitle: n.tripTitle, createdAt: n.updatedAt ?? n.createdAt, read: n.isRead), actorName: n.actorName, actorPhotoUrl: n.actorPhotoUrl, actorId: n.actorUserId);
   }
 
-  static NoticeView _social(Notice n, String line, String? preview, String route, Map<String, dynamic> args, {String? place}) => NoticeView(
-        title: line,
-        body: preview ?? '',
-        tag: NoticeStrings.tagBuddies,
-        art: BuddyArt.panda,
-        tone: NoticeTone.teal,
-        route: route,
-        args: args,
-        social: true,
-        actorName: _text(n.actorName),
-        actorPhotoUrl: n.actorPhotoUrl,
-        actorSeed: n.actorUserId ?? n.id,
-        place: place,
-      );
-
-  static NoticeView _buddies(String title, String body) => NoticeView(
-        title: title,
-        body: body,
-        tag: NoticeStrings.tagBuddies,
-        art: BuddyArt.panda,
-        tone: NoticeTone.teal,
-        route: AppRoutes.buddies,
-        args: const {'tab': 'buddies'},
-      );
+  /// Rows of the traveller tabs (`NoticeRowDto`, frames N1 / N1c and COPY_FOR_OWNER section 11). `tripTitle == null` means the
+  /// reader can no longer see the outing: the row says "a plan" and opens nothing.
+  static NoticeView? ofRow(NoticeRow n, {String? actorName, String? actorPhotoUrl, String? actorId}) {
+    final a = n.actor;
+    final fullName = _text(a?.name) ?? _text(actorName);
+    final first = fullName == null ? NoticeStrings.someone : fullName.split(RegExp(r'\s+')).first;
+    final photo = a?.photoUrl ?? actorPhotoUrl;
+    final seed = a?.userId ?? actorId ?? n.id;
+    final title = _text(n.tripTitle);
+    final visible = title != null && n.tripId != null;
+    final t = title ?? NoticeStrings.aPlan(false);
+    final page = visible ? <String, dynamic>{'tripId': n.tripId} : const <String, dynamic>{};
+    final pageRoute = visible ? OutingRouteNames.page : null;
+    NoticeView person(String line, String body, String? route, Map<String, dynamic> args) => NoticeView(
+          title: line,
+          body: body,
+          tag: NoticeStrings.tagFriends,
+          art: BuddyArt.panda,
+          tone: NoticeTone.teal,
+          route: route,
+          args: args,
+          social: true,
+          actorName: fullName,
+          actorPhotoUrl: photo,
+          actorSeed: seed,
+        );
+    NoticeView plan(String line, String body, String? route, Map<String, dynamic> args) => NoticeView(
+          title: line,
+          body: body,
+          tag: NoticeStrings.tagPlan,
+          art: BuddyArt.luggage,
+          tone: NoticeTone.indigo,
+          route: route,
+          args: args,
+        );
+    final userArgs = <String, dynamic>{'userId': ?(a?.userId ?? actorId)};
+    switch (n.kind) {
+      case NoticeKinds.friendRequest:
+        return person(NoticeStrings.friendRequestRow(first), NoticeStrings.friendRequestLine, OutingRouteNames.friendRequests, const {});
+      case NoticeKinds.friendAccepted:
+        return person(NoticeStrings.friendAcceptedRow(first), NoticeStrings.friendAcceptedLine, userArgs.isEmpty ? null : AppRoutes.traveller, userArgs);
+      case NoticeKinds.joinRequest:
+        return person(NoticeStrings.joinRequestRow(first, t), NoticeStrings.joinRequestLine, pageRoute, visible ? {...page, 'openRequests': true} : page);
+      case NoticeKinds.planInvite:
+        return person(NoticeStrings.planInviteRow(first, t), NoticeStrings.planInviteLine, pageRoute, page);
+      case NoticeKinds.planJoined:
+      case NoticeKinds.friendJoined:
+        return person(NoticeStrings.joinedRow(first, t), NoticeStrings.goingNowLine, pageRoute, page);
+      case NoticeKinds.linkJoined:
+        return person(NoticeStrings.linkJoinedRow(first, t), NoticeStrings.goingNowLine, pageRoute, page);
+      case NoticeKinds.joinAccepted:
+        return plan(NoticeStrings.joinAcceptedRow(t), NoticeStrings.joinAcceptedLine, pageRoute, page);
+      case NoticeKinds.joinDeclined:
+        return plan(NoticeStrings.joinDeclinedRow, NoticeStrings.joinDeclinedLine(t), OutingRouteNames.feed, const {});
+      case NoticeKinds.memberRemoved:
+        return plan(NoticeStrings.removedRow(t), NoticeStrings.removedLine, OutingRouteNames.feed, const {});
+      case NoticeKinds.planUpdated:
+        return plan(NoticeStrings.updatedRow(t), NoticeStrings.updatedLine, pageRoute, page);
+      case NoticeKinds.planDeleted:
+        return plan(NoticeStrings.cancelledRow(t), NoticeStrings.cancelledLine, OutingRouteNames.myOutings, const {});
+      case NoticeKinds.planHidden:
+        return plan(NoticeStrings.hiddenRow, NoticeStrings.hiddenLine, OutingRouteNames.myOutings, const {});
+      case NoticeKinds.nearbyPosted:
+        return person(NoticeStrings.nearbyRow(first), NoticeStrings.nearbyLine, pageRoute ?? OutingRouteNames.feed, page);
+      case NoticeKinds.planLimitsChanged:
+        return plan(NoticeStrings.lockedRow, NoticeStrings.lockedLine, OutingRouteNames.myOutings, const {});
+      case NoticeKinds.plansStarting:
+        return plan(title == null ? NoticeStrings.startsRow : title, NoticeStrings.startsLine, pageRoute, page);
+      case NoticeKinds.paymentSaidPaid:
+      case NoticeKinds.settleReminder:
+      case NoticeKinds.paymentNotReceived:
+      case NoticeKinds.expensesChanged:
+      case NoticeKinds.expenseAdded:
+      case NoticeKinds.shareChanged:
+        return _money(NoticeStrings.expensesRow, NoticeStrings.expensesLine, page);
+    }
+    return null;
+  }
 
   static NoticeView _money(String title, String body, Map<String, dynamic> args, [String art = BuddyArt.moneyBag]) => NoticeView(
         title: title,
@@ -202,7 +175,7 @@ abstract final class NoticeCopy {
         tag: NoticeStrings.tagExpenses,
         art: art,
         tone: NoticeTone.rose,
-        route: AppRoutes.tripExpenses,
+        route: args.isEmpty ? null : AppRoutes.tripExpenses,
         args: args,
       );
 

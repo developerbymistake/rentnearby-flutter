@@ -27,6 +27,7 @@ abstract final class Alpha {
   static const double v90 = 0.90;
   static const double v92 = 0.92;
   static const double v93 = 0.93;
+  static const double v97 = 0.97;
   static const double v04 = 0.04;
   static const double v10 = 0.10;
   static const double v15 = 0.15;

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'trip_geo.dart';
 
 class TripStayQuoteLine {
@@ -16,16 +18,26 @@ class TripStayQuoteLine {
       );
 }
 
-// Where the night sits: the day's spots in route order and the next morning's first spot (same city), if any.
-class TripStayNight {
-  final List<TripPoint> spots;
-  final TripPoint? next;
+/// What a stay is measured against: CASE A the city centre (one point), CASE B every place of the plan (07 D12).
+class TripStayAnchor {
+  final List<TripPoint> points;
 
-  const TripStayNight({required this.spots, this.next});
+  TripStayAnchor(Iterable<TripPoint> points) : points = List.unmodifiable(points.where(TripGeo.valid));
 
-  List<TripPoint> get points => [...spots, ?next];
+  bool get isEmpty => points.isEmpty;
 
-  TripPoint? get evening => spots.isEmpty ? null : spots.last;
+  /// Average km from [p] to all anchor points, and the nearest one (for the 50 km early cut).
+  ({double avg, double nearest}) measure(TripPoint p) {
+    if (points.isEmpty) return (avg: double.infinity, nearest: double.infinity);
+    var sum = 0.0;
+    var near = double.infinity;
+    for (final a in points) {
+      final d = TripGeo.km(p, a);
+      sum += d;
+      if (d < near) near = d;
+    }
+    return (avg: sum / points.length, nearest: near);
+  }
 }
 
 class TripStayFit {
@@ -35,9 +47,9 @@ class TripStayFit {
   final int? quotePerNight;
   final int? quoteTotal;
   final List<TripStayQuoteLine> quoteLines;
+
+  /// The distance the card shows ("About N km away"): the average km to the anchor points.
   final double nearestKm;
-  final int nearestIndex;
-  final double detourKm;
 
   const TripStayFit({
     required this.id,
@@ -47,29 +59,26 @@ class TripStayFit {
     this.quoteTotal,
     this.quoteLines = const [],
     required this.nearestKm,
-    this.nearestIndex = 0,
-    required this.detourKm,
   });
+
+  double get avgKm => nearestKm;
 }
 
-// Trip stay ranking: fits the party, then paid rank, then the night's added travel
-// (last spot of the day -> stay -> first spot of the next morning), then the nearest spot, then id.
+// Stay ranking on dates (07 D12): fits the party, then paid rank, then the average km to the anchor, then id.
 class TripStayRank {
-  static double detourKm(TripPoint stay, TripPoint evening, TripPoint? next) {
-    if (next == null) return TripGeo.km(evening, stay);
-    final d = TripGeo.km(evening, stay) + TripGeo.km(stay, next) - TripGeo.km(evening, next);
-    return d < 0 ? 0 : d;
-  }
+  /// Above this many stay x point pairs the ranking runs off the UI thread.
+  static const int isolatePairs = 20000;
 
-  static TripStayFit? evaluate(Map<String, dynamic> json, TripStayNight night) {
+  /// A stay farther than this from every anchor point is left out (R5).
+  static const double cutKm = 50;
+
+  static TripStayFit? evaluate(Map<String, dynamic> json, TripStayAnchor anchor) {
     final id = json['id'];
     final lat = (json['latitude'] as num?)?.toDouble();
     final lng = (json['longitude'] as num?)?.toDouble();
     if (id is! String || lat == null || lng == null) return null;
     final at = (lat: lat, lng: lng);
-    final points = night.points;
-    final near = TripGeo.valid(at) ? TripGeo.nearest(at, points) : null;
-    final evening = night.evening;
+    final m = TripGeo.valid(at) ? anchor.measure(at) : (avg: double.infinity, nearest: double.infinity);
     final lines = json['quoteLines'];
     return TripStayFit(
       id: id,
@@ -77,12 +86,8 @@ class TripStayRank {
       fits: json['fits'] is bool ? json['fits'] as bool : null,
       quotePerNight: (json['quotePerNight'] as num?)?.toInt(),
       quoteTotal: (json['quoteTotal'] as num?)?.toInt(),
-      quoteLines: lines is List
-          ? [for (final l in lines.whereType<Map<String, dynamic>>()) TripStayQuoteLine.fromJson(l)]
-          : const [],
-      nearestKm: near?.km ?? double.infinity,
-      nearestIndex: near?.index ?? 0,
-      detourKm: evening == null || !TripGeo.valid(at) ? (near?.km ?? double.infinity) : detourKm(at, evening, night.next),
+      quoteLines: lines is List ? [for (final l in lines.whereType<Map<String, dynamic>>()) TripStayQuoteLine.fromJson(l)] : const [],
+      nearestKm: m.avg,
     );
   }
 
@@ -93,24 +98,43 @@ class TripStayRank {
     if (c != 0) return c;
     c = b.priorityRank.compareTo(a.priorityRank);
     if (c != 0) return c;
-    c = a.detourKm.compareTo(b.detourKm);
-    if (c != 0) return c;
-    c = a.nearestKm.compareTo(b.nearestKm);
+    c = a.avgKm.compareTo(b.avgKm);
     return c != 0 ? c : a.id.compareTo(b.id);
   }
 
-  // Deduped by id (first wins), kept within radiusKm of the night's points, ranked by compare.
-  static List<TripStayFit> rank(Iterable<Map<String, dynamic>> rows, TripStayNight night, double radiusKm) {
+  /// Deduped by id (first wins); with an anchor, stays farther than [cutKm] from every point are cut; ranked by [compare].
+  static List<TripStayFit> rank(Iterable<Map<String, dynamic>> rows, TripStayAnchor anchor) {
     final seen = <String>{};
     final out = <TripStayFit>[];
     for (final r in rows) {
-      final f = evaluate(r, night);
-      if (f == null || !seen.add(f.id) || f.nearestKm > radiusKm) continue;
+      final f = evaluate(r, anchor);
+      if (f == null || !seen.add(f.id)) continue;
+      if (!anchor.isEmpty && _beyondCut(r, anchor)) continue;
       out.add(f);
     }
     out.sort(compare);
     return out;
   }
 
+  static bool _beyondCut(Map<String, dynamic> r, TripStayAnchor anchor) {
+    final lat = (r['latitude'] as num?)?.toDouble();
+    final lng = (r['longitude'] as num?)?.toDouble();
+    if (lat == null || lng == null) return true;
+    final p = (lat: lat, lng: lng);
+    return TripGeo.valid(p) && anchor.measure(p).nearest > cutKm;
+  }
+
+  static bool needsIsolate(int stays, int points) => stays * (points < 1 ? 1 : points) > isolatePairs;
+
+  /// Same as [rank]; runs in an isolate when the list is large (5,000 stays x 60 places on a low-end phone).
+  static Future<List<TripStayFit>> rankAsync(List<Map<String, dynamic>> rows, TripStayAnchor anchor) {
+    if (!needsIsolate(rows.length, anchor.points.length)) return SynchronousFuture(rank(rows, anchor));
+    final pts = [for (final p in anchor.points) [p.lat, p.lng]];
+    return compute(_rankInIsolate, (rows: rows, points: pts));
+  }
+
   static int? priceOf(TripStayFit? f, int? listed) => f?.quotePerNight ?? listed;
 }
+
+List<TripStayFit> _rankInIsolate(({List<Map<String, dynamic>> rows, List<List<double>> points}) a) =>
+    TripStayRank.rank(a.rows, TripStayAnchor([for (final p in a.points) (lat: p[0], lng: p[1])]));

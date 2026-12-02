@@ -1,49 +1,58 @@
 import 'dart:async';
 
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
-import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:bakhli/utils/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../outings/data/outing_errors.dart';
+import '../../outings/dates/travel_details_gate.dart';
+import '../../outings/dates/travel_refusals.dart';
+import '../../outings/outing_look.dart';
+import '../../outings/outing_nav.dart';
+import '../../outings/outing_strings.dart';
 import '../controllers/trip_taxi_request_controller.dart';
 import '../models/taxi_request_models.dart';
 import '../trip_strings_taxi_request.dart';
+import '../utils/taxi_request_errors.dart';
 import '../utils/taxi_request_form.dart';
 import '../utils/taxi_result.dart';
-import '../utils/taxi_request_errors.dart';
-import '../widgets/taxi_request/taxi_day_rows.dart';
-import '../widgets/taxi_request/taxi_option_row.dart';
-import '../widgets/taxi_request/taxi_request_look.dart';
-import '../widgets/taxi_request/taxi_segmented.dart';
-import '../widgets/taxi_request/taxi_step_dots.dart';
-import '../widgets/trip_plan_header.dart';
+import '../widgets/hub/hub_art.dart';
+import '../widgets/taxi_request/taxi_date_rows.dart';
+import '../widgets/taxi_request/taxi_dates_strings.dart';
+import '../widgets/taxi_request/your_places_card.dart';
 
 enum TaxiRequestStep { pickup, sightseeing, drop, car }
 
+/// Taxi request on dates (frames 14a-14e; event E12, E13) on the create-flow shell: one question per step, the CTA in
+/// the dock. A plan asks pickup, sightseeing days, drop and car; an event asks only pickup and car.
 class TripTaxiRequestScreen extends StatefulWidget {
   const TripTaxiRequestScreen({
     super.key,
     required this.controller,
     required this.tripId,
-    required this.rows,
     required this.onSent,
-    this.dayStats = const [],
-    this.onTryAnotherCity,
+    this.placeNames = const [],
+    this.placesByDate = const {},
     this.onBack,
   });
 
   final TripTaxiRequestController controller;
   final String tripId;
-  final List<TaxiRequestDayRow> rows;
-  final List<TaxiDayStat> dayStats;
   final void Function(TaxiRequest request) onSent;
-  final VoidCallback? onTryAnotherCity;
+
+  /// Names of the plan's places (case B); the switch shares them with the driver.
+  final List<String> placeNames;
+
+  /// Places of manual days, by date (shown under the date when shared).
+  final Map<DateTime, List<String>> placesByDate;
   final VoidCallback? onBack;
 
-  static const double _maxWidth = 640;
-  static const double _buttonFont = 14;
+  static const Key loadingKey = ValueKey('taxi_request_loading');
+  static const Key retryKey = ValueKey('taxi_request_retry');
+  static const Key skipSightseeingKey = ValueKey('taxi_no_sightseeing');
+  static const Key summaryKey = ValueKey('taxi_request_card');
+  static const Key hintKey = ValueKey('taxi_request_summary');
 
   @override
   State<TripTaxiRequestScreen> createState() => _TripTaxiRequestScreenState();
@@ -52,10 +61,11 @@ class TripTaxiRequestScreen extends StatefulWidget {
 class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
   TaxiRequestStep _step = TaxiRequestStep.pickup;
   bool _dropOther = false;
+  bool _datesAsked = false;
 
   TripTaxiRequestController get _c => widget.controller;
 
-  static const int _count = 4;
+  ListingTone get _tone => OutingLook.plan;
 
   @override
   void initState() {
@@ -64,37 +74,58 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
   }
 
   Future<void> _load() async {
-    await _c.loadPlaces(
-      widget.tripId,
-      planDays: [for (final r in widget.rows) r.day],
-      dayStats: widget.dayStats,
-      pastDays: TaxiDayRows.pastOf(widget.rows),
-    );
-  }
-
-  void _edit(TaxiRequestForm Function(TaxiRequestForm f) change) => _c.editForm(change);
-
-  void _goTo(TaxiRequestStep step) {
-    if (step != _step) setState(() => _step = step);
-  }
-
-  void _back() {
-    if (_step.index > 0) {
-      _goTo(TaxiRequestStep.values[_step.index - 1]);
-    } else {
-      (widget.onBack ?? () => Get.back())();
+    final r = await _c.loadPlaces(widget.tripId);
+    if (!mounted) return;
+    if (r case TaxiRefused(:final type) when TravelDetailsGate.isDatesRequiredType(type) && !_datesAsked) {
+      _datesAsked = true;
+      final saved = await TravelDetailsGate.open(widget.tripId, TravelPurpose.taxi);
+      if (!mounted) return;
+      if (saved == true) {
+        await _c.loadPlaces(widget.tripId);
+      } else {
+        _leave();
+      }
     }
   }
 
-  void _next() {
-    if (_step.index < _count - 1) _goTo(TaxiRequestStep.values[_step.index + 1]);
+  void _leave() => (widget.onBack ?? () => Get.back())();
+
+  List<TaxiRequestStep> _steps(TaxiRequestForm f) =>
+      f.isEvent ? const [TaxiRequestStep.pickup, TaxiRequestStep.car] : TaxiRequestStep.values;
+
+  void _edit(TaxiRequestForm Function(TaxiRequestForm f) change) => _c.editForm(change);
+
+  void _back(TaxiRequestForm? f) {
+    final steps = f == null ? TaxiRequestStep.values : _steps(f);
+    final i = steps.indexOf(_step);
+    if (i > 0) {
+      setState(() => _step = steps[i - 1]);
+    } else {
+      _leave();
+    }
   }
 
-  Future<void> _send() => _handle(_c.send());
+  void _next(TaxiRequestForm f) {
+    final steps = _steps(f);
+    final i = steps.indexOf(_step);
+    if (i >= 0 && i < steps.length - 1) setState(() => _step = steps[i + 1]);
+  }
 
-  Future<void> _handle(Future<TaxiResult<TaxiRequest>> pending) async {
-    final r = await pending;
+  Future<void> _send() async {
+    var r = await _c.send();
     if (!mounted) return;
+    if (r case TaxiRefused(:final type) when TravelDetailsGate.isDatesRequiredType(type)) {
+      final saved = await TravelDetailsGate.open(widget.tripId, TravelPurpose.taxi);
+      if (!mounted || saved != true) return;
+      await _c.loadPlaces(widget.tripId);
+      if (!mounted) return;
+      r = await _c.send();
+      if (!mounted) return;
+    }
+    await _handle(r);
+  }
+
+  Future<void> _handle(TaxiResult<TaxiRequest> r) async {
     switch (r) {
       case TaxiOk<TaxiRequest>(:final value):
         widget.onSent(value);
@@ -110,12 +141,17 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
       case TaxiRefused<TaxiRequest>(:final type) when type == 'PickupNotAvailable' || type == 'DropNotAvailable':
         final pickup = type == 'PickupNotAvailable';
         AppToast.error(r.message ?? (pickup ? TripStringsTaxiRequest.pickupGone : TripStringsTaxiRequest.dropGone));
-        await _load();
+        await _c.loadPlaces(widget.tripId);
         if (!mounted) return;
         setState(() {
           _dropOther = false;
           _step = pickup ? TaxiRequestStep.pickup : TaxiRequestStep.drop;
         });
+      case TaxiRefused<TaxiRequest>(:final type, :final statusCode)
+          when type == OutingErrorTypes.itemLockedByPlan || type == OutingErrorTypes.outingHidden || type == OutingErrorTypes.tripCompleted:
+        TravelRefusals.show(OutingFailure.fromRefusal(type: type, status: statusCode));
+      case TaxiRefused<TaxiRequest>(:final type) when type == OutingErrorTypes.eventTooSoon:
+        AppToast.error(TaxiFormCopy.eventTooSoon);
       case TaxiPaused<TaxiRequest>():
         break;
       case TaxiOffline<TaxiRequest>():
@@ -130,10 +166,10 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
         AppToast.error(TripStringsTaxiRequest.allDriversBusy);
       case TaxiRefused<TaxiRequest>(:final type) when TaxiRequestErrors.isSeatsError(type):
         AppToast.error(TaxiRequestErrors.seatsMessage(type));
-        await _load();
-      case TaxiRefused<TaxiRequest>(:final type) when TaxiRequestErrors.isDayInPast(type):
+        await _c.loadPlaces(widget.tripId);
+      case TaxiRefused<TaxiRequest>(:final type) when TaxiRequestErrors.isDayInPast(type) || type == OutingErrorTypes.sightseeingDatesInvalid:
         AppToast.error(TaxiRequestErrors.dayInPastMessage(type));
-        await _load();
+        await _c.loadPlaces(widget.tripId);
       case TaxiRefused<TaxiRequest>(:final message):
         AppToast.error(message ?? TripStringsTaxiRequest.sendFailed);
       case TaxiFailed<TaxiRequest>(:final message):
@@ -147,7 +183,7 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
     final cancelOld = await Dialog3D.show<bool>(
       context,
       builder: (ctx) => Dialog3D(
-        tone: ListingTone.indigo,
+        tone: _tone,
         art: TravelIcon.taxi,
         title: TripStringsTaxiRequest.legacyTitle,
         body: TripStringsTaxiRequest.legacyBody,
@@ -162,200 +198,195 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
       ),
     );
     if (cancelOld != true || !mounted) return;
-    await _handle(_c.cancelLegacyTaxi());
+    await _handle(await _c.cancelLegacyTaxi());
   }
-
-  String _stepName(TaxiRequestStep s) => switch (s) {
-        TaxiRequestStep.pickup => TripStringsTaxiRequest.pickupStep,
-        TaxiRequestStep.sightseeing => TripStringsTaxiRequest.sightseeingStep,
-        TaxiRequestStep.drop => TripStringsTaxiRequest.dropStep,
-        TaxiRequestStep.car => TripStringsTaxiRequest.carTitle,
-      };
 
   @override
-  Widget build(BuildContext context) {
-    final tone = ListingTone.indigo;
-    final name = _stepName(_step);
-    return PopScope(
-      canPop: _step == TaxiRequestStep.pickup,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _back();
-      },
-      child: Scaffold(
-        backgroundColor: DesignColors.scaffold,
-        body: Column(
-          children: [
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: TripFlowHeader(
-                title: TripStringsTaxiRequest.title,
-                subtitle: TripStringsTaxiRequest.stepOf(_step.index + 1, _count, name),
-                onBack: _back,
-                trailing: [_menu()],
-                bottom: TaxiStepDots(step: _step.index, count: _count, name: name),
-              ),
-            ),
-            Expanded(
-              child: Obx(() {
-                final form = _c.form.value;
-                final places = _c.places.value;
-                if (form == null || places == null) return _loading(tone);
-                return Column(
-                  children: [
-                    Expanded(child: _body(form, places)),
-                    _bottom(form, places, tone),
-                  ],
-                );
-              }),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _menu() => PopupMenuButton<int>(
-        key: const ValueKey('taxi_request_menu'),
-        tooltip: TripStringsTaxiRequest.moreOptions,
-        padding: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: DS.circular(12)),
-        color: DesignColors.surface,
-        onSelected: (_) => (widget.onTryAnotherCity ?? () => Get.back())(),
-        itemBuilder: (_) => [
-          PopupMenuItem<int>(
-            value: 0,
-            child: Text(TripStringsTaxiRequest.tryAnotherCity, style: Ink3D.text(13, FontWeight.w600, Ink3D.title)),
+  Widget build(BuildContext context) => Obx(() {
+        final form = _c.form.value;
+        final places = _c.places.value;
+        final steps = form == null ? TaxiRequestStep.values : _steps(form);
+        final index = steps.indexOf(_step).clamp(0, steps.length - 1).toInt();
+        if (form != null && !steps.contains(_step)) _step = steps.first;
+        return PopScope(
+          canPop: index == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _back(form);
+          },
+          child: CreateFlowScaffold(
+            tone: _tone,
+            title: TripStringsTaxiRequest.title,
+            stepIndex: index,
+            stepCount: form == null ? 0 : steps.length,
+            onBack: () => _back(form),
+            question: form == null || places == null ? null : _question(form, places),
+            body: form == null || places == null ? _loading() : _body(form, places),
+            footer: form == null || places == null ? const SizedBox.shrink() : _footer(form, places),
           ),
-        ],
-        child: TripMenuDots.box(),
-      );
+        );
+      });
 
-  Widget _loading(ListingTone tone) {
-    if (_c.isBusy(TaxiAction.places)) {
-      return Center(child: CircularProgressIndicator(color: tone.g2));
+  Widget _loading() {
+    if (_c.isBusy(TaxiAction.places) || !_c.hasFailed(TaxiAction.places)) {
+      return Center(key: TripTaxiRequestScreen.loadingKey, child: KitDots(color: _tone.g2));
     }
     return Center(
       child: Padding(
         padding: DS.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(TripStringsTaxiRequest.loadFailed, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w600, Ink3D.sub)),
-            Gap.v(14),
-            WhitePillButton(
-              key: const ValueKey('taxi_request_retry'),
-              tone: tone,
-              label: TripStringsTaxiRequest.retry,
-              onTap: () => unawaited(_load()),
-              expand: false,
-              height: 44,
-              fontSize: TripTaxiRequestScreen._buttonFont,
-            ),
-          ],
+        child: StateCard.error(
+          key: TripTaxiRequestScreen.retryKey,
+          title: TripStringsTaxiRequest.loadFailed,
+          message: OutingStrings.failed,
+          actionLabel: TripStringsTaxiRequest.retry,
+          onAction: () => unawaited(_load()),
+          layout: StateLayout.plain,
         ),
       ),
     );
+  }
+
+  Widget _question(TaxiRequestForm form, TaxiPickupPlaces places) {
+    switch (_step) {
+      case TaxiRequestStep.pickup:
+        if (form.isEvent) {
+          final at = places.eventAt;
+          return QuestionBlock(
+            tone: _tone,
+            art: HubArt.yellowTaxi,
+            title: OutingStrings.eventPickupTitle,
+            sub: at == null
+                ? TripStringsTaxiRequest.pickupSub
+                : OutingStrings.eventPickupSub(places.eventPlace ?? places.city.name, TaxiDatesStrings.day(at.toLocal()), TaxiDatesStrings.time(at)),
+          );
+        }
+        final d = form.pickupDate;
+        return QuestionBlock(
+          tone: _tone,
+          art: HubArt.yellowTaxi,
+          title: OutingStrings.pickupTitle,
+          sub: form.pickupPast
+              ? TripStringsTaxiRequest.pickupPassed
+              : (d == null ? TripStringsTaxiRequest.pickupSub : OutingStrings.pickupSub(TaxiDatesStrings.day(d))),
+        );
+      case TaxiRequestStep.sightseeing:
+        return QuestionBlock(tone: _tone, title: OutingStrings.taxiDaysTitle, sub: OutingStrings.taxiDaysSub);
+      case TaxiRequestStep.drop:
+        return QuestionBlock(
+          tone: _tone,
+          art: HubArt.yellowTaxi,
+          title: TripStringsTaxiRequest.dropQuestion,
+          sub: form.dropPast ? TripStringsTaxiRequest.dropPassed : TripStringsTaxiRequest.dropSub,
+        );
+      case TaxiRequestStep.car:
+        return QuestionBlock(
+          tone: _tone,
+          art: HubArt.yellowTaxi,
+          title: TripStringsTaxiRequest.carQuestion,
+          sub: TripStringsTaxiRequest.setFromTravellers(places.travellers),
+        );
+    }
   }
 
   Widget _body(TaxiRequestForm form, TaxiPickupPlaces places) {
-    final tone = ListingTone.indigo;
     final content = switch (_step) {
       TaxiRequestStep.pickup => _pickupStep(form, places),
-      TaxiRequestStep.sightseeing => _sightseeingStep(form),
+      TaxiRequestStep.sightseeing => _sightseeingStep(form, places),
       TaxiRequestStep.drop => _dropStep(form, places),
       TaxiRequestStep.car => _carStep(form, places),
     };
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: TripTaxiRequestScreen._maxWidth),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
-          child: SingleChildScrollView(
-            key: ValueKey('taxi_step_${_step.name}'),
-            padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(16), DS.s(18), DS.gv(20)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_c.paused.value) ...[
-                  Container(
-                    key: const ValueKey('taxi_request_paused'),
-                    padding: DS.sym(h: 14, v: 10),
-                    decoration: BoxDecoration(color: tone.tint, borderRadius: DS.circular(14)),
-                    child: Text(TripStringsTaxiRequest.paused, style: Ink3D.text(13, FontWeight.w700, tone.text)),
-                  ),
-                  Gap.v(14),
-                ],
-                ...content,
-              ],
-            ),
-          ),
-        ),
-      ),
+    return FlowBody(
+      key: ValueKey('taxi_step_${_step.name}'),
+      children: [
+        if (_c.paused.value) ...[
+          InfoNote(key: const ValueKey('taxi_request_paused'), text: TripStringsTaxiRequest.paused, tone: _tone),
+          Gap.v(14),
+        ],
+        ...content,
+      ],
     );
   }
 
-  List<Widget> _question(String title, String sub) => [
-        Text(title, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-        Gap.v(4),
-        Text(sub, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, height: 1.5, letterSpacing: 0)),
-        Gap.v(14),
-      ];
+  Widget _art(String asset) => RowArtTile(art: asset, tone: _tone);
 
-  Widget _label(String text) => Padding(
-        padding: DS.insets(l: 4, t: 18, r: 4, b: 10),
-        child: Text(text.toUpperCase(), style: Ink3D.text(12.5, FontWeight.w700, TripLook.mutedText, letterSpacing: 0)),
+  Widget _thumb() => Container(
+        width: DS.s(48),
+        height: DS.s(48),
+        decoration: BoxDecoration(gradient: _tone.gradient, borderRadius: DS.circular(14)),
+        child: Center(child: Art3D(asset: ListingArt.roundPushpin, size: 30, shadowAlpha: 0.2)),
       );
 
-  Widget _yesNo({required String prefix, required String yes, required String no, required bool on, required bool yesEnabled, required ValueChanged<bool> onChanged}) {
-    return TaxiSegmented(
-      key: ValueKey('${prefix}_switch'),
-      labels: [yes, no],
-      keys: [ValueKey('${prefix}_yes'), ValueKey('${prefix}_no')],
-      selected: on ? 0 : 1,
-      enabled: (i) => i == 1 || yesEnabled,
-      onChanged: (i) => onChanged(i == 0),
-    );
-  }
-
   List<Widget> _pickupStep(TaxiRequestForm form, TaxiPickupPlaces places) => [
-        ..._question(TripStringsTaxiRequest.pickupQuestion, form.pickupPast ? TripStringsTaxiRequest.pickupPassed : TripStringsTaxiRequest.pickupSub),
-        _yesNo(
-          prefix: 'taxi_pickup',
-          yes: TripStringsTaxiRequest.pickupYes,
-          no: TripStringsTaxiRequest.pickupNo,
-          on: form.pickupOn,
-          yesEnabled: !form.pickupPast,
-          onChanged: (v) => _edit((f) => f.setPickupOn(v)),
+        ChoiceRadioCard(
+          key: const ValueKey('taxi_pickup_yes'),
+          tone: _tone,
+          title: TripStringsTaxiRequest.pickupYes,
+          sub: TaxiDatesStrings.pickupYesSub,
+          leading: _art(ListingArt.taxi),
+          selected: form.pickupOn,
+          onTap: form.pickupPast ? null : () => _edit((f) => f.setPickupOn(true)),
+        ),
+        ChoiceRadioCard(
+          key: const ValueKey('taxi_pickup_no'),
+          tone: _tone,
+          title: TripStringsTaxiRequest.pickupNo,
+          sub: form.isEvent ? TaxiDatesStrings.eventPickupNoSub : TaxiDatesStrings.pickupNoSub,
+          leading: _art(ListingArt.backpack),
+          selected: !form.pickupOn,
+          onTap: () => _edit((f) => f.setPickupOn(false)),
         ),
         if (form.pickupOn) ...[
-          if (places.pickup.isEmpty) ...[
-            Gap.v(20),
-            _EmptyPickup(
-              city: places.firstCity.name,
-              onSkip: () => _edit((f) => f.setPickupOn(false)),
-              onTryAnother: widget.onTryAnotherCity ?? () => Get.back(),
-            ),
-          ] else ...[
-            _label(TripStringsTaxiRequest.choosePickupLabel),
+          TipsTitle(TripStringsTaxiRequest.choosePickupLabel),
+          if (places.pickup.isEmpty)
+            _EmptyPickup(city: places.city.name, tone: _tone, onSkip: () => _edit((f) => f.setPickupOn(false)))
+          else
             for (final p in places.pickup)
-              TaxiOptionRow(
+              ChoiceRadioCard(
                 key: ValueKey('taxi_pickup_${p.cityKey}'),
+                tone: _tone,
                 title: p.name,
-                sub: TripStringsTaxiRequest.pickupDay,
-                chip: TripStringsTaxiRequest.drivers(p.drivers),
+                sub: TaxiDatesStrings.hubLine(p.drivers),
+                leading: _thumb(),
                 selected: form.pickupCityKey == p.cityKey,
                 onTap: () => _edit((f) => f.choosePickup(p.cityKey)),
               ),
-          ],
         ],
       ];
 
-  List<Widget> _sightseeingStep(TaxiRequestForm form) => [
-        ..._question(TripStringsTaxiRequest.sightseeingQuestion, TripStringsTaxiRequest.sightseeingHelp),
-        TaxiDayRows(rows: widget.rows, selected: form.days, onToggle: (d) => _edit((f) => f.toggleDay(d))),
-      ];
+  List<Widget> _sightseeingStep(TaxiRequestForm form, TaxiPickupPlaces places) {
+    final shared = form.sharePlaces && places.placesCount > 0;
+    final rows = TaxiDateRow.of(form.tripDates, isPast: form.isPast, placesByDate: shared ? widget.placesByDate : const {});
+    return [
+      if (places.placesCount > 0)
+        YourPlacesCard(
+          tone: _tone,
+          names: widget.placeNames,
+          count: places.placesCount,
+          on: form.sharePlaces,
+          onChanged: (v) => _edit((f) => f.setSharePlaces(v)),
+        ),
+      TaxiDateRows(
+        tone: _tone,
+        rows: rows,
+        selected: form.sightseeingOn ? form.dates : const {},
+        onToggle: (d) => _edit((f) => f.toggleDate(d)),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Tap3D(
+          key: TripTaxiRequestScreen.skipSightseeingKey,
+          label: OutingStrings.noSightseeingTaxi,
+          onTap: () {
+            _edit((f) => f.setSightseeingOn(false));
+            _next(form);
+          },
+          child: Padding(
+            padding: DS.sym(v: 10),
+            child: Text(OutingStrings.noSightseeingTaxi, style: Ink3D.text(14, FontWeight.w700, _tone.text, letterSpacing: 0)),
+          ),
+        ),
+      ),
+    ];
+  }
 
   bool _dropNeedsPick(TaxiRequestForm form) => form.dropOn && (!form.dropIsSameAsPickup || _dropOther);
 
@@ -363,23 +394,32 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
     final other = _dropNeedsPick(form);
     final chosen = form.dropSame ? null : form.dropCityKey;
     return [
-      ..._question(TripStringsTaxiRequest.dropQuestion, form.dropPast ? TripStringsTaxiRequest.dropPassed : TripStringsTaxiRequest.dropSub),
-      _yesNo(
-        prefix: 'taxi_drop',
-        yes: TripStringsTaxiRequest.dropYes,
-        no: TripStringsTaxiRequest.dropNo,
-        on: form.dropOn,
-        yesEnabled: !form.dropPast,
-        onChanged: (v) {
-          if (!v) setState(() => _dropOther = false);
-          _edit((f) => f.setDropOn(v));
+      ChoiceRadioCard(
+        key: const ValueKey('taxi_drop_yes'),
+        tone: _tone,
+        title: TripStringsTaxiRequest.dropYes,
+        sub: form.dropDate == null ? null : TaxiDatesStrings.day(form.dropDate!),
+        leading: _art(ListingArt.taxi),
+        selected: form.dropOn,
+        onTap: form.dropPast ? null : () => _edit((f) => f.setDropOn(true)),
+      ),
+      ChoiceRadioCard(
+        key: const ValueKey('taxi_drop_no'),
+        tone: _tone,
+        title: TripStringsTaxiRequest.dropNo,
+        leading: _art(ListingArt.backpack),
+        selected: !form.dropOn,
+        onTap: () {
+          setState(() => _dropOther = false);
+          _edit((f) => f.setDropOn(false));
         },
       ),
       if (form.dropOn) ...[
-        Gap.v(14),
         if (form.pickupOn) ...[
-          TaxiOptionRow(
+          Gap.v(8),
+          ChoiceRadioCard(
             key: const ValueKey('taxi_drop_same'),
+            tone: _tone,
             title: TripStringsTaxiRequest.sameAsPickup,
             sub: form.pickupPlace?.name,
             selected: !other,
@@ -388,16 +428,17 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
               _edit((f) => f.dropSameAsPickup());
             },
           ),
-          TaxiOptionRow(
+          ChoiceRadioCard(
             key: const ValueKey('taxi_drop_other'),
+            tone: _tone,
             title: TripStringsTaxiRequest.chooseAnother,
             sub: TripStringsTaxiRequest.chooseAnotherSub,
             selected: other,
             onTap: () => setState(() => _dropOther = true),
           ),
         ],
-        if (other) ...[
-          _label(TripStringsTaxiRequest.chooseDropLabel),
+        if (other || !form.pickupOn) ...[
+          TipsTitle(TripStringsTaxiRequest.chooseDropLabel),
           if (places.drop.isEmpty)
             Padding(
               key: const ValueKey('taxi_drop_empty'),
@@ -406,10 +447,12 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
             )
           else
             for (final p in places.drop)
-              TaxiOptionRow(
+              ChoiceRadioCard(
                 key: ValueKey('taxi_drop_${p.cityKey}'),
+                tone: _tone,
                 title: p.name,
-                chip: TripStringsTaxiRequest.drivers(p.drivers),
+                sub: TaxiDatesStrings.hubLine(p.drivers),
+                leading: _thumb(),
                 selected: chosen == p.cityKey,
                 onTap: () {
                   setState(() => _dropOther = false);
@@ -421,44 +464,59 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
     ];
   }
 
-  List<Widget> _carStep(TaxiRequestForm form, TaxiPickupPlaces places) {
-    const seats = TaxiSeats.options;
-    final at = seats.indexOf(form.seats);
+  List<Widget> _carStep(TaxiRequestForm form, TaxiPickupPlaces places) => [
+        for (final s in places.seatOptions)
+          ChoiceRadioCard(
+            key: ValueKey('taxi_seat_$s'),
+            tone: _tone,
+            title: TripStringsTaxiRequest.seatsLabel(s),
+            sub: TaxiDatesStrings.seatsUpTo(s),
+            selected: form.seats == s,
+            onTap: form.seatEnabled(s) ? () => _edit((f) => f.setSeats(s)) : null,
+          ),
+        TipsTitle(TripStringsTaxiRequest.yourRequest),
+        TaxiSummaryCard(rows: _summaryRows(form, places)),
+      ];
+
+  List<(String, String, String)> _summaryRows(TaxiRequestForm form, TaxiPickupPlaces places) {
     const notNeeded = TripStringsTaxiRequest.notNeeded;
-    return [
-      ..._question(TripStringsTaxiRequest.carQuestion, TripStringsTaxiRequest.setFromTravellers(places.travellers)),
-      TaxiSegmented(
-        key: const ValueKey('taxi_seats'),
-        labels: [for (final s in seats) TripStringsTaxiRequest.seatsLabel(s)],
-        keys: [for (final s in seats) ValueKey('taxi_seat_$s')],
-        selected: at < 0 ? 0 : at,
-        enabled: (i) => form.seatEnabled(seats[i]),
-        onChanged: (i) => _edit((f) => f.setSeats(seats[i])),
-      ),
-      _label(TripStringsTaxiRequest.yourRequest),
-      _SummaryCard(rows: [
-        (
-          'pickup',
-          TripStringsTaxiRequest.pickupStep,
-          form.pickupOn ? (form.pickupPlace?.name ?? TripStringsTaxiRequest.summaryChoosePickup) : notNeeded,
-        ),
-        ('sightseeing', TripStringsTaxiRequest.sightseeingStep, form.sightseeingActive ? TripStringsTaxiRequest.groupDays(form.sightseeingDays.length) : notNeeded),
-        (
-          'drop',
-          TripStringsTaxiRequest.dropStep,
-          !form.dropOn
-              ? notNeeded
-              : (form.dropIsSameAsPickup ? TripStringsTaxiRequest.sameAsPickup : (form.dropPlace?.name ?? TripStringsTaxiRequest.summaryChooseDrop)),
-        ),
+    final pickup = !form.pickupOn
+        ? notNeeded
+        : (form.pickupPlace == null
+            ? TripStringsTaxiRequest.summaryChoosePickup
+            : (form.isEvent || form.pickupDate == null ? form.pickupPlace!.name : TaxiDatesStrings.atDate(form.pickupPlace!.name, form.pickupDate!)));
+    if (form.isEvent) {
+      final at = places.eventAt;
+      return [
+        ('pickup', TripStringsTaxiRequest.pickupStep, pickup),
+        ('drop', TripStringsTaxiRequest.dropStep, TaxiDatesStrings.eventPlace(places.eventPlace ?? places.city.name)),
+        if (at != null) ('when', TaxiDatesStrings.rowWhen, TaxiDatesStrings.eventWhen(at)),
         ('car', TripStringsTaxiRequest.rowCar, TripStringsTaxiRequest.seatsLabel(form.seats)),
-      ]),
+      ];
+    }
+    final drop = form.dropDate;
+    final String dropText;
+    if (!form.dropOn) {
+      dropText = notNeeded;
+    } else if (form.dropIsSameAsPickup) {
+      dropText = drop == null ? TripStringsTaxiRequest.sameAsPickup : TaxiDatesStrings.sameAsPickupOn(drop);
+    } else {
+      final p = form.dropPlace;
+      dropText = p == null ? TripStringsTaxiRequest.summaryChooseDrop : (drop == null ? p.name : TaxiDatesStrings.atDate(p.name, drop));
+    }
+    return [
+      ('pickup', TripStringsTaxiRequest.pickupStep, pickup),
+      ('sightseeing', TripStringsTaxiRequest.sightseeingStep, form.sightseeingActive ? TaxiDatesStrings.datesList(form.sightseeingDates) : notNeeded),
+      if (form.sharePlaces && places.placesCount > 0) ('places', TaxiDatesStrings.rowPlaces, TaxiDatesStrings.placesShared(places.placesCount)),
+      ('drop', TripStringsTaxiRequest.dropStep, dropText),
+      ('car', TripStringsTaxiRequest.rowCar, TripStringsTaxiRequest.seatsLabel(form.seats)),
     ];
   }
 
   bool _canNext(TaxiRequestForm form) => switch (_step) {
         TaxiRequestStep.pickup => !form.pickupOn || form.pickupPlace != null,
         TaxiRequestStep.sightseeing => true,
-        TaxiRequestStep.drop => !_dropNeedsPick(form) || (!form.dropSame && form.dropPlace != null),
+        TaxiRequestStep.drop => !form.dropOn || (form.pickupOn ? (!_dropNeedsPick(form) || (!form.dropSame && form.dropPlace != null)) : form.dropPlace != null),
         TaxiRequestStep.car => false,
       };
 
@@ -468,9 +526,8 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
         if (!form.pickupOn || form.pickupPlace != null) return null;
         return places.pickup.isEmpty ? TripStringsTaxiRequest.summaryNoPickup : TripStringsTaxiRequest.summaryChoosePickup;
       case TaxiRequestStep.sightseeing:
-        if (!form.sightseeingActive) return TripStringsTaxiRequest.noSightseeing;
-        final days = TripStringsTaxiRequest.summaryDays(form.sightseeingDays.length);
-        return days[0].toUpperCase() + days.substring(1);
+        if (form.dates.length >= TaxiRequestForm.maxSightseeingDates) return TaxiDatesStrings.maxDays;
+        return null;
       case TaxiRequestStep.drop:
         if (_canNext(form)) return null;
         return places.drop.isEmpty ? TripStringsTaxiRequest.summaryNoDrop : TripStringsTaxiRequest.summaryChooseDrop;
@@ -479,172 +536,103 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
     }
   }
 
-  Widget _bottom(TaxiRequestForm form, TaxiPickupPlaces places, ListingTone tone) {
+  Widget _footer(TaxiRequestForm form, TaxiPickupPlaces places) {
+    final last = _step == TaxiRequestStep.car;
     final sending = _c.isBusy(TaxiAction.send) || _c.isBusy(TaxiAction.cancelLegacy);
     final hint = _hint(form, places);
-    final last = _step == TaxiRequestStep.car;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: DesignColors.surface,
-        borderRadius: DS.br(TripCustomizeLook.barRadius),
-        boxShadow: DS.shadows(Ink3D.topEdge),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(DS.s(16), DS.s(12), DS.s(16), DS.s(16) + MediaQuery.paddingOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (hint != null) ...[
-              Padding(
-                padding: DS.sym(h: 4),
-                child: Text(
-                  hint,
-                  key: const ValueKey('taxi_request_summary'),
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ink3D.text(12.5, FontWeight.w600, Ink3D.sub, height: 1.4, letterSpacing: 0),
-                ),
-              ),
-              SizedBox(height: DS.s(10)),
-            ],
-            Row(
-              children: [
-                if (_step.index > 0) ...[
-                  WhitePillButton(
-                    key: const ValueKey('taxi_step_back'),
-                    tone: tone,
-                    label: TripStringsTaxiRequest.back,
-                    onTap: _back,
-                    expand: false,
-                  ),
-                  Gap.h(12),
-                ],
-                Expanded(
-                  child: last
-                      ? GradientPillButton(
-                          key: const ValueKey('taxi_request_send'),
-                          tone: tone,
-                          label: TripStringsTaxiRequest.send,
-                          shadows: TripLook.pillShadow,
-                          offColor: TripLook.disabledFill,
-                          enabled: form.canSend && !_c.paused.value,
-                          loading: sending,
-                          onTap: () => unawaited(_send()),
-                        )
-                      : GradientPillButton(
-                          key: const ValueKey('taxi_step_next'),
-                          tone: tone,
-                          label: TripStringsTaxiRequest.next,
-                          shadows: TripLook.pillShadow,
-                          offColor: TripLook.disabledFill,
-                          enabled: _canNext(form),
-                          onTap: _next,
-                        ),
-                ),
-              ],
+    final enabled = last ? form.canSend && !_c.paused.value && !sending : _canNext(form);
+    return FlowCta(
+      tone: _tone,
+      label: last ? TripStringsTaxiRequest.send : OutingStrings.next,
+      loading: last && sending,
+      onNext: enabled ? (last ? () => unawaited(_send()) : () => _next(form)) : null,
+      above: hint == null
+          ? null
+          : Text(
+              hint,
+              key: TripTaxiRequestScreen.hintKey,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: Ink3D.text(12.5, FontWeight.w600, Ink3D.sub, height: 1.4, letterSpacing: 0),
             ),
-          ],
-        ),
-      ),
     );
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.rows});
+/// "Your request" (mock `.sum`): white card radius 22, rows label left and value right.
+class TaxiSummaryCard extends StatelessWidget {
+  const TaxiSummaryCard({super.key, required this.rows});
 
   final List<(String, String, String)> rows;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('taxi_request_card'),
-      padding: DS.sym(h: 16, v: 4),
-      decoration: BoxDecoration(
-        color: DesignColors.surface,
-        borderRadius: DS.br(TripCustomizeLook.errorRadius),
-        boxShadow: DS.shadows(TaxiRequestLook.dayRow),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Container(height: DS.s(1), color: Ink3D.line),
-            Padding(
-              padding: DS.sym(v: 11),
-              child: Row(
-                children: [
-                  Text(rows[i].$2, style: Ink3D.text(13, FontWeight.w400, TripLook.mutedText, letterSpacing: 0)),
-                  Gap.h(10),
-                  Expanded(
-                    child: Text(
-                      rows[i].$3,
-                      key: ValueKey('taxi_sum_${rows[i].$1}'),
-                      textAlign: TextAlign.end,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Ink3D.text(13, FontWeight.w600, Ink3D.title, letterSpacing: 0),
-                    ),
+  Widget build(BuildContext context) => Container(
+        key: TripTaxiRequestScreen.summaryKey,
+        padding: DS.sym(h: 16, v: 6),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(22), boxShadow: FlowLook.cardIdle()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Container(height: DS.s(1), color: Ink3D.line),
+              Semantics(
+                container: true,
+                label: '${rows[i].$2}: ${rows[i].$3}',
+                excludeSemantics: true,
+                child: Padding(
+                  padding: DS.sym(v: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: DS.s(92),
+                        child: Text(rows[i].$2, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
+                      ),
+                      Gap.h(10),
+                      Expanded(
+                        child: Text(
+                          rows[i].$3,
+                          key: ValueKey('taxi_sum_${rows[i].$1}'),
+                          textAlign: TextAlign.end,
+                          style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ],
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 class _EmptyPickup extends StatelessWidget {
-  const _EmptyPickup({required this.city, required this.onSkip, required this.onTryAnother});
+  const _EmptyPickup({required this.city, required this.tone, required this.onSkip});
 
   final String city;
+  final ListingTone tone;
   final VoidCallback onSkip;
-  final VoidCallback onTryAnother;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      key: const ValueKey('taxi_pickup_empty'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset(TravelIcon.warning, width: DS.s(56), height: DS.s(56), fit: BoxFit.contain),
-        Gap.v(8),
-        Text(TripStringsTaxiRequest.noDriversTitle, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-        Gap.v(4),
-        Text(
-          TripStringsTaxiRequest.pickupNotAvailableFor(city),
-          textAlign: TextAlign.center,
-          style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0),
-        ),
-        Gap.v(14),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: DS.gh(12),
-          runSpacing: DS.gv(12),
-          children: [
-            _pill(const ValueKey('taxi_pickup_skip'), TripStringsTaxiRequest.skipTaxi, onSkip),
-            _pill(const ValueKey('taxi_pickup_try_another'), TripStringsTaxiRequest.tryAnotherCity, onTryAnother),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _pill(Key key, String label, VoidCallback onTap) {
-    return Tap3D(
-      key: key,
-      onTap: onTap,
-      label: label,
-      child: Container(
-        constraints: BoxConstraints(minHeight: DS.s(40)),
-        padding: DS.sym(h: 18),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(20), boxShadow: DS.shadows(TaxiRequestLook.whitePill)),
-        child: Center(widthFactor: 1, child: Text(label, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, ListingTone.indigo.text, letterSpacing: 0))),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+        key: const ValueKey('taxi_pickup_empty'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InfoNote(text: '${OutingStrings.noPickupTitle}. ${TripStringsTaxiRequest.pickupNotAvailableFor(city)}', tone: tone),
+          Gap.v(12),
+          Center(
+            child: Tap3D(
+              key: const ValueKey('taxi_pickup_skip'),
+              onTap: onSkip,
+              label: TripStringsTaxiRequest.pickupNo,
+              child: Padding(
+                padding: DS.sym(v: 10, h: 12),
+                child: Text(TripStringsTaxiRequest.pickupNo, style: Ink3D.text(14, FontWeight.w700, tone.text, letterSpacing: 0)),
+              ),
+            ),
+          ),
+        ],
+      );
 }

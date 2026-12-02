@@ -10,6 +10,8 @@ const _allowedFiles = [
   // The stay quotation document may record an advance received (a printed line, approved mock Q-frames); no in-app payment flow.
   'lib/features/stay_owner/quotation/',
   'lib/features/stay_owner/strings/stay_quote_strings.dart',
+  // Community Guidelines copy ("unwanted advances", "do not send ... advances"): a rule text, no payment flow.
+  'lib/features/social/a/settings/pages/pages_strings.dart',
 ];
 
 final _word = RegExp(r'advance|proofsent|proof sent|holduntil|holdexpired', caseSensitive: false);

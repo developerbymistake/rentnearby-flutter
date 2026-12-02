@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
@@ -9,7 +10,9 @@ import 'package:bakhli/design/extra/ext_notifications.dart';
 import 'package:bakhli/design/extra/page_header_3d.dart';
 import 'package:bakhli/design/extra/state_card_3d.dart';
 import 'package:bakhli/design/extra/toast_3d.dart';
+import 'package:bakhli/features/buddy/notices/notice_strings.dart';
 import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
+import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/stay/stay_strings_fin_c1.dart';
 import 'package:bakhli/models/notification_model.dart';
 import 'package:bakhli/repositories/notification_repository.dart';
@@ -17,10 +20,12 @@ import 'package:bakhli/screens/notifications_screen.dart';
 import 'package:bakhli/services/notification_service.dart';
 import 'package:bakhli/widgets/notification_off_banner.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:toastification/toastification.dart';
 
+import '../features/outings/requests/requests_test_kit.dart' show RequestsKit, envelope;
 import '../support/real_phone.dart';
 
 DateTime _at(int daysAgo, int h, int m) {
@@ -101,9 +106,15 @@ class _Svc extends GetxService implements NotificationService {
 
 const _dir = r'F:\Dhasu\UI_Template_resume\Mock_Final\shots\notifications';
 
+/// The N1 notice tabs read `/notifications/notices` through the outing repositories: a fake transport, never the network.
+void _fakeNotices() {
+  RequestsKit().t.when('GET', OutingPaths.notices, (_) => envelope({'items': const <Object>[], 'nextCursor': null}));
+}
+
 Future<NotificationController> _setup(_Repo repo) async {
   Get.reset();
   Get.testMode = true;
+  _fakeNotices();
   Get.put<NotificationRepository>(repo, permanent: true);
   Get.put<AuthController>(_Auth(), permanent: true);
   Get.put<NotificationService>(_Svc(), permanent: true);
@@ -182,6 +193,16 @@ class _BellToast extends StatelessWidget {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => Directory.systemTemp.path,
+    );
+  });
+  tearDownAll(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), null);
+  });
   tearDown(Get.reset);
 
   for (final (w, s, tag) in [(390.0, 1.0, '390'), (360.0, 1.3, '360_13'), (300.0, 1.0, '300')]) {
@@ -208,20 +229,24 @@ void main() {
       expect(title.left, greaterThan(back.right));
       expect(gear.left, greaterThanOrEqualTo(title.right));
       expect(menu.left, greaterThanOrEqualTo(gear.right));
-      expect(t.getRect(find.text('All')).top, greaterThan(back.bottom));
-      expect(find.text('Unread 2'), findsOneWidget);
+      expect(t.getRect(find.text(NoticeStrings.chipAll)).top, greaterThan(back.bottom));
+      expect(find.text(NoticeStrings.chipRequests), findsOneWidget);
+      expect(find.text(NoticeStrings.chipPlans), findsOneWidget);
+      expect(find.textContaining('Unread'), findsNothing, reason: 'N1 has no Unread chip');
       expect(find.text('Mark all read'), findsNothing);
       expect(t.takeException(), isNull);
       debugDisableShadows = true;
     });
 
-    testWidgets('unread chip $tag filters the list', (t) async {
+    testWidgets('N1 chips $tag: Plans & Events shows its own list, All brings the rows back', (t) async {
       await _open(t, _Repo(_seeker()), size: size, scale: s);
-      await t.tap(find.text('Unread 2'));
+      expect(find.text('Hill View Homestay offer expired'), findsOneWidget);
+      await t.tap(find.text(NoticeStrings.chipPlans));
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.text('Pine Ridge Stay sent an offer'), findsOneWidget);
-      expect(find.text('Hill View Homestay offer expired'), findsNothing);
-      await t.tap(find.text('All'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Pine Ridge Stay sent an offer'), findsNothing);
+      expect(find.text(NoticeStrings.noPlanNoticesTitle), findsOneWidget);
+      await t.tap(find.text(NoticeStrings.chipAll));
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('Pine Ridge Stay sent an offer'), findsOneWidget);
       debugDisableShadows = true;
@@ -256,7 +281,8 @@ void main() {
 
     testWidgets('empty $tag', (t) async {
       await _open(t, _Repo(const []), size: size, scale: s);
-      expect(find.text('No notifications yet'), findsOneWidget);
+      expect(find.text(NoticeStrings.noNoticesTitle), findsOneWidget);
+      expect(find.text(NoticeStrings.noNoticesLine), findsOneWidget);
       await _snap(t, 'empty_$tag');
     });
 

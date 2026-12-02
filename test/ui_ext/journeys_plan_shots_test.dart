@@ -5,7 +5,6 @@ import 'package:bakhli/features/taxi/ways/journey_plan_controller.dart';
 import 'package:bakhli/features/taxi/ways/journey_plan_screen.dart';
 import 'package:bakhli/features/taxi/ways/journey_road_screen.dart';
 import 'package:bakhli/features/taxi/ways/models/taxi_ways_models.dart';
-import 'package:bakhli/features/taxi/ways/widgets/travel_confirm_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -240,17 +239,5 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       debugDisableShadows = true;
     });
-
-    for (final (name, remove) in [('tc', false), ('tc_rm', true)]) {
-      testWidgets(name, (t) async {
-        bool? got;
-        await _open(t, (c) async => got = remove ? await TravelConfirmSheet.removeTravel(c, 1) : await TravelConfirmSheet.replaceTravel(c, 1));
-        await shot(t, name);
-        await t.tap(find.text(remove ? 'Cancel and remove' : 'Replace'));
-        await t.pump(const Duration(milliseconds: 600));
-        expect(got, isTrue);
-        debugDisableShadows = true;
-      });
-    }
   });
 }

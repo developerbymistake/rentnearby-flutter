@@ -172,8 +172,9 @@ void main() {
       await _pumpFeed(t, c, size: size, scale: scale);
       await shot(t, 'feed_gap_$tag');
       expect(find.text('Search again'), findsOneWidget);
-      expect(find.text('I will arrange it myself'), findsOneWidget);
-      expect(find.text('Skip this'), findsOneWidget);
+      // The trip arrange bar left with the old planner (DECISION 2026-12-02): only the gap card stays.
+      expect(find.text('I will arrange it myself'), findsNothing);
+      expect(find.text('Skip this'), findsNothing);
       expect(t.takeException(), isNull);
       debugDisableShadows = true;
     });

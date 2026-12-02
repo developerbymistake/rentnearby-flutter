@@ -1,9 +1,6 @@
-import 'package:bakhli/config/app_routes.dart';
-import 'package:bakhli/features/buddy/buddies/controllers/buddy_summary_controller.dart';
 import 'package:bakhli/features/buddy/buddies/models/buddy_models.dart';
 import 'package:bakhli/features/buddy/buddies/screens/blocked_people_screen.dart';
 import 'package:bakhli/features/buddy/buddies/widgets/block_dialog.dart';
-import 'package:bakhli/features/buddy/buddies/widgets/profile_buddies_row.dart';
 import 'package:bakhli/features/buddy/buddies/widgets/report_sheet.dart';
 import 'package:bakhli/features/buddy/buddy_error_types.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
@@ -207,47 +204,6 @@ void main() {
       expect(find.text('Vikas'), findsOneWidget);
       expect(find.text('You are offline. Try again when you are back online.'), findsOneWidget);
       await finish(t);
-    });
-  });
-
-  group('Profile row and counts', () {
-    test('subtitle rules', () {
-      expect(ProfileBuddiesRow.subtitleOf(const BuddySummary(receivedPending: 1, buddies: 4)), '1 new request');
-      expect(ProfileBuddiesRow.subtitleOf(const BuddySummary(receivedPending: 3)), '3 new requests');
-      expect(ProfileBuddiesRow.subtitleOf(const BuddySummary(buddies: 1)), '1 buddy');
-      expect(ProfileBuddiesRow.subtitleOf(const BuddySummary(buddies: 7)), '7 buddies');
-      expect(ProfileBuddiesRow.subtitleOf(const BuddySummary()), 'Friends you travel with');
-    });
-
-    testWidgets('row badge and tap opens Follow requests', (t) async {
-      Get.put(BuddySummaryController(api: api..summaryResult = const BuddyOk(BuddySummary(receivedPending: 1, buddies: 2))), permanent: true);
-      Map<dynamic, dynamic>? args;
-      await pump(t, const Scaffold(body: Column(children: [ProfileBuddiesRow()])), pages: [
-        GetPage(name: AppRoutes.followRequests, page: () {
-          args = Get.arguments as Map?;
-          return const Scaffold();
-        }),
-      ]);
-      expect(find.text('Buddies'), findsOneWidget);
-      expect(find.text('1 new request'), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
-      await t.tap(find.text('Buddies'));
-      await t.pumpAndSettle();
-      expect(args?['tab'], 'received');
-    });
-
-    testWidgets('Bug 8: row with no pending request opens Close friends', (t) async {
-      Get.put(BuddySummaryController(api: api..summaryResult = const BuddyOk(BuddySummary(buddies: 2))), permanent: true);
-      var opened = 0;
-      await pump(t, const Scaffold(body: Column(children: [ProfileBuddiesRow()])), pages: [
-        GetPage(name: AppRoutes.closeFriends, page: () {
-          opened++;
-          return const Scaffold();
-        }),
-      ]);
-      await t.tap(find.text('Buddies'));
-      await t.pumpAndSettle();
-      expect(opened, 1);
     });
   });
 }

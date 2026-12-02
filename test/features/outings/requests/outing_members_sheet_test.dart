@@ -1,0 +1,160 @@
+import 'package:bakhli/features/outings/data/outing_paths.dart';
+import 'package:bakhli/features/outings/models/outing_models.dart';
+import 'package:bakhli/features/outings/outing_strings.dart';
+import 'package:bakhli/features/outings/requests/banned_members_screen.dart';
+import 'package:bakhli/features/outings/requests/outing_members_sheet.dart';
+import 'package:bakhli/features/outings/requests/requests_strings.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+
+import '../../../support/five_sizes.dart';
+import 'requests_test_kit.dart';
+
+Map<String, dynamic> member(String? id, String name, {String role = 'member', String friend = 'none', int? age = 26, String? city = 'Delhi'}) => {
+      'userId': id,
+      'name': name,
+      'photoUrl': null,
+      'initial': name.substring(0, 1),
+      'role': role,
+      'joinedVia': 'Request',
+      'friend': {'state': friend},
+      'age': age,
+      'homeCity': city,
+    };
+
+final ownerOuting = Outing.parse({
+  ...sample('outing_card_owner.json'),
+  'title': 'Nainital trip',
+  'goingCount': 3,
+  'when': {'mode': 'exact', 'startDate': '2026-12-06', 'endDate': '2026-12-08'},
+});
+
+void main() {
+  late RequestsKit kit;
+
+  setUp(() {
+    kit = RequestsKit();
+    kit.t.when('GET', OutingPaths.members(tripId), (_) => envelope({
+          'items': [
+            member('u-dev', 'Dev', role: 'admin', friend: 'self', age: null, city: null),
+            member('u-aman', 'Aman', age: 26, city: 'Delhi'),
+            member('u-riya', 'Riya', age: 24, city: 'Noida'),
+            member(null, 'Traveller', age: null, city: null),
+          ],
+          'nextCursor': null,
+        }));
+  });
+
+  tearDown(Get.reset);
+
+  Widget host({Future<bool> Function(BuildContext, dynamic)? confirm}) => SheetHost(
+        open: (c) => showModalBottomSheet<void>(
+          context: c,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => OutingMembersSheet(tripId: tripId, outing: ownerOuting, repo: kit.reads, confirmRemove: confirm == null ? null : (ctx, m) => confirm(ctx, m)),
+        ),
+      );
+
+  testWidgets('C2: group header, MEMBERS, owner marked Admin, Remove on members, a blocked co-member has no Remove', (t) async {
+    await pumpRequests(t, host());
+    await openHost(t);
+    expect(find.text('Nainital trip'), findsOneWidget);
+    expect(find.text(OutingStrings.membersLine(3, 'Dec 6', 'Nainital')), findsOneWidget);
+    expect(find.text(OutingStrings.membersCaps), findsOneWidget);
+    expect(find.text(OutingStrings.admin), findsOneWidget);
+    expect(find.text(OutingStrings.you), findsOneWidget);
+    expect(find.byKey(OutingMembersSheet.removeKey('u-aman')), findsOneWidget);
+    expect(find.byKey(OutingMembersSheet.removeKey('u-dev')), findsNothing);
+    expect(find.text('Traveller'), findsOneWidget);
+    expect(find.text(OutingStrings.remove), findsNWidgets(2));
+  });
+
+  testWidgets('Remove asks first, then deletes the member and drops the row', (t) async {
+    kit.t.when('DELETE', OutingPaths.member(tripId, 'u-aman'), (_) => envelope(null));
+    await pumpRequests(t, host(confirm: (_, _) async => true));
+    await openHost(t);
+    await t.tap(find.byKey(OutingMembersSheet.removeKey('u-aman')));
+    await pumpToast(t, const Duration(milliseconds: 400));
+    expect(kit.callsTo('DELETE', OutingPaths.member(tripId, 'u-aman')).length, 1);
+    expect(find.text('Aman, 26'), findsNothing);
+    expect(find.text(RequestsStrings.removed), findsOneWidget);
+    await drainToasts(t);
+  });
+
+  testWidgets('a failed remove keeps the row (rollback)', (t) async {
+    kit.t.when('DELETE', OutingPaths.member(tripId, 'u-aman'), (c) => throw refusal(c.path, 500, 'Boom'));
+    await pumpRequests(t, host(confirm: (_, _) async => true));
+    await openHost(t);
+    await t.tap(find.byKey(OutingMembersSheet.removeKey('u-aman')));
+    await pumpToast(t, const Duration(milliseconds: 400));
+    expect(find.text('Aman, 26'), findsOneWidget);
+    expect(find.text(OutingStrings.failed), findsOneWidget);
+    await drainToasts(t);
+  });
+
+  test('date line and initials', () {
+    expect(OutingMembersSheet.dateLine(const OutingRough(months: 2)), OutingStrings.withinMonths(2));
+    expect(OutingMembersSheet.initialsOf('Nainital trip'), 'NT');
+  });
+
+  group('C3 banned members', () {
+    Widget banned() => BannedMembersScreen(tripId: tripId, repo: kit.reads);
+
+    testWidgets('a row with Removed on and Unban; Unban is optimistic and calls the route', (t) async {
+      kit.t.when('GET', OutingPaths.banned(tripId), (_) => envelope({'items': [sample('banned_member.json')], 'nextCursor': null}));
+      kit.t.when('DELETE', OutingPaths.unban(tripId, '33333333-3333-4333-8333-333333333333'), (_) => envelope(null));
+      await pumpRequests(t, banned());
+      expect(find.text('Kabir Joshi, 31'), findsOneWidget);
+      expect(find.text(OutingStrings.removedOn('1 Dec')), findsOneWidget);
+      await t.tap(find.byKey(BannedMembersScreen.unbanKey('33333333-3333-4333-8333-333333333333')));
+      await pumpToast(t);
+      expect(find.byKey(BannedMembersScreen.emptyKey), findsOneWidget);
+      expect(find.text(OutingStrings.canAskAgain('Kabir')), findsOneWidget);
+      await drainToasts(t);
+    });
+
+    testWidgets('a failed unban brings the row back', (t) async {
+      kit.t.when('GET', OutingPaths.banned(tripId), (_) => envelope({'items': [sample('banned_member.json')], 'nextCursor': null}));
+      kit.t.when('DELETE', OutingPaths.unban(tripId, '33333333-3333-4333-8333-333333333333'), (c) => throw refusal(c.path, 500, 'Boom'));
+      await pumpRequests(t, banned());
+      await t.tap(find.byKey(BannedMembersScreen.unbanKey('33333333-3333-4333-8333-333333333333')));
+      await pumpToast(t);
+      expect(find.text('Kabir Joshi, 31'), findsOneWidget);
+      expect(find.text(OutingStrings.failed), findsOneWidget);
+      await drainToasts(t);
+    });
+
+    testWidgets('empty list: one calm line (EM1)', (t) async {
+      kit.t.when('GET', OutingPaths.banned(tripId), (_) => envelope({'items': const [], 'nextCursor': null}));
+      await pumpRequests(t, banned());
+      expect(find.text(OutingStrings.emptyBannedTitle), findsOneWidget);
+    });
+  });
+
+  group('ST1', () {
+    testSevenSizes('members sheet', () => host(), check: (t, size, scale) async {
+      await openHost(t);
+      expect(t.takeException(), isNull);
+    });
+    testSevenSizes('banned members', () {
+      kit.t.when('GET', OutingPaths.banned(tripId), (_) => envelope({'items': [sample('banned_member.json')], 'nextCursor': null}));
+      return BannedMembersScreen(tripId: tripId, repo: kit.reads);
+    });
+  });
+
+  group('goldens', () {
+    testWidgets('frame C2', (t) async {
+      await pumpRequests(t, host());
+      await openHost(t);
+      await expectLater(find.byKey(OutingMembersSheet.sheetKey), matchesGoldenFile(golden('C2')));
+    });
+
+    testWidgets('frame C3', (t) async {
+      kit.t.when('GET', OutingPaths.banned(tripId), (_) => envelope({'items': [sample('banned_member.json')], 'nextCursor': null}));
+      await pumpRequests(t, BannedMembersScreen(tripId: tripId, repo: kit.reads));
+      await expectLater(find.byType(BannedMembersScreen), matchesGoldenFile(golden('C3')));
+    });
+  });
+}

@@ -6,7 +6,6 @@ import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/open_room_tracker.dart';
 import 'package:bakhli/features/social/c/chat/room_controller.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
-import 'package:bakhli/features/social/shared/social_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -296,7 +295,7 @@ void main() {
     final c = await open();
     expect(c.canSend, isFalse);
     api.roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true));
-    me.me.value = SocialMe(limits: plusLimits());
+    me.me.value = plusLimits();
     await settle();
     expect(c.canSend, isTrue);
   });

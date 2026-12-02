@@ -4,25 +4,21 @@ import 'package:bakhli/features/map_discovery/data/map_pack_warmup.dart';
 import 'package:bakhli/features/map_discovery/pack/map_pack_models.dart';
 import 'package:bakhli/features/trip/map/discovery_api.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
-import 'package:bakhli/features/trip/models/trip_model.dart';
+import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import '../support/fake_map_pack_api.dart';
 
-TripSummaryModel _trip(String id, List<String> cities) => TripSummaryModel(
-      id: id,
-      title: id,
-      status: 'Draft',
-      cityName: cities.first,
-      dayCount: 2,
-      spotCount: 0,
-      category: '',
-      updatedAt: DateTime(2026, 11, 24),
-      legCount: cities.length,
-      legCities: cities,
-    );
+Outing _trip(String id, int cityKey) => Outing.parse({
+      'tripId': id,
+      'kind': 'plan',
+      'title': id,
+      'city': {'key': cityKey, 'name': 'City $cityKey'},
+      'when': {'mode': 'rough', 'months': 1},
+      'myState': 'owner',
+    });
 
 void main() {
   late FakeMapPackApi api;
@@ -105,17 +101,16 @@ void main() {
       final calls = <({double? lat, double? lon, List<int> keys})>[];
       final w = MapPackWarmup(
         warm: ({double? lat, double? lon, Iterable<int> cityKeys = const []}) async => calls.add((lat: lat, lon: lon, keys: cityKeys.toList()..sort())),
-        keysOf: (names) => [for (final n in names) if (n == 'Shimla') 7 else if (n == 'Manali') 8],
       );
       final loc = Rxn<LatLng>();
-      final trips = <TripSummaryModel>[].obs;
+      final trips = <Outing>[].obs;
       w.start(userLocation: loc, trips: trips);
       expect(calls, isEmpty);
       loc.value = const LatLng(30, 78);
       loc.value = const LatLng(30.1, 78.1);
-      trips.assignAll([_trip('a', ['Shimla'])]);
-      trips.assignAll([_trip('a', ['Shimla']), _trip('b', ['Shimla', 'Manali'])]);
-      trips.assignAll([_trip('a', ['Shimla'])]);
+      trips.assignAll([_trip('a', 7)]);
+      trips.assignAll([_trip('a', 7), _trip('b', 8)]);
+      trips.assignAll([_trip('a', 7)]);
       expect(calls.length, 3);
       expect((calls[0].lat, calls[0].lon), (30.0, 78.0));
       expect(calls[0].keys, isEmpty);
@@ -123,14 +118,14 @@ void main() {
       expect(calls[2].keys, [7, 8]);
       w.dispose();
       loc.value = const LatLng(31, 77);
-      trips.assignAll([_trip('c', ['Other'])]);
+      trips.assignAll([_trip('c', 9)]);
       expect(calls.length, 3);
     });
 
     test('a known GPS fix at start is warmed at once', () {
       var n = 0;
-      final w = MapPackWarmup(warm: ({double? lat, double? lon, Iterable<int> cityKeys = const []}) async => n++, keysOf: (_) => const []);
-      w.start(userLocation: Rxn<LatLng>(const LatLng(30, 78)), trips: <TripSummaryModel>[].obs);
+      final w = MapPackWarmup(warm: ({double? lat, double? lon, Iterable<int> cityKeys = const []}) async => n++);
+      w.start(userLocation: Rxn<LatLng>(const LatLng(30, 78)), trips: <Outing>[].obs);
       expect(n, 1);
       w.dispose();
     });

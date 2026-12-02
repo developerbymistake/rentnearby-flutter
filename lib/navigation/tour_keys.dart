@@ -4,6 +4,6 @@ import 'package:flutter/material.dart';
 class TourKeys {
   TourKeys._();
 
-  static final tripsWhereTile = GlobalKey();
-  static final tripsBuddyTile = GlobalKey();
+  static final tripsPlanCard = GlobalKey();
+  static final tripsEventCard = GlobalKey();
 }

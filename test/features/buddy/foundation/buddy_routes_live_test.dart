@@ -1,6 +1,7 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/buddy/buddy_live.dart';
 import 'package:bakhli/features/buddy/buddy_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -8,15 +9,8 @@ void main() {
 
   test('every buddy route is registered and named as the backend pushes it', () {
     const names = {
-      AppRoutes.buddies: '/buddies',
       AppRoutes.buddiesBlocked: '/buddies-blocked',
       AppRoutes.buddyScan: '/buddy-scan',
-      AppRoutes.tripInvite: '/trip-invite',
-      AppRoutes.tripInvitePeople: '/trip-invite-people',
-      AppRoutes.tripTravellers: '/trip-travellers',
-      AppRoutes.tripView: '/trip-view',
-      AppRoutes.tripDayPlan: '/trip-day-plan',
-      AppRoutes.tripDayMap: '/trip-day-map',
       AppRoutes.tripMyShare: '/trip-my-share',
       AppRoutes.tripExpenses: '/trip-expenses',
       AppRoutes.tripExpense: '/trip-expense',
@@ -31,11 +25,11 @@ void main() {
     expect(AppRoutes.tabKeyForRoute(AppRoutes.tripExpenses), isNull);
   });
 
-  test('a deleted trip push opens the viewer page in its deleted state', () {
-    final t = AppRoutes.liveTarget(AppRoutes.myTrips, {'deletedTripId': trip});
-    expect(t!.route, AppRoutes.tripView);
-    expect(t.args, {'tripId': trip, 'deleted': true});
-    expect(AppRoutes.liveTarget(AppRoutes.myTrips)!.route, AppRoutes.myTrips);
+  test('a deleted trip push opens the outing page, which shows the gone state', () {
+    final t = AppRoutes.liveTarget('/my-trips', {'deletedTripId': trip});
+    expect(t!.route, OutingRouteNames.page);
+    expect(t.args, {OutingRouteArgs.tripId: trip});
+    expect(AppRoutes.liveTarget('/my-trips')!.route, OutingRouteNames.myOutings);
     expect(AppRoutes.liveTarget(AppRoutes.tripExpenses, {'tripId': trip})!.args, {'tripId': trip});
   });
 

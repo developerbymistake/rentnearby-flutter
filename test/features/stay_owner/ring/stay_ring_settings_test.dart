@@ -26,6 +26,16 @@ TaxiRingDeviceState _device({bool notifications = true, bool ring = true}) =>
 class _Settings extends SystemSettingsChannel {
   _Settings() : super(channel: const MethodChannel('test/none'), fallback: () async {});
   final opened = <String>[];
+  bool fullScreenAllowed = true;
+
+  @override
+  Future<bool> canUseFullScreenIntent() async => fullScreenAllowed;
+
+  @override
+  Future<bool> openFullScreenIntentSettings() async {
+    opened.add('full_screen');
+    return true;
+  }
 
   @override
   Future<bool> openNotificationSettings() async {
@@ -181,11 +191,11 @@ void main() {
   });
 
   group('ready screen', () {
-    Future<(StayRingReadyController, _Settings, FakeTransport)> open(WidgetTester t, {bool ring = false}) async {
+    Future<(StayRingReadyController, _Settings, FakeTransport)> open(WidgetTester t, {bool ring = false, bool fullScreen = true}) async {
       final transport = FakeTransport((m, p, b) async => {'data': {..._settings, if (m == 'PUT') 'ringOn': b!['ringOn']}});
       OwnerApi.transport = transport;
       final c = Get.put(StayRingReadyController(deviceProbe: () async => _device(ring: ring), batteryProbe: () async => false));
-      final s = _Settings();
+      final s = _Settings()..fullScreenAllowed = fullScreen;
       await pumpPhone(t, StayRingReadyScreen(controller: c, settingsController: Get.put(StayRingSettingsController()), settings: s), size: const Size(392, 1200), toastHost: true);
       await settlePhone(t);
       return (c, s, transport);
@@ -200,6 +210,7 @@ void main() {
       expect(find.byKey(const ValueKey('stay_ready_row_ring')), findsOneWidget);
       expect(find.byKey(const ValueKey('stay_ready_row_battery')), findsOneWidget);
       expect(find.byKey(const ValueKey('stay_ready_row_test')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stay_ready_row_full_screen')), findsNothing);
       expect(find.text('Un-mute the Stay enquiries sound'), findsOneWidget);
     });
 
@@ -208,6 +219,25 @@ void main() {
       await t.tap(find.byKey(const ValueKey('stay_ready_fix_ring')));
       await t.pump();
       expect(s.opened, ['ring:${TaxiRingNotification.stayRingChannelId}']);
+    });
+
+    // V-TS-3: Android 14+ without the full-screen right: one more row that opens the system page; hidden when allowed.
+    testWidgets('full screen row shows only when the right is off and opens its settings', (t) async {
+      final (_, s, _) = await open(t, fullScreen: false);
+      expect(find.byKey(const ValueKey('stay_ready_row_full_screen')), findsOneWidget);
+      expect(find.text('Ring screen'), findsOneWidget);
+      expect(find.text('Allow full screen alerts so the ring shows on a locked phone'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('stay_ready_fix_full_screen')));
+      await t.tap(find.byKey(const ValueKey('stay_ready_fix_full_screen')));
+      await t.pump();
+      expect(s.opened, ['full_screen']);
+
+      s.fullScreenAllowed = true;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump();
+      await t.pump();
+      expect(find.byKey(const ValueKey('stay_ready_row_full_screen')), findsNothing);
     });
 
     testWidgets('UC15 turning the switch off saves on the server', (t) async {

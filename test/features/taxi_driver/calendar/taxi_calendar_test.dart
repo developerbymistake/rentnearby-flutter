@@ -224,7 +224,10 @@ void main() {
     });
 
     testWidgets('owned controller is released on dispose', (tester) async {
-      calSetUp(CalFake(months: {'2026-11': monthJson(entries: novEntries())}));
+      // The owned controller runs on the real clock: serve the month it opens, else the read retries on a timer.
+      final now = DateTime.now();
+      final opened = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+      calSetUp(CalFake(months: {'2026-11': monthJson(entries: novEntries()), opened: monthJson(entries: const [])}));
       Get.delete<TaxiCalendarController>(tag: TaxiCalendarController.tag, force: true);
       await pumpPhone(tester, const TaxiBookingsTab(root: false));
       await settle(tester);

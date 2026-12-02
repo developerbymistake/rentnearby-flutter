@@ -26,10 +26,14 @@ import '../features/taxi/ways/taxi_ways_routes.dart';
 import '../features/trip/trip_routes.dart';
 import '../features/buddy/buddy_routes.dart';
 import '../features/social/a/social_pages_a.dart';
-import '../features/social/b/social_pages_b.dart';
 import '../features/social/c/social_pages_c.dart';
 import '../features/stay_owner/stay_owner_routes.dart';
 import '../features/taxi_driver/taxi_driver_routes.dart';
+import '../features/friends/friends_pages.dart';
+import '../features/outings/create_routes.dart';
+import '../features/outings/outing_route_names.dart';
+import '../features/outings/page_routes.dart';
+import '../features/outings/social_routes.dart';
 import '../navigation/traveller_gate.dart';
 
 class AppRoutes {
@@ -83,21 +87,13 @@ class AppRoutes {
   static const String myJourneys = '/my-journeys';
   static const String savedJourney = '/saved-journey';
 
-  static const String tripWhere = '/trip-where';
-  static const String tripSpots = '/trip-spots';
-  static const String tripPlan = '/trip-plan';
   static const String tripStay = '/trip-stay';
-  static const String tripMap = '/trip-map';
-  static const String myTrips = '/my-trips';
   static const String tripReplies = '/trip-replies';
   static const String myEnquiries = '/my-enquiries';
   static const String stayEnquiries = '/stay-enquiries';
   static const String tripLeads = '/trip-leads';
   static const String stayShareDetails = '/stay-share-details';
 
-  static const String tripCustomize = '/trip-customize';
-  static const String tripOverview = '/trip-overview';
-  static const String tripArchived = '/trip-archived';
   static const String tripTaxiRequest = '/trip-taxi-request';
   static const String tripTaxiStatus = '/trip-taxi-status';
   static const String taxiRequestRing = '/taxi-request-ring';
@@ -107,15 +103,8 @@ class AppRoutes {
   static const String taxiRating = '/taxi-rating';
   static const String taxiReady = '/taxi-ready';
 
-  static const String buddies = '/buddies';
   static const String buddiesBlocked = '/buddies-blocked';
   static const String buddyScan = '/buddy-scan';
-  static const String tripInvite = '/trip-invite';
-  static const String tripInvitePeople = '/trip-invite-people';
-  static const String tripTravellers = '/trip-travellers';
-  static const String tripView = '/trip-view';
-  static const String tripDayPlan = '/trip-day-plan';
-  static const String tripDayMap = '/trip-day-map';
   static const String tripMyShare = '/trip-my-share';
   static const String tripExpenses = '/trip-expenses';
   static const String tripExpense = '/trip-expense';
@@ -126,18 +115,8 @@ class AppRoutes {
   static const String notificationSettings = '/notification-settings';
   static const String editProfile = '/edit-profile';
   static const String traveller = '/traveller';
-  static const String people = '/people';
-  static const String addBuddies = '/add-buddies';
-  static const String followList = '/follow-list';
-  static const String closeFriends = '/close-friends';
-  static const String followRequests = '/follow-requests';
-  static const String travelBuddies = '/travel-buddies';
-  static const String tripPost = '/trip-post';
-  static const String postTrip = '/post-trip';
-  static const String joinRequests = '/join-requests';
   static const String dmRoom = '/dm-room';
   static const String chatRequests = '/chat-requests';
-  static const String seekerPlus = '/seeker-plus';
   static const String travelLevels = '/travel-levels';
 
   static const String stayCalendar = '/stay-calendar';
@@ -196,28 +175,13 @@ class AppRoutes {
   };
 
   static const Set<String> travellerOnly = {
-    tripCustomize,
-    tripOverview,
-    tripArchived,
     tripTaxiRequest,
     tripTaxiStatus,
-    tripWhere,
-    tripSpots,
-    tripPlan,
     tripStay,
-    tripMap,
-    myTrips,
     tripReplies,
     myEnquiries,
-    buddies,
     buddiesBlocked,
     buddyScan,
-    tripInvite,
-    tripInvitePeople,
-    tripTravellers,
-    tripView,
-    tripDayPlan,
-    tripDayMap,
     tripMyShare,
     tripExpenses,
     tripExpense,
@@ -229,22 +193,13 @@ class AppRoutes {
     notificationSettings,
     editProfile,
     traveller,
-    people,
-    addBuddies,
-    followList,
-    closeFriends,
-    followRequests,
-    travelBuddies,
-    tripPost,
-    postTrip,
-    joinRequests,
     dmRoom,
     chatRequests,
-    seekerPlus,
     travelLevels,
+    SocialRoutes.banned,
+    ...OutingRouteNames.travellerOnly,
   };
 
-  static const Set<String> ownerOnly = {plansBilling, planHistory};
   static const Set<String> stayOwnerOnly = {staySetup, stayBasicDetails, stayRooms, stayRules, myStays, myJobs, postJob, stayEnquiries, stayShareDetails, ...stayOwnerNewRoutes};
   static const Set<String> taxiDriverOnly = {
     taxiSetup,
@@ -304,12 +259,15 @@ class AppRoutes {
 
   static const Set<String> retiredTripTaxiRoutes = {'/trip-taxi', '/trip-taxi-replies'};
 
-  static bool _on(Object? v) => v == true || v == 'true';
+  // Route names of removed pages that older notices still carry; each lands on the page that replaced it.
+  static const Set<String> _oldTripPages = {
+    '/trip-plan', '/trip-overview', '/trip-view', '/trip-day-plan', '/trip-day-map', '/trip-post', '/trip-customize',
+    '/trip-archived', '/trip-travellers', '/trip-invite', '/join-requests', ...retiredTripTaxiRoutes,
+  };
 
-  // Old pushes name the retired trip taxi pages, or carry a question step into the plan: both land elsewhere.
   static ({String route, Map<String, dynamic>? args})? liveTarget(String? route, [Map<String, dynamic>? args]) {
     if (route == null) return null;
-    if ((route == tripPlan || route == myTrips) && args?['open'] == 'myEnquiries') {
+    if ((route == '/trip-plan' || route == '/my-trips') && args?['open'] == 'myEnquiries') {
       return (
         route: myEnquiries,
         args: {
@@ -320,16 +278,26 @@ class AppRoutes {
         },
       );
     }
-    final deletedTripId = args?['deletedTripId'];
-    if (route == myTrips && deletedTripId is String && deletedTripId.isNotEmpty) {
-      return (route: tripView, args: {'tripId': deletedTripId, 'deleted': true});
+    final tripId = args?['tripId'] ?? args?['deletedTripId'];
+    final hasTrip = tripId is String && tripId.isNotEmpty;
+    if (_oldTripPages.contains(route) || (route == '/my-trips' && hasTrip)) {
+      if (!hasTrip) return (route: route == '/trip-invite' ? notifications : OutingRouteNames.myOutings, args: null);
+      return (
+        route: OutingRouteNames.page,
+        args: {OutingRouteArgs.tripId: tripId, if (route == '/join-requests') OutingRouteArgs.openRequests: true},
+      );
     }
-    final tripId = args?['tripId'];
-    if (route == tripPlan && (args?['step'] != null || args?['row'] != null || _on(args?['nudge']) || _on(args?['reopen']))) {
-      return (route: tripOverview, args: {'tripId': ?tripId});
-    }
-    if (!retiredTripTaxiRoutes.contains(route)) return (route: route, args: args);
-    return (route: tripPlan, args: {'tripId': ?tripId});
+    final moved = switch (route) {
+      '/my-trips' => OutingRouteNames.myOutings,
+      '/travel-buddies' => OutingRouteNames.feed,
+      '/people' || '/buddies' || '/close-friends' || '/follow-list' || '/add-buddies' => OutingRouteNames.friends,
+      '/follow-requests' => OutingRouteNames.friendRequests,
+      '/seeker-plus' => plansBilling,
+      '/post-trip' || '/trip-where' => OutingRouteNames.create,
+      _ => null,
+    };
+    if (moved != null) return (route: moved, args: moved == OutingRouteNames.create ? {OutingRouteArgs.kind: 'plan'} : null);
+    return (route: route, args: args);
   }
 
   static GetPage<dynamic> _gate(GetPage<dynamic> p) =>
@@ -452,8 +420,11 @@ class AppRoutes {
     ...tripPages.map(_gate),
     ...buddyPages.map(_gate),
     ...socialPagesA.map(_gate),
-    ...socialPagesB.map(_gate),
     ...socialPagesC.map(_gate),
+    ...CreateRoutes.pages,
+    ...outingPagePages.map(_gate),
+    ...SocialRoutes.pages,
+    ...friendsPages.map(_gate),
     ...stayOwnerPages,
     ...taxiDriverPages,
   ];

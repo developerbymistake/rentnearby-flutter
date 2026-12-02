@@ -110,7 +110,7 @@ class _BottomBarViewState extends State<BottomBarView>
                       ),
                     ),
                     SizedBox(
-                      height: MediaQuery.of(context).padding.bottom,
+                      height: MediaQuery.paddingOf(context).bottom,
                     )
                   ],
                 ),
@@ -120,7 +120,7 @@ class _BottomBarViewState extends State<BottomBarView>
         ),
         Padding(
           padding:
-              EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
+              EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
           child: SizedBox(
             width: 38 * 2.0,
             height: 38 + 62.0,

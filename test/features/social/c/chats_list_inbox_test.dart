@@ -12,7 +12,7 @@ import 'package:bakhli/features/social/c/chat/chats_inbox_widgets.dart';
 import 'package:bakhli/features/social/c/chat/chats_strings.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/rooms_controller.dart';
-import 'package:bakhli/features/social/c/social_strings_c.dart';
+import 'package:bakhli/features/social/c/chat/chat_strings_outing.dart';
 import 'package:bakhli/features/social/c/widgets/icon_title_header.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
 import 'package:bakhli/models/conversation_model.dart';
@@ -22,6 +22,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import '../../../support/buddy_render.dart';
+import '../../../support/keyboard_probe.dart';
+import '../../../support/page_keyboard_probe.dart';
+import '../../../support/real_phone.dart';
 import 'chat_fakes.dart';
 import 'social_c_test_kit.dart';
 
@@ -107,6 +110,35 @@ void main() {
     }
   }
 
+  testWidgets('keyboard per frame on search (320x568 @1.3): header, search and the first rows never move', (t) async {
+    seeker(ShellKind.seeker, UserRoleKeys.seeker);
+    rooms();
+    await pumpPhone(t, const ChatsListScreen(), size: pageProbeSize, textScale: pageProbeTextScale, toastHost: true);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.tap(find.byTooltip('Search'));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    final field = find.byType(TextField).first;
+    await t.showKeyboard(field);
+    await t.pump();
+    final header = t.getRect(find.byType(IconTitleHeader));
+    final search = t.getRect(field);
+    final row = t.getRect(find.byKey(const ValueKey('social_room_p1')));
+    void still(double kb) {
+      expect(t.getRect(find.byType(IconTitleHeader)), header, reason: 'header still at inset $kb');
+      expect(t.getRect(field), search, reason: 'search still at inset $kb');
+      expect(t.getRect(find.byKey(const ValueKey('social_room_p1'))), row, reason: 'the first row does not jump at inset $kb');
+    }
+
+    await animateKeyboardInset(t, to: (568 * pageKeyboardShare).roundToDouble(), onFrame: still);
+    await animateKeyboardInset(t, from: (568 * pageKeyboardShare).roundToDouble(), to: 0, onFrame: still);
+    expect(t.takeException(), isNull);
+    await disposeSocial(t);
+  });
+
   testWidgets('the list is newest first across people, groups and stays', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
     rooms(trips: [
@@ -168,7 +200,7 @@ void main() {
     rooms(trips: const []);
     await pumpSocial(t, const ChatsListScreen());
     await tapChip(t, ChatFilter.groups);
-    expect(find.text(SocialStringsC.noTripChats), findsOneWidget);
+    expect(find.text(ChatStrings.noTripChats), findsOneWidget);
     await disposeSocial(t);
   });
 
@@ -285,7 +317,7 @@ void main() {
     rooms();
     await pumpSocial(t, const ChatsListScreen());
     await tapChip(t, ChatFilter.groups);
-    expect(t.getTopLeft(find.text(SocialStringsC.members(4))).dx, t.getTopLeft(find.text('Manali').last).dx);
+    expect(t.getTopLeft(find.text(ChatStrings.members(4))).dx, t.getTopLeft(find.text('Manali').last).dx);
     await disposeSocial(t);
   });
 
@@ -311,8 +343,8 @@ void main() {
       final c = rooms();
       await pumpSocial(t, ChatRequestsScreen(rooms: c));
       expect(find.text(ChatsStrings.requestsTitle), findsOneWidget);
-      expect(find.text(SocialStringsC.requestCount(1)), findsOneWidget);
-      expect(SocialStringsC.requestCount(2), '2 chat requests');
+      expect(find.text(ChatStrings.requestCount(1)), findsOneWidget);
+      expect(ChatStrings.requestCount(2), '2 chat requests');
       final row = find.byKey(const ValueKey('social_request_q1'));
       expect(find.descendant(of: row, matching: find.text('Kavya S.')), findsOneWidget);
       final preview = t.widget<Text>(find.descendant(of: row, matching: find.textContaining('Are you also going to Auli?')));
@@ -321,7 +353,7 @@ void main() {
       for (final gone in ['Reply', 'Report · Block', 'Block']) {
         expect(find.descendant(of: row, matching: find.text(gone)), findsNothing);
       }
-      expect(find.descendant(of: row, matching: find.text(SocialStringsC.delete)), findsNothing);
+      expect(find.descendant(of: row, matching: find.text(ChatStrings.delete)), findsNothing);
       expect(find.textContaining('On Free'), findsNothing);
       expect(t.takeException(), isNull);
       await disposeSocial(t);
@@ -330,7 +362,7 @@ void main() {
     testWidgets('an empty page shows only the no-requests title, no plan sentence', (t) async {
       final c = rooms(requests: const []);
       await pumpSocial(t, ChatRequestsScreen(rooms: c));
-      expect(find.text(SocialStringsC.noRequests), findsOneWidget);
+      expect(find.text(ChatStrings.noRequests), findsOneWidget);
       expect(find.textContaining('On Free'), findsNothing);
       expect(find.byKey(const ValueKey('chat_requests_count_line')), findsNothing);
       await disposeSocial(t);

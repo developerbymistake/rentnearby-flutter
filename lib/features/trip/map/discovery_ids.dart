@@ -1,4 +1,3 @@
-import 'package:bakhli/design/design.dart';
 
 import 'map_marker_sizes.dart';
 

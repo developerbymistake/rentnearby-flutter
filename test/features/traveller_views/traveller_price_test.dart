@@ -57,7 +57,7 @@ Widget _rows(List<StayNearbyModel> stays, {Set<String> shortlisted = const {}, L
               onShortlist: () => taps?.add(stays[i].id),
               fit: fits == null || !fits.containsKey(stays[i].id)
                   ? null
-                  : TripStayFit(id: stays[i].id, fits: fits[stays[i].id], nearestKm: 0.4, detourKm: 0),
+                  : TripStayFit(id: stays[i].id, fits: fits[stays[i].id], nearestKm: 0.4),
             ),
         ],
       ),

@@ -12,7 +12,6 @@ import '../models/trip_shortlist_model.dart';
 import '../trip_strings.dart';
 import '../trip_strings_enquiry_simple.dart';
 import '../trip_strings_v2_find.dart';
-import 'trip_plan_controller.dart';
 
 class TripEnquiryController extends GetxController {
   static TripEnquiryController get to =>
@@ -20,7 +19,9 @@ class TripEnquiryController extends GetxController {
           ? Get.find<TripEnquiryController>()
           : Get.put(TripEnquiryController(), permanent: true);
 
-  final _repo = const TripEnquiryRepository();
+  TripEnquiryController({TripEnquiryRepository repo = const TripEnquiryRepository()}) : _repo = repo;
+
+  final TripEnquiryRepository _repo;
 
   final busyIds = <String>{}.obs;
 
@@ -52,14 +53,40 @@ class TripEnquiryController extends GetxController {
     return TripNightConflict(enquiryId: id, listingName: data['listingName'] as String? ?? '');
   }
 
-  TripPlanController? get _plan => Get.isRegistered<TripPlanController>() ? Get.find<TripPlanController>() : null;
+  /// Every enquiry row seen in this session, by id (sent here, loaded for a trip, refreshed); screens read it per trip.
+  final rows = <String, TripEnquiryModel>{}.obs;
+  final loadingTrips = <String>{}.obs;
+  final failedTrips = <String>{}.obs;
 
   void _applyToPlan(Iterable<TripEnquiryModel> items) {
-    final plan = _plan;
-    final tripId = plan?.trip.value?.id;
-    if (plan == null || tripId == null) return;
-    final mine = items.where((e) => e.tripId == tripId).toList();
-    if (mine.isNotEmpty) plan.applyEnquiries(mine);
+    final next = {for (final e in items) if (e.id.isNotEmpty) e.id: e};
+    if (next.isNotEmpty) rows.addAll(next);
+  }
+
+  /// The stay rows of one outing, newest first.
+  List<TripEnquiryModel> stayRowsOf(String tripId) {
+    final out = [for (final e in rows.values) if (e.tripId == tripId && !e.isTaxi) e];
+    out.sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+    return out;
+  }
+
+  static const List<String> _tripBuckets = ['waiting', 'offers', 'booked'];
+
+  /// Open, offered and booked stay asks of one outing (first page of each My Enquiries bucket; owners have few).
+  Future<void> loadTripRows(String tripId) async {
+    if (loadingTrips.contains(tripId)) return;
+    loadingTrips.add(tripId);
+    failedTrips.remove(tripId);
+    try {
+      final pages = await Future.wait([for (final b in _tripBuckets) _repo.mine(bucket: b, counts: false, pageSize: 50)]);
+      final found = [for (final p in pages) ...p.items.where((e) => e.tripId == tripId)];
+      rows.removeWhere((_, e) => e.tripId == tripId && !e.isTaxi && !found.any((f) => f.id == e.id) && e.isOpen);
+      _applyToPlan(found);
+    } catch (_) {
+      failedTrips.add(tripId);
+    } finally {
+      loadingTrips.remove(tripId);
+    }
   }
 
   void _fail(Object e, {String? enquiryId, String fallback = TripStrings.couldNotLoad, Set<String> silent = const {}}) {
@@ -123,17 +150,6 @@ class TripEnquiryController extends GetxController {
     }
   }
 
-  Future<String?> _tripId() async {
-    final plan = TripPlanController.to;
-    final ok = await plan.flushPendingSave();
-    final id = plan.trip.value?.id;
-    if (!ok || id == null) {
-      plan.toastNotSaved();
-      return null;
-    }
-    return id;
-  }
-
   void _readLimits(Object e) {
     if (e is! DioException) return;
     final res = e.response;
@@ -147,20 +163,17 @@ class TripEnquiryController extends GetxController {
     if (batch != null) lastAsksLeft = batch.asksLeft ?? lastAsksLeft;
   }
 
-  Future<TripEnquiryBatch?> sendEnquiry({
-    required int day,
+  /// Stay ask by dates (07 3.6); one row per stay and the date range.
+  Future<TripEnquiryBatch?> sendEnquiry(
+    String tripId, {
+    required DateTime checkIn,
+    required DateTime checkOut,
     required List<String> stayIds,
-    required int nights,
     String? clientRequestId,
-    String? stepKey,
   }) async {
-    final tripId = await _tripId();
-    if (tripId == null) return null;
     final batch = await _guard(
-        null,
-        () => _repo.create(tripId,
-            day: day, stayIds: stayIds, nights: nights, clientRequestId: clientRequestId, stepKey: stepKey),
-        silent: const {TripEnquiryErrorTypes.enquiryLimit});
+        null, () => _repo.create(tripId, checkIn: checkIn, checkOut: checkOut, stayIds: stayIds, clientRequestId: clientRequestId),
+        silent: const {TripEnquiryErrorTypes.enquiryLimit, TripEnquiryErrorTypes.tripDatesRequired});
     _readBatch(batch);
     if (batch != null) {
       _applyToPlan(batch.items);
@@ -172,40 +185,38 @@ class TripEnquiryController extends GetxController {
   // Similar stays: a step send refuses hosts that are not shortlisted, so shortlist first.
   Future<TripEnquiryBatch?> sendEnquiryFor(
     String tripId, {
-    required int day,
+    required DateTime checkIn,
+    required DateTime checkOut,
     required List<String> stayIds,
     required Map<String, String> names,
-    required int nights,
-    required String stepKey,
     String? clientRequestId,
   }) async {
     if (stayIds.isEmpty) return null;
     const shortlist = TripShortlistRepository();
-    final rows = <String>[];
+    const stepKey = TripEnquiryRepository.stayStepKey;
+    final added = <String>[];
     Future<void> undoRows() async {
-      for (final id in rows) {
+      for (final id in added) {
         try {
           await shortlist.remove(tripId, stepKey, id);
         } catch (_) {}
       }
     }
 
-    final added = await _guard(null, () async {
+    final ok = await _guard(null, () async {
       for (final id in stayIds) {
         await shortlist.add(tripId, stepKey, id, ShortlistItem(stepKey: stepKey, kind: ShortlistKinds.stay, listingId: id, name: names[id] ?? ''));
-        rows.add(id);
+        added.add(id);
       }
       return true;
     });
-    if (added != true) {
+    if (ok != true) {
       await undoRows();
       return null;
     }
     final batch = await _guard(
-        null,
-        () => _repo.create(tripId,
-            day: day, stayIds: stayIds, nights: nights, clientRequestId: clientRequestId, stepKey: stepKey),
-        silent: const {TripEnquiryErrorTypes.enquiryLimit});
+        null, () => _repo.create(tripId, checkIn: checkIn, checkOut: checkOut, stayIds: stayIds, clientRequestId: clientRequestId),
+        silent: const {TripEnquiryErrorTypes.enquiryLimit, TripEnquiryErrorTypes.tripDatesRequired});
     if (batch == null) await undoRows();
     _readBatch(batch);
     if (batch != null) {
@@ -228,104 +239,8 @@ class TripEnquiryController extends GetxController {
     if (row != null) _changed([row]);
   }
 
-  Map<String, dynamic> _taxiBody({
-    required String taxiId,
-    required List<int> days,
-    int? agreedFare,
-    required bool tollExtra,
-    required String pickupTime,
-    required String pickupPlace,
-    required bool closeOthers,
-    String? replaceEnquiryId,
-    List<String>? replaceEnquiryIds,
-  }) =>
-      {
-        'taxiId': taxiId,
-        'days': days,
-        'agreedFare': ?agreedFare,
-        'tollExtra': tollExtra,
-        'pickupTime': pickupTime,
-        'pickupPlace': pickupPlace,
-        'closeOthers': closeOthers,
-        'replaceEnquiryId': ?replaceEnquiryId,
-        'replaceEnquiryIds': ?replaceEnquiryIds,
-      };
-
-  Future<TripEnquiryModel?> bookTaxi({
-    required String taxiId,
-    required List<int> days,
-    int? agreedFare,
-    required bool tollExtra,
-    required String pickupTime,
-    required String pickupPlace,
-    bool closeOthers = true,
-    String? replaceEnquiryId,
-    List<String>? replaceEnquiryIds,
-  }) async {
-    final tripId = await _tripId();
-    if (tripId == null) return null;
-    final body = _taxiBody(
-      taxiId: taxiId,
-      days: days,
-      agreedFare: agreedFare,
-      tollExtra: tollExtra,
-      pickupTime: pickupTime,
-      pickupPlace: pickupPlace,
-      closeOthers: closeOthers,
-      replaceEnquiryId: replaceEnquiryId,
-      replaceEnquiryIds: replaceEnquiryIds,
-    );
-    final e = await _guard(null, () => _repo.taxiBooking(tripId, body));
-    if (e == null) return null;
-    _applyToPlan([e]);
-    // The server also shrinks a replaced booking and closes other leads; only the target row comes back.
-    final touchedOthers = closeOthers || replaceEnquiryId != null || (replaceEnquiryIds?.isNotEmpty ?? false);
-    if (touchedOthers) unawaited(_plan?.refreshEnquiries());
-    return e;
-  }
-
-  Future<TripEnquiryModel?> syncTaxiBooking(
-    String tripId, {
-    required String taxiId,
-    required List<int> days,
-    required int agreedFare,
-    required bool tollExtra,
-    required String pickupTime,
-    required String pickupPlace,
-  }) async {
-    try {
-      final e = await _repo.taxiBooking(
-        tripId,
-        _taxiBody(
-          taxiId: taxiId,
-          days: days,
-          agreedFare: agreedFare,
-          tollExtra: tollExtra,
-          pickupTime: pickupTime,
-          pickupPlace: pickupPlace,
-          closeOthers: false,
-        ),
-      );
-      _applyToPlan([e]);
-      return e;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // Saves the plan first: the server rebuilds the driver's lead from the saved plan.
-  Future<bool> updateLead(String enquiryId) async {
-    final p = _plan;
-    if (p != null && !await p.flushPendingSave()) return false;
-    final e = await _guard(enquiryId, () => _repo.updateLead(enquiryId));
-    if (e != null) _applyToPlan([e]);
-    return e != null;
-  }
-
-  // Sends the stay host the day's current places; the server allows three real refreshes per row.
+  // Sends the stay host the plan's current places and people; the server allows three real refreshes per row.
   Future<bool> refreshContext(String enquiryId) async {
-    final p = _plan;
-    if (p != null && !await p.flushPendingSave()) return false;
     final e = await _guard(enquiryId, () => _repo.refreshContext(enquiryId));
     if (e != null) _applyToPlan([e]);
     return e != null;
@@ -411,7 +326,8 @@ class TripEnquiryController extends GetxController {
     );
     if (e != null) {
       _applyToPlan([e]);
-      if (closeOthers || replaceEnquiryId != null) unawaited(_plan?.refreshEnquiries());
+      final trip = e.tripId;
+      if ((closeOthers || replaceEnquiryId != null) && trip != null) unawaited(loadTripRows(trip));
     }
     _one(e);
     return e;

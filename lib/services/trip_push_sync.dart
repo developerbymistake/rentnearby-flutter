@@ -11,8 +11,8 @@ import '../features/taxi/requests/controllers/driver_bookings_controller.dart';
 import '../features/taxi/requests/controllers/driver_rating_controller.dart';
 import '../features/taxi/requests/controllers/driver_ready_controller.dart';
 import '../features/taxi/requests/controllers/driver_requests_controller.dart';
-import '../features/trip/controllers/my_trips_controller.dart';
-import '../features/trip/controllers/trip_plan_controller.dart';
+import '../features/outings/controllers/my_outings_controller.dart';
+import '../features/outings/outing_route_names.dart';
 import '../features/trip/controllers/trip_taxi_request_controller.dart';
 import '../features/trip/enquiries/my_enquiries_controller.dart';
 import '../features/trip/enquiries/my_enquiry_count_controller.dart';
@@ -22,14 +22,13 @@ class TripPushSync {
   const TripPushSync._();
 
   static const _tripRoutes = {
-    AppRoutes.tripPlan,
+    OutingRouteNames.page,
     AppRoutes.tripReplies,
     AppRoutes.myEnquiries,
-    AppRoutes.tripOverview,
     AppRoutes.tripTaxiStatus,
     AppRoutes.taxiRequests,
     AppRoutes.taxiBookings,
-    AppRoutes.myTrips,
+    OutingRouteNames.myOutings,
     AppRoutes.stayEnquiries,
     AppRoutes.tripLeads,
     AppRoutes.myJourneys,
@@ -38,7 +37,7 @@ class TripPushSync {
 
   static const _journeyRoutes = {AppRoutes.myJourneys, AppRoutes.savedJourney};
 
-  static const _taxiRoutes = {AppRoutes.tripTaxiStatus, AppRoutes.tripOverview};
+  static const _taxiRoutes = {AppRoutes.tripTaxiStatus, OutingRouteNames.page};
 
   static const _driverRoutes = {
     AppRoutes.taxiRequestRing,
@@ -191,13 +190,8 @@ class TripPushSync {
         }
       }
     }
-    if (Get.isRegistered<TripPlanController>()) {
-      final c = Get.find<TripPlanController>();
-      if (enquiries) c.refreshEnquiries();
-      if (taxi) unawaited(c.refreshTaxiState());
-    }
     if (taxi) TripTaxiRequestController.onTaxiPushIfRegistered();
-    if (Get.isRegistered<MyTripsController>()) Get.find<MyTripsController>().load();
+    MyOutingsController.maybe?.reloadAll();
     if (Get.isRegistered<JourneysController>() && (journeys || _journeyRoutes.contains(route))) {
       Get.find<JourneysController>().load(force: true);
     }

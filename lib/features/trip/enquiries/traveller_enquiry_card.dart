@@ -115,7 +115,7 @@ class TravellerEnquiryCard extends StatefulWidget {
     // The card may leave the list before the undo ends; open the sheet from the root navigator.
     final host = Navigator.of(context, rootNavigator: true).context;
     TripWithdrawSheet.showUndo(context, row, onGone: () {
-      if (!similarAfter || !host.mounted || row.tripId == null || row.day == null) return;
+      if (!similarAfter || !host.mounted || !SimilarStaysSheet.canShow(row)) return;
       SimilarStaysSheet.show(host, reference: row, title: TripStringsEnq.similarAfterWithdraw);
     });
   }

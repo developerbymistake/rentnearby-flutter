@@ -9,7 +9,7 @@ import '../../controllers/auth_controller.dart';
 import '../owner_core/data/owner_cache.dart';
 import '../owner_core/data/owner_result.dart';
 import '../owner_core/data/single_flight.dart';
-import '../trip/models/trip_model.dart';
+import '../outings/models/outing_models.dart';
 import 'seeker_feed_api.dart';
 import 'seeker_feed_model.dart';
 import 'seeker_status_rule.dart';
@@ -87,17 +87,17 @@ class SeekerFeedController extends GetxController with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && !isClosed) refreshIfStale();
   }
 
-  static String tripsSignature(Iterable<TripSummaryModel> trips) => [
-        for (final t in trips) '${t.id}|${t.startDate?.toIso8601String()}|${t.endDate?.toIso8601String()}|${t.completedAt != null}',
+  static String tripsSignature(Iterable<Outing> trips) => [
+        for (final t in trips) '${t.tripId}|${t.when.toJson()}|${t.status.wire}',
       ].join(',');
 
   // Only a real change of the trips list (dates, completion, add or remove) refreshes the feed (FX-12).
-  void attachTripsList(RxList<TripSummaryModel> list, {Rxn<DateTime>? offlineCopyAt}) {
+  void attachTripsList(RxList<Outing> list, {RxBool? offline}) {
     _tripsSig = tripsSignature(list);
-    _workers.add(debounce<List<TripSummaryModel>>(list, (items) {
+    _workers.add(debounce<List<Outing>>(list, (items) {
       final sig = tripsSignature(items);
       if (sig == _tripsSig) return;
-      if (!_firstDone || offlineCopyAt?.value != null) return;
+      if (!_firstDone || offline?.value == true) return;
       _tripsSig = sig;
       refreshIfStale(force: true);
     }, time: tripsDebounce));

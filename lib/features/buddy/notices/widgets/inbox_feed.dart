@@ -1,4 +1,5 @@
 import '../../../../models/notification_model.dart';
+import '../../../outings/models/outing_inbox_models.dart';
 import '../models/notice_models.dart';
 
 sealed class InboxItem {
@@ -29,10 +30,52 @@ final class NoticeItem extends InboxItem {
   String get key => 'n:${notice.id}';
 }
 
+/// A traveller tab row (`NoticeRowDto`, frames N1 / Plans & Events).
+final class OutingNoticeItem extends InboxItem {
+  const OutingNoticeItem(this.row);
+  final NoticeRow row;
+
+  @override
+  DateTime get time => row.createdAt ?? InboxFeed._epoch;
+
+  @override
+  String get key => 'r:${row.id}';
+}
+
 abstract final class InboxFeed {
   static final DateTime _epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 
   static DateTime noticeTime(Notice n) => n.updatedAt ?? n.createdAt ?? _epoch;
+
+  /// The traveller All tab: system rows and notice rows, newest first, each list cut where the other still has more pages.
+  static List<InboxItem> mergeRows(List<NotificationModel> oldRows, List<NoticeRow> rows, {bool oldHasMore = false, bool rowsHasMore = false}) =>
+      _merge([for (final r in oldRows) OldRowItem(r)], [for (final r in rows) OutingNoticeItem(r)], aHasMore: oldHasMore, bHasMore: rowsHasMore);
+
+  static List<InboxItem> _merge(List<InboxItem> a, List<InboxItem> b, {required bool aHasMore, required bool bHasMore}) {
+    DateTime? oldestA;
+    for (final i in a) {
+      if (oldestA == null || i.time.isBefore(oldestA)) oldestA = i.time;
+    }
+    DateTime? oldestB;
+    for (final i in b) {
+      if (oldestB == null || i.time.isBefore(oldestB)) oldestB = i.time;
+    }
+    final left = [for (final i in a) if (!(bHasMore && oldestB != null && i.time.isBefore(oldestB))) i];
+    final right = [for (final i in b) if (!(aHasMore && oldestA != null && i.time.isBefore(oldestA))) i];
+    final merged = <InboxItem>[];
+    var x = 0;
+    var y = 0;
+    while (x < left.length && y < right.length) {
+      merged.add(left[x].time.isBefore(right[y].time) ? right[y++] : left[x++]);
+    }
+    while (x < left.length) {
+      merged.add(left[x++]);
+    }
+    while (y < right.length) {
+      merged.add(right[y++]);
+    }
+    return merged;
+  }
 
   static List<InboxItem> merge(List<NotificationModel> oldRows, List<Notice> notices, {bool oldHasMore = false, bool noticesHasMore = false}) {
     DateTime? oldestOld;

@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/module_palette.dart';
 import 'package:bakhli/config/user_roles.dart';
@@ -81,7 +82,7 @@ void main() {
         AppRoutes.stayRooms,
         AppRoutes.stayEnquiries,
         AppRoutes.tripLeads,
-        AppRoutes.myTrips,
+        OutingRouteNames.myOutings,
         AppRoutes.plansBilling,
         AppRoutes.chatConversation,
         AppRoutes.taxiRequestRing,
@@ -108,7 +109,6 @@ void main() {
     });
 
     test('owner route sets are unchanged', () {
-      expect(AppRoutes.ownerOnly, {AppRoutes.plansBilling, AppRoutes.planHistory});
       expect(AppRoutes.stayOwnerOnly.contains(AppRoutes.myStays), isTrue);
       expect(AppRoutes.stayOwnerOnly.contains(AppRoutes.stayRooms), isTrue);
       expect(AppRoutes.taxiDriverOnly.contains(AppRoutes.myTaxi), isTrue);
@@ -134,7 +134,7 @@ void main() {
       }
       expect(auth.canOpenRoute(AppRoutes.notifications), isTrue);
       expect(auth.canOpenRoute(AppRoutes.listingReports), isTrue);
-      expect(auth.canOpenRoute(AppRoutes.plansBilling), isFalse);
+      expect(auth.canOpenRoute(AppRoutes.plansBilling), isTrue, reason: 'Plans & Billing is open to every role: the Seeker buys Bakhli Plus there');
       expect(auth.canOpenRoute(AppRoutes.myStays), isFalse);
       expect(auth.canOpenRoute(AppRoutes.myTaxi), isFalse);
       for (final route in [
@@ -306,14 +306,10 @@ void main() {
 
     test('every trip page of the flow is registered', () {
       for (final route in [
-        AppRoutes.tripCustomize,
-        AppRoutes.tripSpots,
-        AppRoutes.tripPlan,
+        OutingRouteNames.page,
         AppRoutes.tripStay,
-        AppRoutes.tripMap,
-        AppRoutes.myTrips,
+        OutingRouteNames.myOutings,
         AppRoutes.tripReplies,
-        AppRoutes.tripOverview,
         AppRoutes.tripTaxiRequest,
         AppRoutes.tripTaxiStatus,
       ]) {
@@ -321,16 +317,17 @@ void main() {
       }
     });
 
-    test('customize page can open for every role and the old name page is gone', () {
+    test('the old planner pages are gone', () {
       final auth = AuthController();
-      expect(auth.canOpenRoute('/trip-name'), isFalse);
-      expect(AppRoutes.isRegistered('/trip-name'), isFalse);
-      expect(auth.canOpenRoute(AppRoutes.tripCustomize), isTrue);
+      for (final route in ['/trip-name', '/trip-customize', '/trip-plan', '/trip-overview', '/trip-spots', '/trip-map']) {
+        expect(auth.canOpenRoute(route), isFalse, reason: route);
+        expect(AppRoutes.isRegistered(route), isFalse, reason: route);
+      }
     });
 
     test('traveller taxi pages can open for every role and are not driver only', () {
       final auth = AuthController();
-      for (final route in [AppRoutes.tripOverview, AppRoutes.tripTaxiRequest, AppRoutes.tripTaxiStatus]) {
+      for (final route in [OutingRouteNames.page, AppRoutes.tripTaxiRequest, AppRoutes.tripTaxiStatus]) {
         expect(auth.canOpenRoute(route), isTrue, reason: route);
         expect(AppRoutes.taxiDriverOnly.contains(route), isFalse, reason: route);
         expect(AppRoutes.tabKeyForRoute(route), isNull, reason: route);

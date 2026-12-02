@@ -221,7 +221,6 @@ class _SavedJourneyScreenState extends State<SavedJourneyScreen> with WidgetsBin
             onChangeDriver: () => JourneyActions.changeDriver(context, j, leg),
             onReplace: (backup) => _ctrl.replaceDriver(j.id, leg.legIndex, backup.taxiId),
           ),
-          if (j.tripId != null) JourneyCarBookRow(journey: j, leg: leg),
         ]));
         rows.add(Padding(padding: EdgeInsets.only(top: DS.gv(10)), child: JourneyLink3D(color: line(leg))));
         if (i < legs.length - 1) {

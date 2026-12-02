@@ -4,7 +4,6 @@ import 'package:bakhli/features/owner_core/plan/gate_keys.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/models/plan_model.dart';
 import 'package:bakhli/screens/plans_billing_screen.dart';
-import 'package:bakhli/widgets/plan_cycle_option.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -46,13 +45,13 @@ void main() {
         'Routes', '1 of 1', 'Free plan: 1 route. Plus allows up to 5.', 'What you get', 'Free vs Plus', 'BEST',
         'Your turn for requests', 'Normal', '2x', 'Featured in taxi lists', 'Requests, bookings, rating', 'Upcoming list', '15 days',
         '6 months', 'Month calendar', 'This month', '+6 months', 'Trips you add', '50', 'Morning reminder', 'Month money summary',
-        'Money notes on each trip', 'Pick how long', 'Auto-renews. Cancel anytime in Google Play.', '1 month', '₹150', '₹150 / mo',
-        'Billed monthly', '3 months', '₹133', 'Save 11%', 'Billed ₹400 every 3 months', '12 months', '₹117', 'Save 22%',
-        'Billed ₹1,400 a year', 'Have a coupon?', 'Restore purchases', 'Plus · 1 month', '₹150 today', 'Continue with Plus',
-        'Try free for 7 days', 'Then ₹150/month. Cancel anytime in Google Play.',
+        'Money notes on each trip', 'Have a coupon?', 'Restore purchases', 'Plus · ₹150 a month', '₹150 today', 'Continue with Plus',
+        'Renews every month until you cancel in Google Play.', 'Try free for 7 days', 'Then ₹150/month. Cancel anytime in Google Play.',
       ]);
+      _not(['Pick how long', '3 months', '12 months', 'Save ', 'Billed ', '/ mo']);
       expect(find.textContaining('NEW'), findsNWidgets(9));
-      _not(['Resubscribe', 'Resume', 'Paused', 'Renew']);
+      _not(['Resubscribe', 'Resume', 'Paused']);
+      expect(find.text('Renew'), findsNothing, reason: 'no Renew button; the only renew words are the Google Play line');
     });
 
     testWidgets('numbers follow the plan values (routes Plus 7)', (t) async {
@@ -61,13 +60,11 @@ void main() {
       expect(find.text('7'), findsWidgets);
     });
 
-    testWidgets('trial button only with 1 month and trialAvailable', (t) async {
+    testWidgets('one month only: no cycle to pick, the trial sits under the one price', (t) async {
       await _pump(t, Fx.free('Taxi'));
       expect(find.text('Try free for 7 days'), findsOneWidget);
-      await t.tap(find.text('3 months').first);
-      await settlePhone(t);
-      expect(find.text('Try free for 7 days'), findsNothing);
-      _has(['Plus · 3 months', '₹400 today']);
+      _not(['3 months', '12 months']);
+      _has(['Plus · ₹150 a month']);
     });
 
     testWidgets('no trial button when trialAvailable is false', (t) async {
@@ -91,9 +88,9 @@ void main() {
       _has([
         'Stay plan', '2 photos', '2 room types', '1 job post', 'Not first in trip plans', 'Photos', '2 of 2', 'Room types 2 of 2',
         'First in trip plans', 'Featured near you', 'Job posts', 'Enquiries and offers', 'Bookings you add', 'Blocked day ranges',
-        'Money notes on each booking', 'Special prices', '₹400', '₹367', 'Save 8%', '₹317', 'Save 21%', 'Billed ₹1,100 every 3 months',
-        'Billed ₹3,800 a year', 'Then ₹400/month. Cancel anytime in Google Play.',
+        'Money notes on each booking', 'Special prices', '₹400', 'Plus · ₹400 a month', 'Then ₹400/month. Cancel anytime in Google Play.',
       ]);
+      _not(['₹367', '₹317', 'Save ', 'Billed ']);
       expect(find.textContaining('NEW'), findsNWidgets(12));
     });
   });
@@ -103,7 +100,8 @@ void main() {
       await _pump(t, Fx.trial('Taxi'));
       _has(['Trial', 'Active', 'Plus', 'Billed by Google Play', 'Up to 5 routes', 'Your turn 2x as often', 'Featured in taxi lists', '5 of 5',
         'Trial ends on 28 Nov 2026', 'Then it renews. Cancel anytime in Google Play.', 'Manage in Google Play',
-        'Use the Google account you subscribed with.', 'Change duration', 'Takes effect at your next renewal', 'Your current cycle', 'Current plan']);
+        'Use the Google account you subscribed with.', 'Current plan']);
+      _not(['Change duration', 'Your current cycle']);
       expect(find.text('Try free for 7 days'), findsNothing);
       expect(find.text('What you get'), findsNothing);
     });
@@ -118,7 +116,7 @@ void main() {
     testWidgets('renews, no week block without counters', (t) async {
       await _pump(t, Fx.plus('Stay'));
       _has(['Active', 'Billed by Google Play', 'First in trip plans', 'Featured near you', '8 photos, 6 room types', '4 job posts',
-        'Renews on 21 Dec 2026', 'Manage in Google Play', 'Change duration', 'Current plan']);
+        'Renews on 21 Dec 2026', 'Manage in Google Play', 'Current plan']);
       _not(['This week', '0 Times']);
     });
   });
@@ -127,9 +125,9 @@ void main() {
     testWidgets('taxi: one button, no cycles, no bar', (t) async {
       await _pump(t, Fx.cancelled('Taxi'));
       _has(['Plus till 21 Dec 2026', 'Auto-renew is off.', 'After that, you keep 1 route.', 'Resubscribe']);
-      expect(find.byType(PlanCycleOption), findsNothing);
       expect(_bar, findsNothing);
-      _not(['Change duration', 'Subscribe again', 'Fix']);
+      _not(['Change duration', 'Subscribe again', 'Fix', 'Billed ₹']);
+      _has(['Billed by Google Play']);
     });
 
     testWidgets('loss line follows the free values (free routes 2)', (t) async {
@@ -157,7 +155,7 @@ void main() {
   group('o_pl_6 grace', () {
     testWidgets('stay grace: Fix, hero Active, bar disabled', (t) async {
       await _pump(t, Fx.grace('Stay'));
-      _has(['Payment issue', 'Update your payment method to keep your plan.', 'Plus keeps working for now.', 'Fix', 'Active', 'Change duration']);
+      _has(['Payment issue', 'Update your payment method to keep your plan.', 'Plus keeps working for now.', 'Fix', 'Active']);
       await t.tap(find.text('Fix'));
       await t.pump();
       expect(_fake.manageCalls, 1);
@@ -210,11 +208,10 @@ void main() {
   });
 
   group('o_pl_9 payment OFF', () {
-    testWidgets('taxi: no bar, cycles, table, gate keys', (t) async {
+    testWidgets('taxi: no bar, table, gate keys', (t) async {
       await _pump(t, Fx.off('Taxi'));
       _has(['Free', 'Free for now', 'Up to 5 routes ring', 'Requests, bookings, rating', 'Paid plans are coming',
         'Featured in taxi lists and your turn 2x as often. Not open yet.', 'History']);
-      expect(find.byType(PlanCycleOption), findsNothing);
       expect(_bar, findsNothing);
       expect(find.byWidgetPredicate((w) => w.key is GateKey), findsNothing);
       _not(['See Plus', 'What you get', 'Have a coupon?', 'Restore purchases', 'of 5']);

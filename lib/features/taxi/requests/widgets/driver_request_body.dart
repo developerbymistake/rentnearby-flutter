@@ -38,9 +38,15 @@ class DriverRequestBody extends StatelessWidget {
         if (trip != null) ...[
           Gap.v(20),
           _RouteCard(offer: offer, trip: trip),
-          Gap.v(28),
-          _DaysHeading(count: trip.days.length),
-          for (final d in trip.days) ...[Gap.v(44), DriverDayCard(key: ValueKey('request_day_${d.day}'), day: d)],
+          if (trip.places.isNotEmpty) ...[Gap.v(20), _PlacesCard(places: trip.places)],
+          if (trip.days.isNotEmpty) ...[
+            Gap.v(28),
+            _DaysHeading(count: trip.days.length),
+            for (var i = 0; i < trip.days.length; i++) ...[
+              Gap.v(44),
+              DriverDayCard(key: ValueKey('request_day_${i + 1}'), day: trip.days[i], index: i + 1, city: trip.city),
+            ],
+          ],
         ],
       ],
     );
@@ -124,10 +130,12 @@ class _RouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final event = trip.isEvent;
     final stops = <(String, String)>[
       if (offer.sections.pickup) (_S.pickup, _S.hubDate(trip.pickup.name, _short(trip.pickup.date))),
-      for (final c in trip.cities) (c.name, _S.nightsRange(c.nights, _rangeOf(c.from, c.to))),
-      if (offer.sections.drop)
+      if (!event && trip.city.isNotEmpty) (trip.city, _S.nightsRange(offer.nightCount, _rangeOf(offer.dateFrom, offer.dateTo))),
+      if (event) (_S.drop, _S.eventDrop(trip.drop.name, _short(trip.drop.date), trip.drop.time))
+      else if (offer.sections.drop)
         (
           _S.drop,
           _S.hubDate(trip.drop.sameAsPickup || trip.drop.name.isEmpty ? trip.pickup.name : trip.drop.name, _short(trip.drop.date)),
@@ -212,15 +220,33 @@ class _DaysHeading extends StatelessWidget {
   }
 }
 
+class _PlacesCard extends StatelessWidget {
+  const _PlacesCard({required this.places});
+
+  final List<String> places;
+
+  @override
+  Widget build(BuildContext context) => TaxiStatusCard(
+        cardKey: const ValueKey('request_places_card'),
+        padding: DS.sym(h: 18, v: 16),
+        children: [
+          const _CardTitle(_S.sectionPlaces),
+          Text(places.join(', '), style: Ink3D.text(13, FontWeight.w400, Ink3D.title, height: 1.6, letterSpacing: 0)),
+        ],
+      );
+}
+
 class DriverDayCard extends StatelessWidget {
-  const DriverDayCard({super.key, required this.day});
+  const DriverDayCard({super.key, required this.day, required this.index, this.city = ''});
 
   final DriverTripDay day;
+  final int index;
+  final String city;
 
   @override
   Widget build(BuildContext context) {
     final date = _parse(day.date);
-    final title = _S.dayTitle(day.day, date == null ? day.date : _S.weekdayDate(date));
+    final title = _S.dayTitle(index, date == null ? day.date : _S.weekdayDate(date));
     final box = DecoratedBox(
       decoration: BoxDecoration(boxShadow: DS.shadows(TripLook.dayCardShadow), borderRadius: DS.br(CardRadius.hero)),
       child: ClipRRect(
@@ -263,14 +289,15 @@ class DriverDayCard extends StatelessWidget {
                       spacing: DS.gh(10),
                       runSpacing: DS.gv(8),
                       children: [
-                        Text(day.taxi ? _S.km(day.km, day.minutes) : _S.ownPlan, style: Ink3D.text(13, FontWeight.w600, Colors.white, letterSpacing: 0)),
-                        if (day.city.isNotEmpty) _Chip(label: day.city, filled: false),
+                        Text(day.taxi ? _S.taxiStays : _S.ownPlan, style: Ink3D.text(13, FontWeight.w600, Colors.white, letterSpacing: 0)),
+                        if (city.isNotEmpty) _Chip(label: city, filled: false),
                         _Chip(label: day.taxi ? _S.taxiNeeded : _S.noTaxiNeeded, filled: day.taxi),
                       ],
                     ),
                   ],
                 ),
               ),
+              if (day.places.isNotEmpty)
               Padding(
                 padding: DS.insets(l: 16, t: 14, r: 16, b: 16),
                 child: Text(

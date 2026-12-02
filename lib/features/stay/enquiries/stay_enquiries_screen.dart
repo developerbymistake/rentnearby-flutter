@@ -311,18 +311,13 @@ class _EnquiryCard extends StatelessWidget {
         if (e.context.peopleLabel case final p?) ReplyRow(TripStrings.people, p),
       ];
     }
-    final days = e.context.days.where((d) => d.spots.isNotEmpty).take(3).toList();
-    if (days.isNotEmpty) {
-      return [
-        for (final d in days) ReplyRow(TripStrings.dayN(d.day), d.spots.length > 2 ? '${d.spots.take(2).join(' · ')} ${StayEnquiryStrings.moreChips(d.spots.length - 2)}' : d.spots.join(' · ')),
-        if (days.length < 3) ReplyRow(TripStrings.dates, _dates(e)),
-        if (days.length < 2 && e.context.peopleLabel != null) ReplyRow(TripStrings.people, e.context.peopleLabel!),
-      ];
-    }
+    final places = e.context.places;
     return [
       ReplyRow(TripStrings.dates, _dates(e)),
       if (e.context.peopleLabel case final p?) ReplyRow(TripStrings.people, p),
       if (e.context.roomsLabel case final r?) ReplyRow(TripStrings.rooms, r),
+      if (places.isNotEmpty)
+        ReplyRow(StayEnquiryStrings.placesToVisit, places.length > 2 ? '${places.take(2).join(' · ')} ${StayEnquiryStrings.moreChips(places.length - 2)}' : places.join(' · ')),
     ];
   }
 

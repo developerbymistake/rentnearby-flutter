@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
 import '../../../buddy/shared/buddy_look.dart';
-import '../../b/widgets/social_widgets_b.dart';
 import '../social_strings.dart';
 import '../travel_levels.dart';
 
@@ -419,7 +418,10 @@ class LevelListCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SmallLabel(text: SocialStrings.allLevels, caps: true, padding: DS.gapInsets(l: 22, t: 22, r: 22, b: 10)),
+          Padding(
+            padding: DS.gapInsets(l: 22, t: 22, r: 22, b: 10),
+            child: Text(SocialStrings.allLevels.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w700, Ink3D.grey, letterSpacing: 0.8)),
+          ),
           Container(
             margin: DS.gapInsets(l: 18, r: 18),
             decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.tile), boxShadow: DS.shadows(Form3D.cardShadow)),

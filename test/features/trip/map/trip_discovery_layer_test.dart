@@ -740,8 +740,8 @@ void main() {
     });
   });
 
-  test('APP-16: the trip map refreshes the layer data when the pack changes while it is attached', () {
-    final src = File('lib/features/trip/screens/trip_map_screen.dart').readAsStringSync().replaceAll('\r\n', '\n');
+  test('APP-16: the stay map refreshes the layer data when the pack changes while it is attached', () {
+    final src = File('lib/features/stay/guest/stay_map_screen.dart').readAsStringSync().replaceAll('\r\n', '\n');
     expect(src.contains('    if (DiscoveryAttach.wanted(_discSource)) {\n      d.refreshData().ignore();\n      return;\n    }'), isTrue);
   });
 
@@ -762,8 +762,8 @@ void main() {
     l.dispose();
   });
 
-  test('APP-8 guard: no ensure call inside a camera callback of either screen', () {
-    for (final f in ['lib/features/trip/screens/trip_map_screen.dart', 'lib/features/stay/guest/stay_map_screen.dart']) {
+  test('APP-8 guard: no ensure call inside a camera callback of the stay map', () {
+    for (final f in ['lib/features/stay/guest/stay_map_screen.dart']) {
       final src = File(f).readAsStringSync().replaceAll('\r\n', '\n');
       final idle = RegExp(r'void _onCameraIdle\(\)[\s\S]*?\n  \}|Future<void> _onCameraIdle\(\) async \{[\s\S]*?\n  \}').firstMatch(src)?.group(0) ?? '';
       expect(idle.contains('ensure'), isFalse, reason: f);

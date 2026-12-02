@@ -4,7 +4,6 @@ import 'package:bakhli/models/listing_report_model.dart';
 import 'package:bakhli/models/role_model.dart';
 import 'package:bakhli/widgets/plan_badge_chip.dart';
 import 'package:bakhli/widgets/plan_compare_table.dart';
-import 'package:bakhli/widgets/plan_cycle_option.dart';
 import 'package:bakhli/widgets/report_row.dart';
 import 'package:bakhli/widgets/role_option_card.dart';
 import 'package:flutter/material.dart';
@@ -86,26 +85,6 @@ void main() {
           accent: accent,
         ),
         const SizedBox(height: 20),
-        PlanCycleOption(
-            title: '3 months',
-            subtitle: 'Billed Rs 897 every 3 months',
-            price: 'Rs 299',
-            perMonth: '/ mo · Save 10%',
-            best: true,
-            selected: true,
-            onTap: () {},
-            accent: accent),
-        const SizedBox(height: 14),
-        PlanCycleOption(
-            title: '1 month',
-            subtitle: 'Billed monthly',
-            price: 'Rs 333',
-            perMonth: 'Rs 333 / mo',
-            best: false,
-            selected: false,
-            onTap: () {},
-            accent: accent),
-        const SizedBox(height: 14),
         Row(children: [PlanBadgeChip(color: accent), const SizedBox(width: 8), PlanBadgeChip(color: accent, compact: false)]),
         const SizedBox(height: 14),
         HeroBanner.skeleton(),

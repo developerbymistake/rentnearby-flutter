@@ -5,6 +5,8 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/features/stay/enquiries/stay_enquiries_controller.dart';
 import 'package:bakhli/features/stay_owner/enquiries_tab/stay_enquiries_tab.dart';
+import 'package:bakhli/features/stay_owner/enquiries_tab/stay_work_format.dart';
+import 'package:bakhli/features/trip/models/trip_enquiry_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -87,6 +89,18 @@ void main() {
     expect(find.text('Accept change'), findsOneWidget);
     expect(find.text('Cancel booking'), findsOneWidget);
     expect(find.text('Send a different offer'), findsNothing);
+  });
+
+  test('a stay has ended by the owner clock (StayWorkFormat.now), not the wall clock', () {
+    final e = TripEnquiryModel.fromJson(_confirmed());
+    StayWorkFormat.now = () => DateTime(2026, 11, 29, 23, 59);
+    expect(StayEnquiryBucket.hasEnded(e), isFalse);
+    expect(StayEnquiryBucket.of(e), StayEnquiryBucket.confirmed);
+    StayWorkFormat.now = () => DateTime(2026, 11, 30);
+    expect(StayEnquiryBucket.hasEnded(e), isTrue);
+    expect(StayEnquiryBucket.of(e), StayEnquiryBucket.closed);
+    StayWorkFormat.now = () => frameNow;
+    expect(StayEnquiryBucket.of(e), StayEnquiryBucket.confirmed);
   });
 
   testWidgets('notAvailable intent opens the confirm dialog, nothing declined', (t) async {

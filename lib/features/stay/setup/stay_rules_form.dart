@@ -64,10 +64,11 @@ class StayRulesFormController extends ChangeNotifier {
 }
 
 class StayRulesForm extends StatelessWidget {
-  const StayRulesForm({super.key, required this.controller, required this.tone});
+  const StayRulesForm({super.key, required this.controller, required this.tone, this.plain = false});
 
   final StayRulesFormController controller;
   final ListingTone tone;
+  final bool plain;
 
   Future<void> _pickTime(BuildContext context, bool checkIn) async {
     final c = controller;
@@ -94,6 +95,7 @@ class StayRulesForm extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final c = controller;
+        if (plain) return _plain(context, c);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -138,6 +140,37 @@ class StayRulesForm extends StatelessWidget {
       },
     );
   }
+
+  Widget _times(BuildContext context, StayRulesFormController c) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _timeField('Check-in', c.checkIn, () => _pickTime(context, true))),
+        Gap.h(12),
+        Expanded(child: _timeField('Check-out', c.checkOut, () => _pickTime(context, false))),
+      ]);
+
+  Widget _cancellation(StayRulesFormController c) => OptionTileGrid(
+        tone: tone,
+        items: StayOptionTiles.cancellation,
+        isSelected: (i) => c.cancellation == StayOptionSets.cancellation[i].value,
+        onTap: (i) => c.update(() => c.cancellation = StayOptionSets.cancellation[i].value),
+      );
+
+  // Onboarding look (mock SO6): labels and fields on the page, no cards.
+  Widget _plain(BuildContext context, StayRulesFormController c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _times(context, c),
+          Gap.v(14),
+          const FieldLabel('House rules'),
+          _switchRow('Pets allowed', c.pets, (v) => c.pets = v),
+          _switchRow('Smoking allowed', c.smoking, (v) => c.smoking = v),
+          _switchRow('Alcohol allowed', c.alcohol, (v) => c.alcohol = v),
+          _switchRow('Unmarried couples allowed', c.couples, (v) => c.couples = v),
+          _switchRow('ID proof required', c.idProof, (v) => c.idProof = v),
+          Gap.v(14),
+          const FieldLabel('Cancellation'),
+          _cancellation(c),
+        ],
+      );
 
   Widget _timeField(String label, TimeOfDay value, VoidCallback onTap) => PillPickerField(
         tone: tone,

@@ -42,6 +42,7 @@ class BuddyPage extends StatelessWidget {
           )
         : body;
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: DesignColors.scaffold,
       body: Stack(
         children: [
@@ -50,8 +51,10 @@ class BuddyPage extends StatelessWidget {
             children: [
               header ?? TripFlowHeader(title: title, subtitle: subtitle, subtitleLeading: subtitleLeading, onBack: onBack ?? () => Navigator.of(context).maybePop(), trailing: trailing),
               ?top,
-              Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: content)),
-              ?bottomBar,
+              Expanded(
+                child: KeyboardShield(child: Builder(builder: (c) => MediaQuery.removePadding(context: c, removeTop: true, child: content))),
+              ),
+              KeyboardDock(safeArea: false, child: bottomBar ?? const SizedBox.shrink()),
             ],
           ),
           if (snack != null) Positioned(left: DS.s(18), right: DS.s(18), bottom: DS.s(bottomBar == null ? 24 : 104), child: snack!),

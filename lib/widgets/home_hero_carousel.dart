@@ -123,9 +123,8 @@ class _HomeHeroCarouselState extends State<HomeHeroCarousel>
             padding: n == 1 ? EdgeInsets.only(bottom: HomeHeroCarousel.dotsBottom) : HomeHeroCarousel.pagePadding,
             child: _HeroSlide(slide: slides[i % n]),
           );
-      final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
-      return MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: scaler),
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
         child: n == 1
             ? page(0)
             : Column(

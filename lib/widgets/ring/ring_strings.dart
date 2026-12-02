@@ -10,6 +10,8 @@ abstract final class RingReadyStrings {
   static const String batteryTitle = 'Battery';
   static const String batteryDone = 'Battery is not limiting the app';
   static const String batteryFix = 'Let the app run in the background';
+  static const String fullScreenTitle = 'Ring screen';
+  static const String fullScreenFix = 'Allow full screen alerts so the ring shows on a locked phone';
   static const String testTitle = 'Test ring';
   static const String testDone = 'Your phone rang';
 

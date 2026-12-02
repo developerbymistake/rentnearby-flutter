@@ -87,6 +87,7 @@ class _MyStaysScreenState extends State<MyStaysScreen> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: ListingPalette.forest.page,
       body: Stack(children: [
         Column(children: [

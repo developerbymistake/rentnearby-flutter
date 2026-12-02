@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bakhli/screens/privacy_policy_screen.dart';
 
-const _sentence =
-    'Chats with no new messages for 90 days, notifications older than 90 days and old closed enquiries are removed automatically.';
+const _sentence = 'Older activity – some content, such as old messages and notifications, is removed automatically after a period of time.';
 
 void main() {
   test('privacy source carries the retention sentence once', () {

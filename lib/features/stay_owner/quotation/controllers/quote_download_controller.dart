@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -117,6 +119,7 @@ class QuoteDownloadController extends GetxController {
       final check = await engine.layout(template, form.doc());
       if (!check.ok) return QuoteDownloadMessage(check.tooLong ? StayQuoteStrings.tooLong : StayQuoteStrings.renderFailed);
     } on QuoteEngineException catch (e) {
+      developer.log('layout failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
       return QuoteDownloadMessage(messageOf(e.failure));
     }
 
@@ -172,6 +175,7 @@ class QuoteDownloadController extends GetxController {
     try {
       file = await _render(template, doc, fileName);
     } on QuoteEngineException catch (e) {
+      developer.log('render failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
       return QuoteDownloadMessage(messageOf(e.failure));
     }
     final old = previous?.fileUri;

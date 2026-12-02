@@ -13,9 +13,17 @@ import '../config/notification_strings.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/notification_controller.dart';
 import '../features/buddy/notices/controllers/notices_controller.dart';
+import '../features/buddy/notices/controllers/outing_notices_controller.dart';
+import '../features/buddy/notices/notice_copy.dart';
+import '../features/buddy/notices/notice_strings.dart';
+import '../features/buddy/notices/widgets/social_notice_row.dart';
+import '../features/buddy/shared/buddy_format.dart';
+import '../features/outings/models/outing_inbox_models.dart';
+import '../features/requests_inbox/requests_inbox_controller.dart';
+import '../features/requests_inbox/requests_inbox_view.dart';
 import '../features/buddy/notices/models/notice_models.dart';
 import '../features/buddy/notices/widgets/inbox_feed.dart';
-import '../features/buddy/notices/widgets/notice_row.dart';
+import '../features/buddy/notices/widgets/notice_row.dart' as notice_widget;
 import '../features/owner_core/session/owner_notice_registry.dart';
 import '../features/buddy/notices/widgets/inbox_flat_row.dart';
 import '../config/notification_inbox_strings.dart';
@@ -33,17 +41,35 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
+/// Traveller tabs of frame N1: All, Requests, Plans & Events.
+enum NoticeChip { all, requests, plans }
+
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final _ctrl = Get.find<NotificationController>();
   final _scrollCtrl = ScrollController();
   final _notices = NoticesController.maybe;
   final _unreadOnly = false.obs;
+  final _chip = NoticeChip.all.obs;
+  late final bool _traveller = Get.isRegistered<AuthController>() && Get.find<AuthController>().canUseTravellerFeatures;
+  late final String _tag = 'notifications-${identityHashCode(this)}';
+  OutingNoticesController? _allRows;
+  OutingNoticesController? _planRows;
+  RequestsInboxController? _requests;
+
+  static const Key chipAllKey = ValueKey('notifications_chip_all');
+  static const Key chipRequestsKey = ValueKey('notifications_chip_requests');
+  static const Key chipPlansKey = ValueKey('notifications_chip_plans');
 
   @override
   void initState() {
     super.initState();
     _ctrl.loadNotifications(reset: true);
-    _notices?.refreshFirstPage();
+    if (_traveller) {
+      _allRows = Get.put(OutingNoticesController(tab: NoticeTab.all), tag: '$_tag-all');
+      _allRows!.refreshFirstPage();
+    } else {
+      _notices?.refreshFirstPage();
+    }
     _scrollCtrl.addListener(_onScroll);
   }
 
@@ -51,17 +77,63 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void dispose() {
     _scrollCtrl.removeListener(_onScroll);
     _scrollCtrl.dispose();
+    if (_allRows != null) Get.delete<OutingNoticesController>(tag: '$_tag-all', force: true);
+    if (_planRows != null) Get.delete<OutingNoticesController>(tag: '$_tag-plans', force: true);
+    if (_requests != null) Get.delete<RequestsInboxController>(tag: '$_tag-requests', force: true);
     super.dispose();
   }
 
   void _onScroll() {
     if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 200) {
-      _ctrl.loadMoreNotifications();
-      _notices?.loadMore();
+      if (!_traveller) {
+        _ctrl.loadMoreNotifications();
+        _notices?.loadMore();
+      } else if (_chip.value == NoticeChip.plans) {
+        _planRows?.loadMore();
+      } else {
+        _ctrl.loadMoreNotifications();
+        _allRows?.loadMore();
+      }
     }
   }
 
-  Future<void> _refresh() => Future.wait([_ctrl.loadNotifications(reset: true), if (_notices != null) _notices.refreshFirstPage()]);
+  Future<void> _refresh() {
+    if (!_traveller) return Future.wait([_ctrl.loadNotifications(reset: true), if (_notices != null) _notices.refreshFirstPage()]);
+    if (_chip.value == NoticeChip.plans) return _planRows?.refreshFirstPage() ?? Future.value();
+    return Future.wait([_ctrl.loadNotifications(reset: true), if (_allRows != null) _allRows!.refreshFirstPage()]);
+  }
+
+  void _pick(NoticeChip c) {
+    if (_chip.value == c) return;
+    _chip.value = c;
+    if (c == NoticeChip.plans && _planRows == null) {
+      _planRows = Get.put(OutingNoticesController(tab: NoticeTab.plans), tag: '$_tag-plans');
+      _planRows!.refreshFirstPage();
+    }
+    if (c == NoticeChip.requests && _requests == null) {
+      _requests = Get.put<RequestsInboxController>(RequestsInboxController(), tag: '$_tag-requests')..start();
+    }
+    if (_scrollCtrl.hasClients) _scrollCtrl.jumpTo(0);
+  }
+
+  void _openRow(NoticeRow n, OutingNoticesController from) {
+    if (!n.read && _ctrl.unreadCount.value > 0) _ctrl.unreadCount.value--;
+    from.markRead(n.id);
+    final view = NoticeCopy.ofRow(n);
+    final live = AppRoutes.liveTarget(view?.route, view?.args);
+    if (live == null) return;
+    if (!Get.find<AuthController>().canOpenRoute(live.route)) {
+      AppToast.info('This is no longer available.');
+      return;
+    }
+    NotificationService.to.openActionRoute(live.route, live.args);
+  }
+
+  Future<void> _markAll() async {
+    await _ctrl.markAllRead();
+    _allRows?.markAllReadLocal();
+    _planRows?.markAllReadLocal();
+  }
 
   void _openNotice(Notice n) {
     if (!n.isRead && _ctrl.unreadCount.value > 0) _ctrl.unreadCount.value--;
@@ -97,10 +169,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   static final ListingTone _tone = ListingTone.indigo;
 
-  static bool _isUnread(InboxItem i) => switch (i) {
-        OldRowItem(row: final n) => !n.isRead,
-        NoticeItem(notice: final n) => !n.isRead,
-      };
+  static bool _isUnread(InboxItem i) => _isUnreadItem(i);
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +191,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final onlyUnread = _unreadOnly.value;
           final items = onlyUnread ? all.where(_isUnread).toList() : all;
           final canSettings = Get.isRegistered<AuthController>() && Get.find<AuthController>().canUseTravellerFeatures;
+          if (_traveller) return _travellerBody(canSettings);
           return Column(
             children: [
               _NotificationsHeader(
@@ -143,6 +213,117 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ],
           );
         }),
+      ),
+    );
+  }
+
+  Widget _travellerBody(bool canSettings) {
+    final chip = _chip.value;
+    final all = _allRows!;
+    final plans = _planRows;
+    final rows = all.rows.toList();
+    final oldHasMore = _ctrl.hasMoreNotifications.value;
+    final merged = InboxFeed.mergeRows(_ctrl.notifications.toList(), rows, oldHasMore: oldHasMore, rowsHasMore: all.hasMore);
+    final anyUnread = _ctrl.unreadCount.value > 0 || merged.any(_isUnreadItem);
+    final planRows = plans?.rows.toList() ?? const <NoticeRow>[];
+    final Widget body = switch (chip) {
+      NoticeChip.requests => RequestsInboxView(controller: _requests!, bottomPadding: DS.s(20) + AppInsets.bottomViewPadding(context)),
+      NoticeChip.all => _rowsBody(
+          shimmer: (_ctrl.isLoading.value || all.loading.value) && merged.isEmpty,
+          failed: merged.isEmpty && (_ctrl.loadFailed.value || all.failed.value),
+          items: merged,
+          more: oldHasMore || all.hasMore || all.loadingMore.value || _ctrl.isLoadingMore.value,
+          emptyTitle: NoticeStrings.noNoticesTitle,
+          emptyLine: NoticeStrings.noNoticesLine,
+          from: all,
+        ),
+      NoticeChip.plans => _rowsBody(
+          shimmer: plans == null || plans.loading.value && planRows.isEmpty,
+          failed: plans != null && planRows.isEmpty && plans.failed.value,
+          items: [for (final r in planRows) OutingNoticeItem(r)],
+          more: (plans?.hasMore ?? false) || (plans?.loadingMore.value ?? false),
+          emptyTitle: NoticeStrings.noPlanNoticesTitle,
+          emptyLine: NoticeStrings.noPlanNoticesLine,
+          from: plans,
+        ),
+    };
+    return Column(
+      children: [
+        _NotificationsHeader(
+          tone: _tone,
+          showSettings: canSettings,
+          showMenu: anyUnread && chip != NoticeChip.requests,
+          onBack: () => Get.back(),
+          onSettings: () => Get.toNamed(AppRoutes.notificationSettings),
+          onMarkAll: _markAll,
+        ),
+        _TravellerChips(chip: chip, onPick: _pick),
+        Expanded(child: body),
+      ],
+    );
+  }
+
+  static bool _isUnreadItem(InboxItem i) => switch (i) {
+        OldRowItem(row: final n) => !n.isRead,
+        NoticeItem(notice: final n) => !n.isRead,
+        OutingNoticeItem(row: final n) => !n.read,
+      };
+
+  Widget _rowsBody({
+    required bool shimmer,
+    required bool failed,
+    required List<InboxItem> items,
+    required bool more,
+    required String emptyTitle,
+    required String emptyLine,
+    required OutingNoticesController? from,
+  }) {
+    if (shimmer) return _buildShimmer();
+    if (failed) {
+      return _centred(StateCard3D(
+        tone: ListingTone.cC,
+        art: TravelIcon.route,
+        title: NotificationStrings.loadFailedTitle,
+        message: NotificationStrings.loadFailedBody,
+        actionLabel: NotificationStrings.retry,
+        onAction: _refresh,
+        layout: StateLayout.tall,
+        actionBelow: true,
+      ));
+    }
+    if (items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _refresh,
+        child: _centred(StateCard3D(tone: _tone, art: NotificationLook.bell, title: emptyTitle, message: emptyLine, layout: StateLayout.tall)),
+      );
+    }
+    final cells = groupByDay<InboxItem>(items, (n) => n.time);
+    return RefreshIndicator(
+      color: _tone.g2,
+      backgroundColor: DesignColors.surface,
+      displacement: DS.s(30),
+      onRefresh: _refresh,
+      child: ListView.builder(
+        controller: _scrollCtrl,
+        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        padding: EdgeInsets.only(bottom: DS.s(20) + AppInsets.bottomViewPadding(context)),
+        itemCount: cells.length + (more ? 1 : 0),
+        itemBuilder: (_, i) {
+          if (i == cells.length) return const NotificationMoreSpinner();
+          final cell = cells[i];
+          return switch (cell) {
+            DayHeaderCell<InboxItem>() => DayLabel3D(cell.label),
+            DayItemCell<InboxItem>(item: final item) => EntranceOnce(
+                key: ValueKey(item.key),
+                index: i,
+                child: switch (item) {
+                  OldRowItem(row: final n) => _NotificationRow(notification: n, dateText: AppDateFormat.time(n.createdAt), onTap: () => _openNotification(n)),
+                  NoticeItem(notice: final n) => notice_widget.NoticeRow(notice: n, onTap: () => _openNotice(n)),
+                  OutingNoticeItem(row: final n) => _OutingNoticeRow(row: n, onTap: from == null ? null : () => _openRow(n, from)),
+                },
+              ),
+          };
+        },
       ),
     );
   }
@@ -188,7 +369,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       dateText: AppDateFormat.time(n.createdAt),
                       onTap: () => _openNotification(n),
                     ),
-                  NoticeItem(notice: final n) => NoticeRow(notice: n, onTap: () => _openNotice(n)),
+                  NoticeItem(notice: final n) => notice_widget.NoticeRow(notice: n, onTap: () => _openNotice(n)),
+                  OutingNoticeItem(row: final n) => _OutingNoticeRow(row: n, onTap: null),
                 },
               ),
           };
@@ -350,6 +532,49 @@ class _FilterChips extends StatelessWidget {
           KitChoiceChip(key: allKey, label: NotificationInboxStrings.all, selected: !unreadOnly, onTap: onAll),
           Gap.h(8),
           KitChoiceChip(key: unreadKey, label: NotificationInboxStrings.unread(unreadCount), selected: unreadOnly, onTap: onUnread),
+        ],
+      ),
+    );
+  }
+}
+
+/// One traveller notice row (`NoticeRowDto`), drawn with the existing notice cards.
+class _OutingNoticeRow extends StatelessWidget {
+  const _OutingNoticeRow({required this.row, required this.onTap});
+
+  final NoticeRow row;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = NoticeCopy.ofRow(row);
+    if (view == null) return const SizedBox.shrink();
+    final time = BuddyFormat.ago(row.createdAt);
+    if (view.social) return SocialNoticeCard(view: view, time: time, isRead: row.read, onTap: onTap);
+    return notice_widget.NoticeCard(view: view, time: time, isRead: row.read, onTap: onTap);
+  }
+}
+
+/// Frame N1 chips: All / Requests / Plans & Events (they scroll sideways at large text).
+class _TravellerChips extends StatelessWidget {
+  const _TravellerChips({required this.chip, required this.onPick});
+
+  final NoticeChip chip;
+  final ValueChanged<NoticeChip> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget one(NoticeChip c, String label, Key key) => KitChoiceChip(key: key, label: label, selected: chip == c, onTap: () => onPick(c));
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(6), DS.s(18), DS.gv(4)),
+      child: Row(
+        children: [
+          one(NoticeChip.all, NoticeStrings.chipAll, _NotificationsScreenState.chipAllKey),
+          Gap.h(8),
+          one(NoticeChip.requests, NoticeStrings.chipRequests, _NotificationsScreenState.chipRequestsKey),
+          Gap.h(8),
+          one(NoticeChip.plans, NoticeStrings.chipPlans, _NotificationsScreenState.chipPlansKey),
         ],
       ),
     );

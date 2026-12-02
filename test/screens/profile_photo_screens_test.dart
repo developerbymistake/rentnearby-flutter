@@ -10,7 +10,6 @@ import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/ext_auth.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/taxi_driver/home/taxi_driver_home_controller.dart';
@@ -226,13 +225,11 @@ void main() {
   tearDown(Get.reset);
 
   group('basic details (new user)', () {
-    testWidgets('the photo block is the first child of the card, above the phone row', (t) async {
+    testWidgets('the photo row is the first block, above the phone row', (t) async {
       _setup();
       _Photo().put();
       await _openBasicDetails(t);
-      final card = t.widget<OnboardingCard>(find.byType(OnboardingCard));
-      expect(card.children.first, isA<OnboardingPhotoRow>());
-      expect(t.getTopLeft(find.byType(OnboardingPhotoRow)).dy, lessThan(t.getTopLeft(find.byType(AuthVerifiedRow)).dy));
+      expect(t.getTopLeft(find.byType(OnboardingPhotoRow)).dy, lessThan(t.getTopLeft(find.textContaining('+91')).dy));
       expect(find.text(SocialStringsA.addPhoto), findsOneWidget);
       expect(find.text(SocialStringsA.addPhotoWhy), findsOneWidget);
       final circle = t.getRect(find.byType(ProfilePhotoCircle));

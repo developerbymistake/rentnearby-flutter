@@ -1,7 +1,6 @@
 import 'package:flutter/painting.dart';
 
 import '../extra/art_3d.dart';
-import 'design_colors.dart';
 
 // Travel levels (SPEC primary_blue_levels B): one tile tint and one text colour per level, the gold of the profile
 // level panel and the Travel King ring. The primary blue is never copied here: widgets read ListingPalette.indigo.
@@ -39,8 +38,6 @@ abstract final class LevelColors {
 // Profile header stats (white tiles, coloured numbers).
 abstract final class ProfileStatColors {
   static const Color trips = Color(0xFFD9730D);
-  static const Color followers = DesignColors.tealDeep;
-  static const Color following = Color(0xFFD8452B);
   static const Color label = Ink3D.sub;
   // Hard drop shadow under the white tiles and the level panel (deep navy, used with Alpha.v22).
   static const Color tileShadow = Color(0xFF0C1846);

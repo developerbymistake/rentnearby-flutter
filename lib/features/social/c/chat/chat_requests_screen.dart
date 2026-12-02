@@ -7,7 +7,7 @@ import '../../../../design/extra/ext_chat.dart';
 import '../../../buddy/shared/buddy_look.dart';
 import '../../shared/social_strings.dart';
 import '../social_bindings_c.dart';
-import '../social_strings_c.dart';
+import 'chat_strings_outing.dart';
 import '../widgets/icon_title_header.dart';
 import 'chats_strings.dart';
 import 'models/chat_models.dart';
@@ -94,11 +94,11 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
             padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + AppInsets.bottomViewPadding(context)),
             children: [
               if (items.isEmpty)
-                ChatStateCard3D(key: const ValueKey('chat_requests_empty'), tone: _tone, art: ListingArt.speechBalloon, title: SocialStringsC.noRequests)
+                ChatStateCard3D(key: const ValueKey('chat_requests_empty'), tone: _tone, art: ListingArt.speechBalloon, title: ChatStrings.noRequests)
               else ...[
                 Padding(
                   padding: DS.gapInsets(l: 22, r: 22, b: 10),
-                  child: Text(SocialStringsC.requestCount(items.length),
+                  child: Text(ChatStrings.requestCount(items.length),
                       key: const ValueKey('chat_requests_count_line'), style: Ink3D.text(13, FontWeight.w600, BuddyLook.subText, letterSpacing: 0)),
                 ),
                 for (var i = 0; i < items.length; i++) EntranceOnce(key: ValueKey(items[i].roomId), index: i < 6 ? i : 6, child: SocialRequestRow(room: items[i])),

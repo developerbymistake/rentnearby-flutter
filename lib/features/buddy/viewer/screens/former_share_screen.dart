@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
-import '../../buddy_navigation.dart';
+import '../../../outings/outing_route_names.dart';
 import '../../expenses/data/expenses_api.dart';
 import '../../expenses/models/expense_models.dart';
 import '../../ledger/data/ledger_api.dart';
@@ -64,7 +64,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
   void _gone() {
     if (_redirected) return;
     _redirected = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => BuddyNavigation.openTripView(widget.tripId, deleted: true, replace: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) => Get.offNamed(OutingRouteNames.page, arguments: {OutingRouteArgs.tripId: widget.tripId}));
   }
 
   String _name(String userId) {

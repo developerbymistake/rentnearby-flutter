@@ -163,6 +163,8 @@ class RoomsController extends GetxController {
     final m = e.message;
     final mine = m.senderId != null && m.senderId == _myId();
     final open = OpenRoomTracker.current == e.roomId;
+    // Trip rooms send no DmUnread (the server computes their unread): +1 here until the next read or sync.
+    if (e.kind == RoomKind.trip && !mine && !open && !m.isSystem) _bumpTripUnread();
     for (final list in all) {
       final i = list.items.indexWhere((x) => x.roomId == e.roomId);
       if (i < 0) continue;
@@ -181,6 +183,11 @@ class RoomsController extends GetxController {
       return;
     }
     unawaited(load(e.kind == RoomKind.trip ? RoomBucket.trips : (e.roomStatus == RoomStatus.request && !mine ? RoomBucket.requests : RoomBucket.people)));
+  }
+
+  void _bumpTripUnread() {
+    final u = unread.value;
+    _setUnread(ChatUnread(people: u.people, trips: u.trips + 1, requests: u.requests, total: u.total + 1));
   }
 
   static String _tripPreview(ChatMessageModel m) => m.isSystem || m.senderName == null ? m.text : '${m.senderName}: ${m.text}';

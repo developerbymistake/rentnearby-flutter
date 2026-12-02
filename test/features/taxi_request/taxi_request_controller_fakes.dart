@@ -15,8 +15,6 @@ TaxiRequest sampleRequest(String name, {Map<String, dynamic> change = const {}})
 
 TaxiPickupPlaces samplePlaces() => TaxiPickupPlaces.fromJson(sampleJson('pickup_places.json'));
 
-const List<int> planDays = [1, 2, 3, 4];
-
 class FakeTaxiRepo implements TaxiRequestRepository {
   TaxiResult<TaxiPickupPlaces> placesAnswer = TaxiOk(samplePlaces());
   final List<TaxiResult<TaxiRequest>> createAnswers = [];

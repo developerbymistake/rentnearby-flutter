@@ -3,6 +3,7 @@ abstract final class TaxiReviewStrings {
   static const sub = 'Check everything, then send';
   static const stepLine = 'Step 6 of 6 · $sub';
   static const vehicle = 'Vehicle';
+  static const photos = 'Taxi photos';
   static const driver = 'Driver';
   static const base = 'Base';
   static const route = 'Route';

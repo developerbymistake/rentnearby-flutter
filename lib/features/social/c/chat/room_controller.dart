@@ -11,6 +11,10 @@ import '../../../buddy/shared/buddy_result.dart';
 import '../../shared/social_error_types.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_models.dart';
+import '../../../outings/data/outing_errors.dart';
+import '../../../outings/data/outing_repository.dart';
+import '../../../outings/models/outing_models.dart';
+import 'chat_mute.dart';
 import 'data/social_chat_api.dart';
 import 'dm_hub_bridge.dart';
 import 'models/chat_models.dart';
@@ -18,6 +22,9 @@ import 'open_room_tracker.dart';
 import 'rooms_controller.dart';
 
 enum RoomView { loading, ready, failed, offline, gone }
+
+/// Why a plan or event chat takes no messages (frames C4b, X5, L5): ended, locked (owner / member) or hidden.
+enum ReadOnlyCause { none, ended, lockedOwner, lockedMember, hidden }
 
 class RoomController extends GetxController {
   RoomController({
@@ -30,7 +37,9 @@ class RoomController extends GetxController {
     DateTime Function()? now,
     String Function()? newId,
     bool Function()? foreground,
+    OutingRepository? outings,
   })  : _api = api,
+        _outings = outings ?? OutingRepository.instance,
         _transport = transport ?? DmHubBridge.instance,
         _myId = myId ?? _authId,
         _now = now ?? _utcNow,
@@ -52,8 +61,11 @@ class RoomController extends GetxController {
   final DateTime Function() _now;
   final String Function() _newId;
   final bool Function() _foreground;
+  final OutingRepository _outings;
 
   final room = Rxn<ChatRoomModel>();
+  final readOnlyCause = ReadOnlyCause.none.obs;
+  final muteBusy = false.obs;
   final preflight = Rxn<ChatPreflight>();
   final messages = <ChatMessageModel>[].obs;
   final view = RoomView.loading.obs;
@@ -77,6 +89,8 @@ class RoomController extends GetxController {
   AppLifecycleListener? _lifecycle;
   Worker? _plusWorker;
   Worker? _topWorker;
+  Worker? _roomWorker;
+  bool _causeAsked = false;
 
   static String? _authId() => Get.isRegistered<AuthController>() ? Get.find<AuthController>().user.value?.id : null;
 
@@ -103,11 +117,18 @@ class RoomController extends GetxController {
   /// A trip member while the owner set "Only me": the owner-only notice replaces the composer.
   bool get ownerOnlyShown {
     final t = room.value?.trip;
-    return isTrip && lock != RoomLock.left && t != null && !t.isOwner && (t.onlyOwnerSends || lock == RoomLock.ownerOnly);
+    return isTrip && lock != RoomLock.left && !readOnlyShown && t != null && !t.isOwner && (t.onlyOwnerSends || lock == RoomLock.ownerOnly);
   }
 
+  /// The outing takes no messages (locked, hidden, or ended more than 48 h ago); members still read.
+  bool get readOnlyShown => isTrip && (lock == RoomLock.readOnly || (room.value?.trip?.readOnly ?? false));
+
+  OutingKind get outingKind => room.value?.trip?.outingKind ?? OutingKind.plan;
+
+  bool get muted => room.value?.muted ?? false;
+
   bool get canSend {
-    if (ownerOnlyShown) return false;
+    if (ownerOnlyShown || readOnlyShown) return false;
     if (view.value != RoomView.ready || !canMessage || cannotMessageNow.value || plusLockShown) return false;
     final r = room.value;
     if (r != null) return r.canSend && r.lock == RoomLock.none && r.status != RoomStatus.declined;
@@ -151,11 +172,12 @@ class RoomController extends GetxController {
     _topWorker = ever<String?>(OpenRoomTracker.top, (id) {
       if (id != null && id == currentRoomId) markRead();
     });
+    _roomWorker = ever<ChatRoomModel?>(room, _onRoomValue);
     final me = SocialMeController.maybe;
     if (me != null) {
-      var wasPlus = me.me.value?.limits.isPlus ?? false;
+      var wasPlus = me.me.value?.plus.isPlus ?? false;
       _plusWorker = ever<SocialMe?>(me.me, (v) {
-        final plus = v?.limits.isPlus ?? false;
+        final plus = v?.plus.isPlus ?? false;
         if (plus && !wasPlus) unawaited(refreshLock());
         wasPlus = plus;
       });
@@ -171,8 +193,53 @@ class RoomController extends GetxController {
     _lifecycle?.dispose();
     _plusWorker?.dispose();
     _topWorker?.dispose();
+    _roomWorker?.dispose();
     guidelinesPrompt = null;
     super.onClose();
+  }
+
+  void _onRoomValue(ChatRoomModel? r) {
+    if (r == null) return;
+    if (r.isTrip) ChatMute.remember(r.roomId, r.muted);
+    if (readOnlyShown) {
+      unawaited(loadReadOnlyCause());
+    } else {
+      readOnlyCause.value = ReadOnlyCause.none;
+      _causeAsked = false;
+    }
+  }
+
+  /// One page read (cached, ETag) tells which read-only bar to show; only when the room says read-only.
+  Future<void> loadReadOnlyCause() async {
+    final id = room.value?.trip?.tripId ?? tripId;
+    if (id == null || _causeAsked) return;
+    _causeAsked = true;
+    final r = await _outings.page(id);
+    readOnlyCause.value = switch (r) {
+      OutingOk<OutingPage>(:final value) => causeOf(value),
+      OutingErr<OutingPage>(:final failure) => failure is OutingNotFound ? ReadOnlyCause.hidden : ReadOnlyCause.lockedMember,
+    };
+  }
+
+  static ReadOnlyCause causeOf(OutingPage p) {
+    final o = p.card;
+    if (o.isCompleted) return ReadOnlyCause.ended;
+    if (p.member?.hidden ?? false) return ReadOnlyCause.hidden;
+    if (o.isOwner) return ReadOnlyCause.lockedOwner;
+    return ReadOnlyCause.lockedMember;
+  }
+
+  /// C1 / C5b: mute or unmute this plan chat (pushes only; unread and badges go on). Null = done.
+  Future<OutingFailure?> setMuted(bool value) async {
+    final r = room.value;
+    if (r == null || muteBusy.value) return null;
+    muteBusy.value = true;
+    room.value = r.copyWith(muted: value);
+    final f = await ChatMute.set(r.roomId, value, repo: _outings);
+    muteBusy.value = false;
+    final now = room.value;
+    if (f != null && now != null) room.value = now.copyWith(muted: !value);
+    return f;
   }
 
   Future<void> open() async {
@@ -378,7 +445,7 @@ class RoomController extends GetxController {
       room.value = room.value?.copyWith(status: RoomStatus.active, lock: RoomLock.none, canSend: true);
       repliedFree.value = true;
     }
-    if (!(SocialMeController.maybe?.me.value?.limits.isPlus ?? false) || before.isRequest && before.iStarted) unawaited(_refreshRoom());
+    if (!(SocialMeController.maybe?.me.value?.plus.isPlus ?? false) || before.isRequest && before.iStarted) unawaited(_refreshRoom());
   }
 
   Future<void> _refreshRoom() async {
@@ -448,7 +515,8 @@ class RoomController extends GetxController {
         type == SocialErrorTypes.roomNotFound ||
         type == SocialErrorTypes.personNotFound ||
         type == SocialErrorTypes.plusRequired ||
-        type == SocialErrorTypes.onlyOwnerSends;
+        type == SocialErrorTypes.onlyOwnerSends ||
+        _readOnlyTypes.contains(type);
     if (!bounce) {
       _markFailed(cid);
       refusal.value = r;
@@ -473,11 +541,15 @@ class RoomController extends GetxController {
       final t = current?.trip;
       room.value = current?.copyWith(lock: RoomLock.ownerOnly, canSend: false, trip: t?.copyWith(onlyOwnerSends: true));
       unawaited(_refreshRoom());
+    } else if (_readOnlyTypes.contains(type)) {
+      room.value = current?.copyWith(lock: RoomLock.readOnly, canSend: false);
     } else if (type == SocialErrorTypes.roomNotFound || type == SocialErrorTypes.personNotFound) {
       view.value = RoomView.gone;
     }
     refusal.value = r;
   }
+
+  static const Set<String> _readOnlyTypes = {OutingErrorTypes.outingReadOnly, OutingErrorTypes.outingHidden, OutingErrorTypes.tripCompleted};
 
   void _markFailed(String cid) {
     final i = messages.indexWhere((m) => m.isLocal && m.clientMessageId == cid);

@@ -7,7 +7,6 @@ import 'package:bakhli/features/trip/utils/trip_spots_cache.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_card.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_detail_sheet.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_row.dart';
-import 'package:bakhli/features/trip/widgets/trip_spots_extras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -48,26 +47,6 @@ void main() {
   setUp(() => TripSpotMedia.debugImageBuilder = (url, fit, fallback) => const ColoredBox(color: Color(0xFF88AACC)));
   tearDown(() => TripSpotMedia.debugImageBuilder = null);
 
-  group('suggestion distance is never cut', () {
-    for (final w in [320.0, 360.0]) {
-      for (final away in ['20 min away', '1 h 10 min away', 'about 12 km away']) {
-        testWidgets('$away at $w x 1.3', (t) async {
-          await _host(
-            t,
-            TripSuggestionCard(spot: _spot(id: 'mall', name: 'Mall Road Ridge'), away: away, onAdd: () {}, onDismiss: () {}),
-            size: Size(w, 800),
-            scale: 1.3,
-          );
-          await t.pump(const Duration(milliseconds: 800));
-          expect(t.takeException(), isNull);
-          expect(_cut(t, find.text(away)), isFalse);
-          final fitted = find.descendant(of: find.byType(GradientPillButton), matching: find.byType(FittedBox));
-          final row = find.descendant(of: fitted, matching: find.byType(Row)).first;
-          expect(t.getSize(row).width, lessThanOrEqualTo(t.getSize(fitted).width + 0.5));
-        });
-      }
-    }
-  });
 
   group('action row sweep', () {
     for (final w in [320.0, 330.0, 340.0, 350.0, 360.0, 375.0, 393.0, 411.0]) {

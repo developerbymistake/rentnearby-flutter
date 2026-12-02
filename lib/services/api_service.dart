@@ -74,8 +74,8 @@ class ApiService {
   // signature throws a TypeError *after* the request already succeeded on the wire, landing
   // callers in their catch block reporting failure for an action that actually went through.
   // Checking the actual runtime type covers every non-Map body, not just null.
-  static Future<Map<String, dynamic>> post(String path, Map<String, dynamic> data) async {
-    final res = await _dio.post(path, data: data);
+  static Future<Map<String, dynamic>> post(String path, Map<String, dynamic> data, {Map<String, String>? headers}) async {
+    final res = await _dio.post(path, data: data, options: headers == null ? null : Options(headers: headers));
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
   }
 

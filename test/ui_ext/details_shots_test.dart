@@ -15,6 +15,7 @@ import 'package:bakhli/features/stay/models/stay_detail_model.dart';
 import 'package:bakhli/features/taxi/guest/taxi_detail_screen.dart';
 import 'package:bakhli/features/taxi/guest/v2/taxi_journey_date.dart';
 import 'package:bakhli/features/taxi/taxi_option_sets.dart';
+import 'package:bakhli/features/trip/trip_strings_city.dart';
 import 'package:bakhli/models/city_model.dart';
 import 'package:bakhli/models/user_model.dart';
 import 'package:bakhli/services/api_service.dart';
@@ -27,9 +28,21 @@ import 'package:get/get.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import '../e2e_journeys/nearby/nearby_support.dart';
+import '../features/outings/data/fake_outing_transport.dart' show sample;
 import '../support/real_phone.dart';
 
 typedef _Answer = FutureOr<Object?> Function(RequestOptions o);
+typedef _Refuse = ({int status, String type});
+
+// POST /trips/cities/nearest from the contract samples: found, none, or the 503 typed refusal.
+_Answer _nearest(String name) => (o) {
+      if (o.method != 'POST') return 405;
+      final j = sample(name);
+      return name.startsWith('error_') ? (status: j['status'] as int, type: j['type'] as String) : j;
+    };
+final _found = _nearest('nearest_city.json');
+final _none = _nearest('nearest_city_none.json');
+final _unavailable = _nearest('error_CityCatalogUnavailable.json');
 
 class _Api implements HttpClientAdapter {
   _Api(this.answers);
@@ -41,6 +54,7 @@ class _Api implements HttpClientAdapter {
     if (key.isEmpty) return _json(404, {'status': '404', 'code': 404, 'error': {'type': 'NoStub', 'message': 'No stub'}});
     final v = await answers[key]!(o);
     if (v is int) return _json(v, {'status': '$v', 'code': v, 'error': {'type': 'Fail', 'message': 'Fail'}});
+    if (v is _Refuse) return _json(v.status, {'status': '${v.status}', 'code': v.status, 'error': {'type': v.type, 'message': v.type}});
     if (v is DioExceptionType) throw DioException(requestOptions: o, type: v);
     return _json(200, {'status': '200', 'code': 200, 'data': v});
   }
@@ -441,7 +455,7 @@ void main() {
       's_gt_noloc': (api: const {}, located: false, local: false, locating: false),
       's_gt_local': (
         api: {
-          '/trips/cities/nearest': (_) => {'cityKey': 7, 'available': true, 'name': 'Nainital'},
+          '/trips/cities/nearest': _found,
           '/taxis/browse': (_) => {
                 'items': [
                   {'id': 'a', 'driverName': 'Rakesh Singh', 'vehicleTypeName': 'Innova', 'seats': 7, 'cityName': 'Nainital', 'localDayRate': 2400, 'localDayKm': 80, 'createdAt': '2026-11-01T00:00:00Z'},
@@ -455,13 +469,19 @@ void main() {
         located: true, local: true, locating: false),
       's_gt_empty': (
         api: {
-          '/trips/cities/nearest': (_) => {'cityKey': 7, 'available': true},
+          '/trips/cities/nearest': _found,
           '/taxis/browse': (_) => {'items': [], 'page': 1, 'pageSize': 3, 'totalCount': 0},
         },
         located: true, local: true, locating: false),
-      's_gt_lerror': (api: {'/trips/cities/nearest': (_) => {'cityKey': 7, 'available': true}, '/taxis/browse': (_) => 500}, located: true, local: true, locating: false),
-      's_gt_cities': (api: {'/trips/cities/nearest': (_) => 500}, located: true, local: true, locating: false),
-      's_gt_nocity': (api: {'/trips/cities/nearest': (_) => {'cityKey': 7, 'available': false}}, located: true, local: true, locating: false),
+      's_gt_lerror': (api: {'/trips/cities/nearest': _found, '/taxis/browse': (_) => 500}, located: true, local: true, locating: false),
+      's_gt_cities': (api: {'/trips/cities/nearest': _unavailable}, located: true, local: true, locating: false),
+      's_gt_nocity': (api: {'/trips/cities/nearest': _none}, located: true, local: true, locating: false),
+    };
+    final shows = <String, String>{
+      's_gt_empty': 'No local taxis in Nainital yet',
+      's_gt_lerror': "Couldn't load taxis",
+      's_gt_cities': TripStringsCity.citiesLoadingTitle,
+      's_gt_nocity': TripStringsCity.noTaxisTitle(''),
     };
     cases.forEach((name, c) {
       _tw(name, (t) async {
@@ -471,6 +491,8 @@ void main() {
           expect(find.byIcon(Icons.call_rounded), findsNWidgets(2));
           expect(find.text('Ask driver'), findsNothing);
         }
+        final text = shows[name];
+        if (text != null) expect(find.textContaining(text, findRichText: true), findsOneWidget);
       });
     });
 
@@ -478,7 +500,7 @@ void main() {
       final sent = <Object?>[];
       _setup(
         api: {
-          '/trips/cities/nearest': (_) => {'cityKey': 7, 'available': true, 'name': 'Nainital'},
+          '/trips/cities/nearest': _found,
           '/taxis/browse': (o) {
             sent.add(o.queryParameters['date']);
             return {'items': [], 'page': 1, 'pageSize': 3, 'totalCount': 0};

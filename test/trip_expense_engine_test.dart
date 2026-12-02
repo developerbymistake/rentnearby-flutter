@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:bakhli/features/buddy/buddy_limits.dart';
+import 'package:bakhli/features/outings/outing_rules.dart';
 import 'package:bakhli/utils/trip_expense_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -113,7 +115,7 @@ void main() {
 
   test('vector file has every kind', () {
     expect(doc['version'], 1);
-    expect(cases.length, 89);
+    expect(cases.length, 93);
     expect(cases.map((c) => c['kind']).toSet(),
         {'equalSplit', 'customSplit', 'shareWith', 'canonicalOrder', 'settle', 'sheet'});
   });
@@ -131,6 +133,22 @@ void main() {
       expect(jsonEncode(_run(kind, input)), jsonEncode(_run(kind, input)));
     });
   }
+
+  test('one sharer cap: seats plus the owner, same as the Backend (51)', () {
+    expect(BuddyLimits.maxSharers, OutingRules.seatsMax + 1);
+    expect(BuddyLimits.maxSharers, 51);
+  });
+
+  test('a group above 20 splits between everyone; one above the cap is refused', () {
+    final all = [for (var i = 0; i < 35; i++) 'u${i.toString().padLeft(2, '0')}'];
+    final split = TripExpenseEngine.equalSplit(3500, all, all, 'u00');
+    expect(split.shares, hasLength(35));
+    expect(split.shares.every((s) => s.share == 100), isTrue);
+    final custom = TripExpenseEngine.customSplit(350, all, [for (final id in all) SplitShare(id, 10)]);
+    expect(custom.isValid, isTrue);
+    final over = [for (var i = 0; i <= BuddyLimits.maxSharers; i++) 'x${i.toString().padLeft(2, '0')}'];
+    expect(() => TripExpenseEngine.equalSplit(1000, over, over, 'x00'), throwsArgumentError);
+  });
 
   test('18500 by 3 is 6168, 6166, 6166', () {
     final split = TripExpenseEngine.equalSplit(18500, ['r', 'a', 'p'], ['p', 'a', 'r'], 'r');

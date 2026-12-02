@@ -4,8 +4,6 @@ import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/app_tour_state.dart';
 import 'package:bakhli/controllers/tour_controller.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/features/trip/controllers/my_trips_controller.dart';
-import 'package:bakhli/features/trip/models/trip_model.dart';
 import 'package:bakhli/navigation/tour_keys.dart';
 import 'package:bakhli/widgets/tour_overlay.dart';
 import 'package:flutter/gestures.dart';
@@ -44,7 +42,7 @@ void _expectHittable(WidgetTester t, Finder f) {
 }
 
 void _checkStep(WidgetTester t, Size size, int step, {bool roomForCard = true}) {
-  final key = step == 0 ? TourKeys.tripsWhereTile : TourKeys.tripsBuddyTile;
+  final key = step == 0 ? TourKeys.tripsPlanCard : TourKeys.tripsEventCard;
   _expectSpotOnTile(t, key);
   final spot = _spotlight(t);
   expect(_inside(t.getRect(find.byKey(key)), size), isTrue, reason: 'tile off screen $size');
@@ -54,20 +52,6 @@ void _checkStep(WidgetTester t, Size size, int step, {bool roomForCard = true}) 
   _expectHittable(t, find.text('Skip'));
   _expectHittable(t, find.text(step == 0 ? 'Next' : 'Finish'));
 }
-
-TripSummaryModel _trip() => TripSummaryModel.fromJson({
-      'id': 'trip-1',
-      'title': 'Trip number 1',
-      'status': 'Planned',
-      'cityName': 'Nainital',
-      'dayCount': 2,
-      'spotCount': 4,
-      'category': 'attraction',
-      'startDate': '2030-01-11',
-      'endDate': '2030-01-13',
-      'updatedAt': '2026-11-01T10:00:00Z',
-      'progress': {'total': 4, 'done': 1, 'percent': 25},
-    });
 
 void main() {
   setUpAll(initTourStorage);
@@ -96,23 +80,6 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
-  }
-
-  for (final reduce in const [false, true]) {
-    testWidgets('the spotlight follows the tile when the page shifts under it (reduce motion $reduce)', (t) async {
-      await pumpTourHarness(t, tab: AppTabs.trips, disableAnimations: reduce);
-      await advance(t, const Duration(milliseconds: 2400));
-      expect(tourStepIndex.value, 0);
-      final before = t.getRect(find.byKey(TourKeys.tripsWhereTile));
-      Get.find<MyTripsController>().active.assignAll([_trip()]);
-      await advance(t, const Duration(milliseconds: 600));
-      expect(find.text('Continue your trip'), findsOneWidget);
-      final after = t.getRect(find.byKey(TourKeys.tripsWhereTile));
-      expect(after.top, greaterThan(before.top));
-      _expectSpotOnTile(t, TourKeys.tripsWhereTile);
-      final card = t.getRect(find.byKey(const ValueKey('tour-card-0')));
-      expect(card.overlaps(_spotlight(t)), isFalse);
-    });
   }
 
   test('one engine, one host: created only in MainScreen, mounted only in main.dart', () {

@@ -6,10 +6,11 @@ import '../../../buddy/shared/widgets/buddy_page.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_strings.dart';
 import '../widgets/social_section_card.dart';
-import 'notification_settings_strings.dart';
 import 'notification_switches.dart';
 import 'settings_controller.dart';
+import 'settings_strings.dart';
 
+/// P9: the notification switches on the existing screen (`/notification-settings`).
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
 
@@ -50,7 +51,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       padding: DS.gapInsets(l: 16, t: 20, r: 16),
       child: Column(
         children: [
-          for (var i = 0; i < 4; i++) ...[if (i > 0) Gap.v(12), SkeletonBox(height: DS.s(44), borderRadius: DS.circular(14))],
+          for (var i = 0; i < 5; i++) ...[if (i > 0) Gap.v(12), SkeletonBox(height: DS.s(44), borderRadius: DS.circular(14))],
         ],
       ),
     );
@@ -59,11 +60,17 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   @override
   Widget build(BuildContext context) {
     return BuddyPage(
-      title: NotificationSettingsStrings.title,
+      title: SettingsStrings.notifyTitle,
       body: Obx(() {
         final p = SocialMeController.maybe?.me.value?.profile;
         if (p == null) return _state();
-        return LabeledRowsSection(label: NotificationSettingsStrings.section, children: NotificationSwitches.rows(context, c, p));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LabeledRowsSection(children: NotificationSwitches.rows(context, c, p)),
+            NotificationSwitches.footer(),
+          ],
+        );
       }),
     );
   }

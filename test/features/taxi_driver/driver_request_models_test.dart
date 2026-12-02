@@ -33,7 +33,9 @@ void main() {
       expect(offer.trip!.days.length, 4);
       expect(offer.trip!.days[2].taxi, isFalse);
       expect(offer.trip!.drop.sameAsPickup, isTrue);
-      expect(offer.trip!.cities.first.nights, 3);
+      expect(offer.trip!.city, 'Nainital');
+      expect(offer.trip!.isEvent, isFalse);
+      expect(offer.trip!.days.first.date, '2026-12-18');
     });
   }
 

@@ -80,22 +80,22 @@ void main() {
   testWidgets('render s2_12', (t) async {
     final screen = _inbox([
       const DayLabel3D('Today'),
-      _row(NoticeCopy.of(_stored(NoticeKinds.tripJoined, actor: 'Aman', travellers: 2))!, '5', 'min ago', read: false),
-      _row(NoticeCopy.of(_stored(NoticeKinds.newBuddy, actor: 'Neha'))!, '2', 'h ago'),
+      _row(NoticeCopy.of(_stored(NoticeKinds.planJoined, actor: 'Aman', travellers: 2))!, '5', 'min ago', read: false),
+      _row(NoticeCopy.of(_stored(NoticeKinds.friendAccepted, actor: 'Neha'))!, '2', 'h ago'),
       const DayLabel3D('Earlier'),
-      _row(NoticeCopy.of(_stored(NoticeKinds.buddyAccepted, actor: 'Aman'))!, '3', 'days ago'),
+      _row(NoticeCopy.of(_stored(NoticeKinds.friendAccepted, actor: 'Aman'))!, '3', 'days ago'),
     ]);
     await renderFrame(t, '2.12', screen);
     expect(t.takeException(), isNull);
   });
 
   testWidgets('render s3_5', (t) async {
-    final invite = NoticeCopy.of(_stored(NoticeKinds.tripInvite, ref: 'm'))!;
+    final invite = NoticeCopy.of(_stored(NoticeKinds.planInvite, ref: 'm'))!;
     final screen = _inbox([
       const DayLabel3D('Today'),
       _row(invite, '2', 'min ago', read: false),
       const DayLabel3D('Earlier'),
-      _row(NoticeCopy.of(_stored(NoticeKinds.buddyAccepted))!, '3', 'days ago'),
+      _row(NoticeCopy.of(_stored(NoticeKinds.friendAccepted))!, '3', 'days ago'),
       _row(NoticeCopy.of(_stored(NoticeKinds.planUpdated, actor: 'Neha', trip: 'Goa Beach Weekend', amount: 2))!, '2', 'weeks ago'),
     ]);
     await renderFrame(t, '3.5', screen);

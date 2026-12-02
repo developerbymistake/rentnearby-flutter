@@ -34,16 +34,27 @@ abstract final class AppFrame {
     WidgetsBinding.instance.addObserver(_FirstMetrics());
   }
 
+  // Reads only the size, so a keyboard inset change does not rebuild the app below.
   static Widget capWidth(BuildContext context, Widget child) {
-    final mq = MediaQuery.of(context);
-    if (mq.size.width < tabletShortestSide) return child;
-    final width = mq.size.width < tabletMaxWidth ? mq.size.width : tabletMaxWidth;
+    final size = MediaQuery.sizeOf(context);
+    if (size.width < tabletShortestSide) return child;
+    final width = size.width < tabletMaxWidth ? size.width : tabletMaxWidth;
     return Center(
-      child: SizedBox(
-        width: width,
-        child: MediaQuery(data: mq.copyWith(size: Size(width, mq.size.height)), child: child),
-      ),
+      child: SizedBox(width: width, child: _CappedWidth(width: width, child: child)),
     );
+  }
+}
+
+class _CappedWidth extends StatelessWidget {
+  const _CappedWidth({required this.width, required this.child});
+
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(data: mq.copyWith(size: Size(width, mq.size.height)), child: child);
   }
 }
 

@@ -2,14 +2,15 @@ import 'package:bakhli/config/app_map_state.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart' show AppTabKeys;
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/services/map_pause_observer.dart';
 import 'package:bakhli/widgets/global_location_gates.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _contract = <String, String>{
-  'tripCustomize': '/trip-customize',
-  'tripOverview': '/trip-overview',
+  'outingPage': '/outing',
+  'myOutings': '/my-outings',
   'tripTaxiRequest': '/trip-taxi-request',
   'tripTaxiStatus': '/trip-taxi-status',
   'taxiRequestRing': '/taxi-request-ring',
@@ -21,8 +22,8 @@ const _contract = <String, String>{
 };
 
 final _constants = <String, String>{
-  'tripCustomize': AppRoutes.tripCustomize,
-  'tripOverview': AppRoutes.tripOverview,
+  'outingPage': OutingRouteNames.page,
+  'myOutings': OutingRouteNames.myOutings,
   'tripTaxiRequest': AppRoutes.tripTaxiRequest,
   'tripTaxiStatus': AppRoutes.tripTaxiStatus,
   'taxiRequestRing': AppRoutes.taxiRequestRing,
@@ -33,7 +34,7 @@ final _constants = <String, String>{
   'taxiReady': AppRoutes.taxiReady,
 };
 
-const _travellerFour = {'/trip-customize', '/trip-overview', '/trip-taxi-request', '/trip-taxi-status'};
+const _travellerFour = {'/outing', '/my-outings', '/trip-taxi-request', '/trip-taxi-status'};
 
 const _driverSix = [
   '/taxi-request-ring',
@@ -74,7 +75,7 @@ void main() {
   });
 
   test('trip_pages_skip_the_location_gates_and_driver_pages_do_not', () {
-    for (final r in _contract.values.where((r) => r.startsWith('/trip-'))) {
+    for (final r in _contract.values.where((r) => r.startsWith('/trip-') || r.contains('outing'))) {
       expect(GlobalLocationGates.locationExempt(r), isTrue, reason: r);
     }
     for (final r in _driverSix) {

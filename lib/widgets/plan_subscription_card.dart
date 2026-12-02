@@ -5,6 +5,7 @@ import 'package:bakhli/design/extra/ext_plans.dart';
 import '../config/app_routes.dart';
 import '../controllers/plan_controller.dart';
 import '../features/owner_core/plan/plan_card_state.dart';
+import '../features/plan_limits/seeker_billing_parts.dart';
 import '../models/my_plan_model.dart';
 import 'plan_words.dart';
 
@@ -77,6 +78,7 @@ class PlanSubscriptionCard extends StatelessWidget {
   final String? chooseLabel;
   final VoidCallback? onChoose;
   final VoidCallback? onSubscribeAgain;
+  final String? price;
 
   const PlanSubscriptionCard({
     super.key,
@@ -88,13 +90,18 @@ class PlanSubscriptionCard extends StatelessWidget {
     this.chooseLabel,
     this.onChoose,
     this.onSubscribeAgain,
+    this.price,
   });
 
   @override
   Widget build(BuildContext context) {
+    final s = state ?? PlanCardStates.ofPlan(me);
+    if (me.featureKey == 'Seeker') {
+      final v = PlusCardView.of(s, me, price: price);
+      return v == null ? const SizedBox.shrink() : PlusCurrentCard(view: v);
+    }
     final p = me.play;
     if (p == null) return const SizedBox.shrink();
-    final s = state ?? PlanCardStates.ofPlan(me);
     final view = _view(p, s);
     if (view == null) return const SizedBox.shrink();
     final plans = Get.find<PlanController>();
@@ -146,6 +153,10 @@ class PlanSubscriptionCard extends StatelessWidget {
         return (PlanWords.paymentIssue, PlanWords.updatePayment);
       case PlanCardState.onHold:
         final carry = me.carryOverDays > 0 && me.hasPaidPlan && me.endsAt != null;
+        if (p.paused && !carry) {
+          final resume = p.pausedAutoResumeAt;
+          return (PlanWords.paused, resume == null ? onHoldBody ?? PlanWords.fixToContinue : PlanWords.pausedResumes(resume));
+        }
         return (carry ? PlanWords.plusTill(me.endsAt!) : PlanWords.paymentOnHold, onHoldBody ?? PlanWords.fixToContinue);
       case PlanCardState.trial:
         final t = p.trialEndsAt?.toLocal() ?? at;

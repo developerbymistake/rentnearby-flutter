@@ -1,10 +1,15 @@
 import 'package:bakhli/controllers/location_controller.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
+import 'package:bakhli/features/outings/data/outing_paths.dart';
+import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/taxi/guest/traveller_city.dart';
 import 'package:bakhli/features/taxi/guest/v2/taxi_list_controller_v2.dart';
 import 'package:bakhli/models/city_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+
+import '../outings/data/fake_outing_transport.dart';
 
 class _Loc extends LocationController {
   @override
@@ -74,6 +79,41 @@ void main() {
       loc.gpsCity.value = city;
       loc.browsingCity.value = CityModel(id: 'mnl', districtId: 'd9', name: 'Manali', latitude: 32.2, longitude: 77.1);
       expect(TaxiListControllerV2().centreCity, 'Manali');
+    });
+  });
+
+  group('nearestCityOf (shared NearestCityDto call)', () {
+    late FakeOutingTransport t;
+    late OutingRepository repo;
+
+    setUp(() {
+      t = FakeOutingTransport();
+      repo = OutingRepository(transport: t, cache: OutingCache(box: MemoryOutingBox(), currentUser: () => 'me'));
+    });
+
+    test('found: POSTs the point and reads city.key and city.name', () async {
+      t.when('POST', OutingPaths.nearestCity, (_) => envelope(sample('nearest_city.json')));
+      final c = await nearestCityOf(29.22, 79.51, repo: repo);
+      expect(c.state, NearestCityState.found);
+      expect(c.cityKey, 210000001);
+      expect(c.name, 'Nainital');
+      expect(t.calls.single.method, 'POST');
+      expect(t.calls.single.path, '/trips/cities/nearest');
+      expect(t.calls.single.body, {'latitude': 29.22, 'longitude': 79.51});
+    });
+
+    test('miss: no city within the guard', () async {
+      t.when('POST', OutingPaths.nearestCity, (_) => envelope(sample('nearest_city_none.json')));
+      final c = await nearestCityOf(10, 10, repo: repo);
+      expect(c.state, NearestCityState.miss);
+      expect(c.cityKey, isNull);
+    });
+
+    test('unavailable: the city catalog answers 503', () async {
+      t.when('POST', OutingPaths.nearestCity, (c) => throw refusal(c.path, 503, 'CityCatalogUnavailable'));
+      final c = await nearestCityOf(29.22, 79.51, repo: repo);
+      expect(c.state, NearestCityState.unavailable);
+      expect(c.cityKey, isNull);
     });
   });
 }

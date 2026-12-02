@@ -1,45 +1,47 @@
 import 'package:bakhli/config/app_routes.dart';
-import 'package:bakhli/features/social/a/people/discover/discover_card.dart';
-import 'package:bakhli/features/social/a/people/discover/discover_rail.dart';
+import 'package:bakhli/features/friends/friend_state_store.dart';
+import 'package:bakhli/features/friends/friends_strings.dart';
+import 'package:bakhli/features/friends/models/friend_models.dart';
+import 'package:bakhli/features/friends/widgets/friend_button.dart';
+import 'package:bakhli/features/friends/widgets/plus_crown.dart';
+import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/social/a/profile/profile_sections.dart';
+import 'package:bakhli/features/social/a/profile/profile_strings.dart';
 import 'package:bakhli/features/social/a/profile/traveller_profile_screen.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
-import 'package:bakhli/features/social/a/widgets/social_section_card.dart';
-import 'package:bakhli/features/social/b/post/join_request_sheet.dart';
-import 'package:bakhli/features/social/b/social_strings_b.dart';
-import 'package:bakhli/features/social/shared/social_error_types.dart';
-import 'package:bakhli/features/social/shared/social_live.dart';
-import 'package:bakhli/features/social/shared/social_models.dart';
-import 'package:bakhli/features/social/shared/social_strings.dart';
-import 'package:bakhli/features/social/shared/widgets/follow_button.dart';
-import 'package:bakhli/features/social/shared/widgets/follow_limit_sheet.dart';
-import 'package:bakhli/features/social/shared/widgets/trip_join_card.dart';
-import 'package:bakhli/features/trip/widgets/trip_plan_header.dart';
+import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import '../../../support/buddy_render.dart';
-import '../b/social_b_test_kit.dart';
+import '../../../support/five_sizes.dart';
+import '../../friends/friends_test_kit.dart';
+import '../../outings/data/fake_outing_transport.dart';
 import '../shared/social_test_support.dart';
 
-final _pages = [
-  GetPage(name: AppRoutes.dmRoom, page: () => Scaffold(body: Text('DM ${(Get.arguments as Map)['userId']}'))),
-  GetPage(name: AppRoutes.people, page: () => Scaffold(body: Text('PEOPLE ${(Get.arguments as Map)['tab']}'))),
-];
+final _pages = [GetPage(name: AppRoutes.dmRoom, page: () => Scaffold(body: Text('DM ${(Get.arguments as Map)['userId']}')))];
 
-const _path = '/social/travellers/kavya';
-const _similar = '/social/discover/similar/kavya';
+const _id = '11111111-1111-4111-8111-111111111111';
+const _path = '/social/travellers/$_id';
 
-Map<String, dynamic> _suggest(String id, String name, Map<String, dynamic> reason) =>
-    {...personJson(id, name), 'followsMe': false, 'iFollow': false, 'followRequested': false, 'isPrivate': false, 'reason': reason};
-
-Map<String, dynamic> _similarItems() => {
-      'items': [
-        _suggest('mehak', 'Mehak Rao', {'kind': 'sameTrip', 'cityName': 'Manali'}),
-        _suggest('priya', 'Priya Nair', {'kind': 'mutual', 'mutualCount': 1}),
-      ],
+Map<String, dynamic> traveller({String state = 'none', bool private = false, bool plus = false}) => {
+      ...(private ? sample('traveller_profile_private.json') : sample('traveller_profile.json')),
+      'userId': _id,
+      'name': 'Riya Sen',
+      'initial': 'R',
+      'photoUrl': null,
+      'age': 24,
+      'plus': plus,
+      'homeCity': 'Noida',
+      'friend': {'state': state, if (state == 'requested' || state == 'received') 'requestId': 'r1'},
     };
+
+Future<void> _open(WidgetTester t, Map<String, dynamic> body, {Size size = const Size(392, 800), double scale = 1.0}) async {
+  final server = installServer();
+  server.on('GET', _path, body);
+  await pumpSocial(t, const TravellerProfileScreen(userId: _id), size: size, textScale: scale, pages: _pages);
+}
 
 void main() {
   useBuddyRenderScale();
@@ -47,284 +49,96 @@ void main() {
   setUp(() {
     Get.reset();
     putSeeker();
+    installFriends();
   });
   tearDown(Get.reset);
 
-  for (final size in socialSizes) {
-    for (final scale in socialScales) {
-      testWidgets('a public traveller: Follow + Message, mutuals line, About ($size, $scale)', (t) async {
+  testWidgets('P4a: photo, name and age, About / Interests / Skills cards and ONE floating Add friend', (t) async {
+    await _open(t, traveller());
+    expect(find.byKey(TravellerProfileScreen.photoKey), findsOneWidget);
+    expect(find.text('Riya Sen, 24'), findsOneWidget);
+    expect(find.byKey(ProfileChipsSection.aboutKey), findsOneWidget);
+    expect(find.text(ProfileStrings.from('Noida')), findsOneWidget);
+    expect(find.byKey(ProfileChipsSection.interestsKey), findsOneWidget);
+    expect(find.byKey(ProfileChipsSection.skillsKey), findsOneWidget);
+    expect(find.byType(FriendButton), findsOneWidget);
+    expect(find.text(FriendsStrings.addFriend), findsOneWidget);
+    expect(find.byKey(TravellerProfileScreen.menuKey), findsOneWidget);
+  });
+
+  testWidgets('P4a (UIC-7): the name on the photo keeps the old hero style (22 w700)', (t) async {
+    await _open(t, traveller());
+    final s = t.widget<Text>(find.byKey(TravellerProfileScreen.nameKey)).style!;
+    expect((s.fontSize, s.fontWeight), (Ink3D.text(22, FontWeight.w700, Ink3D.title).fontSize, FontWeight.w700));
+  });
+
+  testWidgets('P4b: tap Add friend -> green toast and Request pending', (t) async {
+    final tr = installFriends();
+    tr.when('POST', OutingPaths.friendRequests, (_) => envelope(sample('friend_request_created.json')));
+    await _open(t, traveller());
+    await t.tap(find.byKey(FriendButton.addKey));
+    await settle(t);
+    expect(find.text(FriendsStrings.requestSent), findsOneWidget);
+    expect(find.text(FriendsStrings.requestPending), findsOneWidget);
+    expect(find.byType(FriendButton), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('P4c: friends = ONE Message button that opens the chat', (t) async {
+    await _open(t, traveller(state: 'friends'));
+    expect(find.byKey(FriendButton.messageKey), findsOneWidget);
+    expect(find.text(FriendsStrings.addFriend), findsNothing);
+    await t.tap(find.byKey(FriendButton.messageKey));
+    await settle(t);
+    expect(find.text('DM $_id'), findsOneWidget);
+  });
+
+  testWidgets('P4d: friends-only profile seen by a non-friend: photo, name and age, the private note and Add friend only', (t) async {
+    await _open(t, traveller(private: true));
+    expect(find.byKey(TravellerProfileScreen.privateKey), findsOneWidget);
+    expect(find.text(ProfileStrings.privateTitle), findsOneWidget);
+    expect(find.byKey(ProfileChipsSection.aboutKey), findsNothing);
+    expect(find.byKey(ProfileChipsSection.interestsKey), findsNothing);
+    expect(find.byKey(ProfileChipsSection.skillsKey), findsNothing);
+    expect(find.byType(FriendButton), findsOneWidget);
+  });
+
+  testWidgets('a friends-only profile reloads once the viewer becomes a friend', (t) async {
+    final server = installServer();
+    server.on('GET', _path, traveller(private: true, state: 'received'));
+    await pumpSocial(t, const TravellerProfileScreen(userId: _id), pages: _pages);
+    server.on('GET', _path, traveller(state: 'friends'));
+    FriendStateStore.to.set(_id, const FriendState(state: FriendStateKind.friends));
+    await settle(t);
+    expect(find.byKey(ProfileChipsSection.aboutKey), findsOneWidget);
+    expect(server.calls('GET', _path), hasLength(2));
+  });
+
+  testWidgets('the crown shows only when the person shows the Plus badge', (t) async {
+    await _open(t, traveller(plus: true));
+    expect(find.byKey(PlusCrown.crownKey), findsOneWidget);
+  });
+
+  testWidgets('gone and failed load states stay (StateCard)', (t) async {
+    final server = installServer();
+    server.refuse('GET', _path, status: 404, type: 'PersonNotFound');
+    await pumpSocial(t, const TravellerProfileScreen(userId: _id), pages: _pages);
+    expect(find.text(SocialStringsA.travellerGone), findsOneWidget);
+  });
+
+  for (final size in sevenSizes) {
+    for (final scale in textScales) {
+      testWidgets('P4a and P4d fit at ${sizeLabel(size)} @$scale', (t) async {
         final server = installServer();
-        server.on('GET', _path, travellerJson());
-        await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), size: size, textScale: scale, pages: _pages);
-        expect(find.text('Kavya Sharma'), findsOneWidget);
-        expect(find.text('Kavya S.'), findsNothing);
-        expect(find.text(SocialStrings.follow), findsOneWidget);
-        expect(find.text(SocialStrings.message), findsOneWidget);
-        expect(find.text('Followed by Aman and 3 others you know'), findsOneWidget);
-        expect(find.text('Mountains, chai and long walks.'), findsOneWidget);
-        expect(find.byKey(TravellerProfileScreen.buddyKey), findsNothing);
-        await drain(t);
+        server.on('GET', _path, traveller());
+        await pumpAtSize(t, const TravellerProfileScreen(userId: _id), size, textScale: scale);
+        await settle(t);
+        expect(t.takeException(), isNull);
+        server.on('GET', _path, traveller(private: true));
+        await pumpAtSize(t, const TravellerProfileScreen(userId: _id), size, textScale: scale);
+        await settle(t);
         expect(t.takeException(), isNull);
       });
     }
   }
-
-  testWidgets('a clear top bar: round back + menu over the page, no gradient band, Follow back kept', (t) async {
-    final server = installServer();
-    server.on('GET', _path, travellerJson(followsMe: true));
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    final bar = find.byKey(TravellerProfileScreen.topBarKey);
-    expect(bar, findsOneWidget);
-    expect(find.descendant(of: bar, matching: find.byKey(TravellerProfileScreen.backKey)), findsOneWidget);
-    expect(find.descendant(of: bar, matching: find.byKey(TravellerProfileScreen.menuKey)), findsOneWidget);
-    expect(find.byType(TripFlowHeader), findsNothing);
-    expect(find.text(SocialStrings.followBack), findsOneWidget);
-    await drain(t);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('the buddy star shows only when they follow me, and toggles with PUT then DELETE', (t) async {
-    final server = installServer();
-    server.on('GET', _path, travellerJson(followsMe: true, iFollow: true));
-    server.on('PUT', '/social/buddies/kavya', {'isBuddy': true});
-    server.on('DELETE', '/buddies/kavya', {});
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    expect(find.text(SocialStrings.followEachOther), findsOneWidget);
-    expect(find.text(SocialStrings.addToBuddies), findsOneWidget);
-    await t.tap(find.byKey(TravellerProfileScreen.buddyKey));
-    await settle(t);
-    expect(server.calls('PUT', '/social/buddies/kavya'), hasLength(1));
-    expect(find.text(SocialStrings.buddy), findsNWidgets(2));
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(2));
-    await drain(t);
-    await t.tap(find.byKey(TravellerProfileScreen.buddyKey));
-    await settle(t);
-    expect(server.calls('DELETE', '/buddies/kavya'), hasLength(1));
-    expect(find.text(SocialStrings.addToBuddies), findsOneWidget);
-    await drain(t);
-  });
-
-  testWidgets('NotFollower refusal rolls the star back', (t) async {
-    final server = installServer();
-    server.on('GET', _path, travellerJson(followsMe: true));
-    server.refuse('PUT', '/social/buddies/kavya', status: 409, type: 'NotFollower', message: 'You can add only people who follow you.');
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    await t.tap(find.byKey(TravellerProfileScreen.buddyKey));
-    await settle(t);
-    expect(find.text(SocialStrings.addToBuddies), findsOneWidget);
-    await drain(t);
-  });
-
-  testWidgets('follow on a private profile turns into Requested', (t) async {
-    final server = installServer();
-    server.on('GET', _path, travellerJson(privateLocked: true, mutualCount: 0));
-    server.on('PUT', '$_path/follow', {'state': 'requested'});
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    expect(find.textContaining(SocialStringsA.privateTitle), findsOneWidget);
-    expect(find.text('Mountains, chai and long walks.'), findsNothing);
-    await t.tap(find.text(SocialStrings.follow));
-    await settle(t);
-    expect(find.text(SocialStrings.requested), findsOneWidget);
-    await drain(t);
-  });
-
-  testWidgets('Message opens the direct chat route', (t) async {
-    final server = installServer();
-    server.on('GET', _path, travellerJson());
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    await t.tap(find.byKey(TravellerProfileScreen.messageKey));
-    await settle(t);
-    expect(find.text('DM kavya'), findsOneWidget);
-    await drain(t);
-  });
-
-  testWidgets('an unknown or blocked person shows the not-found state', (t) async {
-    final server = installServer();
-    server.refuse('GET', _path, status: 404, type: 'PersonNotFound');
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    expect(find.text(SocialStringsA.travellerGone), findsOneWidget);
-    expect(find.byKey(TravellerProfileScreen.menuKey), findsNothing);
-    await drain(t);
-  });
-
-  testWidgets('same layout as my profile: About in the header card, section cards below Follow / Message', (t) async {
-    final server = installServer();
-    server.on('GET', _path, travellerJson());
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), size: const Size(392, 2400), pages: _pages);
-    final about = find.descendant(of: find.byType(ProfileHeroCard), matching: find.byKey(ProfileHeroCard.aboutKey));
-    expect(about, findsOneWidget);
-    expect(t.getRect(about).bottom, lessThanOrEqualTo(t.getRect(find.byType(ProfileCounters)).top));
-    final keys = [ProfileChipsSection.interestsKey, ProfileChipsSection.placesKey, ProfileChipsSection.skillsKey];
-    for (final k in keys) {
-      expect(find.descendant(of: find.byKey(k), matching: find.byType(SocialSectionHeader)), findsOneWidget);
-    }
-    // Visible card box (the keyed Container's rect also covers its top margin).
-    final firstCard = find.descendant(of: find.byKey(keys.first), matching: find.byType(DecoratedBox)).first;
-    expect(t.getRect(find.byKey(TravellerProfileScreen.messageKey)).bottom, lessThan(t.getRect(firstCard).top));
-    await drain(t);
-  });
-
-  testWidgets('a private locked profile shows no About in the header and no section cards', (t) async {
-    final server = installServer();
-    server.on('GET', _path, travellerJson(privateLocked: true, mutualCount: 0));
-    await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-    expect(find.byKey(ProfileHeroCard.aboutKey), findsNothing);
-    expect(find.byType(SocialSectionCard), findsNothing);
-    await drain(t);
-  });
-  group('B2 Similar travellers', () {
-    testWidgets('an accepted follow opens the strip under the buttons, loaded once with limit 5', (t) async {
-      final server = installServer();
-      server.on('GET', _path, travellerJson(mutualCount: 0));
-      server.on('PUT', '$_path/follow', {'state': 'following'});
-      server.on('GET', _similar, _similarItems());
-      await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), size: const Size(392, 2400), pages: _pages);
-      expect(find.byKey(TravellerProfileScreen.similarKey), findsNothing);
-      await t.tap(find.text(SocialStrings.follow));
-      await settle(t);
-      final strip = find.byKey(TravellerProfileScreen.similarKey);
-      expect(strip, findsOneWidget);
-      expect(find.text(SocialStringsA.youFollowLine('Kavya', 'Female')), findsOneWidget);
-      expect(find.text(SocialStringsA.similarTravellers), findsOneWidget);
-      expect(find.text('Also Manali'), findsOneWidget);
-      expect(find.text('Kavya follows'), findsOneWidget);
-      // The keyed Column starts at the buttons' bottom; its first visible box sits below its top margin.
-      final line = find.text(SocialStringsA.youFollowLine('Kavya', 'Female'));
-      expect(t.getTopLeft(line).dy, greaterThan(t.getRect(find.byKey(TravellerProfileScreen.messageKey)).bottom));
-      final calls = server.calls('GET', _similar);
-      expect(calls, hasLength(1));
-      expect(calls.single.queryParameters['limit'], 5);
-      await t.tap(find.byKey(DiscoverRail.seeAllKey));
-      await settle(t);
-      expect(find.text('PEOPLE discover'), findsOneWidget);
-      await drain(t);
-    });
-
-    testWidgets('unfollow closes the strip', (t) async {
-      final server = installServer();
-      server.on('GET', _path, travellerJson(mutualCount: 0));
-      server.on('PUT', '$_path/follow', {'state': 'following'});
-      server.on('DELETE', '$_path/follow', {});
-      server.on('GET', _similar, _similarItems());
-      await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), size: const Size(392, 2400), pages: _pages);
-      await t.tap(find.text(SocialStrings.follow));
-      await settle(t);
-      expect(find.byKey(TravellerProfileScreen.similarKey), findsOneWidget);
-      await t.tap(find.byType(FollowButton).first);
-      await settle(t);
-      expect(server.calls('DELETE', '$_path/follow'), hasLength(1));
-      expect(find.byKey(TravellerProfileScreen.similarKey), findsNothing);
-      await drain(t);
-    });
-
-    testWidgets('hidden on Requested: no similar call for a private profile', (t) async {
-      final server = installServer();
-      server.on('GET', _path, travellerJson(privateLocked: true, mutualCount: 0));
-      server.on('PUT', '$_path/follow', {'state': 'requested'});
-      server.on('GET', _similar, _similarItems());
-      await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-      await t.tap(find.text(SocialStrings.follow));
-      await settle(t);
-      expect(find.text(SocialStrings.requested), findsOneWidget);
-      expect(find.byKey(TravellerProfileScreen.similarKey), findsNothing);
-      expect(server.calls('GET', _similar), isEmpty);
-      await drain(t);
-    });
-
-    testWidgets('hidden when the similar list is empty', (t) async {
-      final server = installServer();
-      server.on('GET', _path, travellerJson(mutualCount: 0));
-      server.on('PUT', '$_path/follow', {'state': 'following'});
-      server.on('GET', _similar, {'items': []});
-      await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-      await t.tap(find.text(SocialStrings.follow));
-      await settle(t);
-      expect(find.byKey(TravellerProfileScreen.similarKey), findsNothing);
-      await drain(t);
-    });
-
-    testWidgets('a refused follow (limit or block) makes no similar call and shows no strip', (t) async {
-      final server = installServer();
-      server.on('GET', _path, travellerJson(mutualCount: 0));
-      server.refuse('PUT', '$_path/follow', status: 429, type: 'TryLater');
-      server.on('GET', _similar, _similarItems());
-      await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), size: const Size(392, 2400), pages: _pages);
-      await t.tap(find.text(SocialStrings.follow));
-      await settle(t);
-      expect(server.calls('PUT', '$_path/follow'), hasLength(1));
-      expect(server.calls('GET', _similar), isEmpty);
-      expect(find.byKey(TravellerProfileScreen.similarKey), findsNothing);
-      expect(find.text(SocialStrings.follow), findsOneWidget);
-      await t.tap(find.byKey(FollowLimitSheet.okKey));
-      await settle(t);
-      await drain(t);
-    });
-
-    testWidgets('a follow made on another screen flips the card in the strip', (t) async {
-      final server = installServer();
-      server.on('GET', _path, travellerJson(mutualCount: 0));
-      server.on('PUT', '$_path/follow', {'state': 'following'});
-      server.on('GET', _similar, _similarItems());
-      await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), size: const Size(392, 2400), pages: _pages);
-      await t.tap(find.text(SocialStrings.follow));
-      await settle(t);
-      final mehak = find.byKey(DiscoverCard.keyOf('mehak'));
-      expect(find.descendant(of: mehak, matching: find.text(SocialStrings.follow)), findsOneWidget);
-      SocialLive.followChange.trigger(('mehak', true, false));
-      await settle(t);
-      expect(find.descendant(of: mehak, matching: find.text(SocialStrings.following)), findsOneWidget);
-      await drain(t);
-    });
-
-    testWidgets('no strip and no call when the profile opens already followed', (t) async {
-      final server = installServer();
-      server.on('GET', _path, travellerJson(iFollow: true, mutualCount: 0));
-      server.on('GET', _similar, _similarItems());
-      await pumpSocial(t, const TravellerProfileScreen(userId: 'kavya'), pages: _pages);
-      expect(find.byKey(TravellerProfileScreen.similarKey), findsNothing);
-      expect(server.calls('GET', _similar), isEmpty);
-      await drain(t);
-    });
-  });
-
-  group('Public trips use the join card', () {
-    Widget section(List<PublicTrip> trips) => Scaffold(body: SingleChildScrollView(child: ProfileTripsSection(title: 'Public trips · 1', trips: trips)));
-
-    testWidgets('no poster row, Join turns into Requested after sending', (t) async {
-      final server = installServer();
-      putSocialMe(server, socialMeWith());
-      server.on('POST', '/social/trips/trip-1/join-requests', {'id': 'jr-1', 'status': 'Waiting'});
-      await pumpSocial(t, section([PublicTrip.fromJson(publicTripJson())]), pages: _pages);
-      expect(find.byType(TripJoinCard), findsOneWidget);
-      expect(find.text('Kavya S.'), findsNothing);
-      expect(find.byKey(TripJoinCard.followKey), findsNothing);
-      expect(find.text(SocialStringsB.join), findsOneWidget);
-      await t.tap(find.byKey(TripJoinCard.actionKey('trip-1')));
-      await settle(t);
-      await t.tap(find.byKey(JoinRequestSheet.sendKey));
-      await settle(t);
-      expect(find.text(SocialStringsB.requested), findsOneWidget);
-      await drain(t);
-    });
-
-    testWidgets('a refused request for a full post shows Full', (t) async {
-      final server = installServer();
-      putSocialMe(server, socialMeWith());
-      server.refuse('POST', '/social/trips/trip-1/join-requests', status: 409, type: SocialErrorTypes.tripRequestsFull);
-      await pumpSocial(t, section([PublicTrip.fromJson(publicTripJson())]), pages: _pages);
-      await t.tap(find.byKey(TripJoinCard.actionKey('trip-1')));
-      await settle(t);
-      await t.tap(find.byKey(JoinRequestSheet.sendKey));
-      await settle(t);
-      expect(find.byKey(TripJoinCard.fullKey), findsOneWidget);
-      await drain(t);
-    });
-
-    testWidgets('an empty list shows nothing', (t) async {
-      installServer();
-      await pumpSocial(t, section(const []), pages: _pages);
-      expect(find.byType(TripJoinCard), findsNothing);
-      expect(find.text('Public trips · 1'), findsNothing);
-    });
-  });
 }

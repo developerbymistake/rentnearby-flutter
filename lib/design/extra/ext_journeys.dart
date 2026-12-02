@@ -1512,7 +1512,7 @@ class JourneyRailCard3D extends StatelessWidget {
         ],
       ),
     );
-    final clamped = MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: scaler), child: Align(alignment: Alignment.topLeft, child: body));
+    final clamped = MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: Align(alignment: Alignment.topLeft, child: body));
     if (onTap == null) return clamped;
     return PressScale(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: clamped));
   }

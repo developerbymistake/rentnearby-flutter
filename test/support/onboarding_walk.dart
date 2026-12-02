@@ -3,14 +3,16 @@ import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
 
-// Drives the 3-step traveller OnboardingScreen (existing account) to the Finish button, and the new-user BasicDetailsScreen.
+// Drives the 2-step traveller OnboardingScreen (You, Your profile) to the Finish button, and the new-user BasicDetailsScreen.
 abstract final class OnboardingWalk {
-  static const Key nameKey = ValueKey('ob_name');
   static const Key basicNameKey = ValueKey('bd_name');
 
-  static OnboardingController controllerOf(WidgetTester t) => t.widget<OnboardingStepYou>(find.byType(OnboardingStepYou)).c;
+  static OnboardingController controllerOf(WidgetTester t) {
+    final you = find.byType(OnboardingStepYou);
+    if (you.evaluate().isNotEmpty) return t.widget<OnboardingStepYou>(you).c;
+    return t.widget<OnboardingStepAbout>(find.byType(OnboardingStepAbout)).c;
+  }
 
   static Future<void> _pump(WidgetTester t) async {
     await t.pump();
@@ -22,17 +24,11 @@ abstract final class OnboardingWalk {
     await _pump(t);
   }
 
-  static Future<void> toFinish(WidgetTester t, {String? name}) async {
+  static Future<void> toFinish(WidgetTester t) async {
     final c = controllerOf(t);
-    if (name != null) await t.enterText(find.byKey(nameKey), name);
     c.gender.value = SocialStringsA.male;
     c.birthMonth.value = 1;
     c.birthYear.value = DateTime.now().year - ProfileRules.adultYears;
-    await _pump(t);
-    await _next(t);
-    c.interests.assignAll(const ['Mountains', 'Treks', 'Food']);
-    c.skills.assignAll(const ['Driver', 'Cook']);
-    c.places.assignAll(const ['Rishikesh']);
     await _pump(t);
     await _next(t);
     c.about.value = 'Weekend trekker. Happy to share a cab.';

@@ -1,3 +1,5 @@
+import '../outings/outing_rules.dart';
+
 abstract final class BuddyLimits {
   static const int findPerHour = 20;
   static const int requestsPerDay = 10;
@@ -12,7 +14,7 @@ abstract final class BuddyLimits {
   static const int reinviteAfterDeclineDays = 7;
   static const int maxAmount = 500000;
   static const int maxExpenses = 500;
-  static const int maxSharers = 20;
+  static const int maxSharers = OutingRules.seatsMax + 1;
   static const int titleMax = 60;
   static const int noteMax = 200;
   static const int reportNoteMax = 200;

@@ -138,7 +138,7 @@ PlanModel freePlan(String key) => PlanModel(
     );
 
 PlanModel plusPlan(String key, {Map<String, int>? features, int trialDays = 7}) {
-  final rupees = key == 'Taxi' ? [150, 400, 1400] : [400, 1100, 3800];
+  final rupees = key == 'Taxi' ? 150 : 400;
   return PlanModel(
     id: '${key}_plus',
     featureKey: key,
@@ -148,10 +148,7 @@ PlanModel plusPlan(String key, {Map<String, int>? features, int trialDays = 7}) 
     isDefault: false,
     trialDays: trialDays,
     features: features ?? (key == 'Taxi' ? taxiPlusFeatures : stayPlusFeatures),
-    prices: [
-      for (final (i, m) in [1, 3, 12].indexed)
-        PlanPriceModel(cycleMonths: m, priceInr: rupees[i], perMonthInr: (rupees[i] / m).round(), savePercent: 0, playBasePlanId: 'p$m', playTrialOfferId: m == 1 ? 'trial' : null),
-    ],
+    prices: [PlanPriceModel(cycleMonths: 1, priceInr: rupees, playBasePlanId: 'p1', playTrialOfferId: 'trial')],
     playProductId: 'prod_${key.toLowerCase()}',
   );
 }
@@ -159,8 +156,8 @@ PlanModel plusPlan(String key, {Map<String, int>? features, int trialDays = 7}) 
 Map<String, StorePrice> storeOf(String key) {
   final id = '${key}_plus';
   return key == 'Taxi'
-      ? {'$id:1': sp('₹150', 150), '$id:3': sp('₹400', 400), '$id:12': sp('₹1,400', 1400)}
-      : {'$id:1': sp('₹400', 400), '$id:3': sp('₹1,100', 1100), '$id:12': sp('₹3,800', 3800)};
+      ? {'$id:1': sp('₹150', 150)}
+      : {'$id:1': sp('₹400', 400)};
 }
 
 StoreOffer trialOffer(String key) =>

@@ -1,5 +1,6 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/stay_owner/calendar/widgets/stay_calendar_widgets.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_form_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/data/quote_doc_store.dart';
 import 'package:bakhli/features/stay_owner/quotation/screens/quote_form_screen.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
+import '../../../../support/page_keyboard_probe.dart';
 import 'quote_fakes.dart';
 
 void main() {
@@ -28,12 +30,19 @@ void main() {
     Get.reset();
   });
 
-  Future<void> pump(WidgetTester t, {String gstin = ''}) async {
+  Future<void> pump(WidgetTester t, {String gstin = '', Size? size, double scale = 1.0}) async {
     engine = FakeEngine();
     source = FakeSource(business0: sampleBusiness(gstin: gstin));
-    await t.binding.setSurfaceSize(const Size(420, 3200));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    if (size == null) {
+      await t.binding.setSurfaceSize(const Size(420, 3200));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+    } else {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      addTearDown(t.view.reset);
+    }
     await t.pumpWidget(GetMaterialApp(
+      builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: w!),
       home: QuoteFormScreen(args: const {'new': true}, source: source, engine: engine),
       getPages: [
         GetPage<dynamic>(
@@ -56,6 +65,15 @@ void main() {
       await t.pump(const Duration(milliseconds: 120));
     }
   }
+
+  testWidgets('keyboard per frame (320x568 @1.3): header fixed, the total bar rides the keyboard, caret visible', (t) async {
+    await pump(t, size: pageProbeSize, scale: pageProbeTextScale);
+    final field = find.byType(TextField).first;
+    await t.ensureVisible(field);
+    await t.pump();
+    final cta = find.ancestor(of: find.text(StayQuoteStrings.chooseTemplate), matching: find.byType(PrimaryButton));
+    await probePageKeyboardFrames(t, header: find.byType(StayCalHeader), cta: cta, field: field);
+  });
 
   testWidgets('Q7 the document type comes first; Valid till defaults to the date + 7 days', (t) async {
     await pump(t);

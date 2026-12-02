@@ -162,6 +162,8 @@ class ChoicePill extends StatelessWidget {
     this.height = 36,
     this.topLabel,
     this.enabled = true,
+    this.leadingArt,
+    this.trailingIcon,
   });
 
   final ListingTone tone;
@@ -169,6 +171,8 @@ class ChoicePill extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
   final bool check;
+  final String? leadingArt;
+  final IconData? trailingIcon;
   final bool outlined;
   final double height;
   final String? topLabel;
@@ -185,7 +189,9 @@ class ChoicePill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (check && selected) ...[Icon(Icons.check_rounded, size: DS.s(15), color: Colors.white), SizedBox(width: DS.s(6))],
+              if (leadingArt != null) ...[ExcludeSemantics(child: Art3D(asset: leadingArt!, size: 18, shadowBlur: 2, shadowOffset: const Offset(1, 2))), SizedBox(width: DS.s(6))],
               Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w600, ink, letterSpacing: 0))),
+              if (trailingIcon != null) ...[SizedBox(width: DS.s(2)), Icon(trailingIcon, size: DS.s(18), color: ink)],
             ],
           )
         : Column(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import 'app_sheet.dart';
 import '../tokens/design_colors.dart';
 
 import 'art_3d.dart';
@@ -247,33 +249,36 @@ class PillField extends StatelessWidget {
     if (counterText != null) deco = deco.copyWith(counterText: counterText);
     if (errorRing && !hasError) deco = deco.copyWith(error: const SizedBox.shrink());
 
-    Widget field = TextFormField(
-      key: fieldKey,
-      controller: controller,
-      focusNode: focusNode,
-      enabled: enabled,
-      readOnly: readOnly,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      textCapitalization: textCapitalization,
-      inputFormatters: inputFormatters,
-      maxLength: maxLength,
-      maxLines: maxLines,
-      minLines: minLines ?? (area ? 3 : null),
-      style: enabled ? (style ?? textStyle) : (style ?? textStyle).copyWith(color: Form3D.hint),
-      textAlignVertical: area ? TextAlignVertical.top : TextAlignVertical.center,
-      cursorColor: tone.g2,
+    Widget field = DeferredAutofocus(
       autofocus: autofocus,
-      autocorrect: autocorrect,
-      enableSuggestions: enableSuggestions,
-      autofillHints: autofillHints,
-      validator: validator,
-      autovalidateMode: autovalidateMode,
-      onChanged: onChanged,
-      onFieldSubmitted: onSubmitted,
-      onTap: onTap,
-      onEditingComplete: onEditingComplete,
-      decoration: deco,
+      focusNode: focusNode,
+      builder: (context, node) => TextFormField(
+        key: fieldKey,
+        controller: controller,
+        focusNode: node,
+        enabled: enabled,
+        readOnly: readOnly,
+        keyboardType: keyboardType,
+        textInputAction: textInputAction,
+        textCapitalization: textCapitalization,
+        inputFormatters: inputFormatters,
+        maxLength: maxLength,
+        maxLines: maxLines,
+        minLines: minLines ?? (area ? 3 : null),
+        style: enabled ? (style ?? textStyle) : (style ?? textStyle).copyWith(color: Form3D.hint),
+        textAlignVertical: area ? TextAlignVertical.top : TextAlignVertical.center,
+        cursorColor: tone.g2,
+        autocorrect: autocorrect,
+        enableSuggestions: enableSuggestions,
+        autofillHints: autofillHints,
+        validator: validator,
+        autovalidateMode: autovalidateMode,
+        onChanged: onChanged,
+        onFieldSubmitted: onSubmitted,
+        onTap: onTap,
+        onEditingComplete: onEditingComplete,
+        decoration: deco,
+      ),
     );
     field = TextSelectionTheme(
       data: TextSelectionThemeData(cursorColor: tone.g2, selectionHandleColor: tone.g2, selectionColor: tone.g2.withValues(alpha: 0.25)),

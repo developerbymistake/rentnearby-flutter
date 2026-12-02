@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../tokens/design_colors.dart';
 import 'art_3d.dart';
-import 'dock_inset.dart';
+import 'app_sheet.dart';
 import 'sheet_3d.dart';
 import 'package:bakhli/design/tokens/design_scale.dart';
 
@@ -42,17 +42,16 @@ class SheetFrame extends StatelessWidget {
     bool isDismissible = true,
     BoxConstraints? constraints = const BoxConstraints(maxWidth: 560),
   }) =>
-      showModalBottomSheet<T>(
-        context: context,
+      AppSheet.show<T>(
+        context,
         isScrollControlled: isScrollControlled,
-        useRootNavigator: false,
         isDismissible: isDismissible,
         backgroundColor: Colors.transparent,
         barrierColor: DesignColors.scrim,
         elevation: 0,
         clipBehavior: Clip.none,
         constraints: constraints,
-        builder: (c) => DockLift(child: builder(c)),
+        builder: builder,
       );
 
   @override

@@ -30,8 +30,8 @@ void main() {
     expect(File('lib/features/buddy/buddies/data/buddies_api.dart').readAsStringSync(), isNot(contains('sendRequest')));
   });
 
-  test('People carries Scan QR and My profile carries My QR', () {
-    expect(File('lib/features/social/a/people/people_screen.dart').readAsStringSync(), contains('scanToFollow.start'));
+  test('the QR sheet carries Scan a QR and My profile carries My QR', () {
+    expect(File('lib/features/buddy/widgets/username_qr_sheet.dart').readAsStringSync(), contains('ScanToAdd().start'));
     expect(File('lib/features/social/a/profile/seeker_profile_screen.dart').readAsStringSync(), contains('UsernameQrSheet.show'));
   });
 }

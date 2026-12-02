@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
@@ -18,7 +19,7 @@ Future<void> _pumpApp(WidgetTester t) => pumpPhone(
       t,
       const Scaffold(body: Text('home')),
       toastHost: true,
-      pages: [GetPage(name: AppRoutes.tripWhere, page: () => const Scaffold(body: Text('where')))],
+      pages: [GetPage(name: OutingRouteNames.create, page: () => const Scaffold(body: Text('where')))],
     );
 
 Future<void> _toast(WidgetTester t) async {
@@ -79,7 +80,7 @@ void main() {
   });
 
   test('a push naming a traveller route is refused for owners, so it falls back to the inbox', () {
-    for (final route in [AppRoutes.tripOverview, AppRoutes.tripInvite, AppRoutes.myEnquiries]) {
+    for (final route in [OutingRouteNames.page, OutingRouteNames.invitePreview, AppRoutes.myEnquiries]) {
       for (final (role, status) in [(UserRoleKeys.stayOwner, 'Approved'), (UserRoleKeys.taxiDriver, 'Approved')]) {
         auth.signIn(role: role, stayStatus: status, taxiStatus: status);
         expect(auth.canOpenRoute(route), isFalse, reason: '$route as $role');

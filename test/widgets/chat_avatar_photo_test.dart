@@ -1,8 +1,5 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
-import 'package:bakhli/features/buddy/viewer/models/viewer_models.dart';
-import 'package:bakhli/features/buddy/viewer/screens/trip_invite_screen.dart';
-import 'package:bakhli/features/buddy/shared/widgets/buddy_avatar.dart';
 import 'package:bakhli/widgets/profile_avatar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -66,15 +63,5 @@ void main() {
   testWidgets('list card skeleton has no image and no initial', (t) async {
     await _pump(t, const ChatThreadCard.skeleton());
     expect(find.byType(ProfileAvatar), findsNothing);
-  });
-
-  testWidgets('trip invite: inviter photo only when the owner has one', (t) async {
-    expect(TripInviteScreen.inviterPhoto(const TripOwnerRef(name: 'Rahul')), isNull);
-    expect(TripInviteScreen.inviterPhoto(const TripOwnerRef(name: 'Rahul', photoUrl: '  ')), isNull);
-    final w = TripInviteScreen.inviterPhoto(const TripOwnerRef(name: 'Rahul', username: 'Bakhli#1', photoUrl: _url))! as BuddyAvatar;
-    expect(w.photoUrl, _url);
-    expect(w.initial, 'R');
-    expect(w.size, BuddyAvatarSize.sm);
-    expect(w.key, TripInviteScreen.inviterPhotoKey);
   });
 }

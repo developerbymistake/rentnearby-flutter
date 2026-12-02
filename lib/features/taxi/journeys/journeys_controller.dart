@@ -5,8 +5,6 @@ import '../../../controllers/auth_controller.dart';
 import '../../../services/api_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
-import '../../trip/controllers/trip_plan_controller.dart';
-import '../../trip/models/trip_plan_model.dart';
 import '../ways/models/taxi_ways_models.dart';
 import '../ways/taxi_ways_strings.dart';
 import 'journey_local_store.dart';
@@ -100,9 +98,6 @@ class JourneysController extends GetxController {
     if (isLoading.value) _committedDuringLoad[journey.id] = journey;
     await JourneyLocalStore.upsert(journey);
     _assign(await JourneyLocalStore.read());
-    if (Get.isRegistered<TripPlanController>()) {
-      Get.find<TripPlanController>().refreshLinkedJourney(byId(journey.id) ?? journey);
-    }
   }
 
   Future<void> syncTripLinks(
@@ -417,10 +412,8 @@ class JourneysController extends GetxController {
     if (busyIds.contains(id)) return false;
     busyIds.add(id);
     try {
-      final tripId = byId(id)?.tripId;
       await _repo.delete(id);
       await _drop(id);
-      _unlinkFromTrip(tripId, id);
       AppToast.success(JourneyStrings.deleted);
       return true;
     } catch (e) {
@@ -429,16 +422,6 @@ class JourneysController extends GetxController {
     } finally {
       busyIds.remove(id);
     }
-  }
-
-  void _unlinkFromTrip(String? tripId, String journeyId) {
-    if (!Get.isRegistered<TripPlanController>()) return;
-    final c = Get.find<TripPlanController>();
-    if (tripId != null && c.trip.value?.id != tripId) return;
-    for (final role in TripStepRole.values) {
-      if (c.stepOf(role).journeyId == journeyId) c.unlinkJourney(role);
-    }
-    c.unlinkSegmentJourney(journeyId);
   }
 
   void _toastSaveError(Object e) {

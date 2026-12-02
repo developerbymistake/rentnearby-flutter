@@ -235,16 +235,15 @@ class _TripCitySheetState extends State<TripCitySheet> {
 
   List<TripCityModel> _find(String q) => TripStateRule.filter([for (final c in _catalog.search(q)) if (c.isReady) c], _states);
 
-  // FX-08: one scroll view (header, search, cities). Sizes are read live.
+  // FX-08: one scroll view (header, search, cities). Height from the keyboard-closed room; the host takes the keyboard.
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final lift = SheetInsets.lift(context);
-    final keyboard = lift > SheetInsets.dock(context);
-    final room = media.size.height - lift;
-    final sheetHeight = math.max(0.0, math.min(media.size.height * 0.94, room));
-    final topInset = math.max(0.0, media.padding.top - (room - sheetHeight));
+    final screen = MediaQuery.sizeOf(context).height;
+    final room = screen - SheetInsets.dock(context);
+    final sheetHeight = math.max(0.0, math.min(screen * 0.94, room));
+    final topInset = math.max(0.0, MediaQuery.viewPaddingOf(context).top - (room - sheetHeight));
     final bare = sheetHeight < DS.s(420);
+    final keyboard = AppSheet.keyboardOpen(context);
     return SizedBox(
       height: sheetHeight,
       child: Column(
@@ -269,6 +268,7 @@ class _TripCitySheetState extends State<TripCitySheet> {
             color: DesignColors.scaffold,
             child: SizedBox(height: (keyboard ? DS.s(8) : DS.s(14)) + AppInsets.bottomViewPadding(context)),
           ),
+          const AppSheetSpacer(),
         ],
       ),
     );

@@ -52,3 +52,36 @@ Future<void> pumpAtSize(WidgetTester tester, Widget child, Size size, {double te
   await tester.pumpWidget(const SizedBox.shrink());
   await pumpPhone(tester, child, size: size, textScale: textScale);
 }
+
+// Plans and events (R-U31..U33, RC-20): the five sizes plus 320x640 and the 800x1280 tablet; text 1.0 and 1.3.
+const List<Size> sevenSizes = [
+  Size(320, 568),
+  Size(320, 640),
+  Size(360, 640),
+  Size(360, 800),
+  Size(411, 891),
+  Size(600, 960),
+  Size(800, 1280),
+];
+
+const List<double> textScales = [1.0, 1.3];
+
+/// One testWidgets per size x text scale, so a failure names both. Fails on any overflow or exception.
+void testSevenSizes(
+  String name,
+  Widget Function() builder, {
+  Future<void> Function(WidgetTester tester, Size size, double scale)? check,
+  List<Size> sizes = sevenSizes,
+  List<double> scales = textScales,
+}) {
+  for (final size in sizes) {
+    for (final scale in scales) {
+      testWidgets('$name at ${sizeLabel(size)} @$scale', (tester) async {
+        await pumpAtSize(tester, builder(), size, textScale: scale);
+        expect(tester.takeException(), isNull);
+        if (check != null) await check(tester, size, scale);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}

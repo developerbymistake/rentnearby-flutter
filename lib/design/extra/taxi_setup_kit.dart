@@ -211,7 +211,7 @@ class _TaxiStepDotState extends State<TaxiStepDot> with SingleTickerProviderStat
     super.didUpdateWidget(old);
     final was = old.step >= widget.index;
     final now = widget.step >= widget.index;
-    if (now && !was && !MediaQuery.of(context).disableAnimations) _c.forward(from: 0);
+    if (now && !was && !MediaQuery.disableAnimationsOf(context)) _c.forward(from: 0);
   }
 
   @override

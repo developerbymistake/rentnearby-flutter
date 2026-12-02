@@ -1,6 +1,7 @@
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/jobs/controllers/post_job_controller.dart';
 import 'package:bakhli/features/jobs/screens/post_job_screen.dart';
 import 'package:bakhli/models/user_model.dart';
@@ -11,6 +12,7 @@ import 'package:get/get.dart';
 import '../../../journeys/fake_api.dart';
 import '../../../support/owner_render.dart';
 import '../../../support/owner_sizes.dart';
+import '../../../support/page_keyboard_probe.dart';
 import '../../../support/real_phone.dart';
 
 class _Tabs extends TabConfigController {
@@ -110,5 +112,16 @@ void main() {
   testWidgets('render o_st_69_a', (t) async {
     _setUp();
     await renderOwnerFrame(t, 'o_st_69', const PostJobScreen(), part: 'A', arrange: _toPay);
+  });
+
+  testWidgets('keyboard per frame on step 2 (320x568 @1.3): Next rides the keyboard and the salary caret stays visible', (t) async {
+    _setUp();
+    await pumpPhone(t, const PostJobScreen(), size: pageProbeSize, textScale: pageProbeTextScale);
+    await _toPay(t);
+    final field = find.byType(TextField).first;
+    await t.ensureVisible(field);
+    await t.pump();
+    final cta = find.ancestor(of: find.text('Next'), matching: find.byType(GradientPillButton));
+    await probePageKeyboardFrames(t, cta: cta, field: field);
   });
 }

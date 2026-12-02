@@ -16,7 +16,7 @@ import 'plus_fakes.dart';
 
 class GateMe extends FakeSocialMeController {
   GateMe({bool? accepted}) : super(freeLimits()) {
-    me.value = SocialMe(limits: freeLimits(), guidelinesAccepted: accepted);
+    me.value = freeLimits().copyWith(guidelinesAccepted: accepted);
   }
 
   int accepts = 0;
@@ -273,11 +273,11 @@ void main() {
   test('a refresh that started before the acceptance never turns the flag back to false', () async {
     final slow = SlowMeApi();
     final c = SocialMeController(api: slow);
-    c.me.value = SocialMe(limits: freeLimits(), guidelinesAccepted: false);
+    c.me.value = freeLimits().copyWith(guidelinesAccepted: false);
     final stale = c.refreshQuiet();
     expect(await c.acceptGuidelines(), isNull);
     expect(c.guidelinesMissing, isFalse);
-    slow.pending.single.complete(BuddyOk(SocialMe(limits: freeLimits(), guidelinesAccepted: false)));
+    slow.pending.single.complete(BuddyOk(freeLimits().copyWith(guidelinesAccepted: false)));
     await stale;
     expect(c.guidelinesMissing, isFalse);
   });

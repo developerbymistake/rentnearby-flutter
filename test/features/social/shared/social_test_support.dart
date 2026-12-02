@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/user_roles.dart';
@@ -117,18 +116,6 @@ Map<String, dynamic> personJson(String id, String name, {String? city, int compl
       'level': level,
     };
 
-Map<String, dynamic> rowJson(String id, String name,
-        {bool followsMe = true, bool iFollow = false, bool requested = false, bool isBuddy = false, int mutualCount = 0, String? mutualName}) =>
-    {
-      ...personJson(id, name),
-      'followsMe': followsMe,
-      'iFollow': iFollow,
-      'followRequested': requested,
-      'isBuddy': isBuddy,
-      'mutualCount': mutualCount,
-      'mutualName': mutualName,
-    };
-
 Map<String, dynamic> myProfileJson({bool isPrivate = false, String policy = 'Everyone', int completedTrips = 4, int level = 1}) => {
       ...personJson('me', 'Rahul Verma', city: 'Dehradun', completedTrips: completedTrips, level: level),
       'gender': 'Male',
@@ -143,28 +130,20 @@ Map<String, dynamic> myProfileJson({bool isPrivate = false, String policy = 'Eve
       'isPrivate': isPrivate,
       'messagePolicy': policy,
       'notifyMessages': true,
-      'notifyFollows': true,
-      'notifyFollowedTrips': true,
-      'counters': {'trips': completedTrips, 'followers': 128, 'following': 41, 'buddies': 6},
-      'publicTrips': [],
+      'notifyFriends': true,
+      'notifyPlanUpdates': true,
     };
 
-Map<String, dynamic> socialMeJson({Map<String, dynamic>? profile, bool isPlus = false, bool? guidelinesAccepted}) => {
+Map<String, dynamic> socialMeJson({Map<String, dynamic>? profile, bool? guidelinesAccepted}) => {
       'profile': profile,
       'guidelinesAccepted': ?guidelinesAccepted,
       'limits': {
-        'isPlus': isPlus,
         'canUpgrade': true,
-        'resetsAt': '2026-12-01T00:00:00Z',
-        'activeTrips': {'limit': 2, 'used': 0},
-        'publicTrips': {'limit': 1, 'used': 0},
         'joinRequests': {'limit': 1, 'used': 0},
-        'newChats': {'limit': 3, 'used': 1},
         'genderOnlyTrips': false,
         'nearMe': false,
       },
       'counts': {
-        'followRequests': 2,
         'chatUnread': {'people': 1, 'trips': 0, 'requests': 2, 'total': 3},
       },
       'catalog': {
@@ -175,35 +154,15 @@ Map<String, dynamic> socialMeJson({Map<String, dynamic>? profile, bool isPlus = 
       },
     };
 
-Map<String, dynamic> travellerJson({
-  bool iFollow = false,
-  bool requested = false,
-  bool followsMe = false,
-  bool isBuddy = false,
-  bool privateLocked = false,
-  int mutualCount = 4,
-  int completedTrips = 6,
-  int level = 1,
-}) =>
-    {
+Map<String, dynamic> travellerJson({bool privateLocked = false, int completedTrips = 6, int level = 1}) => {
       'person': personJson('kavya', 'Kavya Sharma', city: 'Dehradun', completedTrips: completedTrips, level: level),
       'gender': 'Female',
       'about': privateLocked ? '' : 'Mountains, chai and long walks.',
       'interests': privateLocked ? [] : ['Treks', 'Mountains'],
       'skills': privateLocked ? [] : ['First aid'],
       'places': privateLocked ? [] : ['Rishikesh', 'Auli'],
-      'counters': {'trips': completedTrips, 'followers': 86, 'following': 40},
-      'relation': {
-        'iFollow': iFollow,
-        'followRequested': requested,
-        'followsMe': followsMe,
-        'isBuddy': isBuddy,
-        'canAddBuddy': followsMe && !isBuddy,
-        'canMessage': true,
-      },
-      'mutuals': mutualCount == 0 ? null : {'count': mutualCount, 'names': ['Aman'], 'photoUrls': []},
+      'relation': {'canMessage': true},
       'privateLocked': privateLocked,
-      'publicTrips': [],
     };
 
 const List<Size> socialSizes = [Size(360, 1400), Size(411, 1400)];

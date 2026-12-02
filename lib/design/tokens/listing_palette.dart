@@ -179,6 +179,7 @@ abstract final class ListingArt {
   static const String clipboard = '${_dir}clipboard.png';
   static const String pushpin = '${_dir}pushpin.png';
   static const String calendar = '${_dir}calendar.png';
+  static const String loudspeaker = '${_dir}loudspeaker_3d.png';
   static const String camera = '${_dir}camera.png';
   static const String sunrise = '${_dir}sunrise.png';
   static const String bell = '${_dir}bell.png';

@@ -8,9 +8,7 @@ import 'package:bakhli/design/extra/ways_kit.dart';
 import '../../../models/place_result_model.dart';
 import '../../../navigation/traveller_gate.dart';
 import '../../../widgets/listing_contact_actions.dart';
-import '../../trip/controllers/trip_plan_controller.dart';
 import '../../trip/trip_strings_final_aa.dart';
-import '../../trip/widgets/trip_journey_card.dart';
 import '../journeys/journey_models.dart';
 import '../journeys/journeys_controller.dart';
 import 'destination_section.dart';
@@ -21,7 +19,6 @@ import 'taxi_ways_navigation.dart';
 import 'taxi_ways_strings.dart';
 import 'trip_strings_a6.dart';
 import 'trip_strings_mcb_a2.dart';
-import 'widgets/ways_arrange_bar.dart';
 import 'widgets/way_driver_row.dart';
 import 'widgets/way_plan_ribbon_card.dart';
 import 'widgets/ways_sort_chips.dart';
@@ -164,7 +161,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     }
     return Scaffold(
       backgroundColor: _page,
-      bottomNavigationBar: c.forTrip || c.forSegment ? _arrangeBar(context, c) : null,
       body: Stack(
         children: [
           RefreshIndicator(
@@ -215,36 +211,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
       ),
     ),
   );
-
-  Future<void> _arrangeMyself(
-    BuildContext context,
-    TaxiWaysController c,
-  ) async {
-    final leg = c.forSegment ? c.tripLegIndex : null;
-    final role = leg == null ? c.actions.role : null;
-    if (leg == null && role == null) return;
-    if (!Get.isRegistered<TripPlanController>()) return;
-    if (await TripJourneyCard.arrangeMyself(context, role: role, legIndex: leg))
-      await c.actions.arrangedMyself();
-  }
-
-  Future<void> _skipTravel(TaxiWaysController c) async {
-    final leg = c.forSegment ? c.tripLegIndex : null;
-    final role = leg == null ? c.actions.role : null;
-    if (leg == null && role == null) return;
-    if (!Get.isRegistered<TripPlanController>()) return;
-    if (TripJourneyCard.skipTravel(role: role, legIndex: leg))
-      await c.actions.arrangedMyself();
-  }
-
-  Widget _arrangeBar(BuildContext context, TaxiWaysController c) =>
-      WaysArrangeBar(
-        arrangeLabel: TaxiWaysStrings.arrangeMyself,
-        skipLabel: TaxiWaysStrings.skipThis,
-        onArrange: () => _arrangeMyself(context, c),
-        onSkip: () => _skipTravel(c),
-        maxWidth: _maxWidth,
-      );
 
   Widget _header(BuildContext context, TaxiWaysController c) {
     return AnnotatedRegion<SystemUiOverlayStyle>(

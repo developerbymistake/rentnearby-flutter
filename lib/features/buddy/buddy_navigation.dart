@@ -1,7 +1,6 @@
 import 'package:get/get.dart';
 
 import '../../config/app_routes.dart';
-import '../social/shared/social_nav.dart';
 import '../trip/trip_navigation.dart';
 import 'scan/scan_outcome.dart';
 
@@ -9,27 +8,10 @@ abstract final class BuddyNavigation {
   static Future<dynamic>? _go(String route, Map<String, dynamic> args, {bool replace = false}) =>
       replace ? Get.offNamed(route, arguments: args) : Get.toNamed(route, arguments: args);
 
-  static Future<dynamic>? openBuddies({String tab = 'find'}) =>
-      tab == 'requests' ? SocialNav.openFollowRequests() : SocialNav.openCloseFriends();
-
   static Future<ScanOutcome?> openScan() async {
     final r = await Get.toNamed(AppRoutes.buddyScan);
     return r is ScanOutcome ? r : null;
   }
-
-  static Future<dynamic>? openTripInvite(String memberId) => _go(AppRoutes.tripInvite, {'memberId': memberId});
-
-  static Future<dynamic>? openTravellers(String tripId) => _go(AppRoutes.tripTravellers, {'tripId': tripId});
-
-  static Future<dynamic>? openTripView(String tripId, {bool replace = false, bool deleted = false}) =>
-      _go(AppRoutes.tripView, {'tripId': tripId, if (deleted) 'deleted': true}, replace: replace);
-
-  static Future<dynamic>? openOwnerOverview(String tripId, {bool replace = false}) =>
-      _go(AppRoutes.tripOverview, {'tripId': tripId}, replace: replace);
-
-  static Future<dynamic>? openDayPlan(String tripId, {int? day}) => _go(AppRoutes.tripDayPlan, {'tripId': tripId, 'day': ?day});
-
-  static Future<dynamic>? openDayMap(String tripId, {int? day}) => _go(AppRoutes.tripDayMap, {'tripId': tripId, 'day': ?day});
 
   static Future<dynamic>? openMyShare(String tripId, {bool replace = false}) => _go(AppRoutes.tripMyShare, {'tripId': tripId}, replace: replace);
 

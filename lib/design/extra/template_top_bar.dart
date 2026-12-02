@@ -50,7 +50,7 @@ class TemplateTopBar extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  SizedBox(height: MediaQuery.of(context).padding.top),
+                  SizedBox(height: MediaQuery.paddingOf(context).top),
                   Padding(
                     padding: EdgeInsets.only(
                         left: DS.s(8), right: DS.s(16), top: DS.s(16 - 8.0 * opacity), bottom: DS.s(12 - 8.0 * opacity)),

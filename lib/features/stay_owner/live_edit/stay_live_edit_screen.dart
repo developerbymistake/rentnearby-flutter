@@ -306,6 +306,7 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: ListingPalette.forest.page,
         body: Column(
           children: [

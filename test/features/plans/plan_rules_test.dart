@@ -58,10 +58,10 @@ void main() {
       expect(PlanCardStates.ofPlan(Fx.ended('Taxi'), now: DateTime(2027, 1, 20)), PlanCardState.free);
     });
 
-    test('rules: cycles and bar hidden while cancelled and payment OFF', () {
-      expect(PlanCardStates.showsCycles(PlanCardState.cancelled), isFalse);
-      expect(PlanCardStates.showsCycles(PlanCardState.paymentOff), isFalse);
-      expect(PlanCardStates.showsCycles(PlanCardState.free), isTrue);
+    test('rules: buy bar hidden while cancelled and payment OFF', () {
+      expect(PlanCardStates.showsBuy(PlanCardState.cancelled), isFalse);
+      expect(PlanCardStates.showsBuy(PlanCardState.paymentOff), isFalse);
+      expect(PlanCardStates.showsBuy(PlanCardState.free), isTrue);
       expect(PlanCardStates.blocksPurchase(PlanCardState.onHold), isTrue);
     });
 
@@ -283,12 +283,27 @@ void main() {
       'lib/features/taxi_driver/plan_visible/taxi_plan_visible_strings.dart',
     ];
 
-    test('no Resume, Paused or refund in the lane', () {
+    // Only the shared paused state of the subscription card (arch/04 7.5) may say it; code names such as pausedAutoResumeAt are not copy.
+    const sharedPausedCopy = {"'Resumes on \${date(d)}'", "'Paused'"};
+    final literals = [RegExp(r"'(?:[^'\\\n]|\\.)*'"), RegExp(r'"(?:[^"\\\n]|\\.)*"')];
+
+    test('no Resume, Paused or refund in the owner strings of the lane', () {
       for (final f in laneFiles) {
-        final s = File(f).readAsStringSync();
-        for (final w in ['Resume', 'Paused', 'refund']) {
-          expect(s.contains(w), isFalse, reason: '$f: $w');
+        final src = File(f).readAsStringSync();
+        for (final m in literals.expand((r) => r.allMatches(src))) {
+          final text = m.group(0)!;
+          if (f == 'lib/widgets/plan_words.dart' && sharedPausedCopy.contains(text)) continue;
+          for (final w in ['Resume', 'Paused', 'refund']) {
+            expect(text.contains(w), isFalse, reason: '$f: $text');
+          }
         }
+      }
+    });
+
+    test('the shared paused words are the PlanWords entries the card reads', () {
+      final words = File('lib/widgets/plan_words.dart').readAsStringSync();
+      for (final c in sharedPausedCopy) {
+        expect(words.contains(c), isTrue, reason: c);
       }
     });
 

@@ -11,7 +11,7 @@ import '../../../buddy/shared/buddy_result.dart';
 import '../../../buddy/shared/strings_shared.dart';
 import '../../../buddy/shared/widgets/buddy_confirm_box.dart';
 import '../../shared/data/social_report_api.dart';
-import '../social_strings_c.dart';
+import 'chat_strings_outing.dart';
 
 class ReportMessageDialog extends StatefulWidget {
   const ReportMessageDialog({super.key, required this.roomId, required this.seq, required this.reasons, this.api = const SocialReportApi()});
@@ -74,7 +74,7 @@ class _ReportMessageDialogState extends State<ReportMessageDialog> {
   @override
   Widget build(BuildContext context) => BuddyConfirmBox.box(
         art: BuddyArt.warning,
-        title: SocialStringsC.reportMessageTitle,
+        title: ChatStrings.reportMessageTitle,
         cancelLabel: BuddySharedStrings.cancel,
         confirmLabel: BuddiesStrings.report,
         confirmKind: ConfirmKind.danger,
@@ -85,7 +85,7 @@ class _ReportMessageDialogState extends State<ReportMessageDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(SocialStringsC.reportMessageBody, textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w400, BuddyLook.subText, height: 1.5, letterSpacing: 0)),
+            Text(ChatStrings.reportMessageBody, textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w400, BuddyLook.subText, height: 1.5, letterSpacing: 0)),
             Gap.v(14),
             ReasonChips(reasons: widget.reasons, selectedId: _reasonId, onPick: _busy ? null : (id) => setState(() => _reasonId = id)),
             if (widget.reasons.any((r) => r.id == _reasonId && r.isOther)) ...[Gap.v(10), ReportNoteField(controller: _note)],

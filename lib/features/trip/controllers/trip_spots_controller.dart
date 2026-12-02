@@ -32,14 +32,6 @@ class TripSpotsController extends GetxController {
   final filter = Rxn<String>();
   final limit = (-1).obs;
   final offline = false.obs;
-  final minutesTick = 0.obs;
-  final suggestion = Rxn<({String forId, TripNearby nearby})>();
-  final book = TripMinutesBook();
-  final _suggested = <String>{};
-  final _askedMinutes = <String>{};
-  bool suggestionsOn = true;
-  bool _minutesOff = false;
-  Worker? _routeWorker;
   String? nextCursor;
   String version = '';
   int _seq = 0;
@@ -50,62 +42,10 @@ class TripSpotsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _routeWorker = debounce(selected, (_) => _syncRoute(), time: const Duration(milliseconds: 400));
     load();
   }
 
-  @override
-  void onClose() {
-    _routeWorker?.dispose();
-    super.onClose();
-  }
-
   List<TripSpotModel> get mustSee => TripSpotPicks.mustSee(items);
-
-
-  TripRouteEstimate? get route {
-    minutesTick.value;
-    return TripSpotPicks.route(chosen, book);
-  }
-
-  Future<void> _fetchMinutes(List<String> ids) async {
-    final list = ids.toSet().take(TripSpotPicks.minutesMax).toList();
-    if (_minutesOff || list.length < 2) return;
-    final key = (list.toList()..sort()).join(',');
-    if (!_askedMinutes.add(key)) return;
-    try {
-      final m = await _repo.spotMinutes(cityKey, list);
-      if (m == null) {
-        _minutesOff = true;
-        return;
-      }
-      book.put(m);
-      minutesTick.value++;
-    } catch (_) {
-      _askedMinutes.remove(key);
-    }
-  }
-
-  void _syncRoute() {
-    final ids = selected.toList();
-    if (ids.length >= 2 && ids.length <= TripSpotPicks.minutesMax) _fetchMinutes(ids);
-  }
-
-  Future<void> _suggestFor(String id) async {
-    if (!_suggested.add(id)) return;
-    final from = items.firstWhereOrNull((s) => s.id == id);
-    if (from == null) return;
-    final pool = items.where((s) => !selected.contains(s.id) && !existingIds.contains(s.id)).toList();
-    final near = TripSpotPicks.candidatesNear(from, pool);
-    if (near.isEmpty) return;
-    await _fetchMinutes([id, ...near.map((s) => s.id)]);
-    if (!selected.contains(id) || atLimit || selected.length + existingIds.length + otherSpots >= TripConstants.maxSpots) return;
-    final left = near.where((s) => !selected.contains(s.id)).toList();
-    final n = TripSpotPicks.nearest(from, left, book);
-    suggestion.value = n == null ? null : (forId: id, nearby: n);
-  }
-
-  void dismissSuggestion() => suggestion.value = null;
 
   bool get isNotReady => status.value == TripSpotStatus.notReady;
 
@@ -262,7 +202,6 @@ class TripSpotsController extends GetxController {
   bool toggle(String id) {
     if (selected.contains(id)) {
       selected.remove(id);
-      if (suggestion.value?.forId == id) suggestion.value = null;
       return true;
     }
     if (atLimit) return false;
@@ -271,8 +210,6 @@ class TripSpotsController extends GetxController {
       return false;
     }
     selected.add(id);
-    suggestion.value = null;
-    if (suggestionsOn) _suggestFor(id);
     return true;
   }
 }

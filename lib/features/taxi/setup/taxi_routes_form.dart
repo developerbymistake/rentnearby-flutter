@@ -411,9 +411,10 @@ class TaxiRouteSummaries extends StatelessWidget {
 }
 
 class TaxiRouteFormCard extends StatelessWidget {
-  const TaxiRouteFormCard({super.key, required this.controller, required this.tone});
+  const TaxiRouteFormCard({super.key, required this.controller, required this.tone, this.flat = false});
   final TaxiRoutesFormController controller;
   final ListingTone tone;
+  final bool flat;
 
   Widget _placeField(BuildContext context, {required String label, required bool first, required TaxiRoutePlace? place, required bool ring, required bool isFrom}) {
     final field = PillPickerField(
@@ -424,7 +425,8 @@ class TaxiRouteFormCard extends StatelessWidget {
       hint: TaxiRouteStrings.chooseCity,
       helperText: place != null && place.cityKey == null ? TaxiRouteStrings.otherPlaceNote : null,
       errorRing: ring,
-      trailing: Image.asset(ListingArt.pushpin, width: DS.s(26), height: DS.s(26)),
+      raised: flat,
+      trailing: flat ? null : Image.asset(ListingArt.pushpin, width: DS.s(26), height: DS.s(26)),
       onTap: () => controller.pickPlace(context, isFrom),
     );
     return first ? field : Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: field);
@@ -442,14 +444,7 @@ class TaxiRouteFormCard extends StatelessWidget {
               : c.editingIndex != null
                   ? TaxiSetupStrings.editRoute
                   : TaxiSetupStrings.newRoute;
-          return FormSectionCard(
-            key: c.formKey,
-            tone: tone,
-            art: ListingArt.compass,
-            artSide: FormArtSide.right,
-            title: TaxiSetupStrings.routeNumber(number),
-            hint: hint,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _placeField(context, label: 'From *', first: true, place: c.from, ring: c.ring == TaxiRouteRing.from, isFrom: true),
               _placeField(context, label: 'To *', first: false, place: c.to, ring: c.ring == TaxiRouteRing.to, isFrom: false),
               PillField(
@@ -473,7 +468,16 @@ class TaxiRouteFormCard extends StatelessWidget {
                 errorRing: c.ring == TaxiRouteRing.trip,
                 onTap: c.pickTrip,
               ),
-            ]),
+            ]);
+          if (flat) return KeyedSubtree(key: c.formKey, child: fields);
+          return FormSectionCard(
+            key: c.formKey,
+            tone: tone,
+            art: ListingArt.compass,
+            artSide: FormArtSide.right,
+            title: TaxiSetupStrings.routeNumber(number),
+            hint: hint,
+            child: fields,
           );
         },
       );

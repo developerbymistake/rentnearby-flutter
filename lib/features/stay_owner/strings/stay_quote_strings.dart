@@ -205,6 +205,7 @@ abstract final class StayQuoteStrings {
   static const done = 'Done';
   static const offlineDownload = 'You are offline. Connect to download. Your quotation is saved on this phone.';
   static const renderFailed = 'Could not make the PDF. Try again.';
+  static const tryAgain = 'Try again';
   static const tooLong = 'This document is too long for two pages. Shorten the terms or remove a line.';
   static const unsupported = 'Update Android System WebView from Play Store to make PDFs.';
   static const noPdfApp = 'No app to open PDFs. You can find the file in Downloads.';

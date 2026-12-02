@@ -13,7 +13,6 @@ import 'package:bakhli/features/trip/utils/trip_spots_cache.dart';
 import 'package:bakhli/features/trip/widgets/spot_photo_viewer.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_detail_sheet.dart';
 import 'package:bakhli/features/trip/widgets/trip_spot_row.dart';
-import 'package:bakhli/features/trip/widgets/trip_spots_extras.dart';
 import 'package:bakhli/utils/spot_photo_url.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -503,10 +502,6 @@ void main() {
       expect(find.text('+2'), findsOneWidget);
     });
 
-    testWidgets('rail card uses the square segment', (t) async {
-      await host(t, TripMustSeeRail(city: 'Nainital', spots: [_spot(photos: 2)], selected: const {}, lockedOf: (_) => false, toggleOf: (_) => null));
-      expect(_shown.single, contains('c_fill,g_auto,w_320,h_320'));
-    });
 
     testWidgets('every spot CachedNetworkImage has a decode width', (t) async {
       TripSpotMedia.debugImageBuilder = null;

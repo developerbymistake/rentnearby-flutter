@@ -299,7 +299,7 @@ class DetailTopBar extends StatelessWidget {
               ),
             );
     }
-    final reduce = MediaQuery.of(context).disableAnimations;
+    final reduce = MediaQuery.disableAnimationsOf(context);
     return SizedBox(
       height: heightOf(context),
       child: Stack(

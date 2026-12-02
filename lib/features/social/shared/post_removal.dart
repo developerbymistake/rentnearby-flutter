@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/dio_error_mapper.dart';
-import '../../buddy/buddy_navigation.dart';
+import '../../outings/requests/outing_members_sheet.dart';
 import '../../buddy/shared/buddy_json.dart';
 import '../../buddy/shared/buddy_look.dart';
 import '../../buddy/shared/buddy_result.dart';
@@ -69,7 +69,8 @@ abstract final class PostRemovalNotice {
         if (debug != null) {
           await debug(tripId);
         } else {
-          await BuddyNavigation.openTravellers(tripId);
+          final at = (context != null && context.mounted) ? context : (Get.overlayContext ?? Get.context);
+          if (at != null && at.mounted) await OutingMembersSheet.show(at, tripId);
         }
     }
   }

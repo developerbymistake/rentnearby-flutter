@@ -1,6 +1,5 @@
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
-import 'package:bakhli/features/buddy/buddies/controllers/buddy_summary_controller.dart';
 import 'package:bakhli/features/buddy/buddies/models/buddy_models.dart';
 import 'package:bakhli/features/buddy/buddies/screens/blocked_people_screen.dart';
 import 'package:bakhli/features/buddy/buddies/widgets/block_dialog.dart';
@@ -48,10 +47,6 @@ Widget blockHost(BuddyPerson p) => Scaffold(
       ),
     );
 
-void summary(BuddySummary s) {
-  Get.put(BuddySummaryController(api: api..summaryResult = BuddyOk(s)), permanent: true);
-}
-
 void main() {
   useBuddyRenderScale();
 
@@ -87,14 +82,13 @@ void main() {
     await render(t, '2.11b', blockHost(rahul), arrange: (t) => tapText(t, 'open'));
   });
 
-  testWidgets('1.2 Profile Buddies row', (t) async {
+  testWidgets('1.2 Profile', (t) async {
     final p = Get.put(PlanController());
     p.myPlan.value = MyPlanModel(paymentEnabled: false);
     final a = Get.find<AuthController>();
     a.profileName.value = 'Rahul Mehra';
     a.profilePhone.value = '9876543210';
     a.profilePhoneVerified.value = true;
-    summary(const BuddySummary(receivedPending: 1, buddies: 2));
     await render(t, '1.2', const ProfileScreen());
   });
 }

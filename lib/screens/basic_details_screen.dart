@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../config/app_routes.dart';
 import '../config/basic_details_strings.dart';
@@ -61,6 +60,12 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
       return;
     }
     await _photo.choose(context);
+  }
+
+  void _skipPickedPhoto() {
+    if (_photo.active) return;
+    _photo.discard();
+    _nameFocus.requestFocus();
   }
 
   void _skipPhoto() {
@@ -127,11 +132,29 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
     }
   }
 
-  Widget _card() => OnboardingCard(
+  Widget _verifiedRow() => Container(
+        constraints: BoxConstraints(minHeight: DS.s(56)),
+        padding: DS.sym(h: 16, v: 12),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ObLook.radius), boxShadow: ObLook.row()),
+        child: Row(
+          children: [
+            Expanded(child: FitLine3D(text: '+91 $_phone', style: Ink3D.text(15, FontWeight.w600, AuthInk.input, letterSpacing: 0))),
+            Gap.h(8),
+            Container(
+              padding: DS.sym(h: 10, v: 3),
+              decoration: BoxDecoration(gradient: ListingTone.forest.gradient, borderRadius: DS.circular(10)),
+              child: Text(AuthVerifiedRow.verifiedLabel, maxLines: 1, style: AuthVerifiedRow.compactPillStyle),
+            ),
+          ],
+        ),
+      );
+
+  Widget _body() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OnboardingPhotoRow(controller: _photo, onTap: _pickPhoto),
-          Gap.v(20),
-          AuthVerifiedRow(art: ListingArt.key, text: '+91 $_phone'),
+          OnboardingPhotoRow(controller: _photo, onTap: _pickPhoto, onSkip: _created ? null : _skipPickedPhoto),
+          Gap.v(18),
+          _verifiedRow(),
           const OnboardingFieldLabel(BuddyStrings.usernameLabel),
           Obx(() {
             final username = _auth.signupUsername.value ?? _auth.user.value?.username;
@@ -144,16 +167,14 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
             );
           }),
           Padding(
-            padding: DS.insets(l: 6, t: 6),
-            child: Text(BuddyStrings.usernameHelper, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+            padding: DS.insets(l: 2, t: 10),
+            child: Text(BuddyStrings.usernameHelper, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
           ),
           const OnboardingFieldLabel(BasicDetailsStrings.fullName),
-          AuthPillInput(
-            tone: _tone,
+          OnboardingBox(
             focusNode: _nameFocus,
             bad: _nameBad,
             locked: _created,
-            leadingArt: ListingArt.profile,
             child: TextFormField(
               key: const ValueKey('bd_name'),
               controller: _nameCtrl,
@@ -162,6 +183,7 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
               textCapitalization: TextCapitalization.words,
               maxLength: ProfileRules.nameMax,
               inputFormatters: noEmojiInputFormatters,
+              scrollPadding: EdgeInsets.all(DS.s(FlowLook.scrollPad + 40)),
               style: _created ? AuthPillInput.nameStyle.copyWith(color: Ink3D.sub) : AuthPillInput.nameStyle,
               cursorColor: _tone.g2,
               decoration: AuthPillInput.decoration(BasicDetailsStrings.fullNameHint),
@@ -198,43 +220,16 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
-        child: Scaffold(
-          backgroundColor: AuthInk.page,
-          body: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.3,
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    physics: const BouncingScrollPhysics(),
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.only(bottom: DS.s(16)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        OnboardingHeader(
-                          title: BasicDetailsStrings.title,
-                          subtitle: BasicDetailsStrings.subtitle,
-                          showSteps: false,
-                          onBack: _created ? null : _leave,
-                          onMenu: _created ? (r) => OnboardingExit.openMenu(context, isDraft: false, hasDraft: false, anchor: r) : null,
-                        ),
-                        Padding(
-                          padding: EdgeInsets.only(top: DS.gv(OnboardingHeader.cardGap)),
-                          child: _card(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                _bottom(),
-              ],
-            ),
-          ),
-        ),
+      child: OnboardingShell(
+        scroll: _scroll,
+        segments: ObLook.travellerSegments,
+        segment: ObLook.segBasic,
+        title: BasicDetailsStrings.title,
+        sub: BasicDetailsStrings.subtitle,
+        onBack: _created ? null : _leave,
+        onMenu: _created ? (r) => OnboardingExit.openMenu(context, isDraft: false, hasDraft: false, anchor: r) : null,
+        body: _body(),
+        footer: KeyedSubtree(key: const ValueKey('bd_footer'), child: _bottom()),
       ),
     );
   }

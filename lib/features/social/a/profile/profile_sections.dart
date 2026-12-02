@@ -1,251 +1,416 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
-import '../../../buddy/shared/widgets/buddy_avatar.dart';
-import '../../shared/social_models.dart';
-import '../../shared/social_error_types.dart';
-import '../../shared/widgets/trip_join_card.dart';
-import '../social_strings_a.dart';
-import '../widgets/social_chips_a.dart';
-import '../widgets/social_section_card.dart';
+import '../../../friends/widgets/plus_crown.dart';
+import '../../shared/travel_levels.dart';
+import 'profile_look.dart';
+import 'profile_strings.dart';
 
-class ProfileHeroCard extends StatelessWidget {
-  const ProfileHeroCard({
-    super.key,
-    required this.person,
-    required this.gender,
-    required this.trips,
-    required this.followers,
-    required this.following,
-    this.displayName,
-    this.about = '',
-    this.photo,
-    this.pill,
-    this.after,
-    this.trailing,
-    this.onFollowers,
-    this.onFollowing,
-  });
+/// Avatar inside the completion ring with the % badge (mock `.ring`, `.pc`): green arc for the filled part.
+class CompletionRing extends StatelessWidget {
+  const CompletionRing({super.key, required this.percent, required this.size, required this.child, this.badge = true});
 
-  final SocialPerson person;
-  final String gender;
-  final int trips;
-  final int followers;
-  final int following;
-  final String? displayName;
-  final String about;
-  final Widget? photo;
-  final Widget? pill;
-  final Widget? after;
-  final Widget? trailing;
-  final VoidCallback? onFollowers;
-  final VoidCallback? onFollowing;
+  final int percent;
+  final double size;
+  final Widget child;
+  final bool badge;
 
-  static final ListingTone tone = ListingTone.indigo;
-  static const Key aboutKey = ValueKey('profile_hero_about');
+  static const Key badgeKey = ValueKey('completion_ring_badge');
+  static const double stroke = 6;
+  static const double border = 3;
 
   @override
   Widget build(BuildContext context) {
-    final city = person.homeCity;
-    final white = DesignColors.onPrimary;
-    return Container(
-      margin: DS.insets(l: 18, t: 2, r: 18, b: 6),
-      padding: DS.insets(l: 20, t: 22, r: 20, b: 20),
-      decoration: BoxDecoration(
-        gradient: tone.gradient,
-        borderRadius: DS.br(CardRadius.hero),
-        boxShadow: [BoxShadow(color: tone.haloBase.withValues(alpha: Alpha.scrim), offset: DS.shadowOffset(const Offset(0, 8)), blurRadius: DS.shadowBlur(20))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              photo ?? BuddyAvatar(initial: person.initial, seed: person.userId, size: BuddyAvatarSize.lg, ring: true, photoUrl: person.photoUrl),
-              Gap.h(16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(displayName ?? person.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(22, FontWeight.w700, white, height: 1.2, letterSpacing: 0)),
-                        ),
-                        Gap.h(6),
-                        GenderGlyph(gender: gender, badge: true, size: 14),
-                      ],
-                    ),
-                    if ((person.username ?? '').isNotEmpty)
-                      Padding(
-                        padding: EdgeInsets.only(top: DS.s(2)),
-                        child: Text(person.username!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, white.withValues(alpha: Alpha.v80), letterSpacing: 0.3)),
-                      ),
-                    Padding(
-                      padding: EdgeInsets.only(top: DS.s(6)),
-                      child: Row(
-                        children: [
-                          if (city != null) ...[ExcludeSemantics(child: Art3D(asset: ListingArt.roundPushpin, size: 18, shadowBlur: 2, shadowOffset: const Offset(1, 2))), Gap.h(5)],
-                          Flexible(
-                            child: Text(city ?? SocialStringsA.traveller,
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, white.withValues(alpha: Alpha.v90), letterSpacing: 0)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ?pill,
-                  ],
+    final box = DS.s(size);
+    return Semantics(
+      label: ProfileStrings.completeLabel(percent),
+      child: SizedBox(
+        width: box,
+        height: box + DS.s(8),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            Container(
+              width: box,
+              height: box,
+              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: ProfileLook.ringShadow),
+              child: CustomPaint(
+                painter: _RingPainter(value: percent / 100, stroke: DS.s(stroke)),
+                child: Padding(
+                  padding: EdgeInsets.all(DS.s(stroke)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: DesignColors.surface, width: DS.s(border))),
+                    child: ClipOval(child: child),
+                  ),
                 ),
               ),
-              if (trailing != null) ...[Gap.h(10), trailing!],
-            ],
-          ),
-          if (about.trim().isNotEmpty)
-            Padding(
-              padding: EdgeInsets.only(top: DS.gv(14)),
-              child: Text(about.trim(), key: aboutKey, style: Ink3D.text(14.5, FontWeight.w400, white.withValues(alpha: Alpha.v92), height: 1.55, letterSpacing: 0)),
             ),
-          Gap.v(16),
-          ProfileCounters(trips: trips, followers: followers, following: following, onFollowers: onFollowers, onFollowing: onFollowing),
-          ?after,
+            if (badge)
+              Positioned(
+                top: box - DS.s(14),
+                child: Container(
+                  key: badgeKey,
+                  padding: DS.sym(h: 10, v: 2),
+                  decoration: BoxDecoration(
+                    color: ProfileLook.ringDone,
+                    borderRadius: DS.circular(12),
+                    border: Border.all(color: DesignColors.surface, width: DS.s(2)),
+                  ),
+                  child: Text(ProfileStrings.percent(percent), maxLines: 1, textScaler: TextScaler.noScaling, style: Ink3D.text(12, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.value, required this.stroke});
+
+  final double value;
+  final double stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final r = rect.deflate(stroke / 2);
+    final track = Paint()
+      ..color = ProfileLook.ringTrack
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    canvas.drawArc(r, 0, math.pi * 2, false, track);
+    if (value <= 0) return;
+    final done = Paint()
+      ..color = ProfileLook.ringDone
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * value.clamp(0.0, 1.0), false, done);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.value != value || old.stroke != stroke;
+}
+
+/// Level chip under the name (mock `.lvl2`): the level trophy and "Level N".
+class LevelChip extends StatelessWidget {
+  const LevelChip({super.key, required this.level});
+
+  final int level;
+
+  static const Key chipKey = ValueKey('profile_level_chip');
+
+  @override
+  Widget build(BuildContext context) {
+    final l = TravelLevels.at(level);
+    return Container(
+      key: chipKey,
+      padding: DS.insets(l: 8, t: 4, r: 14, b: 4),
+      decoration: BoxDecoration(color: ProfileLook.levelFill, borderRadius: DS.circular(14)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: Art3D(asset: l.asset, size: 22, shadowBlur: 2, shadowOffset: const Offset(1, 2))),
+          Gap.h(6),
+          Flexible(child: Text(ProfileStrings.level(l.index), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w700, ProfileLook.levelInk, letterSpacing: 0))),
         ],
       ),
     );
   }
 }
 
-class ProfileCounters extends StatelessWidget {
-  const ProfileCounters({super.key, required this.trips, required this.followers, required this.following, this.onFollowers, this.onFollowing});
+/// P1 head (mock `.phd`): the ring on the LEFT; name and age, the level chip and Edit profile on the RIGHT. Below 300 dp of
+/// room, or with large text, the right column moves under the ring so nothing is clipped.
+class ProfileHeroCard extends StatelessWidget {
+  const ProfileHeroCard({
+    super.key,
+    required this.name,
+    required this.age,
+    required this.level,
+    required this.percent,
+    required this.photo,
+    required this.onEdit,
+    this.crown = false,
+  });
 
-  final int trips;
-  final int followers;
-  final int following;
-  final VoidCallback? onFollowers;
-  final VoidCallback? onFollowing;
+  final String name;
+  final int? age;
+  final int level;
+  final int percent;
+  final Widget photo;
+  final VoidCallback onEdit;
+  final bool crown;
+
+  static const Key editKey = ValueKey('profile_edit_button');
+  static const Key nameKey = ValueKey('profile_name_age');
+  static const double stackBelow = 300;
 
   @override
   Widget build(BuildContext context) {
-    Widget box(int n, String label, Color ink, VoidCallback? onTap) {
-      final body = Container(
-        padding: DS.sym(h: 4, v: 8),
-        decoration: BoxDecoration(
-          color: DesignColors.surface,
-          borderRadius: DS.br(CardRadius.card),
-          boxShadow: [BoxShadow(color: ProfileStatColors.tileShadow.withValues(alpha: Alpha.v22), offset: DS.shadowOffset(LevelSizes.statShadowOffset))],
-        ),
-        child: Column(
+    final ring = CompletionRing(percent: percent, size: ProfileLook.ringP1, child: photo);
+    final right = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text('$n', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, ink, height: 1.2, letterSpacing: 0)),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, ProfileStatColors.label, letterSpacing: 0)),
+            Flexible(
+              child: Semantics(
+                header: true,
+                child: Text(ProfileStrings.nameAge(name, age),
+                    key: nameKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(22, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+              ),
+            ),
+            if (crown) ...[Gap.h(6), PlusCrown(show: crown, size: 22)],
+          ],
+        ),
+        Gap.v(8),
+        LevelChip(level: level),
+        Gap.v(12),
+        WhitePillButton(key: editKey, tone: ProfileLook.tone, label: ProfileStrings.editProfile, onTap: onEdit, height: 36, fontSize: 13.5, expand: false),
+      ],
+    );
+    return LayoutBuilder(builder: (context, box) {
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      final stack = box.maxWidth - DS.s(ProfileLook.ringP1) - DS.gh(34) - DS.gh(48) < DS.s(150) || scale > 1.2 && box.maxWidth < DS.s(stackBelow + 120);
+      return Padding(
+        padding: DS.gapInsets(l: 24, t: 12, r: 24),
+        child: stack
+            ? Column(crossAxisAlignment: CrossAxisAlignment.center, children: [ring, Gap.v(14), right])
+            : Row(children: [ring, Gap.h(34), Expanded(child: right)]),
+      );
+    });
+  }
+}
+
+/// One of the three P1 tiles on the existing [SectionTile] (Tap3D press, `SectionTile.skeleton` while loading): clay art,
+/// the number above the label.
+class ProfileTile extends StatelessWidget {
+  const ProfileTile({super.key, required this.art, required this.count, required this.label, required this.onTap});
+
+  final String art;
+  final int count;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: '$count $label',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: SectionTile(
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Art3D(asset: art, size: 46, shadowBlur: 4, shadowOffset: const Offset(3, 5)),
+              Gap.v(2),
+              Text('$count', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The three P1 tiles: Trips, Friends, Requests; they wrap to two rows on a narrow screen with large text.
+class ProfileTiles extends StatelessWidget {
+  const ProfileTiles({super.key, required this.trips, required this.friends, required this.requests, required this.onTrips, required this.onFriends, required this.onRequests, this.loading = false});
+
+  final int trips;
+  final int friends;
+  final int requests;
+  final VoidCallback onTrips;
+  final VoidCallback onFriends;
+  final VoidCallback onRequests;
+  final bool loading;
+
+  static const Key tilesKey = ValueKey('profile_tiles');
+  static const Key tripsKey = ValueKey('profile_tile_trips');
+  static const Key friendsKey = ValueKey('profile_tile_friends');
+  static const Key requestsKey = ValueKey('profile_tile_requests');
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = loading
+        ? [for (var i = 0; i < 3; i++) SectionTile.skeleton(lines: 3)]
+        : [
+            ProfileTile(key: tripsKey, art: ListingArt.luggage, count: trips, label: ProfileStrings.trips, onTap: onTrips),
+            ProfileTile(key: friendsKey, art: ProfileLook.friendsArt, count: friends, label: ProfileStrings.friends, onTap: onFriends),
+            ProfileTile(key: requestsKey, art: ListingArt.clipboard, count: requests, label: ProfileStrings.requests, onTap: onRequests),
+          ];
+    return Padding(
+      key: tilesKey,
+      padding: DS.gapInsets(l: 20, t: 20, r: 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < tiles.length; i++) ...[if (i > 0) Gap.h(10), Expanded(child: tiles[i])],
+        ],
+      ),
+    );
+  }
+}
+
+/// The dark Plus card (mock `.plusb`): crown art over the left edge, gold title, a white line and an optional gold button.
+class ProfilePlusCard extends StatelessWidget {
+  const ProfilePlusCard({super.key, required this.title, required this.line, this.action, required this.onTap, this.margin});
+
+  final String title;
+  final String line;
+  final String? action;
+  final VoidCallback onTap;
+  final EdgeInsets? margin;
+
+  static const Key cardKey = ValueKey('profile_plus_card');
+
+  @override
+  Widget build(BuildContext context) {
+    final act = action;
+    return Padding(
+      padding: margin ?? DS.gapInsets(l: 20, t: 34, r: 20),
+      child: Tap3D(
+        onTap: onTap,
+        label: act == null ? '$title. $line' : '$title. $line. $act',
+        exclude: true,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              key: cardKey,
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: DS.s(96)),
+              padding: DS.insets(l: 108, t: 16, r: 18, b: 14),
+              decoration: BoxDecoration(
+                gradient: ProfileLook.plusGradient,
+                borderRadius: DS.br(const BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(34), bottomLeft: Radius.circular(8), bottomRight: Radius.circular(8))),
+                boxShadow: ProfileLook.plusShadow,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: Ink3D.text(17, FontWeight.w700, ProfileLook.gold, letterSpacing: 0)),
+                  Gap.v(3),
+                  Text(line, style: Ink3D.text(12, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: 0.92), height: 1.4, letterSpacing: 0)),
+                  if (act != null) ...[
+                    Gap.v(9),
+                    Container(
+                      padding: DS.sym(h: 16, v: 6),
+                      decoration: BoxDecoration(color: ProfileLook.gold, borderRadius: DS.circular(16)),
+                      child: Text(act, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, ProfileLook.plusNavy, letterSpacing: 0)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Positioned(left: DS.s(12), top: -DS.s(14), child: const ExcludeSemantics(child: Art3D(asset: ListingArt.crown, size: 86, shadowAlpha: 0.4))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// P1b: "Request limit reached / Available again at ..." (mock `.limb`), under the Plus banner.
+class RequestLimitBanner extends StatelessWidget {
+  const RequestLimitBanner({super.key, required this.when});
+
+  final String when;
+
+  static const Key bannerKey = ValueKey('profile_request_limit');
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        key: bannerKey,
+        liveRegion: true,
+        child: Container(
+          width: double.infinity,
+          margin: DS.gapInsets(l: 20, t: 12, r: 20),
+          padding: DS.sym(h: 16, v: 12),
+          decoration: BoxDecoration(gradient: ProfileLook.limitGradient, borderRadius: DS.circular(18), boxShadow: ProfileLook.limitShadow),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(ProfileStrings.limitTitle, style: Ink3D.text(15, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+              Text(ProfileStrings.availableAgain(when), style: Ink3D.text(12.5, FontWeight.w400, DesignColors.onPrimary.withValues(alpha: 0.95), letterSpacing: 0)),
+            ],
+          ),
+        ),
+      );
+}
+
+/// About, Interests and Skills of another person (P4a-P4c, mock `.c5`): white cards with plain chips.
+class ProfileChipsSection extends StatelessWidget {
+  const ProfileChipsSection({super.key, required this.about, required this.homeCity, required this.interests, required this.skills});
+
+  final String about;
+  final String? homeCity;
+  final List<String> interests;
+  final List<String> skills;
+
+  static const Key aboutKey = ValueKey('profile_about_card');
+  static const Key interestsKey = ValueKey('profile_interests_card');
+  static const Key skillsKey = ValueKey('profile_skills_card');
+
+  static Widget chips(List<String> items) => Wrap(
+        spacing: DS.gh(8),
+        runSpacing: DS.gv(8),
+        children: [
+          for (final t in items)
+            Container(
+              padding: DS.sym(h: 16, v: 9),
+              decoration: BoxDecoration(color: Form3D.fill, borderRadius: DS.circular(18)),
+              child: Text(t, style: Ink3D.text(14.5, FontWeight.w500, Ink3D.body, letterSpacing: 0)),
+            ),
+        ],
+      );
+
+  Widget _card(Key key, String title, List<Widget> children) => Container(
+        key: key,
+        width: double.infinity,
+        margin: DS.gapInsets(b: 12),
+        padding: DS.sym(h: 18, v: 16),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(24), boxShadow: ProfileLook.cardShadow),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(header: true, child: Text(title, style: Ink3D.text(20, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+            Gap.v(10),
+            ...children,
           ],
         ),
       );
-      return Expanded(child: onTap == null ? body : Tap3D(onTap: onTap, label: '$n $label', exclude: true, child: body));
-    }
-
-    return Row(
-      children: [
-        box(trips, SocialStringsA.trips, ProfileStatColors.trips, null),
-        Gap.h(8),
-        box(followers, SocialStringsA.followers, ProfileStatColors.followers, onFollowers),
-        Gap.h(8),
-        box(following, SocialStringsA.followingTab, ProfileStatColors.following, onFollowing),
-      ],
-    );
-  }
-}
-
-class ProfileChipsSection extends StatelessWidget {
-  const ProfileChipsSection({super.key, required this.interests, required this.places, required this.skills});
-
-  final List<String> interests;
-  final List<String> places;
-  final List<String> skills;
-
-  static const Key interestsKey = ValueKey('profile_interests_card');
-  static const Key placesKey = ValueKey('profile_places_card');
-  static const Key skillsKey = ValueKey('profile_skills_card');
-
-  static Widget wrap(List<String> items, TagKind kind, {String Function(String)? art}) => Wrap(
-        spacing: DS.gh(8),
-        runSpacing: DS.gv(8),
-        children: [for (final t in items) TagChip(text: t, kind: kind, art: art?.call(t))],
-      );
-
-  static Widget count(int n) => Text('· $n', style: Ink3D.text(12.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0));
-
-  static String _pin(String _) => ListingArt.roundPushpin;
 
   @override
   Widget build(BuildContext context) {
+    final text = about.trim();
+    final city = (homeCity ?? '').trim();
     final cards = <Widget>[
-      if (interests.isNotEmpty)
-        SocialSectionCard(key: interestsKey, art: ListingArt.mountain, title: SocialStringsA.interests, hint: count(interests.length), child: wrap(interests, TagKind.interest, art: SocialArtA.interest)),
-      if (places.isNotEmpty)
-        SocialSectionCard(key: placesKey, art: ListingArt.roundPushpin, title: SocialStringsA.placesVisited, hint: count(places.length), child: wrap(places, TagKind.place, art: _pin)),
-      if (skills.isNotEmpty)
-        SocialSectionCard(key: skillsKey, art: ListingArt.camera, title: SocialStringsA.skills, hint: count(skills.length), child: wrap(skills, TagKind.skill, art: SocialArtA.skill)),
+      if (text.isNotEmpty || city.isNotEmpty)
+        _card(aboutKey, ProfileStrings.about, [
+          if (text.isNotEmpty) Text(text, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.sub, height: 1.5, letterSpacing: 0)),
+          if (text.isNotEmpty && city.isNotEmpty) Gap.v(10),
+          if (city.isNotEmpty) chips([ProfileStrings.from(city)]),
+        ]),
+      if (interests.isNotEmpty) _card(interestsKey, ProfileStrings.interests, [chips(interests)]),
+      if (skills.isNotEmpty) _card(skillsKey, ProfileStrings.skills, [chips(skills)]),
     ];
     if (cards.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);
-  }
-}
-
-class ProfileTripsSection extends StatefulWidget {
-  const ProfileTripsSection({super.key, required this.title, required this.trips, this.onBack});
-
-  final String title;
-  final List<PublicTrip> trips;
-  final VoidCallback? onBack;
-
-  @override
-  State<ProfileTripsSection> createState() => _ProfileTripsSectionState();
-}
-
-class _ProfileTripsSectionState extends State<ProfileTripsSection> {
-  late List<PublicTrip> _trips = List.of(widget.trips);
-
-  @override
-  void didUpdateWidget(ProfileTripsSection old) {
-    super.didUpdateWidget(old);
-    if (!identical(old.trips, widget.trips)) _trips = List.of(widget.trips);
-  }
-
-  void _update(String tripId, PublicTrip Function(PublicTrip) change) {
-    final i = _trips.indexWhere((t) => t.tripId == tripId);
-    if (i == -1 || !mounted) return;
-    setState(() => _trips[i] = change(_trips[i]));
-  }
-
-  void _stale(String tripId, String? type) {
-    if (type == SocialErrorTypes.tripRequestsFull) _update(tripId, (t) => t.copyWith(requestsFull: true));
-    if (type == SocialErrorTypes.cannotRejoin) _update(tripId, (t) => t.copyWith(myJoin: 'removed'));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_trips.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: DS.gapInsets(l: 22, t: 26, r: 22, b: 12),
-          child: Text(widget.title, style: Ink3D.text(18, FontWeight.w600, Ink3D.body, letterSpacing: 0.3)),
-        ),
-        for (final t in _trips)
-          Padding(
-            padding: DS.gapInsets(l: 18, r: 18, b: 12),
-            child: TripJoinCard(
-              trip: t,
-              showOwner: false,
-              onRequested: (id) => _update(id, (p) => p.copyWith(myJoin: 'requested')),
-              onStale: _stale,
-              onBack: widget.onBack,
-            ),
-          ),
-      ],
-    );
   }
 }

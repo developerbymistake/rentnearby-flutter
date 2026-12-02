@@ -2,13 +2,13 @@ import 'package:bakhli/features/trip/models/trip_spot_model.dart';
 import 'package:bakhli/features/trip/utils/trip_spot_picks.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-TripSpotModel _s(String id, String cat, int rank, {bool featured = false, double lat = 29.0, double lng = 79.0}) =>
+TripSpotModel _s(String id, String cat, int rank, {bool featured = false}) =>
     TripSpotModel(
       id: id,
       source: 's',
       name: id,
-      latitude: lat,
-      longitude: lng,
+      latitude: 29.0,
+      longitude: 79.0,
       category: cat,
       visitMinutes: 60,
       rank: rank,
@@ -29,123 +29,6 @@ void main() {
       expect(out.take(2), ['s10', 's11']);
       expect(out.length, 8);
       expect(out[2], 's1');
-    });
-  });
-
-  group('nearest', () {
-    final from = _s('a', 'lake', 1);
-    final near = _s('b', 'lake', 2, lat: 29.01);
-    final far = _s('c', 'lake', 3, lat: 29.2);
-
-    test('straight line when the book is empty', () {
-      final n = TripSpotPicks.nearest(from, [far, near], TripMinutesBook())!;
-      expect(n.spot.id, 'b');
-      expect(n.minutes, isNull);
-      expect(TripSpotPicks.nearbyText(from, n), matches(RegExp(r'^b is about [\d.]+ km from a\. Add it\?$')));
-    });
-
-    test('road minutes win over straight line when known', () {
-      final book = TripMinutesBook()
-        ..put(const TripSpotMinutes(['a', 'b', 'c'], [
-          [0, 40, 10],
-          [40, 0, 5],
-          [10, 5, 0],
-        ]));
-      final n = TripSpotPicks.nearest(from, [near, far], book)!;
-      expect(n.spot.id, 'c');
-      expect(n.minutes, 10);
-      expect(TripSpotPicks.nearbyText(from, n), 'c is 10 min from a. Add it?');
-    });
-
-    test('null for no candidates', () {
-      expect(TripSpotPicks.nearest(from, [from], TripMinutesBook()), isNull);
-    });
-  });
-
-  group('route', () {
-    final a = _s('a', 'lake', 1);
-    final b = _s('b', 'lake', 2, lat: 29.1);
-    final c = _s('c', 'lake', 3, lat: 29.2);
-
-    test('hidden below 2 places', () {
-      expect(TripSpotPicks.route([a], TripMinutesBook()), isNull);
-    });
-
-    test('km only without minutes, never shown as minutes', () {
-      final r = TripSpotPicks.route([a, b, c], TripMinutesBook())!;
-      expect(r.minutes, isNull);
-      expect(r.km, greaterThan(20));
-      expect(TripSpotPicks.routeText(r), matches(RegExp(r'^Your 3 places · about \d+ km$')));
-    });
-
-    test('minutes follow nearest-neighbour order', () {
-      final book = TripMinutesBook()
-        ..put(const TripSpotMinutes(['a', 'b', 'c'], [
-          [0, 30, 10],
-          [30, 0, 15],
-          [10, 15, 0],
-        ]));
-      final r = TripSpotPicks.route([a, b, c], book)!;
-      expect(r.minutes, 25);
-      expect(TripSpotPicks.routeText(r), 'Your 3 places · about 25 min of driving');
-    });
-
-    test('a missing pair falls back to km', () {
-      final book = TripMinutesBook()
-        ..put(const TripSpotMinutes(['a', 'b', 'c'], [
-          [0, 30, null],
-          [30, 0, 15],
-          [null, 15, 0],
-        ]));
-      expect(TripSpotPicks.route([a, b, c], book)!.minutes, isNull);
-    });
-  });
-
-  group('TripSpotMinutes.fromJson', () {
-    test('unavailable returns null', () {
-      expect(TripSpotMinutes.fromJson({'available': false}), isNull);
-    });
-
-    test('parses nulls and rounds', () {
-      final m = TripSpotMinutes.fromJson({
-        'available': true,
-        'ids': ['a', 'b'],
-        'minutes': [
-          [0, 12],
-          [null, 0],
-        ],
-      })!;
-      final book = TripMinutesBook()..put(m);
-      expect(book.between('a', 'b'), 12);
-      expect(book.between('b', 'a'), 12);
-    });
-
-    test('shape mismatch returns null', () {
-      expect(TripSpotMinutes.fromJson({'available': true, 'ids': ['a', 'b'], 'minutes': [[0, 1]]}), isNull);
-    });
-  });
-
-  group('awayText', () {
-    final spot = _s('b', 'lake', 2);
-
-    test('road minutes', () {
-      expect(TripSpotPicks.awayText(TripNearby(spot, 20, 3.2)), '20 min away');
-      expect(TripSpotPicks.awayText(TripNearby(spot, 70, 30)), '1 h 10 min away');
-    });
-
-    test('km under 1 reads about 1 km, never minutes', () {
-      expect(TripSpotPicks.awayText(TripNearby(spot, null, 0.4)), 'about 1 km away');
-    });
-
-    test('km of 10 or more is rounded', () {
-      expect(TripSpotPicks.awayText(TripNearby(spot, null, 12.6)), 'about 13 km away');
-    });
-
-    test('same numbers as nearbyText', () {
-      final from = _s('a', 'lake', 1);
-      final n = TripNearby(spot, null, 2.5);
-      expect(TripSpotPicks.nearbyText(from, n), contains('about 2.5 km'));
-      expect(TripSpotPicks.awayText(n), 'about 2.5 km away');
     });
   });
 }

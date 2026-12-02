@@ -116,41 +116,47 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: ListingPalette.forest.page,
-        body: Column(
-          children: [
-            StayPageHeader(title: QuoteSetupStrings.title, subtitle: QuoteSetupStrings.subtitle, onBack: _back, asset: ''),
-            Expanded(
-              child: Obx(() {
-                final h = _hub.hub.value;
-                if (h == null) return const SizedBox.shrink();
-                return SingleChildScrollView(
-                  padding: DS.insets(b: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _imageCard(QuoteImageKind.logo, h),
-                      _detailsCard(h),
-                      _termsRow(h),
-                      _imageCard(QuoteImageKind.signature, h),
-                      _gstCard(),
-                      _bankCard(h),
-                      _textsCard(),
-                    ],
-                  ),
-                );
-              }),
-            ),
-          ],
+        body: KeyboardShield(
+          child: Column(
+            children: [
+              StayPageHeader(title: QuoteSetupStrings.title, subtitle: QuoteSetupStrings.subtitle, onBack: _back, asset: ''),
+              Expanded(
+                child: Obx(() {
+                  final h = _hub.hub.value;
+                  if (h == null) return const SizedBox.shrink();
+                  return SingleChildScrollView(
+                    padding: DS.insets(b: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _imageCard(QuoteImageKind.logo, h),
+                        _detailsCard(h),
+                        _termsRow(h),
+                        _imageCard(QuoteImageKind.signature, h),
+                        _gstCard(),
+                        _bankCard(h),
+                        _textsCard(),
+                      ],
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
         ),
-        bottomNavigationBar: StayFooter(
-          child: Obx(() => GradientPillButton(
-                tone: _tone,
-                label: QuoteSetupStrings.save,
-                loading: _form.saving.value,
-                enabled: !_form.saving.value && _images.busy.value == null,
-                onTap: _save,
-              )),
+        bottomNavigationBar: KeyboardDock(
+          safeArea: false,
+          child: StayFooter(
+            child: Obx(() => GradientPillButton(
+                  tone: _tone,
+                  label: QuoteSetupStrings.save,
+                  loading: _form.saving.value,
+                  enabled: !_form.saving.value && _images.busy.value == null,
+                  onTap: _save,
+                )),
+          ),
         ),
       ),
     );

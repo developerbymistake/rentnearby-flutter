@@ -88,8 +88,7 @@ class _SpotPhotoViewerState extends State<SpotPhotoViewer> {
   }
 
   int _decodeWidth(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final w = (mq.size.width * mq.devicePixelRatio).ceil();
+    final w = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).ceil();
     return w < 1 ? SpotPhotoUrl.pixelWidth(SpotPhotoSize.full) : w;
   }
 

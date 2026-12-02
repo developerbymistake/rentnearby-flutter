@@ -3,6 +3,9 @@ import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../features/outings/data/outing_paths.dart';
+import '../features/outings/data/outing_repository.dart';
+import '../features/social/shared/social_me_controller.dart';
 import '../models/my_plan_model.dart';
 import '../models/plan_model.dart';
 import '../models/plan_purchase_result.dart';
@@ -179,7 +182,18 @@ class PlanController extends GetxController {
     final previous = _fingerprint;
     _fingerprint = next;
     loaded.value = true;
-    if (previous != null && previous != next) planVersion.value++;
+    if (previous != null && previous != next) {
+      planVersion.value++;
+      if (me.featureKey == seekerFeatureKey) unawaited(_refreshSeekerSide());
+    }
+  }
+
+  static const String seekerFeatureKey = 'Seeker';
+
+  // A Seeker's limits and locks live in /social/me and the My Trips lists: refresh them right after /plans/me changed.
+  Future<void> _refreshSeekerSide() async {
+    OutingRepository.instance.cache.evictWhere((k) => k.contains(OutingPaths.mine) || k.contains(OutingPaths.locked));
+    await SocialMeController.maybe?.invalidate();
   }
 
   static String fingerprintOf(MyPlanModel me) {
@@ -892,6 +906,8 @@ class PlanController extends GetxController {
 
   static const _outcomePriority = ['Granted', 'OtherAccount', 'Detached', 'Pending', 'Unchanged'];
 
+  static const String nothingToRestore = 'NothingToRestore';
+
   Future<void> _showRestoreOutcome(
       PlayBillingGateway g, List<(OwnedPurchase, RestoreItemResult)> items, PlanOrder? order) async {
     if (_disposed) return;
@@ -915,8 +931,7 @@ class PlanController extends GetxController {
       return;
     }
     if (items.isEmpty) {
-      activePurchase.value = null;
-      AppToast.info('No subscription found on this Google account.');
+      activePurchase.value = _playStatus(null, nothingToRestore);
       return;
     }
     var pick = items.first;

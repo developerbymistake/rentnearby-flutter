@@ -46,9 +46,8 @@ class ExpenseSheet extends StatefulWidget {
   static ExpenseSheetController? debugLast;
 
   static Future<SheetSaveEnd?> show(BuildContext context, ExpenseSheetSetup setup, {ExpensesApi? api, ExpenseWriteGateway? gateway}) =>
-      showModalBottomSheet<SheetSaveEnd>(
-        context: context,
-        isScrollControlled: true,
+      AppSheet.show<SheetSaveEnd>(
+        context,
         useRootNavigator: true,
         enableDrag: false,
         backgroundColor: Colors.transparent,
@@ -151,39 +150,35 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final height = mq.size.height - mq.padding.top - DS.s(56);
-    return Padding(
-      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
-      child: SizedBox(
-        height: height - mq.viewInsets.bottom > DS.s(200) ? height - mq.viewInsets.bottom : height,
-        child: Material(
-          color: DesignColors.surface,
-          clipBehavior: Clip.antiAlias,
-          borderRadius: DS.br(const BorderRadius.only(topLeft: Radius.circular(32), topRight: Radius.circular(32))),
-          child: Obx(() {
-            final padUp = c.padOpen.value;
-            final amountPad = padUp && c.focus.value == ExpenseSheetController.amountFocus;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _header(),
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: padUp ? c.blurPad : null,
-                    child: SingleChildScrollView(
-                      padding: DS.insets(l: 20, r: 20, b: 16),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _body(hideLower: amountPad)),
-                    ),
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height - MediaQuery.viewPaddingOf(context).top - DS.s(56),
+      child: Material(
+        color: DesignColors.surface,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: DS.br(const BorderRadius.only(topLeft: Radius.circular(32), topRight: Radius.circular(32))),
+        child: Obx(() {
+          final padUp = c.padOpen.value;
+          final amountPad = padUp && c.focus.value == ExpenseSheetController.amountFocus;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _header(),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: padUp ? c.blurPad : null,
+                  child: SingleChildScrollView(
+                    padding: DS.insets(l: 20, r: 20, b: 16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _body(hideLower: amountPad)),
                   ),
                 ),
-                _bar(withInset: !padUp),
-                if (padUp) AmountPad(onKey: c.key),
-              ],
-            );
-          }),
-        ),
+              ),
+              _bar(withInset: !padUp),
+              if (padUp) AmountPad(onKey: c.key),
+              const AppSheetSpacer(),
+            ],
+          );
+        }),
       ),
     );
   }

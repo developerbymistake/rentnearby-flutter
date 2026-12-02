@@ -36,8 +36,7 @@ class StayEnquiryFormat {
   }
 
   static int? tripInDays(TripEnquiryModel e) {
-    final start = e.context.days.isNotEmpty ? e.context.days.first.date : null;
-    final from = start ?? e.checkIn;
+    final from = e.checkIn;
     if (from == null) return null;
     final now = DateTime.now();
     final d = DateTime(from.year, from.month, from.day).difference(DateTime(now.year, now.month, now.day)).inDays;
@@ -58,9 +57,8 @@ class StayEnquiryFormat {
     ].whereType<String>().join(' · ');
   }
 
-  static List<String> chips(TripEnquiryModel e) => [
-        ...e.context.days.expand((d) => d.spots),
-      ];
+  /// The places the group plans to visit (07 3.6), one line on the host card.
+  static List<String> chips(TripEnquiryModel e) => e.context.places;
 
   static String iso(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -6,27 +8,28 @@ import '../config/app_routes.dart';
 import '../controllers/auth_controller.dart';
 import '../design/design.dart';
 import '../design/extra/ext_auth.dart';
+import '../features/social/a/onboarding/onboarding_steps.dart';
 import '../utils/app_toast.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_of_service_screen.dart';
 
+/// Mock O2 (number), O2b (confirm), O3 (code + timer), O3d (Resend OTP), O3b (wrong code), O3c (locked).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen> {
   final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   final _otpFocus = FocusNode();
   final _phoneFocus = FocusNode();
   static final ListingTone _tone = ListingTone.indigo;
-  static const double _cardHeight = 346;
   bool _phoneBad = false;
   final _auth = Get.find<AuthController>();
-  late final AnimationController _enter =
-      AnimationController(duration: const Duration(milliseconds: 600), vsync: this);
+  final _left = ValueNotifier<int>(0);
+  Timer? _timer;
 
   bool _otpSent = false;
   bool _agreed = false;
@@ -36,37 +39,53 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   static const int _maxAttempts = 3;
   static const int _maxResends = 1;
 
+  /// Equal to the server resend cooldown (`AuthHandlers.OtpResendCooldown`, 60 s).
+  static const int resendSeconds = 60;
+  static const Key timerKey = ValueKey('otp_timer');
+  static const Key resendKey = ValueKey('otp_resend');
+
   late PinTheme _defaultTheme;
   late PinTheme _focusedTheme;
   late PinTheme _submittedTheme;
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (KitMotion.reduce(context)) {
-      _enter.value = 1;
-    } else if (!_enter.isAnimating && _enter.value == 0) {
-      _enter.forward();
-    }
     final boxSize = AuthPins.boxSize(context);
-    _defaultTheme = AuthPins.base(boxSize);
+    _defaultTheme = AuthPins.base(boxSize).copyWith(decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(18), boxShadow: FlowLook.input()));
     _focusedTheme = AuthPins.focused(_tone, boxSize);
     _submittedTheme = AuthPins.submitted(_tone, boxSize);
   }
 
   @override
   void dispose() {
-    _enter.dispose();
+    _timer?.cancel();
+    _left.dispose();
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
     _otpFocus.dispose();
     _phoneFocus.dispose();
     super.dispose();
+  }
+
+  void _startTimer(int seconds) {
+    _timer?.cancel();
+    _left.value = seconds;
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      final next = _left.value - 1;
+      _left.value = next < 0 ? 0 : next;
+      if (next <= 0) t.cancel();
+    });
+  }
+
+  void _toPhone() {
+    _timer?.cancel();
+    _left.value = 0;
+    setState(() {
+      _otpSent = false;
+      _otpCtrl.clear();
+      _attempts = 0;
+    });
   }
 
   Future<void> _sendOtp() async {
@@ -88,16 +107,18 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
     final ok = await _auth.sendLoginOtp(phone);
     if (!mounted) return;
-    if (ok) {
-      setState(() {
-        _phone = phone;
-        _otpSent = true;
-        _attempts = 0;
-        _resends = 0;
-        _otpCtrl.clear();
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) => _otpFocus.requestFocus());
-    }
+    // A cooldown refusal means a code went to this number less than a minute ago and is still valid.
+    final wait = _auth.otpWaitSeconds;
+    if (!ok && wait == null) return;
+    setState(() {
+      _phone = phone;
+      _otpSent = true;
+      _attempts = 0;
+      _resends = 0;
+      _otpCtrl.clear();
+    });
+    _startTimer(ok ? resendSeconds : wait!);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _otpFocus.requestFocus());
   }
 
   Future<void> _resendOtp() async {
@@ -105,10 +126,21 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       AppToast.warning('Maximum resends reached. Please use a different number.');
       return;
     }
+    if (_left.value > 0) return;
     _otpCtrl.clear();
     final ok = await _auth.sendLoginOtp(_phone);
     if (!mounted) return;
-    if (ok) setState(() => _resends++);
+    if (ok) {
+      setState(() => _resends++);
+      _startTimer(resendSeconds);
+      _otpFocus.requestFocus();
+      return;
+    }
+    final wait = _auth.otpWaitSeconds;
+    if (wait != null) {
+      AppToast.warning(_auth.otpWaitMessage ?? 'Please wait before asking for a new code.');
+      _startTimer(wait);
+    }
   }
 
   Future<void> _verifyOtp(String otp) async {
@@ -149,11 +181,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         primaryLabel: 'Go Back',
         onPrimary: () {
           Navigator.pop(context);
-          setState(() {
-            _otpSent = false;
-            _otpCtrl.clear();
-            _attempts = 0;
-          });
+          _toPhone();
         },
       ),
     );
@@ -186,131 +214,135 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    return AuthHeroScaffold(
-      hero: TemplateEntrance(
-        animation: templateInterval(_enter, 0, 3),
-        animationController: _enter,
-        child: AuthHero(tone: _tone, art: ListingArt.panda, title: 'Bakhli', subtitle: 'Plan your next trip'),
-      ),
-      card: TemplateEntrance(
-        animation: templateInterval(_enter, 2, 3),
-        animationController: _enter,
-        child: GateSwitcher(
-          reverse: !_otpSent,
-          child: _otpSent ? _buildOtpCard() : _buildPhoneCard(),
-        ),
-      ),
+    return PopScope(
+      canPop: !_otpSent,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _otpSent && !_auth.isLoading.value) _toPhone();
+      },
+      child: _otpSent ? _buildOtp() : _buildPhone(),
     );
   }
 
-  Widget _buildPhoneCard() {
-    return AuthCard(
+  Widget _buildPhone() {
+    return OnboardingShell(
       key: const ValueKey('phone'),
-      fixedHeight: _cardHeight,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      title: "What's your number?",
+      sub: "We'll send a code on WhatsApp to this number",
+      body: OnboardingBox(
+        focusNode: _phoneFocus,
+        bad: _phoneBad,
+        child: Row(
           children: [
-            AuthHeading('Welcome to Bakhli', tone: _tone),
-            const AuthCaption('Enter your mobile number to continue'),
+            Container(
+              padding: EdgeInsets.only(right: DS.s(12)),
+              margin: EdgeInsets.only(right: DS.s(12)),
+              decoration: BoxDecoration(border: Border(right: BorderSide(color: Form3D.outline, width: DS.s(1.5)))),
+              child: Text('+91', style: AuthPillInput.textStyle),
+            ),
+            Expanded(
+              child: TextFormField(
+                key: const ValueKey('login_phone'),
+                controller: _phoneCtrl,
+                focusNode: _phoneFocus,
+                keyboardType: TextInputType.phone,
+                maxLength: 10,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: AuthPillInput.textStyle,
+                cursorColor: _tone.g2,
+                decoration: AuthPillInput.decoration('Mobile number'),
+                onChanged: (v) {
+                  if (_phoneBad) setState(() => _phoneBad = false);
+                  if (v.length == 10) FocusManager.instance.primaryFocus?.unfocus();
+                },
+                onFieldSubmitted: (_) => _sendOtp(),
+              ),
+            ),
           ],
         ),
-        const AuthGap(16),
-        AuthPillInput(
-          tone: _tone,
-          focusNode: _phoneFocus,
-          bad: _phoneBad,
-          prefix: AuthCountryCode(tone: _tone),
-          child: TextFormField(
-            controller: _phoneCtrl,
-            focusNode: _phoneFocus,
-            keyboardType: TextInputType.phone,
-            maxLength: 10,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: AuthPillInput.textStyle,
-            cursorColor: _tone.g2,
-            decoration: AuthPillInput.decoration('Mobile number'),
-            onChanged: (v) {
-              if (_phoneBad) setState(() => _phoneBad = false);
-              if (v.length == 10) FocusManager.instance.primaryFocus?.unfocus();
-            },
-            onFieldSubmitted: (_) => _sendOtp(),
-          ),
-        ),
-        const AuthGap(16),
-        AuthAgreeRow(
-          tone: _tone,
-          value: _agreed,
-          onChanged: (v) => setState(() => _agreed = v),
-          onTerms: () => _openLegal(const TermsOfServiceScreen()),
-          onPrivacy: () => _openLegal(const PrivacyPolicyScreen()),
-        ),
-        const AuthGap(16),
-        Obx(() => GradientPillButton(
+      ),
+      footer: Obx(() => OnboardingBottom(
+            label: 'Send OTP',
+            enabled: !_auth.isLoading.value && _agreed,
+            loading: _auth.isLoading.value,
+            onTap: _sendOtp,
+            above: AuthAgreeRow(
               tone: _tone,
-              label: 'Send OTP',
-              onTap: (_auth.isLoading.value || !_agreed) ? null : _sendOtp,
-              loading: _auth.isLoading.value,
-            )),
-      ],
+              value: _agreed,
+              onChanged: (v) => setState(() => _agreed = v),
+              onTerms: () => _openLegal(const TermsOfServiceScreen()),
+              onPrivacy: () => _openLegal(const PrivacyPolicyScreen()),
+            ),
+          )),
     );
   }
 
-  Widget _buildOtpCard() {
-    return AuthCard(
+  // Only the timer line rebuilds each second; the link shows at 0:00 and is gone after the one resend.
+  Widget _resendLine() => ValueListenableBuilder<int>(
+        valueListenable: _left,
+        builder: (_, left, _) {
+          if (left > 0) {
+            final sec = (left % 60).toString().padLeft(2, '0');
+            return Padding(
+              padding: EdgeInsets.only(top: DS.gv(18)),
+              child: Text.rich(
+                key: timerKey,
+                TextSpan(
+                  text: 'Resend code in ',
+                  style: Ink3D.text(14, FontWeight.w400, Ink3D.grey, letterSpacing: 0),
+                  children: [TextSpan(text: '${left ~/ 60}:$sec', style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0))],
+                ),
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+          if (_resends >= _maxResends) return const SizedBox.shrink();
+          return Padding(
+            padding: EdgeInsets.only(top: DS.gv(12)),
+            child: Obx(() => AuthTextLink(
+                  key: resendKey,
+                  tone: _tone,
+                  label: 'Resend OTP',
+                  onTap: _auth.isLoading.value ? null : _resendOtp,
+                )),
+          );
+        },
+      );
+
+  Widget _buildOtp() {
+    return OnboardingShell(
       key: const ValueKey('otp'),
-      fixedHeight: _cardHeight,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AuthHeading(
-              'Verify OTP',
-              tone: _tone,
-              onBack: () => setState(() {
-                _otpSent = false;
-                _otpCtrl.clear();
-                _attempts = 0;
-              }),
+      title: 'Enter verification code',
+      sub: 'Sent on WhatsApp to +91 $_phone',
+      onBack: () {
+        if (!_auth.isLoading.value) _toPhone();
+      },
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Pinput(
+              controller: _otpCtrl,
+              focusNode: _otpFocus,
+              length: 4,
+              separatorBuilder: (_) => Gap.h(14),
+              defaultPinTheme: _defaultTheme,
+              focusedPinTheme: _focusedTheme,
+              submittedPinTheme: _submittedTheme,
+              cursor: AuthPins.cursor(_tone),
+              hapticFeedbackType: HapticFeedbackType.lightImpact,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              onCompleted: _verifyOtp,
             ),
-            const AuthCaption('OTP sent via WhatsApp to'),
-            AuthNumberChip(tone: _tone, art: ListingArt.speechBalloon, text: '+91 $_phone'),
-          ],
-        ),
-        const AuthGap(16),
-        Center(
-          child: Pinput(
-            controller: _otpCtrl,
-            focusNode: _otpFocus,
-            length: 4,
-            separatorBuilder: (_) => Gap.h(12),
-            defaultPinTheme: _defaultTheme,
-            focusedPinTheme: _focusedTheme,
-            submittedPinTheme: _submittedTheme,
-            cursor: AuthPins.cursor(_tone),
-            hapticFeedbackType: HapticFeedbackType.lightImpact,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            onCompleted: _verifyOtp,
           ),
-        ),
-        const AuthGap(16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Obx(() => GradientPillButton(
-                  tone: _tone,
-                  label: 'Verify',
-                  onTap: _auth.isLoading.value ? null : () => _verifyOtp(_otpCtrl.text),
-                  loading: _auth.isLoading.value,
-                )),
-            Obx(() => AuthTextLink(
-                  tone: _tone,
-                  label: _resends >= _maxResends ? 'No more resends' : 'Resend OTP (${_maxResends - _resends} left)',
-                  onTap: _auth.isLoading.value || _resends >= _maxResends ? null : _resendOtp,
-                )),
-          ],
-        ),
-      ],
+          _resendLine(),
+        ],
+      ),
+      footer: Obx(() => OnboardingBottom(
+            label: 'Verify',
+            enabled: !_auth.isLoading.value,
+            loading: _auth.isLoading.value,
+            onTap: () => _verifyOtp(_otpCtrl.text),
+          )),
     );
   }
 }

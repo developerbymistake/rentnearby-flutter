@@ -116,7 +116,7 @@ class _ReportListingSheetState extends State<ReportListingSheet> {
     final tone = _tone;
     return Obx(() {
       final reasons = _ctrl.reportReasons;
-      final fieldWidth = MediaQuery.of(context).size.width - DS.s(48);
+      final fieldWidth = MediaQuery.sizeOf(context).width - DS.s(48);
       return DropdownMenu<String>(
         key: ValueKey(_selectedReasonId),
         initialSelection: _selectedReasonId,
@@ -148,9 +148,9 @@ class _ReportListingSheetState extends State<ReportListingSheet> {
   @override
   Widget build(BuildContext context) {
     final tone = _tone;
-    final mq = MediaQuery.of(context);
-    final avail = mq.size.height - mq.padding.top - 60 - SheetInsets.lift(context);
-    final height = math.max(DS.s(320.0), math.min(DS.s(744.0) + mq.padding.bottom, avail));
+    final pad = MediaQuery.viewPaddingOf(context);
+    final avail = MediaQuery.sizeOf(context).height - pad.top - 60 - SheetInsets.dock(context);
+    final height = math.max(DS.s(320.0), math.min(DS.s(744.0) + pad.bottom, avail));
     final room = ReportSheetBand.artRoom;
     return SizedBox(
       height: height + room,
@@ -191,7 +191,7 @@ class _ReportListingSheetState extends State<ReportListingSheet> {
                     ),
                   ),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(DS.s(24), DS.s(14), DS.s(24), DS.s(26) + mq.padding.bottom),
+                    padding: EdgeInsets.fromLTRB(DS.s(24), DS.s(14), DS.s(24), DS.s(26) + pad.bottom),
                     child: PillButtonRow(
                       children: [
                         WhitePillButton(
@@ -211,6 +211,7 @@ class _ReportListingSheetState extends State<ReportListingSheet> {
                       ],
                     ),
                   ),
+                  const AppSheetSpacer(),
                 ],
               ),
             ),

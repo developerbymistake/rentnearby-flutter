@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../tokens/design_colors.dart';
+import 'app_sheet.dart';
 import 'art_3d.dart';
 import 'dock_inset.dart';
 import 'pill_buttons_3d.dart';
@@ -58,6 +59,7 @@ class Sheet3D extends StatelessWidget {
   final bool showClose;
   final bool closeEnabled;
 
+  static const panelKey = ValueKey<String>('sheet3d.panel');
   static double get artRoom => DS.s(70);
   static double get closeRoom => DS.s(44);
   static double get artRightInset => DS.s(70);
@@ -68,10 +70,8 @@ class Sheet3D extends StatelessWidget {
     required WidgetBuilder builder,
     bool isDismissible = true,
     bool enableDrag = true,
-  }) => showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: false,
+  }) => AppSheet.show<T>(
+    context,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
     backgroundColor: Colors.transparent,
@@ -79,33 +79,46 @@ class Sheet3D extends StatelessWidget {
     elevation: 0,
     clipBehavior: Clip.none,
     constraints: BoxConstraints(maxWidth: 560),
-    builder: (c) => DockLift(child: builder(c)),
+    builder: builder,
   );
 
-  static bool keyboardOpen(BuildContext context) => SheetInsets.lift(context) > SheetInsets.dock(context);
-
-  // Room above the dock or keyboard for the whole sheet, art included.
-  static double roomFor(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    return mq.size.height - mq.viewPadding.top - DS.s(60) - SheetInsets.lift(context);
-  }
+  static bool keyboardOpen(BuildContext context) => AppSheet.keyboardOpen(context);
 
   static double get minBody => DS.s(140);
 
-  // FX-07: when the body would get less than [minBody], the sheet drops art and subtitle and scrolls its footer with the body.
-  bool compactFor(BuildContext context) {
-    if (art == null && subtitle == null && footer == null) return false;
-    final header = (title != null || onBack != null || headerAction != null ? DS.s(56) : 0) + (subtitle != null ? DS.s(26) : 0);
-    final top = art != null ? artRoom + DS.s(centerTitle ? 80 : 70) : DS.s(26);
+  // FX-07, decided once at open from the keyboard-closed room: when the body would get less than [minBody], the sheet
+  // drops art and subtitle and scrolls its footer with the body. The keyboard never changes it.
+  bool compactFor(BuildContext context) => _bodyRoom(closedRoomFor(context), withArtRoom: true) < minBody;
+
+  double _headerRoom() => (title != null || onBack != null || headerAction != null ? DS.s(56) : 0) + (subtitle != null ? DS.s(26) : 0);
+
+  double _topRoom({required bool compact}) => art != null && !compact ? DS.s(centerTitle ? 80 : 70) : DS.s(26);
+
+  double _bodyRoom(double room, {required bool withArtRoom}) {
+    if (art == null && subtitle == null && footer == null) return double.infinity;
+    final top = art != null ? (withArtRoom ? artRoom : 0) + DS.s(centerTitle ? 80 : 70) : DS.s(26);
     final bottom = footer != null ? DS.s(90) : DS.s(18);
-    return roomFor(context) - top - header - bottom < minBody;
+    return room - top - _headerRoom() - bottom;
   }
 
-  // Height of the white panel; the art room above it is taken out of the same cap.
+  // Also decided once at open: when the expected keyboard would leave the fixed header, the footer and the body too
+  // little room, the header scrolls with the body (it looks the same with the keyboard closed).
+  bool _scrollHeaderFor(BuildContext context, {required double panel, required double art, required bool compact, required bool footerScrolls}) {
+    if (!scrollable || _headerRoom() == 0) return false;
+    final roomAbove = math.max(0.0, closedRoomFor(context) - panel - art);
+    final rest = math.max(0.0, AppSheet.expectedKeyboard(context) - SheetInsets.dock(context) - roomAbove);
+    final bottom = footer != null && !footerScrolls ? DS.s(90) : DS.s(18);
+    return panel - rest - _topRoom(compact: compact) - _headerRoom() - bottom < minBody;
+  }
+
+  static double closedRoomFor(BuildContext context) => AppSheet.closedRoom(context);
+
+  // Keyboard rule 3: the panel height comes from the closed-keyboard room only; the AppSheet host lifts the sheet as far
+  // as the room allows and the rest of the keyboard is taken inside the panel above the footer (body scrolls).
   static double heightFor(SheetSize size, BuildContext context, {bool withArt = false}) {
-    final mq = MediaQuery.of(context);
-    final room = roomFor(context) - (withArt ? artRoom : 0);
-    final cap = keyboardOpen(context) ? math.max(0.0, room) : math.max(DS.s(240), room);
+    final mq = MediaQuery.viewPaddingOf(context);
+    final room = closedRoomFor(context) - (withArt ? artRoom : 0);
+    final cap = math.max(DS.s(240), room);
     final base = switch (size) {
       SheetSize.hug => cap,
       SheetSize.short => DS.s(350),
@@ -113,7 +126,7 @@ class Sheet3D extends StatelessWidget {
       SheetSize.list => DS.s(650),
       SheetSize.form => DS.s(742),
     };
-    return math.min(size == SheetSize.hug ? base : base + mq.viewPadding.bottom, cap);
+    return math.min(size == SheetSize.hug ? base : base + mq.bottom, cap);
   }
 
   Widget _header(BuildContext context, {bool compact = false}) {
@@ -217,31 +230,41 @@ class Sheet3D extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => DockLift(child: Builder(builder: _panel));
+  Widget build(BuildContext context) => AppSheetHost(child: Builder(builder: _panel));
 
+  // Everything here is decided from the keyboard-closed room; the keyboard only reaches AppSheetSpacer and AppSheetHold.
   Widget _panel(BuildContext context) {
-    final mq = MediaQuery.of(context);
+    final bottomPad = MediaQuery.viewPaddingOf(context).bottom;
     final compact = compactFor(context);
-    final a = compact ? null : art;
+    final closedArt = compact ? 0.0 : (art != null ? artRoom : 0.0);
     final hug = size == SheetSize.hug;
-    final h = heightFor(size, context, withArt: a != null);
+    final h = math.min(heightFor(size, context, withArt: closedArt > 0), math.max(0.0, closedRoomFor(context) - closedArt));
+    final a = compact ? null : art;
     final hasHeader = title != null || subtitle != null || onBack != null || headerAction != null;
     final pad = padding ?? DS.insets(l: 22, r: 22);
     final scrollFooter = compact && scrollable && footer != null;
+    final scrollHeader = hasHeader && _scrollHeaderFor(context, panel: h, art: closedArt, compact: compact, footerScrolls: scrollFooter);
+    final header = hasHeader ? _header(context, compact: compact) : null;
     final footerBox = footer == null
         ? null
-        : Padding(padding: EdgeInsets.fromLTRB(DS.s(22), DS.s(12), DS.s(22), footnote == null ? DS.s(26) + mq.viewPadding.bottom : 0), child: footer);
+        : Padding(padding: EdgeInsets.fromLTRB(DS.s(22), DS.s(12), DS.s(22), footnote == null ? DS.s(26) + bottomPad : 0), child: footer);
+    final scrollColumn = scrollFooter || scrollHeader;
     final body = scrollable
         ? SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: scrollFooter ? null : pad,
-            child: scrollFooter
-                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [Padding(padding: pad, child: child), footerBox!])
+            padding: scrollColumn ? null : pad,
+            child: scrollColumn
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [if (scrollHeader) header!, Padding(padding: pad, child: child), if (scrollFooter) footerBox!],
+                  )
                 : child,
           )
         : Padding(padding: pad, child: child);
     final note = footnote;
-    final panel = Container(
+    final container = Container(
+      key: panelKey,
       width: double.infinity,
       height: hug ? null : h,
       constraints: hug ? BoxConstraints(maxHeight: h) : null,
@@ -255,21 +278,23 @@ class Sheet3D extends StatelessWidget {
         mainAxisSize: hug ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (hasHeader) _header(context, compact: compact),
+          if (header != null && !scrollHeader) header,
           if (hug) Flexible(child: body) else Expanded(child: body),
           if (footerBox != null && !scrollFooter) footerBox,
           if (note != null)
             Container(
-              constraints: BoxConstraints(minHeight: DS.s(size == SheetSize.confirm ? 52 : 40) + mq.viewPadding.bottom),
-              padding: EdgeInsets.fromLTRB(DS.s(28), DS.s(10), DS.s(28), DS.s(8) + mq.viewPadding.bottom),
+              constraints: BoxConstraints(minHeight: DS.s(size == SheetSize.confirm ? 52 : 40) + bottomPad),
+              padding: EdgeInsets.fromLTRB(DS.s(28), DS.s(10), DS.s(28), DS.s(8) + bottomPad),
               alignment: Alignment.topCenter,
               child: Text(note, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, height: 1.35)),
             ),
-          if (footer == null && note == null) SizedBox(height: DS.s(18) + mq.viewPadding.bottom),
+          if (footer == null && note == null) SizedBox(height: DS.s(18) + bottomPad),
+          const AppSheetSpacer(),
         ],
       ),
     );
-    return Material(
+    final panel = hug ? AppSheetHold(child: container) : container;
+    final sheet = Material(
         type: MaterialType.transparency,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -304,6 +329,7 @@ class Sheet3D extends StatelessWidget {
           ],
         ),
     );
+    return sheet;
   }
 }
 
@@ -358,26 +384,29 @@ class SheetSearchField extends StatelessWidget {
           ] else if (trailingArt == null)
             SizedBox(width: DS.s(8)),
           Expanded(
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
+            child: DeferredAutofocus(
               autofocus: autofocus,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              inputFormatters: inputFormatters,
-              textInputAction: textInputAction,
-              cursorColor: tone.g2,
-              style: Ink3D.text(15, FontWeight.w500, Ink3D.body),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                filled: false,
-                hintText: hint,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintStyle: Ink3D.text(15, FontWeight.w400, const Color(0xFF9FA3AB)),
+              focusNode: focusNode,
+              builder: (context, node) => TextField(
+                controller: controller,
+                focusNode: node,
+                onChanged: onChanged,
+                onSubmitted: onSubmitted,
+                inputFormatters: inputFormatters,
+                textInputAction: textInputAction,
+                cursorColor: tone.g2,
+                style: Ink3D.text(15, FontWeight.w500, Ink3D.body),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  hintText: hint,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  hintStyle: Ink3D.text(15, FontWeight.w400, const Color(0xFF9FA3AB)),
+                ),
               ),
             ),
           ),

@@ -83,8 +83,9 @@ class BakhliApp extends StatelessWidget {
       transitionDuration: templateTransitionDuration,
       navigatorObservers: [MapPauseObserver(), TourDismissObserver(), TopRouteObserver()],
       builder: (context, child) => ToastificationWrapper(
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: AppFrame.textScalerFor(MediaQuery.textScalerOf(context))),
+        child: MediaQuery.withClampedTextScaling(
+          minScaleFactor: AppFrame.minTextScale,
+          maxScaleFactor: AppFrame.maxTextScale,
           child: Stack(
             fit: StackFit.expand,
             children: [

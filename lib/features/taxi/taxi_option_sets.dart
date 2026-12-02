@@ -52,6 +52,8 @@ class TaxiOptionSets {
     TaxiOption('Bus', 'Bus'),
   ];
   static const int maxRoutes = 10;
+  // Mirror of the server TaxiPhotoRules.MaxPhotos.
+  static const int maxPhotos = 6;
   static const int minFare = 100;
   static const int maxFare = 9900000;
   static const int localDayKmMax = 1000;

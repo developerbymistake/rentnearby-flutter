@@ -255,7 +255,7 @@ void main() {
       await _snap(t, 'login_max');
       expect(find.text('Too Many Attempts'), findsOneWidget);
       await _tapText(t, 'Go Back');
-      expect(find.text('Welcome to Bakhli'), findsOneWidget);
+      expect(find.text("What's your number?"), findsOneWidget);
       await _done(t);
     });
   });

@@ -44,6 +44,37 @@ abstract final class ProfileActions {
 
   static void openTerms() => openPage(const TermsOfServiceScreen());
 
+  /// The contact-visibility confirm sheet (owners' Profile and the Seeker Settings row; same endpoint).
+  static Future<void> confirmContactVisibility(BuildContext context, bool turningOn, {bool seeker = false}) async {
+    final tone = _ProfileScreenState._tone;
+    await showDockSheet(
+      context,
+      isScrollControlled: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (sheetCtx) => RepliesEntrance(
+        child: _ProfileSheet(
+          tone: tone,
+          art: ListingArt.star,
+          title: turningOn ? 'Show your contact details?' : 'Hide your contact details?',
+          body: seeker
+              ? (turningOn ? 'Your phone number may be shown where the app allows.' : 'Your phone number will not be shown.')
+              : (turningOn
+                  ? 'Owners and renters will be able to see your phone number on your listings.'
+                  : "Owners and renters won't see your phone number on your listings anymore."),
+          primaryLabel: turningOn ? 'Yes, show it' : 'Yes, hide it',
+          onPrimary: () async {
+            Navigator.pop(sheetCtx);
+            final ok = await Get.find<AuthController>().updateContactVisibility(turningOn);
+            if (ok) AppToast.success('Saved');
+          },
+          secondaryLabel: 'Cancel',
+          onSecondary: () => Navigator.pop(sheetCtx),
+        ),
+      ),
+    );
+  }
+
   static Future<void> changePhone() async {
     final auth = Get.find<AuthController>();
     final result = await Get.toNamed(

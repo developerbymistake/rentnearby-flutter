@@ -30,6 +30,14 @@ ListingTone moduleToneFor([ModulePalette? palette]) {
   return ListingTone.indigo;
 }
 
+// Fixed height (art included) of the list sheets with a search field, from the keyboard-closed room only.
+double listSheetHeight(BuildContext context, double rowsHeight) {
+  final height = MediaQuery.sizeOf(context).height;
+  final top = MediaQuery.viewPaddingOf(context).top;
+  final sheet = math.max(height * 0.75, rowsHeight).clamp(0.0, (height - top) * 0.94);
+  return math.min(sheet + Sheet3D.artRoom, AppSheet.closedRoom(context));
+}
+
 class PickedPlace {
   final String name;
   final double latitude;
@@ -131,18 +139,6 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
   bool _closing = false;
   Worker? _externalResetWorker;
 
-  // Captured once (didChangeDependencies, before the keyboard can open) and
-  // reused for every build. AndroidManifest.xml sets
-  // windowSoftInputMode="adjustResize", so Android shrinks the actual app
-  // window when the keyboard opens — MediaQuery.size itself gets smaller,
-  // it isn't just viewInsets.bottom growing. Reading MediaQuery.size live in
-  // build() meant the sheet-height formula recomputed against that shrunk
-  // size and visibly shrank the whole sheet the moment the search field was
-  // focused. Freezing the baseline here keeps the sheet's height constant
-  // regardless of the keyboard.
-  double? _baseHeight;
-  double? _baseTopPadding;
-
   @override
   void initState() {
     super.initState();
@@ -165,14 +161,6 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
       _closing = true;
       Navigator.of(context).maybePop();
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final media = MediaQuery.of(context);
-    _baseHeight ??= media.size.height;
-    _baseTopPadding ??= media.padding.top;
   }
 
   @override
@@ -312,52 +300,40 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
 
   @override
   Widget build(BuildContext context) {
-    // Fixed height from the frozen baseline: loading/empty states and the
-    // keyboard (adjustResize) never resize the sheet, and no keyboard padding
-    // is added (the modal route already places it against the live window).
-    final media = MediaQuery.of(context);
-    final baseHeight = _baseHeight ?? media.size.height;
-    final baseTopPadding = _baseTopPadding ?? media.padding.top;
-    final maxHeight = (baseHeight - baseTopPadding) * 0.94;
     final fiveRows = DS.s(615.0) + (widget.title != null ? DS.s(19) : 0);
-    final sheetHeight = math.max(baseHeight * 0.75, fiveRows).clamp(0.0, maxHeight);
     final (title, subtitle, onBack, action, onAction) = _header();
     return SizedBox(
-      height: sheetHeight + Sheet3D.artRoom,
-      child: MediaQuery.removeViewInsets(
-        context: context,
-        removeBottom: true,
-        child: Sheet3D(
-          tone: _tone,
-          art: _art,
-          centerTitle: false,
-          scrollable: false,
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetListHeader(
-                tone: _tone,
-                title: title,
-                subtitle: subtitle,
-                onBack: onBack,
-                action: action,
-                onAction: onAction,
-              ),
-              TemplateEntrance(
-                animation: templateInterval(_enter, 0, 2),
+      height: listSheetHeight(context, fiveRows),
+      child: Sheet3D(
+        tone: _tone,
+        art: _art,
+        centerTitle: false,
+        scrollable: false,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetListHeader(
+              tone: _tone,
+              title: title,
+              subtitle: subtitle,
+              onBack: onBack,
+              action: action,
+              onAction: onAction,
+            ),
+            TemplateEntrance(
+              animation: templateInterval(_enter, 0, 2),
+              animationController: _enter,
+              child: _buildSearchBox(),
+            ),
+            Expanded(
+              child: TemplateEntrance(
+                animation: templateInterval(_enter, 1, 2),
                 animationController: _enter,
-                child: _buildSearchBox(),
+                child: _buildBody(),
               ),
-              Expanded(
-                child: TemplateEntrance(
-                  animation: templateInterval(_enter, 1, 2),
-                  animationController: _enter,
-                  child: _buildBody(),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

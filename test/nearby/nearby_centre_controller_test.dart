@@ -80,6 +80,37 @@ void main() {
     expect(c.centre.latitude, 28.6);
   });
 
+  test('FIX-3: a mirrored pick bumps the centre exactly once (one camera move, one reload)', () {
+    loc.selectedDistrict.value = DistrictModel(id: 'd', name: 'Dehradun');
+    loc.autoCity.value = CityModel(id: 'c', districtId: 'd', name: 'Dehradun', latitude: 30.3, longitude: 78.0);
+    var v = c.centreVersion.value;
+    c.setPin(const LatLng(30.2879, 77.998), 'ISBT Dehradun');
+    expect(c.centreVersion.value, v + 1);
+    expect(c.centre.latitude, 30.2879);
+    expect(loc.searchPinOverride.value?.latitude, 30.2879);
+    v = c.centreVersion.value;
+    c.clearPin();
+    expect(c.centreVersion.value, v + 1);
+    expect(loc.searchPinOverride.value, isNull);
+  });
+
+  test('FIX-3: a pick with no district or GPS city still moves the centre (no silent no-op)', () {
+    loc.userLocation.value = null;
+    final v = c.centreVersion.value;
+    c.setPin(const LatLng(29.4312, 79.5053), 'Kainchi');
+    expect(c.centreVersion.value, v + 1);
+    expect(c.hasPin, true);
+    expect(c.centre.latitude, 29.4312);
+    expect(c.pinLabel, 'Kainchi');
+  });
+
+  test('FIX-3: a second pick replaces the first', () {
+    c.setPin(const LatLng(30.0, 78.0), 'A');
+    c.setPin(const LatLng(31.0, 77.0), 'B');
+    expect(c.centre.latitude, 31.0);
+    expect(c.pinLabel, 'B');
+  });
+
   test('selection change bumps version', () {
     final v = c.centreVersion.value;
     loc.locationSelectionChanged.value++;

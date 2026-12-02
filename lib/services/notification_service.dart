@@ -24,7 +24,8 @@ import '../features/social/shared/social_live.dart';
 import '../features/owner_core/session/owner_push_sync.dart';
 import '../features/stay/stay_status_sync.dart';
 import '../features/taxi/taxi_status_sync.dart';
-import '../features/trip/controllers/trip_plan_controller.dart';
+import '../features/outings/outing_route_names.dart';
+import '../features/outings/social_routes.dart';
 import '../models/conversation_model.dart';
 import '../models/notification_model.dart';
 import '../services/api_service.dart';
@@ -318,8 +319,9 @@ class NotificationService extends GetxService {
       // backgrounded/killed, but NOT while foregrounded, and onMessage is the only delivery
       // path in that state. Without this branch the user gets zero signal at all.
       if (_targetAlreadyOpen(message.data)) {
-        final route = liveRouteData(message.data)['action_route'];
-        if (route is String) _bumpSocial(route);
+        final live = liveRouteData(message.data);
+        final route = live['action_route'];
+        if (route is String) _bumpSocial(route, NotificationModel.parseArguments(live['action_args_json']));
         return;
       }
       final title = message.notification?.title ?? message.data['title'] as String?;
@@ -555,23 +557,11 @@ class NotificationService extends GetxService {
   // Screens pushed ON TOP of main screen — main is underneath in the stack
   static const _routesOnTopOfMain = {
     AppRoutes.plansBilling,
-    AppRoutes.seekerPlus,
     AppRoutes.travelLevels,
     AppRoutes.settings,
     AppRoutes.editProfile,
     AppRoutes.traveller,
-    AppRoutes.people,
-    AppRoutes.addBuddies,
-    AppRoutes.followList,
-    AppRoutes.closeFriends,
-    AppRoutes.followRequests,
-    AppRoutes.travelBuddies,
-    AppRoutes.tripPost,
-    AppRoutes.postTrip,
-    AppRoutes.joinRequests,
     AppRoutes.dmRoom,
-    AppRoutes.buddies,
-    AppRoutes.tripView,
     AppRoutes.listingReports,
     AppRoutes.reportDetail,
     AppRoutes.myFiledReports,
@@ -605,17 +595,11 @@ class NotificationService extends GetxService {
     AppRoutes.journeyRoad,
     AppRoutes.myJourneys,
     AppRoutes.savedJourney,
-    AppRoutes.tripSpots,
-    AppRoutes.tripPlan,
     AppRoutes.tripStay,
-    AppRoutes.tripMap,
-    AppRoutes.myTrips,
     AppRoutes.tripReplies,
     AppRoutes.stayEnquiries,
     AppRoutes.tripLeads,
     AppRoutes.stayShareDetails,
-    AppRoutes.tripCustomize,
-    AppRoutes.tripOverview,
     AppRoutes.tripTaxiRequest,
     AppRoutes.tripTaxiStatus,
     AppRoutes.taxiRequestRing,
@@ -643,33 +627,30 @@ class NotificationService extends GetxService {
     AppRoutes.taxiBalanceDue,
     AppRoutes.taxiPlanVisible,
     AppRoutes.taxiAttention,
+    ...OutingRouteNames.all,
+    SocialRoutes.banned,
   };
 
   static const _refreshInPlaceRoutes = {
     AppRoutes.stayEnquiries,
     AppRoutes.tripLeads,
-    AppRoutes.myTrips,
     AppRoutes.myJourneys,
     AppRoutes.savedJourney,
-    AppRoutes.tripPlan,
     AppRoutes.tripReplies,
     AppRoutes.myEnquiries,
-    AppRoutes.tripOverview,
     AppRoutes.tripTaxiStatus,
     AppRoutes.taxiRequests,
     AppRoutes.taxiBookings,
-    AppRoutes.buddies,
     AppRoutes.tripExpenses,
-    AppRoutes.tripTravellers,
-    AppRoutes.tripView,
     AppRoutes.stayCalendar,
     AppRoutes.staySpecialPrices,
     AppRoutes.stayPlanVisible,
     AppRoutes.taxiPlanVisible,
-    AppRoutes.tripPost,
-    AppRoutes.joinRequests,
-    AppRoutes.travelBuddies,
-    AppRoutes.people,
+    OutingRouteNames.page,
+    OutingRouteNames.myOutings,
+    OutingRouteNames.friends,
+    OutingRouteNames.friendRequests,
+    OutingRouteNames.feed,
   };
 
   // A gated Stay Owner's stack is rooted at staySetup, so main is not underneath. MainScreen puts
@@ -706,7 +687,7 @@ class NotificationService extends GetxService {
   static bool refreshesInPlace(String route) => _refreshInPlaceRoutes.contains(route);
 
   @visibleForTesting
-  static void bumpSocialFor(String route) => _bumpSocial(route);
+  static void bumpSocialFor(String route, [Map<String, dynamic>? args]) => _bumpSocial(route, args);
 
   static bool _mainIsBelow(String route) =>
       _routesOnTopOfMain.contains(route) &&
@@ -749,7 +730,7 @@ class NotificationService extends GetxService {
     if (actionRoute is String && _isOpenChat(actionRoute, actionArgs)) return;
     if (actionRoute is String && _isOpenScreen(actionRoute, actionArgs)) {
       TripPushSync.refreshNow(actionRoute, enquiryId: actionArgs?['enquiryId']?.toString());
-      _bumpSocial(actionRoute);
+      _bumpSocial(actionRoute, actionArgs);
       return;
     }
     final currentRoute = Get.currentRoute;
@@ -871,18 +852,19 @@ class NotificationService extends GetxService {
       }
       return;
     }
-    if (route == AppRoutes.tripPlan) args = {...?args, 'fresh': true};
     Get.toNamed(route, arguments: args);
   }
 
-  static void _bumpSocial(String route) {
+  static void _bumpSocial(String route, Map<String, dynamic>? args) {
     switch (route) {
-      case AppRoutes.joinRequests || AppRoutes.tripPost:
-        SocialLive.joinRequests.value++;
-      case AppRoutes.travelBuddies:
-        SocialLive.posts.value++;
-      case AppRoutes.people:
-        SocialLive.followers.value++;
+      case OutingRouteNames.page:
+        final id = args?[OutingRouteArgs.tripId]?.toString();
+        if (id == null || id.isEmpty) return;
+        final requests = args?[OutingRouteArgs.openRequests] == true || args?[OutingRouteArgs.openRequests] == 'true';
+        SocialLive.trip(id, requests ? PlanScopes.requests : PlanScopes.page).value++;
+        if (requests) SocialLive.joinRequests.value++;
+      case OutingRouteNames.friends || OutingRouteNames.friendRequests:
+        SocialLive.friendRequests.value++;
     }
   }
 
@@ -912,9 +894,6 @@ class NotificationService extends GetxService {
       if (want == null) continue;
       var have = open[key];
       if (key == 'journeyId') have ??= open['id'] ?? (current is String ? current : null);
-      if (key == 'tripId' && have == null && Get.isRegistered<TripPlanController>()) {
-        have = Get.find<TripPlanController>().trip.value?.id;
-      }
       if (have?.toString() != want.toString()) return false;
     }
     return true;

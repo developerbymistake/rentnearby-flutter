@@ -1,8 +1,8 @@
-import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../config/app_routes.dart';
 import '../../../../controllers/tab_config_controller.dart';
+import '../../../outings/outing_route_names.dart';
 import '../../trip_strings_hub.dart';
 import 'hub_art.dart';
 
@@ -56,19 +56,6 @@ class HubTileConfig {
 abstract final class HubTiles {
   static const List<HubTileConfig> all = [
     HubTileConfig(
-      id: 'where',
-      line: TripStringsHub.whereLine,
-      title: TripStringsHub.whereTitle,
-      side: HubTileSide.textLeft,
-      c1: DesignColors.brandTint,
-      c2: DesignColors.brandLine,
-      text: DesignColors.brandNavy,
-      status: HubTileStatus.live,
-      textWidthFactor: 0.46,
-      route: AppRoutes.tripWhere,
-      art: [HubArtItem(HubArt.travelingCouple, 190, right: -8, bottom: 0)],
-    ),
-    HubTileConfig(
       id: 'stays',
       line: TripStringsHub.staysLine,
       title: TripStringsHub.staysTitle,
@@ -108,21 +95,8 @@ abstract final class HubTiles {
       text: Color(0xFF8A3B12),
       status: HubTileStatus.live,
       textWidthFactor: 0.46,
-      route: AppRoutes.travelBuddies,
+      route: OutingRouteNames.feed,
       art: [HubArtItem(HubArt.buddies, 190, left: -12, bottom: 0)],
-    ),
-    HubTileConfig(
-      id: 'buddy',
-      line: TripStringsHub.buddyLine,
-      title: TripStringsHub.buddyTitle,
-      side: HubTileSide.textLeft,
-      c1: Color(0xFFF1EAFD),
-      c2: Color(0xFFD8C9F6),
-      text: Color(0xFF4A2A8A),
-      status: HubTileStatus.live,
-      textWidthFactor: 0.44,
-      route: AppRoutes.people,
-      art: [HubArtItem(HubArt.finder, 190, right: -8, bottom: 0)],
     ),
     HubTileConfig(
       id: 'rentals',

@@ -94,7 +94,7 @@ class Dialog3D extends StatelessWidget {
         barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
         barrierColor: DesignColors.scrim,
         transitionDuration: const Duration(milliseconds: 150),
-        pageBuilder: (ctx, _, _) => builder(ctx),
+        pageBuilder: (ctx, _, _) => DialogKeyboardRoom(child: builder(ctx)),
         transitionBuilder: (ctx, anim, _, child) => BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 4 * anim.value, sigmaY: 4 * anim.value),
           child: FadeTransition(opacity: anim, child: child),
@@ -263,6 +263,20 @@ class Dialog3D extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Centres a dialog in the room above the soft keyboard, so a field in it (report note) is never covered. The dialog
+/// itself is built once; only this padding follows the keyboard.
+class DialogKeyboardRoom extends StatelessWidget {
+  const DialogKeyboardRoom({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: MediaQuery.removeViewInsets(context: context, removeBottom: true, child: child),
+      );
 }
 
 class BusyOverlay3D extends StatelessWidget {

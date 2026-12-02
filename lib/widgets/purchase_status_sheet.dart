@@ -3,8 +3,12 @@ import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_plans.dart';
 import '../controllers/plan_controller.dart';
+import '../features/plan_limits/item_limit_strings.dart';
+import '../features/plan_limits/seeker_plan_keys.dart';
+import '../features/social/shared/social_me_controller.dart';
 import '../utils/app_toast.dart';
 import 'plan_subscription_card.dart';
+import 'plan_words.dart';
 
 class PurchaseStatusSheet extends StatefulWidget {
   final Color accent;
@@ -53,11 +57,26 @@ class _PurchaseStatusSheetState extends State<PurchaseStatusSheet> with SingleTi
               return PlanCloseSheet3D(tone: tone, onClose: () => Navigator.pop(context));
             }
             final waiting = s.isOpen && !timedOut;
+            final seeker = plans.myPlan.value.featureKey == SeekerPlanKeys.featureKey;
             final String asset;
             final Color color;
             final String title;
             final String body;
-            if (s.isGranted) {
+            if (s.status == PlanController.nothingToRestore) {
+              asset = '${d}shield.png';
+              color = grey;
+              title = ItemLimitStrings.nothingToRestoreTitle;
+              body = ItemLimitStrings.nothingToRestore;
+            } else if (s.isGranted && seeker) {
+              asset = '${d}crown.png';
+              color = good;
+              title = ItemLimitStrings.plusActiveTitle;
+              final lines = [
+                ItemLimitStrings.plusActiveBody(SeekerPlanKeys.paid(SeekerPlanKeys.plansLimit), SeekerPlanKeys.paid(SeekerPlanKeys.eventsLimit)),
+                if (s.endsAt != null) PlanWords.renewsOn(s.endsAt!),
+              ];
+              body = lines.join('\n');
+            } else if (s.isGranted) {
               asset = '${d}star.png';
               color = good;
               title = 'Plan active';
@@ -91,7 +110,7 @@ class _PurchaseStatusSheetState extends State<PurchaseStatusSheet> with SingleTi
               asset = '${d}key.png';
               color = warn;
               title = 'Already subscribed';
-              body = 'This Google account has a subscription on another Bakhli account.';
+              body = seeker ? ItemLimitStrings.otherAccount : 'This Google account has a subscription on another Bakhli account.';
             } else if (s.status == 'Detached') {
               asset = '${d}pushpin.png';
               color = warn;
@@ -135,7 +154,7 @@ class _PurchaseStatusSheetState extends State<PurchaseStatusSheet> with SingleTi
               asset = '${d}money_bag.png';
               color = tone.g2;
               title = s.status == 'Created' ? 'Checking payment' : 'Confirming payment';
-              body = 'Please wait.';
+              body = seeker ? ItemLimitStrings.confirming : 'Please wait.';
             }
             return KeyedSubtree(
               key: ValueKey('$title|$body'),
@@ -147,8 +166,9 @@ class _PurchaseStatusSheetState extends State<PurchaseStatusSheet> with SingleTi
                 body: body,
                 waiting: waiting,
                 ring: KitMotion.reduce(context) ? null : _pulse,
+                doneLabel: s.status == PlanController.nothingToRestore ? ItemLimitStrings.gotIt : 'Done',
                 onDone: () {
-                  if (s.isGranted) AppToast.success('Plan updated.');
+                  if (s.isGranted) AppToast.success(seeker && (SocialMeController.maybe?.itemLimits.lockedTotal ?? 0) > 0 ? ItemLimitStrings.plusBack : 'Plan updated.');
                   Navigator.pop(context);
                 },
               ),

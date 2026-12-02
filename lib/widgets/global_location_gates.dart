@@ -7,6 +7,7 @@ import '../config/app_tabs.dart';
 import '../controllers/app_version_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/location_controller.dart';
+import '../features/outings/outing_route_names.dart';
 import '../services/top_route_observer.dart';
 import '../utils/update_decision.dart';
 import 'force_update_screen.dart';
@@ -34,16 +35,14 @@ class GlobalLocationGates extends StatelessWidget {
 
   // Trip pages work from the saved copy, so no connection never blocks them.
   static const Set<String> _offlineRoutes = {
-    AppRoutes.myTrips,
-    AppRoutes.tripPlan,
-    AppRoutes.tripMap,
-    AppRoutes.tripCustomize,
-    AppRoutes.tripOverview,
+    OutingRouteNames.myOutings,
+    OutingRouteNames.page,
+    OutingRouteNames.places,
+    OutingRouteNames.days,
   };
 
   static const Set<String> _tripRoutes = {
-    ..._offlineRoutes,
-    AppRoutes.tripSpots,
+    ...OutingRouteNames.all,
     AppRoutes.tripStay,
     AppRoutes.tripReplies,
     AppRoutes.tripTaxiRequest,
@@ -130,7 +129,7 @@ class GlobalLocationGates extends StatelessWidget {
     if (TopRouteObserver.hasAny(_offlineRoutes)) {
       Get.until((r) => _offlineRoutes.contains(r.settings.name) || r.isFirst);
     } else {
-      Get.toNamed(AppRoutes.myTrips);
+      Get.toNamed(OutingRouteNames.myOutings);
     }
   }
 
@@ -139,7 +138,7 @@ class GlobalLocationGates extends StatelessWidget {
 
   Widget _buildOfflineGate() {
     final auth = Get.isRegistered<AuthController>() ? Get.find<AuthController>() : null;
-    final showTrips = auth != null && auth.postLoginRoute == AppRoutes.main && auth.canOpenRoute(AppRoutes.myTrips);
+    final showTrips = auth != null && auth.postLoginRoute == AppRoutes.main && auth.canOpenRoute(OutingRouteNames.myOutings);
     return Positioned.fill(
       child: GateStatusPage(
         asset: TravelIcon.map,

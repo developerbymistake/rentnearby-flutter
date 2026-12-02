@@ -47,6 +47,7 @@ class PlacePickerSheet extends StatefulWidget {
 class _PlacePickerSheetState extends State<PlacePickerSheet> {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
+  VoidCallback? _cancelFocus;
   List<_PlaceOption> _results = const [];
 
   @override
@@ -59,7 +60,14 @@ class _PlacePickerSheetState extends State<PlacePickerSheet> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _cancelFocus ??= AppSheet.focusWhenOpen(context, _focus);
+  }
+
+  @override
   void dispose() {
+    _cancelFocus?.call();
     _ctrl.dispose();
     _focus.dispose();
     super.dispose();
@@ -101,7 +109,6 @@ class _PlacePickerSheetState extends State<PlacePickerSheet> {
             key: const ValueKey('place_search'),
             controller: _ctrl,
             focusNode: _focus,
-            autofocus: true,
             inputFormatters: noEmojiInputFormatters,
             style: AuthPillInput.nameStyle,
             decoration: AuthPillInput.decoration(SocialStringsA.searchPlace),

@@ -1,7 +1,10 @@
 import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../../controllers/location_controller.dart';
 import '../../../models/place_result_model.dart';
-import '../../../services/api_service.dart';
+import '../../outings/data/outing_errors.dart';
+import '../../outings/data/outing_repository.dart';
+import '../../outings/models/outing_models.dart';
+import '../../outings/models/outing_places.dart';
 
 typedef TaxiFromPlace = ({PlaceResult place, String districtId, String? cityId});
 
@@ -23,17 +26,25 @@ TaxiFromPlace? travellerCity(LocationController loc) {
   return null;
 }
 
-typedef NearestCityPin = ({bool available, int? cityKey, String? name});
+enum NearestCityState { found, miss, unavailable, offline, failed }
 
-// The single nearest city of a pin, from the server; null when the call fails so callers can fall back.
-Future<NearestCityPin?> nearestCityOf(double lat, double lng) async {
-  try {
-    final res = await ApiService.get('/trips/cities/nearest', params: {'lat': lat, 'lng': lng});
-    final d = res['data'];
-    if (d is! Map<String, dynamic>) return null;
-    final key = (d['cityKey'] as num?)?.toInt();
-    return (available: d['available'] == true && key != null, cityKey: key, name: d['name'] as String?);
-  } catch (_) {
-    return null;
-  }
+typedef NearestCityPin = ({NearestCityState state, int? cityKey, String? name});
+
+// The single nearest city of a pin, from the shared NearestCityDto call (POST /trips/cities/nearest).
+Future<NearestCityPin> nearestCityOf(double lat, double lng, {OutingRepository? repo}) async {
+  final r = await (repo ?? OutingRepository.instance).nearestCity(GeoPoint(latitude: lat, longitude: lng));
+  return switch (r) {
+    OutingOk<NearestCity>(:final value) when value.found => (state: NearestCityState.found, cityKey: value.city!.key, name: value.city!.name),
+    OutingOk<NearestCity>(:final value) when !value.available => (state: NearestCityState.unavailable, cityKey: null, name: null),
+    OutingOk<NearestCity>() => (state: NearestCityState.miss, cityKey: null, name: null),
+    OutingErr<NearestCity>(:final failure) => (
+        state: switch (failure) {
+          OutingUnavailable() => NearestCityState.unavailable,
+          OutingOffline() => NearestCityState.offline,
+          _ => NearestCityState.failed,
+        },
+        cityKey: null,
+        name: null,
+      ),
+  };
 }

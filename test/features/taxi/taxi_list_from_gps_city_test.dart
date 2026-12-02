@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
+import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/taxi/guest/taxi_browse_repository.dart';
 import 'package:bakhli/features/taxi/guest/taxi_list_controller.dart';
 import 'package:bakhli/features/taxi/models/taxi_browse_item.dart';
@@ -16,6 +17,7 @@ import 'package:get/get.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import '../../e2e_journeys/nearby/nearby_support.dart';
+import '../outings/data/fake_outing_transport.dart' show envelope, sample;
 
 class _Loc extends JLoc {
   int asks = 0;
@@ -27,18 +29,21 @@ class _Loc extends JLoc {
   }
 }
 
-// GET /trips/cities/nearest: an available city, so an empty To browses the local list.
+// POST /trips/cities/nearest answers the found contract sample, so an empty To browses the local list.
 class _NearestAdapter implements HttpClientAdapter {
+  final calls = <String>[];
+
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) =>
-      Future.value(ResponseBody.fromString(
-          jsonEncode({
-            'data': {'cityKey': 7, 'available': true, 'name': 'Haldwani'},
-          }),
-          200,
-          headers: {
-            Headers.contentTypeHeader: [Headers.jsonContentType],
-          }));
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) {
+    calls.add('${options.method} ${options.path}');
+    final nearest = options.method == 'POST' && options.path.endsWith(OutingPaths.nearestCity);
+    return Future.value(ResponseBody.fromString(
+        jsonEncode(nearest ? envelope(sample('nearest_city.json')) : {'success': false, 'error': {'type': 'NoStub', 'message': 'No stub'}}),
+        nearest ? 200 : 404,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        }));
+  }
 
   @override
   void close({bool force = false}) {}
@@ -46,6 +51,7 @@ class _NearestAdapter implements HttpClientAdapter {
 
 class _Browse extends TaxiBrowseRepository {
   int local = 0;
+  int? lastKey;
   ({double lat, double lng})? lastCentre;
 
   @override
@@ -62,6 +68,7 @@ class _Browse extends TaxiBrowseRepository {
     ({double lat, double lng})? centre,
   }) {
     local++;
+    lastKey = cityKey;
     lastCentre = centre;
     return Future.value((items: const <TaxiBrowseItem>[], hasMore: false));
   }
@@ -76,6 +83,7 @@ Future<void> _settle() async {
 void main() {
   late _Loc loc;
   late _Browse browse;
+  late _NearestAdapter api;
   final area = CityModel(id: 'area', districtId: 'd1', name: 'Kamalwaganja', latitude: 29.24, longitude: 79.52);
   final city = CityModel(id: 'hld', districtId: 'd1', name: 'Haldwani', latitude: 29.22, longitude: 79.51);
 
@@ -83,7 +91,8 @@ void main() {
     Get.testMode = true;
     Get.reset();
     ApiService.init();
-    ApiService.dio.httpClientAdapter = _NearestAdapter();
+    api = _NearestAdapter();
+    ApiService.dio.httpClientAdapter = api;
     loc = Get.put<LocationController>(_Loc()) as _Loc;
     Get.put<AuthController>(JAuth());
     Get.put<TabConfigController>(JTabs());
@@ -102,6 +111,8 @@ void main() {
     expect(c.fromIsCurrent.value, isTrue);
     final before = browse.local;
     expect(before, greaterThan(0));
+    expect(api.calls.where((c) => c.startsWith('POST ') && c.endsWith(OutingPaths.nearestCity)), isNotEmpty);
+    expect(browse.lastKey, 210000001);
     expect(browse.lastCentre!.lat, closeTo(29.24, 1e-9));
     expect(browse.lastCentre!.lng, closeTo(79.52, 1e-9));
 

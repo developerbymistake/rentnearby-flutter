@@ -186,7 +186,7 @@ void main() {
     expect(push.title, 'New taxi request');
     expect(push.lines, [
       '4 days · 3 nights · 18 to 21 Dec',
-      'Kathgodam to Nainital, Ranikhet',
+      'Kathgodam to Nainital',
       '4 seater · 2 travellers',
     ]);
     expect(push.tag, 'taxi_ring_a1b2c3d4-0001-4a00-8000-000000000001');
@@ -238,14 +238,14 @@ void main() {
     final push = TaxiRingPush.tryParse(_ringData())!;
     expect(TaxiRingNotification.bodyLines(push), [
       '4 days · 3 nights · 18 to 21 Dec',
-      'Kathgodam to Nainital, Ranikhet · 4 seater',
+      'Kathgodam to Nainital · 4 seater',
     ]);
     final style = TaxiRingNotification.android(push, _receivedAt).styleInformation! as BigTextStyleInformation;
-    expect(style.bigText, '4 days · 3 nights · 18 to 21 Dec\nKathgodam to Nainital, Ranikhet · 4 seater');
+    expect(style.bigText, '4 days · 3 nights · 18 to 21 Dec\nKathgodam to Nainital · 4 seater');
     expect(TaxiRingNotification.body(push), '4 days · 3 nights · 18 to 21 Dec');
 
     final noLine3 = TaxiRingPush.tryParse({..._ringData()}..remove('line3'))!;
-    expect(TaxiRingNotification.bodyLines(noLine3), ['4 days · 3 nights · 18 to 21 Dec', 'Kathgodam to Nainital, Ranikhet']);
+    expect(TaxiRingNotification.bodyLines(noLine3), ['4 days · 3 nights · 18 to 21 Dec', 'Kathgodam to Nainital']);
     final noLine2 = TaxiRingPush.tryParse({..._ringData()}..remove('line2'))!;
     expect(TaxiRingNotification.bodyLines(noLine2), ['4 days · 3 nights · 18 to 21 Dec', '4 seater']);
 
@@ -617,17 +617,22 @@ void main() {
     expect(cold.indexOf('_openRingTap(launchRing, actionId)'), lessThan(cold.indexOf('_ringTapData(decoded, actionId)')));
   });
 
+  // V-TS-3: no permission prompt; the system page opens only from the readiness row through MainActivity.
   test('no_full_screen_permission_prompt_anywhere', () {
     var fullScreen = 0;
+    final settingsPage = <String>[];
     for (final dir in ['lib', 'android/app/src']) {
       for (final f in Directory(dir).listSync(recursive: true).whereType<File>()) {
         if (!(f.path.endsWith('.dart') || f.path.endsWith('.kt') || f.path.endsWith('.xml') || f.path.endsWith('.java'))) continue;
         final src = f.readAsStringSync();
         expect(src.contains('requestFullScreenIntentPermission'), isFalse, reason: f.path);
-        expect(src.contains('MANAGE_APP_USE_FULL_SCREEN_INTENT'), isFalse, reason: f.path);
+        for (var i = 0; i < 'MANAGE_APP_USE_FULL_SCREEN_INTENT'.allMatches(src).length; i++) {
+          settingsPage.add(f.uri.pathSegments.last);
+        }
         if (dir == 'lib') fullScreen += 'fullScreenIntent:'.allMatches(src).length;
       }
     }
     expect(fullScreen, 1);
+    expect(settingsPage, ['MainActivity.kt']);
   });
 }

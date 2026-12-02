@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/sheet_close_button.dart';
 import 'package:bakhli/design/extra/taxi_status_look.dart';
@@ -63,99 +65,110 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
     final reasons = _booking ? DriverWithdrawSheet.bookingReasons : DriverWithdrawSheet.requestReasons;
     final picked = _picked;
     final small = Ink3D.text(12, FontWeight.w400, TripLook.mutedText, height: 1.5, letterSpacing: 0);
-    final mq = MediaQuery.of(context);
-    final maxHeight = (mq.size.height - mq.padding.top - mq.viewInsets.bottom - DS.s(60)).clamp(DS.s(200), double.infinity);
-    final panel = Container(
-      width: double.infinity,
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: BoxDecoration(
-        color: DesignColors.surface,
-        borderRadius: DS.br(TaxiStatusLook.sheetRadius),
-        boxShadow: DS.shadows(TaxiStatusLook.sheetShadow),
-      ),
-      child: SingleChildScrollView(
-        key: const ValueKey('driver_withdraw_scroll'),
-        padding: DS.insets(l: 16, t: 58, r: 16).copyWith(bottom: DS.s(18) + mq.padding.bottom),
-        child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            _booking ? TaxiWorkStrings.withdrawBookingTitle : TaxiWorkStrings.withdrawRequestTitle,
-            style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0),
-          ),
-          Gap.v(2),
-          Text(
-            _booking ? TaxiWorkStrings.withdrawBookingSub(widget.travellerName, widget.range) : TaxiWorkStrings.withdrawRequestSub,
-            style: small,
-          ),
-          Gap.v(16),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _booking ? TaxiWorkStrings.whyWithdrawing : TaxiWorkStrings.reason,
-                  style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0),
-                ),
-              ),
-              Text(_booking ? TaxiWorkStrings.required : TaxiWorkStrings.askedByTraveller, style: Ink3D.text(11, FontWeight.w400, TripLook.mutedText, letterSpacing: 0)),
-            ],
-          ),
-          Gap.v(8),
-          Wrap(
-            spacing: DS.gh(8),
-            runSpacing: DS.gv(8),
-            children: [
-              for (final r in reasons)
-                _ReasonChip(
-                  key: ValueKey('driver_reason_${r.wire}'),
-                  label: DriverWithdrawSheet.labelOf(r),
-                  selected: r == picked,
-                  onTap: () => setState(() => _picked = r),
-                ),
-            ],
-          ),
-          if (_booking) ...[
-            Gap.v(12),
-            Container(
-              key: const ValueKey('driver_withdraw_note'),
-              padding: DS.sym(h: 12, v: 10),
-              decoration: BoxDecoration(color: TaxiStatusLook.warnFill, borderRadius: DS.circular(12)),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Art3D(asset: ListingArt.calendar, size: 24, shadowAlpha: 0),
-                  Gap.h(10),
-                  Expanded(
-                    child: Text(TaxiWorkStrings.reopensNote(widget.travellerName),
-                        style: Ink3D.text(11.5, FontWeight.w600, TaxiStatusLook.warnText, height: 1.45, letterSpacing: 0)),
-                  ),
-                ],
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _booking ? TaxiWorkStrings.withdrawBookingTitle : TaxiWorkStrings.withdrawRequestTitle,
+          style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0),
+        ),
+        Gap.v(2),
+        Text(
+          _booking ? TaxiWorkStrings.withdrawBookingSub(widget.travellerName, widget.range) : TaxiWorkStrings.withdrawRequestSub,
+          style: small,
+        ),
+        Gap.v(16),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _booking ? TaxiWorkStrings.whyWithdrawing : TaxiWorkStrings.reason,
+                style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0),
               ),
             ),
+            Text(_booking ? TaxiWorkStrings.required : TaxiWorkStrings.askedByTraveller, style: Ink3D.text(11, FontWeight.w400, TripLook.mutedText, letterSpacing: 0)),
           ],
-          Gap.v(14),
-          GradientPillButton(
-            key: const ValueKey('driver_withdraw_confirm'),
-            tone: ListingTone.coral,
-            label: TaxiWorkStrings.confirmWithdraw,
-            shadows: TaxiStatusLook.redPill,
-            height: 46,
-            fontSize: _pillFont,
-            enabled: picked != null,
-            onTap: picked == null ? null : () => Navigator.pop(context, picked),
-          ),
-          Gap.v(10),
-          WhitePillButton(
-            key: const ValueKey('driver_withdraw_keep'),
-            tone: ListingTone.coral,
-            label: _booking ? TaxiWorkStrings.keepBooking : TaxiWorkStrings.keep,
-            height: 46,
-            fontSize: _pillFont,
-            onTap: () => Navigator.pop(context),
+        ),
+        Gap.v(8),
+        Wrap(
+          spacing: DS.gh(8),
+          runSpacing: DS.gv(8),
+          children: [
+            for (final r in reasons)
+              _ReasonChip(
+                key: ValueKey('driver_reason_${r.wire}'),
+                label: DriverWithdrawSheet.labelOf(r),
+                selected: r == picked,
+                onTap: () => setState(() => _picked = r),
+              ),
+          ],
+        ),
+        if (_booking) ...[
+          Gap.v(12),
+          Container(
+            key: const ValueKey('driver_withdraw_note'),
+            padding: DS.sym(h: 12, v: 10),
+            decoration: BoxDecoration(color: TaxiStatusLook.warnFill, borderRadius: DS.circular(12)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Art3D(asset: ListingArt.calendar, size: 24, shadowAlpha: 0),
+                Gap.h(10),
+                Expanded(
+                  child: Text(TaxiWorkStrings.reopensNote(widget.travellerName),
+                      style: Ink3D.text(11.5, FontWeight.w600, TaxiStatusLook.warnText, height: 1.45, letterSpacing: 0)),
+                ),
+              ],
+            ),
           ),
         ],
-      )),
+        Gap.v(14),
+        GradientPillButton(
+          key: const ValueKey('driver_withdraw_confirm'),
+          tone: ListingTone.coral,
+          label: TaxiWorkStrings.confirmWithdraw,
+          shadows: TaxiStatusLook.redPill,
+          height: 46,
+          fontSize: _pillFont,
+          enabled: picked != null,
+          onTap: picked == null ? null : () => Navigator.pop(context, picked),
+        ),
+        Gap.v(10),
+        WhitePillButton(
+          key: const ValueKey('driver_withdraw_keep'),
+          tone: ListingTone.coral,
+          label: _booking ? TaxiWorkStrings.keepBooking : TaxiWorkStrings.keep,
+          height: 46,
+          fontSize: _pillFont,
+          onTap: () => Navigator.pop(context),
+        ),
+      ],
+    );
+    final panel = AppSheetHold(
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(maxHeight: math.max(DS.s(200), AppSheet.closedRoom(context))),
+        decoration: BoxDecoration(
+          color: DesignColors.surface,
+          borderRadius: DS.br(TaxiStatusLook.sheetRadius),
+          boxShadow: DS.shadows(TaxiStatusLook.sheetShadow),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                key: const ValueKey('driver_withdraw_scroll'),
+                padding: DS.insets(l: 16, t: 58, r: 16).copyWith(bottom: DS.s(18) + MediaQuery.paddingOf(context).bottom),
+                child: content,
+              ),
+            ),
+            const AppSheetSpacer(),
+          ],
+        ),
+      ),
     );
     final sheet = Stack(
       clipBehavior: Clip.none,

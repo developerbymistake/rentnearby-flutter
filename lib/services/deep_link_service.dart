@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:play_install_referrer/play_install_referrer.dart';
@@ -9,6 +10,8 @@ import '../config/app_tabs.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/location_controller.dart';
 import '../controllers/tab_config_controller.dart';
+import '../features/outings/outing_nav.dart';
+import '../features/outings/outing_route_names.dart';
 import '../features/stay/guest/stay_navigation.dart';
 import 'api_service.dart';
 import 'storage_service.dart';
@@ -65,6 +68,7 @@ class DeepLinkService extends GetxService {
   bool _mainReady = false;
   String? _pendingType;
   List<String>? _pendingSlugParts;
+  ({String route, String value})? _pendingOuting;
 
   Future<void> init() async {
     _sub = _appLinks.uriLinkStream.listen(_handleUri, onError: (_) {});
@@ -92,8 +96,38 @@ class DeepLinkService extends GetxService {
     final slugParts = _pendingSlugParts;
     _pendingType = null;
     _pendingSlugParts = null;
-    if (type != null && slugParts != null) {
+    final outing = _pendingOuting;
+    _pendingOuting = null;
+    if (outing != null) {
+      _openOuting(outing);
+    } else if (type != null && slugParts != null) {
       unawaited(_resolveAndNavigate(type, slugParts));
+    }
+  }
+
+  static final RegExp _guid = RegExp(r'^[0-9a-fA-F]{8}-?([0-9a-fA-F]{4}-?){3}[0-9a-fA-F]{12}$');
+  static final RegExp _code = RegExp(r'^[0-9a-fA-F]{32}$');
+
+  /// `/go/p#<code>` (invite: opens the preview page, which never redeems) and `/go/o/{tripId}` (share: opens the page).
+  /// The code is only kept in memory until main is ready; it is never logged or stored.
+  @visibleForTesting
+  static ({String route, String value})? outingTarget(Uri uri) {
+    final s = uri.pathSegments;
+    if (s.length < 2 || s[0] != 'go') return null;
+    if (s[1] == 'p' && s.length == 2) {
+      final code = uri.fragment.trim();
+      return _code.hasMatch(code) ? (route: OutingRouteNames.invitePreview, value: code) : null;
+    }
+    if (s[1] == 'o' && s.length == 3 && _guid.hasMatch(s[2])) return (route: OutingRouteNames.page, value: s[2]);
+    return null;
+  }
+
+  void _openOuting(({String route, String value}) t) {
+    if (!Get.isRegistered<AuthController>() || !Get.find<AuthController>().canOpenRoute(t.route)) return;
+    if (t.route == OutingRouteNames.invitePreview) {
+      OutingNav.openInvitePreview<void>(t.value);
+    } else {
+      OutingNav.openPage<void>(t.value);
     }
   }
 
@@ -101,6 +135,17 @@ class DeepLinkService extends GetxService {
     // Only /go/{type}/... is a listing deep link — anything else (incl. plain /app
     // opens, which have no in-app listener at all today and just launch the app normally) is
     // ignored.
+    final outing = outingTarget(uri);
+    if (outing != null) {
+      if (_mainReady) {
+        _openOuting(outing);
+      } else {
+        _pendingOuting = outing;
+        _pendingType = null;
+        _pendingSlugParts = null;
+      }
+      return;
+    }
     final segments = uri.pathSegments;
     if (segments.length < 2 || segments[0] != 'go') return;
     final type = segments[1];
@@ -114,6 +159,7 @@ class DeepLinkService extends GetxService {
       unawaited(_resolveAndNavigate(type, slugParts));
     } else {
       // Last link wins if more than one arrives before main is reached.
+      _pendingOuting = null;
       _pendingType = type;
       _pendingSlugParts = slugParts;
     }
@@ -166,7 +212,7 @@ class DeepLinkService extends GetxService {
         // of writing into a slot nothing will ever drain again.
         StorageService.saveInstallReferrerConsumed();
         unawaited(_resolveAndNavigate(type, slugParts));
-      } else if (_pendingType == null && _pendingSlugParts == null) {
+      } else if (_pendingType == null && _pendingSlugParts == null && _pendingOuting == null) {
         StorageService.saveInstallReferrerConsumed();
         _pendingType = type;
         _pendingSlugParts = slugParts;

@@ -1,28 +1,31 @@
+import 'package:bakhli/config/app_constants.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/tour_registry.dart';
+import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/navigation/tour_keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('registry has one entry: Trips tab, seeker shell, key tour_trips_seen_v1', () {
+  test('registry has one entry: Trips tab, seeker shell, key tour_trips_seen_v2', () {
     expect(tourRegistry.keys, [AppTabs.trips]);
     final tour = tourRegistry[AppTabs.trips]!;
     expect(tour.tabIndex, AppTabs.trips);
     expect(tour.shell, ShellKind.seeker);
-    expect(tour.storageKey, 'tour_trips_seen_v1');
+    expect(tour.storageKey, 'tour_trips_seen_v2');
+    expect(tour.storageKey, AppConstants.tourTripsSeenKey);
     expect(tour.label, 'Trips Tour');
   });
 
-  test('exactly two steps: Where to next, then Find a buddy', () {
+  test('exactly two steps on the two start cards (frame 0): Plan a trip, then Create an event', () {
     final steps = tourRegistry[AppTabs.trips]!.steps;
     expect(steps.length, 2);
-    expect(steps[0].key, TourKeys.tripsWhereTile);
-    expect(steps[0].title, 'Where to next?');
-    expect(steps[0].body, 'Tap here to pick a city and plan your journey.');
-    expect(steps[1].key, TourKeys.tripsBuddyTile);
-    expect(steps[1].title, 'Find a buddy');
-    expect(steps[1].body, 'Tap here to find your perfect travel buddy.');
+    expect(steps[0].key, TourKeys.tripsPlanCard);
+    expect(steps[0].title, 'Plan a trip');
+    expect(steps[0].body, OutingStrings.tourPlanBody);
+    expect(steps[1].key, TourKeys.tripsEventCard);
+    expect(steps[1].title, 'Create an event');
+    expect(steps[1].body, OutingStrings.tourEventBody);
   });
 
   test('tourForTab is null for every other tab and for owner shells', () {

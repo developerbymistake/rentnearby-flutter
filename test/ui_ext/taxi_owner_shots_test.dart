@@ -467,7 +467,8 @@ void main() {
         await t.enterText(find.byType(TextFormField).first, 'UK0720150012345');
         await t.pump(const Duration(milliseconds: 300));
       });
-      expect(find.text('Back'), findsOneWidget);
+      // Built wizard (mock .hdr): Back is the round chevron in the header, not a footer text button.
+      expect(find.descendant(of: find.byKey(TaxiWizardKeys.back), matching: find.byIcon(Icons.chevron_left_rounded)), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
@@ -486,7 +487,7 @@ void main() {
         await t.tap(find.text('7'));
         await t.tap(find.text('6'));
         await t.pump();
-        await t.tap(find.byTooltip('Back'));
+        await t.tap(find.byKey(TaxiWizardKeys.back));
         await t.pump(const Duration(milliseconds: 600));
       });
       expect(find.text('Discard changes?'), findsOneWidget);

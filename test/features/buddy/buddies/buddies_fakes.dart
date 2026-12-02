@@ -56,38 +56,12 @@ class FakeBuddiesApi extends BuddiesApi {
   String? lastContext;
   bool? lastAlsoBlock;
 
-  BuddyResult<FindResult> findResult = const BuddyOk(FindResult(found: false));
-  BuddyResult<BuddyList> buddiesResult = const BuddyOk(BuddyList(items: [], count: 0));
-  BuddyResult<void> removeResult = const BuddyOk(null);
-  BuddyResult<BuddySummary> summaryResult = const BuddyOk(BuddySummary());
   BuddyResult<void> blockResult = const BuddyOk(null);
   BuddyResult<void> unblockResult = const BuddyOk(null);
   BuddyResult<BlockedList> blocksResult = const BuddyOk(BlockedList(items: [], count: 0));
   BuddyResult<void> reportResult = const BuddyOk(null);
   BuddyResult<List<ReportReason>> reasonsResult = const BuddyOk(reasons);
   BuddyResult<BlockContext> blockContextResult = const BuddyOk(BlockContext(tripsInCommon: []));
-
-  @override
-  Future<BuddyResult<FindResult>> find(String query, {required String source}) async {
-    calls.add('find:$query');
-    sources.add(source);
-    return findResult;
-  }
-
-  @override
-  Future<BuddyResult<BuddyList>> buddies({String? cursor, int limit = 50, String? forTripId}) async {
-    calls.add('buddies:${cursor ?? ''}');
-    return buddiesResult;
-  }
-
-  @override
-  Future<BuddyResult<void>> remove(String userId) async {
-    calls.add('remove:$userId');
-    return removeResult;
-  }
-
-  @override
-  Future<BuddyResult<BuddySummary>> summary() async => summaryResult;
 
   @override
   Future<BuddyResult<void>> block(String userId, {ReportInput? alsoReport, String? context}) async {

@@ -7,10 +7,11 @@ import 'package:bakhli/features/social/c/chat/dm_room_screen.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/room_controller.dart';
 import 'package:bakhli/features/social/c/chat/who_can_send_sheet.dart';
-import 'package:bakhli/features/social/c/social_strings_c.dart';
+import 'package:bakhli/features/social/c/chat/chat_strings_outing.dart';
 import 'package:bakhli/features/social/c/widgets/chat_room_header.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
-import 'package:bakhli/features/social/shared/social_models.dart';
+import 'package:bakhli/features/outings/models/outing_models.dart';
+import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -35,15 +36,15 @@ void main() {
           ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true, lock: 'plus', canSend: false))
           ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: myId, text: 'Hi Kavya, are you going in mid Dec too?')], lastSeq: 1));
         await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
-        expect(find.text(SocialStringsC.freeMessageUsedTitle), findsOneWidget);
-        expect(find.text(SocialStringsC.freeMessageUsedLine), findsOneWidget);
+        expect(find.text(ChatStrings.freeMessageUsedTitle), findsOneWidget);
+        expect(find.text(ChatStrings.freeMessageUsedLine), findsOneWidget);
         expect(find.byKey(const ValueKey('dm_lock_plus')), findsOneWidget);
         expect(find.byKey(const ValueKey('dm_chat_more_plus')), findsOneWidget);
         expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
-        expect(find.text(SocialStringsC.safety), findsOneWidget);
-        expect(find.descendant(of: find.byType(ListView), matching: find.text(SocialStringsC.safety)), findsNothing);
+        expect(find.text(ChatStrings.safety), findsOneWidget);
+        expect(find.descendant(of: find.byType(ListView), matching: find.text(ChatStrings.safety)), findsNothing);
         expect(t.widget<GradientPillButton>(find.byKey(const ValueKey('dm_chat_more_plus'))).tone, same(ListingTone.cF));
-        expect(find.text(SocialStringsC.disappear), findsOneWidget);
+        expect(find.text(ChatStrings.disappear), findsOneWidget);
         expect(t.takeException(), isNull);
         await disposeSocial(t);
       });
@@ -53,22 +54,22 @@ void main() {
           ..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: false))
           ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, text: 'Hi, I saw your Rishikesh plan.')], lastSeq: 1));
         await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
-        expect(find.text(SocialStringsC.replyFree), findsOneWidget);
+        expect(find.text(ChatStrings.replyFree), findsOneWidget);
         for (final k in ['dm_receiver_delete', 'dm_receiver_report', 'dm_receiver_block']) {
           expect(find.byKey(ValueKey(k)), findsNothing);
         }
-        expect(find.text(SocialStringsC.safety), findsOneWidget);
-        expect(find.text(SocialStringsC.receiverInfo('Kavya')), findsOneWidget);
+        expect(find.text(ChatStrings.safety), findsOneWidget);
+        expect(find.text(ChatStrings.receiverInfo('Kavya')), findsOneWidget);
         await t.tap(find.byKey(const ValueKey('dm_room_more')));
         await t.pump(const Duration(milliseconds: 300));
-        final labels = [SocialStringsC.viewProfile, SocialStringsC.delete, SocialStringsC.reportName('Kavya S.'), SocialStringsC.blockName('Kavya S.')];
+        final labels = [ChatStrings.viewProfile, ChatStrings.delete, ChatStrings.reportName('Kavya S.'), ChatStrings.blockName('Kavya S.')];
         final ys = [for (final l in labels) t.getTopLeft(find.text(l)).dy];
         for (var i = 1; i < ys.length; i++) {
           expect(ys[i], greaterThan(ys[i - 1]), reason: labels[i]);
         }
         await t.tapAt(const Offset(4, 790));
         await t.pump(const Duration(milliseconds: 300));
-        expect(find.text(SocialStringsC.freeMessageUsedTitle), findsNothing);
+        expect(find.text(ChatStrings.freeMessageUsedTitle), findsNothing);
         expect(t.takeException(), isNull);
         await disposeSocial(t);
       });
@@ -83,7 +84,7 @@ void main() {
           ], lastSeq: 2));
         await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
         expect(find.text('Manali'), findsOneWidget);
-        expect(find.text(SocialStringsC.members(4)), findsOneWidget);
+        expect(find.text(ChatStrings.members(4)), findsOneWidget);
         expect(find.text('Meera joined the trip'), findsOneWidget);
         expect(find.descendant(of: find.byType(ChatBubble3D), matching: find.text('Rohan M.')), findsOneWidget);
         expect(t.getTopLeft(find.text('Rohan M.')).dx, closeTo(t.getTopLeft(find.text('Booked the cab for 6 AM from Delhi.')).dx, 0.5));
@@ -103,8 +104,8 @@ void main() {
           ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: myId, masked: true, text: 'Call me on •••• hidden')], lastSeq: 1));
         await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
         expect(find.textContaining('Call me on'), findsOneWidget);
-        expect(find.descendant(of: find.byType(ChatBubble3D), matching: find.text(SocialStringsC.maskToken)), findsOneWidget);
-        expect(find.text(SocialStringsC.masked), findsOneWidget);
+        expect(find.descendant(of: find.byType(ChatBubble3D), matching: find.text(ChatStrings.maskToken)), findsOneWidget);
+        expect(find.text(ChatStrings.masked), findsOneWidget);
         expect(t.takeException(), isNull);
         await disposeSocial(t);
       });
@@ -179,10 +180,10 @@ void main() {
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
     await t.tap(find.byKey(const ValueKey('dm_room_more')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text(SocialStringsC.delete));
+    await t.tap(find.text(ChatStrings.delete));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text(SocialStringsC.deleteRequestTitle), findsOneWidget);
-    expect(find.text(SocialStringsC.deleteRequestBody), findsOneWidget);
+    expect(find.text(ChatStrings.deleteRequestTitle), findsOneWidget);
+    expect(find.text(ChatStrings.deleteRequestBody), findsOneWidget);
     expect(api.deleted, isEmpty);
     expect(t.takeException(), isNull);
     await disposeSocial(t);
@@ -195,10 +196,10 @@ void main() {
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
     await t.tap(find.byKey(const ValueKey('dm_room_more')));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text(SocialStringsC.viewProfile), findsOneWidget);
-    expect(find.text(SocialStringsC.reportName('Kavya S.')), findsOneWidget);
-    expect(find.text(SocialStringsC.blockName('Kavya S.')), findsOneWidget);
-    expect(find.text(SocialStringsC.delete), findsNothing);
+    expect(find.text(ChatStrings.viewProfile), findsOneWidget);
+    expect(find.text(ChatStrings.reportName('Kavya S.')), findsOneWidget);
+    expect(find.text(ChatStrings.blockName('Kavya S.')), findsOneWidget);
+    expect(find.text(ChatStrings.delete), findsNothing);
     expect(t.takeException(), isNull);
     await disposeSocial(t);
   });
@@ -210,7 +211,7 @@ void main() {
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
     expectCompactRow(t, find.byKey(const ValueKey('dm_trip_art')));
     expect(t.getSize(find.byKey(const ValueKey('dm_trip_art'))).width, closeTo(DS.s(ChatRoomHeader.avatar), 0.5));
-    expect(find.descendant(of: find.byKey(const ValueKey('dm_room_header')), matching: find.text(SocialStringsC.members(4))), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('dm_room_header')), matching: find.text(ChatStrings.members(4))), findsOneWidget);
     expect(t.takeException(), isNull);
     await disposeSocial(t);
   });
@@ -218,7 +219,7 @@ void main() {
   testWidgets('a left trip member sees no composer', (t) async {
     final api = FakeChatApi()..roomResult = BuddyOk(roomOf(kind: 'T', lock: 'left', canSend: false, trip: {'tripId': 't1', 'title': 'Manali'}));
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
-    expect(find.text(SocialStringsC.leftTrip), findsOneWidget);
+    expect(find.text(ChatStrings.leftOuting(OutingKind.plan)), findsOneWidget);
     expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
     await disposeSocial(t);
   });
@@ -258,7 +259,7 @@ void main() {
     expect(find.byKey(const ValueKey('dm_lock_limit')), findsOneWidget);
     expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
     api.roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true));
-    me.me.value = SocialMe(limits: plusLimits());
+    me.me.value = plusLimits();
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
@@ -266,6 +267,47 @@ void main() {
     expect(t.widget<TextField>(find.byKey(const ValueKey('dm_composer'))).enabled, isTrue);
     await disposeSocial(t);
   });
+
+  testWidgets('payment off: the new-chat limit bar says no Free and shows no Plus button (V3-SUB-07)', (t) async {
+    Get.put<SocialMeController>(FakeSocialMeController(freeLimits(canUpgrade: false)));
+    final api = FakeChatApi()
+      ..preflightResult = BuddyOk(ChatPreflight.fromJson({
+        'peer': personJson(peerId, 'Kavya Sharma'),
+        'canMessage': true,
+        'lock': 'limit',
+        'newChats': {'limit': 10, 'used': 10},
+      }));
+    await pumpSocial(t, DmRoomScreen(userId: peerId, controller: RoomController(userId: peerId, api: api, transport: FakeTransport(), myId: () => myId)));
+    expect(find.byKey(const ValueKey('dm_lock_limit')), findsOneWidget);
+    expect(find.text('First message to 10 new people a day.'), findsOneWidget);
+    expect(find.textContaining('Free'), findsNothing);
+    expect(find.byKey(const ValueKey('dm_chat_more_plus')), findsNothing);
+    await disposeSocial(t);
+  });
+
+  for (final plus in [false, true]) {
+    testWidgets('the new-chat limit bar names no plan for a Plus user; a Free user keeps the Free line (L11, plus: $plus)', (t) async {
+      Get.put<SocialMeController>(FakeSocialMeController(plus ? plusLimits() : freeLimits()));
+      final limit = plus ? 10 : 3;
+      final api = FakeChatApi()
+        ..preflightResult = BuddyOk(ChatPreflight.fromJson({
+          'peer': personJson(peerId, 'Kavya Sharma'),
+          'canMessage': true,
+          'lock': 'limit',
+          'newChats': {'limit': limit, 'used': limit},
+        }));
+      await pumpSocial(t, DmRoomScreen(userId: peerId, controller: RoomController(userId: peerId, api: api, transport: FakeTransport(), myId: () => myId)));
+      expect(find.byKey(const ValueKey('dm_lock_limit')), findsOneWidget);
+      expect(find.text(ChatStrings.limitLine(limit, free: !plus)), findsOneWidget);
+      if (plus) {
+        expect(find.textContaining('Free:'), findsNothing);
+        expect(find.text('First message to 10 new people a day.'), findsOneWidget);
+      } else {
+        expect(find.text('Free: first message to 3 new people a day.'), findsOneWidget);
+      }
+      await disposeSocial(t);
+    });
+  }
 
   testWidgets('scrolling to the top loads older messages', (t) async {
     final api = FakeChatApi()
@@ -305,7 +347,7 @@ void main() {
         await pumpSocial(t, DmRoomScreen(controller: controller(api)));
         final note = find.byKey(const ValueKey('dm_trip_safety'));
         expect(note, findsOneWidget);
-        expect(find.descendant(of: note, matching: find.text(SocialStringsC.safety)), findsOneWidget);
+        expect(find.descendant(of: note, matching: find.text(ChatStrings.groupSafety(OutingKind.plan))), findsOneWidget);
         expect(find.descendant(of: find.byType(ListView), matching: note), findsNothing);
         final headerBottom = t.getBottomLeft(find.byKey(const ValueKey('dm_room_header'))).dy;
         expect(t.getTopLeft(note).dy, greaterThanOrEqualTo(headerBottom - 0.5));
@@ -323,7 +365,7 @@ void main() {
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));
       expect(find.byKey(const ValueKey('dm_trip_safety')), findsNothing);
       expect(find.byKey(const ValueKey('dm_pinned_safety')), findsOneWidget);
-      expect(find.text(SocialStringsC.safety), findsOneWidget);
+      expect(find.text(ChatStrings.safety), findsOneWidget);
       await disposeSocial(t);
     });
 
@@ -331,10 +373,11 @@ void main() {
       final api = FakeChatApi()..roomResult = BuddyOk(tripRoom(isOwner: true));
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));
       await openMenu(t);
-      expect(find.text(SocialStringsC.membersItem), findsOneWidget);
-      expect(find.text(SocialStringsC.whoCanSend), findsOneWidget);
-      expect(t.getTopLeft(find.text(SocialStringsC.whoCanSend)).dy, greaterThan(t.getTopLeft(find.text(SocialStringsC.membersItem)).dy));
-      expect(find.text(SocialStringsC.leaveTrip), findsOneWidget);
+      expect(find.text(OutingStrings.members), findsOneWidget);
+      expect(find.text(ChatStrings.whoCanSend), findsOneWidget);
+      expect(t.getTopLeft(find.text(ChatStrings.whoCanSend)).dy, greaterThan(t.getTopLeft(find.text(OutingStrings.members)).dy));
+      expect(find.text(OutingStrings.bannedMembers), findsOneWidget);
+      expect(find.text(OutingStrings.leaveItem(OutingKind.plan)), findsNothing, reason: 'the owner deletes, never leaves');
       await disposeSocial(t);
     });
 
@@ -342,9 +385,9 @@ void main() {
       final api = FakeChatApi()..roomResult = BuddyOk(tripRoom());
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));
       await openMenu(t);
-      expect(find.text(SocialStringsC.whoCanSend), findsNothing);
-      expect(find.text(SocialStringsC.membersItem), findsOneWidget);
-      expect(find.text(SocialStringsC.leaveTrip), findsOneWidget);
+      expect(find.text(ChatStrings.whoCanSend), findsNothing);
+      expect(find.text(OutingStrings.members), findsOneWidget);
+      expect(find.text(OutingStrings.leaveItem(OutingKind.plan)), findsOneWidget);
       await disposeSocial(t);
     });
 
@@ -354,7 +397,7 @@ void main() {
         ..sendModeResult = BuddyOk(tripRoom(isOwner: true, only: true));
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));
       await openMenu(t);
-      await t.tap(find.text(SocialStringsC.whoCanSend));
+      await t.tap(find.text(ChatStrings.whoCanSend));
       await pumps(t);
       expect(find.byKey(WhoCanSendSheet.everyoneKey), findsOneWidget);
       await t.tap(find.byKey(WhoCanSendSheet.onlyMeKey));
@@ -369,7 +412,7 @@ void main() {
       final api = FakeChatApi()..roomResult = BuddyOk(tripRoom(isOwner: true));
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));
       await openMenu(t);
-      await t.tap(find.text(SocialStringsC.whoCanSend));
+      await t.tap(find.text(ChatStrings.whoCanSend));
       await pumps(t);
       await t.tap(find.byKey(WhoCanSendSheet.everyoneKey));
       await pumps(t);
@@ -383,7 +426,8 @@ void main() {
           final api = FakeChatApi()..roomResult = BuddyOk(tripRoom(only: true, lock: 'ownerOnly', canSend: false));
           await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
           expect(find.byKey(const ValueKey('dm_owner_only')), findsOneWidget);
-          expect(find.text('Only Rahul can send messages in this trip chat'), findsOneWidget);
+          expect(find.text(ChatStrings.onlyOwnerSends('Rahul')), findsOneWidget);
+          expect(find.text('Only Rahul can send messages'), findsOneWidget);
           expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
           expect(find.byKey(const ValueKey('dm_notice')), findsNothing);
           expect(t.takeException(), isNull);
@@ -393,8 +437,8 @@ void main() {
     }
 
     test('the owner-only line never shows an empty name', () {
-      expect(SocialStringsC.onlyOwnerSends(''), 'Only the trip owner can send messages in this trip chat');
-      expect(SocialStringsC.onlyOwnerSends('Rahul'), 'Only Rahul can send messages in this trip chat');
+      expect(ChatStrings.onlyOwnerSends(''), 'Only the owner can send messages');
+      expect(ChatStrings.onlyOwnerSends('Rahul'), 'Only Rahul can send messages');
     });
 
     testWidgets('the owner-only line beats the Plus bar', (t) async {

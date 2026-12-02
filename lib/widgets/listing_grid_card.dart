@@ -47,7 +47,7 @@ class ListingGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dpr = MediaQuery.of(context).devicePixelRatio;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     final card = Container(
       decoration: GateKit.cardSmall(),
       child: Material(

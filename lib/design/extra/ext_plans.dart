@@ -374,12 +374,15 @@ class PlanRowData {
 }
 
 class PlanCompareCard3D extends StatelessWidget {
-  const PlanCompareCard3D({super.key, required this.tone, required this.paidNames, required this.rows, this.showBest = true});
+  const PlanCompareCard3D({super.key, required this.tone, required this.paidNames, required this.rows, this.showBest = true, this.headLabel});
 
   final ListingTone tone;
   final List<String> paidNames;
   final List<PlanRowData> rows;
   final bool showBest;
+
+  /// First head cell (Seeker S1 "What you get"); null keeps the owner tables' empty cell.
+  final String? headLabel;
 
   List<int> get _flex => paidNames.length > 1 ? const [15, 6, 9, 9] : const [21, 7, 10];
 
@@ -412,8 +415,9 @@ class PlanCompareCard3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = headLabel;
     final head = _row([
-      const SizedBox(),
+      if (label == null) const SizedBox() else Align(alignment: Alignment.centerLeft, child: FitLine3D(text: label, style: Ink3D.text(13, FontWeight.w600, PlanInk.muted))),
       Center(child: FitLine3D(text: 'Free', style: Ink3D.text(13, FontWeight.w600, PlanInk.muted))),
       for (var k = 0; k < paidNames.length; k++)
         Column(mainAxisSize: MainAxisSize.min, children: [
@@ -503,199 +507,6 @@ class PlanChoiceChip3D extends StatelessWidget {
       ),
     );
   }
-}
-
-class PlanCycleCard3D extends StatelessWidget {
-  const PlanCycleCard3D({
-    super.key,
-    required this.tone,
-    required this.art,
-    required this.title,
-    required this.subtitle,
-    required this.price,
-    required this.perMonth,
-    required this.best,
-    required this.selected,
-    required this.onTap,
-    this.unavailableText,
-    this.onRetry,
-    this.subtitleLoading = false,
-  });
-
-  final ListingTone tone;
-  final String art;
-  final String title;
-  final String subtitle;
-  final String? price;
-  final String? perMonth;
-  final bool best;
-  final bool selected;
-  final VoidCallback onTap;
-  final String? unavailableText;
-  final VoidCallback? onRetry;
-  final bool subtitleLoading;
-
-  static const double topRoom = 42;
-
-  Widget _bone(double w, double h, double r) => Container(
-        width: DS.s(w),
-        height: DS.s(h),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.4), borderRadius: DS.circular(r)),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final width = PlanLook.narrowness(context);
-    final narrow = width < Form3D.narrow;
-    final compact = width < 380;
-    final artSize = narrow ? 64.0 : (compact ? 76.0 : 88.0);
-    final left = DS.s(narrow ? 76.0 : (compact ? 90.0 : 104.0));
-    final k = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-    final stackAlways = narrow || MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    final white = Colors.white;
-    final soft = Colors.white.withValues(alpha: 0.94);
-    final ua = unavailableText;
-    final p = price;
-
-    final Widget priceSlot;
-    final Widget perSlot;
-    if (ua != null) {
-      priceSlot = Text(ua, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: Ink3D.text(12, FontWeight.w700, white, height: 1.15));
-      perSlot = onRetry == null
-          ? SizedBox(height: DS.s(18))
-          : Tap3D(
-              onTap: onRetry,
-              label: 'Retry',
-              exclude: true,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: DS.s(12), vertical: DS.s(1)),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(9)),
-                child: Text('Retry', style: Ink3D.text(11, FontWeight.w700, PlanInk.good)),
-              ),
-            );
-    } else if (p == null) {
-      priceSlot = _bone(58, 20, 6);
-      perSlot = _bone(56, 8, 4);
-    } else {
-      priceSlot = FitLine3D(text: p, style: Ink3D.text(22, FontWeight.w700, white, height: 1.1));
-      final pm = perMonth;
-      perSlot = pm == null || pm.isEmpty ? SizedBox(height: DS.s(18)) : FitLine3D(text: pm, style: Ink3D.text(11, FontWeight.w500, soft));
-    }
-
-    final card = Container(
-      constraints: BoxConstraints(minHeight: DS.s(128)),
-      padding: EdgeInsets.fromLTRB(left, DS.s(12), DS.s(14), DS.s(12)),
-      decoration: BoxDecoration(
-        gradient: tone.gradient,
-        borderRadius: DS.br(CardRadius.card),
-        border: Border.all(color: selected ? Colors.white : Colors.transparent, width: DS.s(3)),
-        boxShadow: selected ? tone.glow(blur: 14, dy: 6) : null,
-      ),
-      child: Row(children: [
-        Expanded(
-          child: LayoutBuilder(builder: (context, box) {
-            final scaler = MediaQuery.textScalerOf(context);
-            final titleStyle = Ink3D.text(17, FontWeight.w700, white);
-            final uaStyle = Ink3D.text(12, FontWeight.w700, white, height: 1.15);
-            final titleW = _textWidth(title, titleStyle, scaler);
-            final room = box.maxWidth - titleW - DS.gh(8);
-            final noteBelow = ua != null && onRetry == null && !stackAlways && _textWidth(ua, uaStyle, scaler) > room;
-            final inRow = !stackAlways &&
-                (noteBelow ||
-                    (ua != null
-                        ? _wrapsInTwo(ua, uaStyle, scaler, room)
-                        : (p != null ? _textWidth(p, Ink3D.text(22, FontWeight.w700, white), scaler) : DS.s(58.0)) <= room));
-            final Widget titleBlock;
-            if (inRow) {
-              titleBlock = SizedBox(
-                height: DS.s(30) * k,
-                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: noteBelow
-                    ? [Expanded(child: FitLine3D(text: title, style: titleStyle))]
-                    : ua != null
-                        ? [
-                            SizedBox(width: titleW.ceilToDouble() + 1, child: FitLine3D(text: title, style: titleStyle)),
-                            Gap.h(8),
-                            Expanded(child: Align(alignment: Alignment.centerRight, child: priceSlot)),
-                          ]
-                        : [
-                            Expanded(child: FitLine3D(text: title, style: titleStyle)),
-                            Gap.h(8),
-                            ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6), child: priceSlot),
-                          ]),
-              );
-            } else {
-              titleBlock = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                SizedBox(height: DS.s(26) * k, child: Align(alignment: Alignment.centerLeft, child: FitLine3D(text: title, style: titleStyle))),
-                Gap.v(4),
-                SizedBox(height: DS.s(30) * k, child: Align(alignment: Alignment.centerRight, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth), child: priceSlot))),
-              ]);
-            }
-            final per = noteBelow ? Text(ua, maxLines: 1, overflow: TextOverflow.ellipsis, style: uaStyle) : perSlot;
-            return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SizedBox(
-                height: DS.s(20),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: best
-                      ? Container(
-                          padding: EdgeInsets.symmetric(horizontal: DS.s(8), vertical: DS.s(2)),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(9)),
-                          child: Text('BEST VALUE', style: Ink3D.text(10, FontWeight.w700, PlanInk.good, letterSpacing: 0.6)),
-                        )
-                      : null,
-                ),
-              ),
-              Gap.v(6),
-              titleBlock,
-              Gap.v(6),
-              SizedBox(height: DS.s(20) * k, child: Align(alignment: Alignment.centerRight, child: per)),
-              Gap.v(4),
-              SizedBox(
-                height: DS.s(18) * k,
-                child: subtitleLoading
-                    ? Align(alignment: Alignment.centerLeft, child: _bone(110, 8, 4))
-                    : Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(subtitle, maxLines: 1, softWrap: false, style: Ink3D.text(11.5, FontWeight.w500, soft, height: 1.3)))),
-              ),
-            ]);
-          }),
-        ),
-        Gap.h(10),
-        Container(
-          width: DS.s(26),
-          height: DS.s(26),
-          decoration: BoxDecoration(color: selected ? Colors.white : Colors.white.withValues(alpha: 0.35), shape: BoxShape.circle),
-          child: selected ? Icon(Icons.check_rounded, size: DS.s(16), color: tone.g2) : null,
-        ),
-      ]),
-    );
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(topRoom), DS.s(18), 0),
-      child: Tap3D(
-        onTap: onTap,
-        label: '$title${p == null ? '' : ', $p'}',
-        selected: selected,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Opacity(opacity: selected ? 1 : 0.8, child: card),
-          Positioned(
-            left: DS.s(8),
-            top: DS.s(narrow ? -22 : (compact ? -26 : -32)),
-            child: ExcludeSemantics(child: Art3D(asset: art, size: artSize, halo: artSize + 4, haloColor: Colors.white.withValues(alpha: 0.22), shadowBlur: 5, shadowOffset: const Offset(4, 6))),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-bool _wrapsInTwo(String text, TextStyle style, TextScaler scaler, double width) {
-  if (width <= 0) return false;
-  final widest = text.split(' ').fold<double>(0, (m, w) => math.max(m, _textWidth(w, style, scaler)));
-  if (widest > width) return false;
-  final tp = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 2)..layout(maxWidth: width);
-  final ok = !tp.didExceedMaxLines;
-  tp.dispose();
-  return ok;
 }
 
 double _textWidth(String text, TextStyle style, TextScaler scaler) {
@@ -1161,6 +972,7 @@ class PlanStatusSheet3D extends StatelessWidget {
     required this.waiting,
     this.ring,
     this.onDone,
+    this.doneLabel = 'Done',
   });
 
   final ListingTone tone;
@@ -1171,6 +983,7 @@ class PlanStatusSheet3D extends StatelessWidget {
   final bool waiting;
   final Animation<double>? ring;
   final VoidCallback? onDone;
+  final String doneLabel;
 
   static const double artRoom = 86;
   static const double height = 276;
@@ -1191,7 +1004,7 @@ class PlanStatusSheet3D extends StatelessWidget {
                 ),
             ]),
           )
-        : PlanBarButton(tone: tone, label: 'Done', onTap: onDone);
+        : PlanBarButton(tone: tone, label: doneLabel, onTap: onDone);
     final r = ring;
     return Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
       Padding(

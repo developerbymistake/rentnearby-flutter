@@ -132,7 +132,7 @@ void main() {
     expect(find.text('Sightseeing 3 days'), findsOneWidget);
     expect(find.text('Drop'), findsOneWidget);
     expect(find.text('4 days · 3 nights · 18 to 21 Dec'), findsOneWidget);
-    expect(find.text('Kathgodam to Nainital, Ranikhet'), findsOneWidget);
+    expect(find.text('Kathgodam to Nainital'), findsOneWidget);
     expect(find.text('4 seater · 2 travellers'), findsOneWidget);
     expect(find.text('Decline'), findsOneWidget);
     expect(find.text('Accept'), findsOneWidget);

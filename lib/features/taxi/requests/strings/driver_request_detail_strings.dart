@@ -63,13 +63,19 @@ class DriverRequestDetailStrings {
 
   static String dayTitle(int day, String date) => 'Day $day · $date';
 
-  static String km(int km, int minutes) => '$km km · ${duration(minutes)}';
+  static const String taxiStays = 'Taxi stays with you';
+  static const String sectionPlaces = 'Places';
 
-  static String duration(int minutes) {
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    if (h == 0) return '$m m';
-    return m == 0 ? '$h h' : '$h h $m m';
+  /// Event drop (07 3.4): the event place, its date and the start time.
+  static String eventDrop(String place, String date, String? time) => time == null || time.isEmpty ? '$place · $date' : '$place · $date, ${time12(time)}';
+
+  /// "18:00" -> "6:00 PM".
+  static String time12(String hhmm) {
+    final parts = hhmm.split(':');
+    final h = int.tryParse(parts.first) ?? 0;
+    final m = parts.length > 1 ? parts[1].padLeft(2, '0').substring(0, 2) : '00';
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    return '$h12:$m ${h < 12 ? 'AM' : 'PM'}';
   }
 
   static const List<String> _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

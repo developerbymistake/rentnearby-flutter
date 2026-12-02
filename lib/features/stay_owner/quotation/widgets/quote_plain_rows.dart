@@ -78,10 +78,12 @@ class QuotePlainRowsCard extends StatelessWidget {
 
 // Empty or error message card, no art.
 class QuoteMessageCard extends StatelessWidget {
-  const QuoteMessageCard({super.key, required this.title, this.message});
+  const QuoteMessageCard({super.key, required this.title, this.message, this.actionLabel, this.onAction});
 
   final String title;
   final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -99,6 +101,11 @@ class QuoteMessageCard extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.only(top: DS.gv(6)),
                     child: Text(message!, textAlign: TextAlign.center, style: QuoteText.small),
+                  ),
+                if (actionLabel != null && onAction != null)
+                  Padding(
+                    padding: EdgeInsets.only(top: DS.gv(12)),
+                    child: Center(child: StayPill(label: actionLabel!, kind: StayPillKind.outline, onTap: onAction)),
                   ),
               ],
             ),

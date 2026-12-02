@@ -1,22 +1,35 @@
 import 'package:bakhli/features/trip/controllers/trip_supply_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// 07 D11 / 3.5: the stay window is the plan's dates from today; the list query carries guests, nights and check-in.
 void main() {
-  group('FX-24 the stay list asks for the nights on screen', () {
-    test('no asked nights: the leg start and all its nights', () {
-      expect(TripSupplyController.partyWindow(3, 4, const []), (firstDay: 3, nights: 4));
+  final dec6 = DateTime(2026, 12, 6);
+  final dec8 = DateTime(2026, 12, 8);
+
+  group('the stay window by dates', () {
+    test('before the trip: arrival to leaving day', () {
+      final w = StayWindow.of(dec6, dec8, DateTime(2026, 12, 1))!;
+      expect(w.checkIn, dec6);
+      expect(w.checkOut, dec8);
+      expect(w.nights, 2);
+      expect(w.nightDates, [dec6, DateTime(2026, 12, 7)]);
     });
 
-    test('Ask last night: the first asked night and one night', () {
-      expect(TripSupplyController.partyWindow(3, 4, const [6]), (firstDay: 6, nights: 1));
+    test('during the trip: past nights are trimmed', () {
+      final w = StayWindow.of(dec6, dec8, DateTime(2026, 12, 7))!;
+      expect(w.checkIn, DateTime(2026, 12, 7));
+      expect(w.nights, 1);
     });
 
-    test('two asked nights out of order, duplicates and days outside the leg are ignored', () {
-      expect(TripSupplyController.partyWindow(3, 4, const [5, 4, 4, 9, 1]), (firstDay: 4, nights: 2));
+    test('on the leaving day there is no night left; no dates no window', () {
+      expect(StayWindow.of(dec6, dec8, dec8)!.isEmpty, isTrue);
+      expect(StayWindow.of(null, dec8, dec6), isNull);
     });
+  });
 
-    test('a leg of zero days still asks one night', () {
-      expect(TripSupplyController.partyWindow(1, 0, const []), (firstDay: 1, nights: 1));
-    });
+  test('party params: guests = adults + children, nights and check-in of the window', () {
+    final w = StayWindow.of(dec6, dec8, DateTime(2026, 12, 1));
+    expect(TripSupplyController.partyParams(guests: 3, window: w), {'guests': 3, 'nights': 2, 'checkIn': '2026-12-06'});
+    expect(TripSupplyController.partyParams(guests: 0, window: null), {'guests': 1});
   });
 }

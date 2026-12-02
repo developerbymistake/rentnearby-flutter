@@ -91,6 +91,7 @@ class _PostJobScreenState extends State<PostJobScreen> {
         _close();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: JobsLook.pageColor,
         body: Obx(() => AppLoadingOverlay(
               isLoading: _ctrl.isSubmitting.value,
@@ -101,8 +102,8 @@ class _PostJobScreenState extends State<PostJobScreen> {
                 child: SafeArea(
                   bottom: false,
                   child: Column(children: [
-                    Expanded(child: _body()),
-                    _bottomBar(),
+                    Expanded(child: KeyboardShield(child: _body())),
+                    KeyboardDock(safeArea: false, child: _bottomBar()),
                   ]),
                 ),
               ),
@@ -122,14 +123,13 @@ class _PostJobScreenState extends State<PostJobScreen> {
             subtitle: StayWorkStrings.jobStepLine(_ctrl.step.value),
             onBack: _ctrl.isSubmitting.value ? null : _close,
           ),
-          if (MediaQuery.viewInsetsOf(context).bottom <= 0)
-            StepProgressHeader(
-              tone: _look,
-              labels: _steps,
-              current: _ctrl.step.value,
-              activeLabelColor: Ink3D.title,
-              margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(16), DS.s(18), 0),
-            ),
+          StepProgressHeader(
+            tone: _look,
+            labels: _steps,
+            current: _ctrl.step.value,
+            activeLabelColor: Ink3D.title,
+            margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(16), DS.s(18), 0),
+          ),
           _blockBanner(),
         ],
       );

@@ -1,7 +1,10 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
+import 'package:bakhli/controllers/location_controller.dart';
+import 'package:bakhli/design/extra/ext_stay_owner.dart';
+import 'package:bakhli/features/taxi_driver/strings/taxi_photo_strings.dart';
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_taxi_owner.dart';
-import 'package:bakhli/design/extra/list_rows_3d.dart';
 import 'package:bakhli/features/owner_core/plan/plan_keys.dart';
 import 'package:bakhli/features/taxi/models/taxi_owner_model.dart' hide TaxiRoutePlace;
 import 'package:bakhli/features/taxi/models/taxi_vehicle_type_model.dart';
@@ -19,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
+import '../../../support/page_keyboard_probe.dart';
 import '../../../support/real_phone.dart';
 import 'taxi_setup_fixtures.dart';
 
@@ -136,6 +140,14 @@ Future<void> _tapText(WidgetTester t, String text) async {
   await t.pump(const Duration(milliseconds: 500));
 }
 
+const _routeHeading = TaxiSetupStrings.routeTitleOne;
+const _rateHeading = TaxiSetupStrings.rateTitle;
+
+Future<void> _tapBack(WidgetTester t) async {
+  await t.tap(find.byKey(TaxiWizardKeys.back));
+  await _settle(t);
+}
+
 Future<void> _next(WidgetTester t) async {
   await _tapText(t, TaxiSetupStrings.next);
   await _settle(t);
@@ -174,14 +186,11 @@ TaxiOwnerModel _ready({int? rate = 2500, int? km = 120}) =>
 void main() {
   tearDown(tearDownTaxiSetup);
 
-  test('the wizard has six steps and the last one is Review', () {
-    expect(TaxiSetupStrings.wizardSteps, hasLength(6));
-    expect(TaxiSetupStrings.wizardLabels, hasLength(6));
-    for (final s in TaxiSetupStrings.wizardSteps) {
-      expect(s, contains('of 6'));
-    }
-    expect(TaxiSetupStrings.wizardSteps.last, 'Step 6 of 6 · Review');
-    expect(TaxiSetupStrings.wizardLabels.last, 'Review');
+  test('the wizard has seven steps (Taxi photos is step 2) and the last one is Review', () {
+    expect(TaxiWizardStep.onboardingFlow, hasLength(7));
+    expect(TaxiWizardStep.onboardingFlow[1], TaxiWizardStep.photos);
+    expect(TaxiWizardStep.onboardingFlow.last, TaxiWizardStep.review);
+    expect(TaxiWizardStep.editFlow, [TaxiWizardStep.vehicle, TaxiWizardStep.driver, TaxiWizardStep.base]);
   });
 
   test('Review lines follow mock P7: name · licence added, phone when no name, arrow route', () {
@@ -244,7 +253,7 @@ void main() {
   testWidgets('a resumed draft opens on the Route page: one form, Next, no list, meter or add row', (t) async {
     _setUp(setupTaxi(step1: true, identity: true));
     await _open(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[3]), findsOneWidget);
+    expect(find.text(_routeHeading), findsOneWidget);
     expect(find.text(TaxiSetupStrings.addOneRoute), findsOneWidget);
     expect(find.byKey(const ValueKey('routes_meter_chip')), findsNothing);
     expect(find.byKey(const ValueKey('routes_add_locked')), findsNothing);
@@ -255,7 +264,7 @@ void main() {
     expect(find.textContaining('Plus'), findsNothing);
     expect(find.textContaining('Upgrade'), findsNothing);
     expect(find.byType(TaxiRouteCard3D), findsNothing);
-    expect(find.text(TaxiSetupStrings.routeNumber(1)), findsOneWidget);
+    expect(find.text(TaxiSetupStrings.routeNumber(1)), findsNothing, reason: 'mock TD5: no card title, one flat form');
     expect(find.text(TaxiSetupStrings.next), findsOneWidget);
     expect(find.text(TaxiSetupStrings.save), findsNothing);
     await _close(t);
@@ -268,11 +277,11 @@ void main() {
     await _next(t);
     expect(c.calls, ['routes']);
     expect(c.routePayloads.single, hasLength(1));
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
 
-    await _tapText(t, 'Back');
+    await _tapBack(t);
     await _settle(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[3]), findsOneWidget);
+    expect(find.text(_routeHeading), findsOneWidget);
     expect(find.byType(TaxiRouteCard3D), findsNothing, reason: 'no list row in onboarding');
     expect(find.text('Almora'), findsOneWidget);
     expect(find.text('2400'), findsOneWidget);
@@ -280,47 +289,48 @@ void main() {
 
     await _next(t);
     expect(c.calls, ['routes'], reason: 'unchanged route is not sent again');
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     await _close(t);
   });
 
   testWidgets('a saved route reopens filled with no Edit or Delete row', (t) async {
     final c = _setUp(_ready());
     await _open(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[3]), findsOneWidget);
+    expect(find.text(_routeHeading), findsOneWidget);
     expect(find.byType(TaxiRouteCard3D), findsNothing);
     expect(find.byIcon(Icons.edit_rounded), findsNothing);
     expect(find.text('Almora'), findsOneWidget);
     expect(find.text('2400'), findsOneWidget);
     await _next(t);
     expect(c.calls, isEmpty);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     await _close(t);
   });
 
   testWidgets('the Rate page shows Next; Next saves the rate and opens Review with the five cards', (t) async {
     final c = _setUp(_ready(rate: null, km: null));
     await _open(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     expect(find.text(TaxiSetupStrings.submit), findsNothing);
     await t.enterText(find.byType(EditableText).at(0), '2500');
     await t.enterText(find.byType(EditableText).at(1), '120');
     await t.pump();
     await _next(t);
     expect(c.calls, ['rate']);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     expect(find.text(TaxiSetupStrings.submit), findsOneWidget);
-    for (final title in [TaxiReviewStrings.vehicle, TaxiReviewStrings.driver, TaxiReviewStrings.base, TaxiReviewStrings.route, TaxiReviewStrings.dayRate]) {
-      expect(find.descendant(of: find.byType(SummaryRow3D), matching: find.text(title)), findsOneWidget);
+    for (final step in [TaxiWizardStep.vehicle, TaxiWizardStep.photos, TaxiWizardStep.driver, TaxiWizardStep.base, TaxiWizardStep.route, TaxiWizardStep.rate]) {
+      expect(find.byKey(TaxiWizardKeys.reviewRow(step)), findsOneWidget);
     }
-    expect(find.text(TaxiReviewStrings.edit), findsNWidgets(5));
+    expect(find.byType(SummaryRow3D), findsNothing, reason: 'mock TD7: text only rows');
+    expect(find.text(TaxiReviewStrings.edit), findsNWidgets(6));
+    expect(find.text('No photos yet'), findsOneWidget);
     expect(find.text('Maruti Ertiga · 6 seats · UK 04 TA 2231'), findsOneWidget);
     expect(find.text('Pradeep Kumar · licence added'), findsOneWidget);
-    expect(find.text(TaxiReviewStrings.sub), findsNothing, reason: 'shown inside the step line');
-    expect(find.text('Step 6 of 6 · Check everything, then send'), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     expect(find.text('Haldwani, Nainital'), findsOneWidget);
     expect(find.text('Haldwani → Almora · ₹2,400'), findsOneWidget);
     expect(find.text('₹2,500 · 120 km a day'), findsOneWidget);
@@ -332,7 +342,7 @@ void main() {
     await _open(t);
     await _next(t);
     expect(c.calls, isEmpty);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     await _close(t);
   });
 
@@ -340,11 +350,11 @@ void main() {
     final c = _setUp(_ready());
     await _openOverMain(t, c);
     await _next(t);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     await _submitAndAnswer(t, TaxiReviewStrings.notNow);
     expect(c.calls, isEmpty);
     expect(find.text(TaxiReviewStrings.confirmTitle), findsNothing);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     await _submitAndAnswer(t, TaxiReviewStrings.send);
     expect(c.calls, ['submit']);
     expect(find.text('MAIN'), findsOneWidget);
@@ -354,14 +364,14 @@ void main() {
   testWidgets('a failed submit stays on Review and a retry submits again', (t) async {
     final c = _setUp(_ready(rate: null, km: null), submitFails: 1);
     await _openOverMain(t, c);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     await t.enterText(find.byType(EditableText).at(0), '2500');
     await t.enterText(find.byType(EditableText).at(1), '120');
     await t.pump();
     await _next(t);
     await _submitAndAnswer(t, TaxiReviewStrings.send);
     expect(c.calls, ['rate', 'submit']);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     await _submitAndAnswer(t, TaxiReviewStrings.send);
     expect(c.calls, ['rate', 'submit', 'submit']);
     expect(find.text('MAIN'), findsOneWidget);
@@ -372,16 +382,16 @@ void main() {
     final c = _setUp(_ready());
     await _open(t);
     await _next(t);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
-    await _editCard(t, 3);
-    expect(find.text(TaxiSetupStrings.wizardSteps[3]), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
+    await _editCard(t, 4);
+    expect(find.text(_routeHeading), findsOneWidget);
     expect(find.text('Almora'), findsOneWidget);
     await t.enterText(find.byType(EditableText).first, '2600');
     await t.pump();
     await _next(t);
     expect(c.calls, ['routes']);
     expect(c.routePayloads.single.single['fare'], 2600);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     expect(find.text('Haldwani → Almora · ₹2,600'), findsOneWidget);
     await _close(t);
   });
@@ -390,13 +400,13 @@ void main() {
     final c = _setUp(_ready());
     await _open(t);
     await _next(t);
-    await _editCard(t, 4);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    await _editCard(t, 5);
+    expect(find.text(_rateHeading), findsOneWidget);
     await t.enterText(find.byType(EditableText).at(0), '3000');
     await t.pump();
     await _next(t);
     expect(c.calls, ['rate']);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     expect(find.text('₹3,000 · 120 km a day'), findsOneWidget);
     await _close(t);
   });
@@ -405,10 +415,10 @@ void main() {
     final c = _setUp(_ready());
     await _open(t);
     await _next(t);
-    await _editCard(t, 1);
-    expect(find.text(TaxiSetupStrings.wizardSteps[1]), findsOneWidget);
+    await _editCard(t, 2);
+    expect(find.text(TaxiSetupStrings.driverHeading), findsOneWidget);
     await _next(t);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     expect(c.calls, isEmpty);
     await _close(t);
   });
@@ -418,21 +428,21 @@ void main() {
     await _open(t);
     await _next(t);
     await _editCard(t, 0);
-    expect(find.text(TaxiSetupStrings.wizardSteps[0]), findsOneWidget);
+    expect(find.text(TaxiSetupStrings.vehicleHeading), findsOneWidget);
     expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
-    expect(find.text('Back'), findsOneWidget);
+    expect(find.byKey(TaxiWizardKeys.back), findsOneWidget);
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
 
-    await _editCard(t, 3);
+    await _editCard(t, 4);
     await t.enterText(find.byType(EditableText).first, '2900');
     await t.pump();
-    await _tapText(t, 'Back');
+    await _tapBack(t);
     await _settle(t);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     expect(find.text('Haldwani → Almora · ₹2,400'), findsOneWidget);
-    await _editCard(t, 3);
+    await _editCard(t, 4);
     expect(find.text('2400'), findsOneWidget);
     expect(c.calls, isEmpty);
     await _close(t);
@@ -442,10 +452,10 @@ void main() {
     _setUp(_ready());
     await _open(t);
     await _next(t);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
-    await _tapText(t, 'Back');
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
+    await _tapBack(t);
     await _settle(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     await _close(t);
   });
 
@@ -456,9 +466,9 @@ void main() {
     await t.pump();
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[3]), findsOneWidget);
+    expect(find.text(_routeHeading), findsOneWidget);
     await _next(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     expect(find.text('3100'), findsOneWidget);
     expect(c.calls, isEmpty);
     await _close(t);
@@ -467,12 +477,12 @@ void main() {
   testWidgets('page 1 of a gated draft shows the menu button and Back stays put without the one-time correction', (t) async {
     _setUp(null);
     await _open(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[0]), findsOneWidget);
+    expect(find.text(TaxiSetupStrings.vehicleHeading), findsOneWidget);
     expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
     expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
     await t.binding.handlePopRoute();
     await _settle(t);
-    expect(find.text(TaxiSetupStrings.wizardSteps[0]), findsOneWidget);
+    expect(find.text(TaxiSetupStrings.vehicleHeading), findsOneWidget);
     await _close(t);
   });
 
@@ -485,7 +495,7 @@ void main() {
       afterLoad: setupTaxi(status: TaxiStatus.pendingReview, step1: true, identity: true, routes: route, rate: 2500, km: 120),
     );
     await _openOverMain(t, c);
-    expect(find.text(TaxiSetupStrings.wizardSteps[4]), findsOneWidget);
+    expect(find.text(_rateHeading), findsOneWidget);
     await _next(t);
     await _submitAndAnswer(t, TaxiReviewStrings.send);
     expect(c.calls, ['submit', 'load']);
@@ -501,7 +511,179 @@ void main() {
     await _submitAndAnswer(t, TaxiReviewStrings.send);
     expect(c.calls, ['submit', 'load']);
     expect((Get.find<AuthController>() as SetupAuth).refreshes, 0);
-    expect(find.text(TaxiReviewStrings.stepLine), findsOneWidget);
+    expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     await _close(t);
+  });
+
+  testWidgets('keyboard per frame on Vehicle (320x568 @1.3): header and steps fixed, the footer rides the keyboard, caret visible', (t) async {
+    DS.applyApproved();
+    addTearDown(DS.debugReset);
+    _setUp(null);
+    await t.pumpWidget(const SizedBox.shrink());
+    await pumpPhone(t, const TaxiVehicleScreen(onboarding: true), size: pageProbeSize, textScale: pageProbeTextScale, toastHost: true);
+    await _settle(t);
+    final cta = find.byKey(FlowCta.nextKey);
+    final field = find.byType(TextField).first;
+    await t.ensureVisible(field);
+    await t.pump();
+    await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.menu), stepBar: find.byType(FlowStepBar), cta: cta, field: field);
+    await _close(t);
+  });
+
+  group('ON-X taxi wizard frames (onboarding mock TD2..TD7)', () {
+    const photo1 = TaxiPhotoItem(id: 'p1', url: 'https://res.cloudinary.com/x/p1.jpg');
+    const photo2 = TaxiPhotoItem(id: 'p2', url: 'https://res.cloudinary.com/x/p2.jpg');
+    TaxiOwnerModel vehicleDone({List<TaxiPhotoItem> photos = const []}) =>
+        setupTaxi(step1: true, identity: false, plateUrl: 'https://res.cloudinary.com/x/plate.jpg', displayPhotos: photos);
+
+    testWidgets('TD2 Vehicle: seven segment bar on step 1, no taxi photo block, Next opens Taxi photos', (t) async {
+      _setUp(vehicleDone());
+      await _open(t);
+      expect(find.text(TaxiSetupStrings.vehicleHeading), findsOneWidget);
+      final bar = t.widget<FlowStepBar>(find.byType(FlowStepBar));
+      expect(bar.count, 7);
+      expect(bar.index, 0);
+      expect(find.text(TaxiPhotoStrings.displayTitle), findsNothing);
+      expect(find.byKey(TaxiWizardKeys.menu), findsOneWidget);
+      await _next(t);
+      expect(find.text(TaxiPhotoStrings.photosTitle), findsOneWidget);
+      expect(t.widget<FlowStepBar>(find.byType(FlowStepBar)).index, 1);
+      await _close(t);
+    });
+
+    testWidgets('TDP1 Taxi photos empty: label, quiet Skip, 0 of 6, drop zone; Skip opens Driver details', (t) async {
+      _setUp(vehicleDone());
+      await _open(t);
+      await _next(t);
+      for (final s in [TaxiPhotoStrings.photosTitle, TaxiPhotoStrings.photosSub, TaxiPhotoStrings.photosLabel, TaxiSetupStrings.skip, TaxiPhotoStrings.addTaxiPhotos, TaxiPhotoStrings.cameraOrGallery]) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.text('0 of ${TaxiOptionSets.maxPhotos}'), findsOneWidget);
+      expect(find.byKey(TaxiWizardKeys.photosDrop), findsOneWidget);
+      await t.tap(find.byKey(TaxiWizardKeys.photosSkip));
+      await _settle(t);
+      expect(find.text(TaxiSetupStrings.driverHeading), findsOneWidget);
+      await _close(t);
+    });
+
+    testWidgets('TDP2 Taxi photos saved: first is the Cover, remove on each, Add tile, N of 6; remove updates the meter', (t) async {
+      final c = _setUp(vehicleDone(photos: const [photo1, photo2]));
+      await _open(t);
+      await _next(t);
+      expect(find.byType(PhotoTile3D), findsNWidgets(2));
+      expect(find.text(TaxiPhotoStrings.cover), findsOneWidget);
+      expect(find.byTooltip(TaxiPhotoStrings.removePhoto), findsNWidgets(2));
+      expect(find.byKey(TaxiWizardKeys.photosAdd), findsOneWidget);
+      expect(find.text('2 of 6'), findsOneWidget);
+      await t.tap(find.byTooltip(TaxiPhotoStrings.removePhoto).first);
+      await _settle(t);
+      expect(find.text('1 of 6'), findsOneWidget);
+      expect(find.text(TaxiPhotoStrings.cover), findsOneWidget, reason: 'the next photo becomes the cover');
+      expect(c.calls, isEmpty, reason: 'nothing is saved before the base save point');
+      await _close(t);
+    });
+
+    testWidgets('TD3 Driver details: short helpers from the mock, toggle on, Next validates the licence', (t) async {
+      _setUp(vehicleDone());
+      await _open(t);
+      await _next(t);
+      await t.tap(find.byKey(TaxiWizardKeys.photosSkip));
+      await _settle(t);
+      for (final s in [TaxiSetupStrings.driverHeading, TaxiSetupStrings.driverSub, TaxiSetupStrings.licenceNumber, TaxiSetupStrings.dlShortHelp, TaxiSetupStrings.dateOfBirth, TaxiSetupStrings.keptShort, 'WhatsApp Number', 'Same as my login number', TaxiSetupStrings.contactNote]) {
+        expect(find.text(s), findsWidgets, reason: s);
+      }
+      expect(find.byType(FormSectionCard), findsNothing);
+      await _next(t);
+      expect(find.text(TaxiSetupStrings.driverHeading), findsOneWidget, reason: 'licence required');
+      await _close(t);
+    });
+
+    testWidgets('TD4g Base with no GPS: full-screen map step, wait text, confirm card, no 500 m claim', (t) async {
+      _setUp(_ready(), canCorrect: false);
+      Get.find<LocationController>().userLocation.value = null;
+      await _open(t);
+      await _next(t);
+      await _editCard(t, 3);
+      expect(find.byKey(TaxiWizardKeys.baseCard), findsOneWidget);
+      expect(find.text(TaxiSetupStrings.baseHeading), findsOneWidget);
+      expect(find.text(TaxiSetupStrings.gettingLocation), findsOneWidget);
+      expect(find.text(TaxiSetupStrings.waitingGps), findsOneWidget);
+      expect(find.text(TaxiSetupStrings.confirmLocation), findsOneWidget);
+      expect(find.text('Search city'), findsOneWidget);
+      expect(find.textContaining('500 m'), findsNothing);
+      expect(find.byType(FlowStepBar), findsOneWidget);
+      expect(t.widget<FlowStepBar>(find.byType(FlowStepBar)).index, 3);
+      await _close(t);
+    });
+
+    testWidgets('TD7 Review lists Taxi photos with the count', (t) async {
+      _setUp(setupTaxi(step1: true, identity: true, routes: [setupRoute('r1', 'Haldwani', 'Almora', 2400)], rate: 2500, km: 120, displayPhotos: const [photo1, photo2]));
+      await _open(t);
+      await _next(t);
+      expect(find.text(TaxiReviewStrings.photos), findsOneWidget);
+      expect(find.text('2 photos · first is the cover'), findsOneWidget);
+      await _editCard(t, 1);
+      expect(find.text(TaxiPhotoStrings.photosTitle), findsOneWidget);
+      await _close(t);
+    });
+
+    for (final frame in ['TD2', 'TDP1', 'TDP2', 'TD3', 'TD4g', 'TD5', 'TD6', 'TD7']) {
+      testWidgets('golden $frame at 360x800', (t) async {
+        const fromReady = {'TD4g', 'TD5', 'TD6', 'TD7'};
+        _setUp(fromReady.contains(frame) ? _ready() : vehicleDone(photos: frame == 'TDP2' ? const [photo1, photo2] : const []));
+        if (frame == 'TD4g') Get.find<LocationController>().userLocation.value = null;
+        await t.pumpWidget(const SizedBox.shrink());
+        await pumpPhone(t, const TaxiVehicleScreen(onboarding: true), size: const Size(360, 800), toastHost: true);
+        await _settle(t);
+        if (frame == 'TDP1' || frame == 'TDP2' || frame == 'TD3') await _next(t);
+        if (frame == 'TD3') {
+          await t.tap(find.byKey(TaxiWizardKeys.photosSkip));
+          await _settle(t);
+        }
+        if (frame == 'TD5') {
+          await _tapBack(t);
+          await _settle(t);
+        }
+        if (frame == 'TD7' || frame == 'TD4g') await _next(t);
+        if (frame == 'TD4g') await _editCard(t, 3);
+        await expectLater(find.byType(TaxiVehicleScreen), matchesGoldenFile('goldens/onboarding_$frame.png'));
+        await _close(t);
+      });
+    }
+
+    for (final frame in ['TD2', 'TDP1', 'TD3']) {
+      testWidgets('$frame at 320x568 text 1.3: no overflow', (t) async {
+        DS.applyApproved();
+        addTearDown(DS.debugReset);
+        _setUp(vehicleDone(photos: frame == 'TDP1' ? const [photo1, photo2] : const []));
+        await t.pumpWidget(const SizedBox.shrink());
+        await pumpPhone(t, const TaxiVehicleScreen(onboarding: true), size: pageProbeSize, textScale: pageProbeTextScale, toastHost: true);
+        await _settle(t);
+        if (frame != 'TD2') await _next(t);
+        if (frame == 'TD3') {
+          await t.tap(find.byKey(TaxiWizardKeys.photosSkip));
+          await _settle(t);
+        }
+        expect(t.takeException(), isNull);
+        await _close(t);
+      });
+    }
+
+    testWidgets('keyboard per frame on Driver details (320x568 @1.3): bar fixed, only the CTA rides, caret visible', (t) async {
+      DS.applyApproved();
+      addTearDown(DS.debugReset);
+      _setUp(vehicleDone());
+      await t.pumpWidget(const SizedBox.shrink());
+      await pumpPhone(t, const TaxiVehicleScreen(onboarding: true), size: pageProbeSize, textScale: pageProbeTextScale, toastHost: true);
+      await _settle(t);
+      await _next(t);
+      await t.tap(find.byKey(TaxiWizardKeys.photosSkip));
+      await _settle(t);
+      final field = find.byType(TextField).first;
+      await t.ensureVisible(field);
+      await t.pump();
+      await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.back), stepBar: find.byType(FlowStepBar), cta: find.byKey(FlowCta.nextKey), field: field);
+      await _close(t);
+    });
   });
 }

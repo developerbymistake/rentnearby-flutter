@@ -9,7 +9,6 @@ import 'package:bakhli/features/buddy/notices/models/notice_models.dart';
 import 'package:bakhli/features/buddy/shared/buddy_json.dart';
 import 'package:bakhli/features/buddy/shared/models/person_models.dart';
 import 'package:bakhli/features/buddy/sharing/models/sharing_models.dart';
-import 'package:bakhli/features/buddy/viewer/models/viewer_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _dir = r'F:\Dhasu\Buddy_resume\contract_samples';
@@ -24,30 +23,10 @@ const _trip = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 void main() {
   group('buddies', () {
-    test('B1 found and not found', () {
-      final f = FindResult.fromJson(_map('b1_find_found'));
-      expect(f.found, isTrue);
-      expect(f.person!.username, 'Bakhli#29583047');
-      expect(f.person!.relation, BuddyRelation.none);
-      expect(FindResult.fromJson(_map('b1_find_not_found')).found, isFalse);
-    });
-
-    test('B1 every relation', () {
-      final rel = [for (final j in _list('b1_find_relations')) FindResult.fromJson(j).person!];
-      expect(rel.map((p) => p.relation), BuddyRelation.values);
-      expect(rel[1].requestId, isNotNull);
-      expect(rel[1].expiresAt, DateTime.utc(2026, 5, 30, 10));
-      expect(FoundPerson.fromJson({'relation': 'somethingNew'}).relation, BuddyRelation.none);
-    });
-
-    test('B5 B8 B11 B14 B16 B17', () {
+    test('B5 B8 B14 B16 B17', () {
       expect(BuddyPerson.fromJson(BuddyJson.map(_map('b5_accept')['buddy'])).username, 'Bakhli#73019462');
-      final b = BuddyList.fromJson(_map('b8_buddies'));
-      expect(b.count, b.items.length);
-      final t = BuddyList.fromJson(_map('b8_buddies_for_trip'));
-      expect(t.items.map((e) => e.tripState), [BuddyTripState.joined, BuddyTripState.invited, BuddyTripState.none]);
-      final sum = BuddySummary.fromJson(_map('b11_summary'));
-      expect([sum.buddies, sum.newBuddies, sum.receivedPending, sum.blocked], [2, 1, 1, 1]);
+      final t = [for (final j in _map('b8_buddies_for_trip')['items'] as List) BuddyItem.fromJson(BuddyJson.map(j))];
+      expect(t.map((e) => e.tripState), [BuddyTripState.joined, BuddyTripState.invited, BuddyTripState.none]);
       final bl = BlockedList.fromJson(_map('b14_blocks'));
       expect(bl.items.single.name, 'Vikas');
       final reasons = [for (final j in _list('b16_report_reasons')) ReportReason.fromJson(j)];
@@ -72,16 +51,12 @@ void main() {
       expect(v.invited, isEmpty);
     });
 
-    test('S2 S12 S16 S17 and the trip sharing block', () {
+    test('S2 S12 S16 and the trip sharing block', () {
       final i = InviteResult.fromJson(_map('s2_invite_result'));
       expect(i.invitedCount, 1);
       expect(i.results.last.memberId, isNull);
       expect(RemoveResult.fromJson(_map('s12_remove')).sharesExpenses, 6);
       expect(BuddyJson.integer(_map('s16_expense_count')['count']), 6);
-      final opts = [for (final j in _list('s17_invite_options')) InviteOption.fromJson(j)];
-      expect(opts.map((o) => o.option), ['Available', 'Available', 'OnTrip', 'InviteSent', 'Full']);
-      expect(opts[1].startDate, isNull);
-      expect(opts.first.startDate, DateTime(2026, 6, 2));
       final block = TripSharingBlock.fromJson(BuddyJson.map(_map('trip_dto_sharing')['sharing']));
       expect(block.isShared, isTrue);
       expect(block.firstTravellers.map((t) => t.initial), ['R', 'A', 'P']);
@@ -102,66 +77,6 @@ void main() {
       });
       expect(lines.single.from.name, 'Aman');
       expect(lines.single.state, 'SaidPaid');
-    });
-  });
-
-  group('viewer', () {
-    test('S7 S8 S13', () {
-      final p = InvitePreview.fromJson(_map('s7_invite_preview'));
-      expect(p.owner.name, 'Rahul');
-      expect(p.legCities, ['Nainital', 'Rishikesh', 'Mussoorie']);
-      expect(p.tripId, isNull);
-      expect(p.endDate, DateTime(2026, 5, 22));
-      expect(BuddyJson.str(_map('s8_accept')['tripId']), _trip);
-      expect(LeaveResult.fromJson(_map('s13_leave')).hasShare, isTrue);
-    });
-
-    test('S14 view and its cache round trip', () {
-      final t = ViewerTrip.fromJson(_map('s14_view'));
-      expect(t.legs.length, 3);
-      expect(t.days.single.spots.length, 4);
-      expect(t.days.single.spots.last.travelMinutesToNext, isNull);
-      expect(t.stay!.items.single.stayName, 'Snow View Hotel');
-      expect(t.taxi!.driverFirstName, 'Suresh');
-      expect(t.expenses.openPayments, 1);
-      final again = ViewerTrip.fromJson(jsonDecode(jsonEncode(t.toJson())) as Map<String, dynamic>);
-      expect(again.toJson(), t.toJson());
-      final empty = ViewerTrip.fromJson(_map('s14_view_empty'));
-      expect(empty.stay!.state, ViewerBookingState.notAdded);
-      expect(empty.taxi!.vehicleType, isNull);
-    });
-
-    test('S14 hidden stay and taxi stay null, money always comes', () {
-      final j = _map('s14_view')
-        ..['stay'] = null
-        ..remove('taxi')
-        ..['detailsLocked'] = true;
-      final t = ViewerTrip.fromJson(j);
-      expect(t.detailsLocked, isTrue);
-      expect(t.stay, isNull);
-      expect(t.taxi, isNull);
-      expect(t.expenses.openPayments, 1);
-      final again = ViewerTrip.fromJson(jsonDecode(jsonEncode(t.toJson())) as Map<String, dynamic>);
-      expect(again.stay, isNull);
-      expect(again.taxi, isNull);
-      expect(again.detailsLocked, isTrue);
-      expect(ViewerTrip.fromJson(_map('s14_view')..remove('detailsLocked')).detailsLocked, isFalse);
-    });
-
-    test('S15 shared trips', () {
-      final s = SharedTrips.fromJson(_map('s15_shared'));
-      expect(s.items.single.stayState, 'booked');
-      expect(s.invites.single.ownerName, 'Neha');
-      expect(s.former.single.myNet, -11816);
-      expect(s.counts.upcoming, 1);
-    });
-
-    test('S7 and S14 refusal data', () {
-      final ended = InviteEnded.fromJson({'reason': 'Expired', 'title': 'Goa', 'ownerName': 'Neha'});
-      expect(ended.reason, 'Expired');
-      final not = NotOnTripInfo.fromJson({'hasShare': true, 'title': 'Hills', 'endedHow': 'Removed', 'startDate': '2026-05-16'});
-      expect(not.removed, isTrue);
-      expect(not.startDate, DateTime(2026, 5, 16));
     });
   });
 
@@ -279,9 +194,9 @@ void main() {
       final p = NoticePage.fromJson(_map('n1_notices'));
       final kinds = p.items.map((n) => n.kind).toSet();
       expect(kinds.every(NoticeKinds.known), isTrue);
-      expect(kinds, containsAll(NoticeKinds.all.take(8)));
+      expect(kinds, containsAll([NoticeKinds.friendRequest, NoticeKinds.planInvite, NoticeKinds.memberRemoved, NoticeKinds.planDeleted]));
       expect(p.unread, 5);
-      final deleted = p.items.firstWhere((n) => n.kind == NoticeKinds.tripDeleted);
+      final deleted = p.items.firstWhere((n) => n.kind == NoticeKinds.planDeleted);
       expect(deleted.tripTitle, isNull);
       expect(deleted.args['deletedTripId'], isNotNull);
       expect(p.items.first.markedRead().isRead, isTrue);
@@ -295,9 +210,18 @@ void main() {
     });
   });
 
-  test('every error type of errors.json is a BuddyErrorTypes const or an existing type', () {
+  const deletedTypes = ['AlreadyBuddies', 'TryLater', 'WaitingLimit', 'BuddyLimit', 'BuddyRequestsOnHold', 'NoPlaces', 'TripLimitReached'];
+
+  test('every error type of errors.json is a BuddyErrorTypes const and none is a deleted type', () {
     final types = [for (final e in _raw('errors') as List) BuddyJson.map(BuddyJson.map(e)['error'])['type']];
     final missing = types.where((t) => !BuddyErrorTypes.all.contains(t)).toSet();
     expect(missing, isEmpty);
+    expect(types.where(deletedTypes.contains).toSet(), isEmpty);
+  });
+
+  test('deleted wire types are not in BuddyErrorTypes.all', () {
+    for (final t in deletedTypes) {
+      expect(BuddyErrorTypes.all, isNot(contains(t)), reason: t);
+    }
   });
 }

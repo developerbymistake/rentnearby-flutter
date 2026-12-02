@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
@@ -77,9 +78,9 @@ void main() {
     }
   });
 
-  test('plans for owners, traveller routes for seekers only, chat for everyone, unregistered for nobody', () {
-    expectOpen(AppRoutes.plansBilling, {_Who.seeker: false, _Who.stay: true, _Who.taxi: true});
-    for (final r in [AppRoutes.tripReplies, AppRoutes.tripView]) {
+  test('plans for every role, traveller routes for seekers only, chat for everyone, unregistered for nobody', () {
+    expectOpen(AppRoutes.plansBilling, {_Who.seeker: true, _Who.stay: true, _Who.taxi: true});
+    for (final r in [AppRoutes.tripReplies, OutingRouteNames.page]) {
       expectOpen(r, {_Who.seeker: true, _Who.stay: false, _Who.taxi: false});
     }
     expectOpen(AppRoutes.chatConversation, {_Who.seeker: true, _Who.stay: true, _Who.taxi: true});

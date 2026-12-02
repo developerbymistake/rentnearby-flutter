@@ -138,11 +138,8 @@ class HomeRailTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(
-      context,
-    ).clamp(maxScaleFactor: maxTextScale);
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: scaler),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: maxTextScale,
       child: SizedBox(
         width: width,
         height: height,

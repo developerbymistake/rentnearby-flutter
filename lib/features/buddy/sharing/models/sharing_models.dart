@@ -148,7 +148,7 @@ class InviteResult {
       InviteResult(results: BuddyJson.list(j['results'], InviteOutcome.fromJson), seatsLeft: BuddyJson.integer(j['seatsLeft']));
 }
 
-// One person the owner follows, from GET /trips/{id}/invite-candidates (buddies first).
+// One friend of the owner, from GET /trips/{id}/invite-candidates.
 class InviteCandidate {
   const InviteCandidate({required this.person, this.isBuddy = false});
 
@@ -182,49 +182,6 @@ class RemoveResult {
 
   factory RemoveResult.fromJson(Map<String, dynamic> j) =>
       RemoveResult(status: BuddyJson.str(j['status']), sharesExpenses: BuddyJson.integer(j['sharesExpenses']));
-}
-
-abstract final class InviteOptionKind {
-  static const String available = 'Available';
-  static const String onTrip = 'OnTrip';
-  static const String inviteSent = 'InviteSent';
-  static const String full = 'Full';
-  static const String noPlaces = 'NoPlaces';
-}
-
-class InviteOption {
-  const InviteOption({
-    required this.tripId,
-    required this.title,
-    required this.status,
-    this.startDate,
-    this.endDate,
-    required this.dayCount,
-    required this.travellerCount,
-    required this.option,
-  });
-
-  final String tripId;
-  final String title;
-  final String status;
-  final DateTime? startDate;
-  final DateTime? endDate;
-  final int dayCount;
-  final int travellerCount;
-  final String option;
-
-  bool get available => option == InviteOptionKind.available;
-
-  factory InviteOption.fromJson(Map<String, dynamic> j) => InviteOption(
-        tripId: BuddyJson.str(j['tripId']),
-        title: BuddyJson.str(j['title']),
-        status: BuddyJson.str(j['status']),
-        startDate: BuddyJson.date(j['startDate']),
-        endDate: BuddyJson.date(j['endDate']),
-        dayCount: BuddyJson.integer(j['dayCount']),
-        travellerCount: BuddyJson.integer(j['travellerCount'], 1),
-        option: BuddyJson.str(j['option'], InviteOptionKind.available),
-      );
 }
 
 class TravellerDot {

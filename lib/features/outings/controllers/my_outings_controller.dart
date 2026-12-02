@@ -1,0 +1,176 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:get/get.dart';
+
+import '../data/outing_errors.dart';
+import '../data/outing_paths.dart';
+import '../data/outing_repository.dart';
+import '../models/outing_models.dart';
+import '../outing_nav.dart';
+
+/// One list of `/my-outings` (tab + chip): first page painted from the phone snapshot, then revalidated (ETag).
+class OutingListState {
+  OutingListState(this.tab, this.kind, {this.requested = false});
+
+  final MyOutingsTab tab;
+  final OutingKind? kind;
+
+  /// The caller's Waiting join requests (`tab=requested`), shown above the Joined cards.
+  final bool requested;
+
+  final items = <Outing>[].obs;
+  final loading = false.obs;
+  final loadingMore = false.obs;
+  final failed = false.obs;
+  final offline = false.obs;
+  final loaded = false.obs;
+  String? nextCursor;
+  int seq = 0;
+
+  bool get hasMore => nextCursor != null;
+}
+
+/// My Trips: tabs My Trips / Joined / Past, chips All / Plans / Events, and the first three cards of the Trips tab.
+/// The Joined tab is two server lists: the caller's open requests first, then the outings he joined.
+class MyOutingsController extends GetxController {
+  MyOutingsController({OutingRepository? repository}) : _repo = repository ?? OutingRepository.instance;
+
+  static MyOutingsController get to =>
+      Get.isRegistered<MyOutingsController>() ? Get.find<MyOutingsController>() : Get.put(MyOutingsController(), permanent: true);
+
+  static MyOutingsController? get maybe => Get.isRegistered<MyOutingsController>() ? Get.find<MyOutingsController>() : null;
+
+  static const int pageSize = 20;
+  static const int homeCount = 3;
+  static const Duration resumeGap = Duration(seconds: 30);
+
+  final OutingRepository _repo;
+  final Map<String, OutingListState> _lists = {};
+  final Map<String, DateTime> _loadedAt = {};
+  AppLifecycleListener? _lifecycle;
+
+  static String _key(MyOutingsTab tab, OutingKind? kind, {bool requested = false}) =>
+      '${requested ? OutingMineTab.requested : tab.wire}:${kind?.wire ?? 'all'}';
+
+  static String _keyOf(OutingListState s) => _key(s.tab, s.kind, requested: s.requested);
+
+  OutingListState list(MyOutingsTab tab, OutingKind? kind) => _lists.putIfAbsent(_key(tab, kind), () => OutingListState(tab, kind));
+
+  /// Open join requests of the Joined tab (same chip).
+  OutingListState requested(OutingKind? kind) =>
+      _lists.putIfAbsent(_key(MyOutingsTab.joined, kind, requested: true), () => OutingListState(MyOutingsTab.joined, kind, requested: true));
+
+  /// What a tab paints, in order: on Joined the open requests come before the joined outings.
+  List<OutingListState> sources(MyOutingsTab tab, OutingKind? kind) =>
+      tab == MyOutingsTab.joined ? [requested(kind), list(tab, kind)] : [list(tab, kind)];
+
+  /// The Trips tab section reads this list (owned, both kinds).
+  OutingListState get home => list(MyOutingsTab.mine, null);
+
+  List<Outing> get homeTop => home.items.take(homeCount).toList();
+
+  @override
+  void onInit() {
+    super.onInit();
+    _lifecycle = AppLifecycleListener(onResume: refreshIfStale);
+  }
+
+  @override
+  void onClose() {
+    _lifecycle?.dispose();
+    super.onClose();
+  }
+
+  static String _wire(OutingListState s) => s.requested
+      ? OutingMineTab.requested
+      : switch (s.tab) {
+          MyOutingsTab.mine => OutingMineTab.mine,
+          MyOutingsTab.joined => OutingMineTab.joined,
+          MyOutingsTab.past => OutingMineTab.past,
+        };
+
+  /// Paints the snapshot first (no skeleton when there is one), then asks the server.
+  Future<void> ensure(MyOutingsTab tab, OutingKind? kind) async {
+    await Future.wait([
+      for (final s in sources(tab, kind))
+        if (!s.loaded.value && !s.loading.value) _load(s),
+    ]);
+  }
+
+  Future<void> load(MyOutingsTab tab, OutingKind? kind, {bool force = false}) =>
+      Future.wait([for (final s in sources(tab, kind)) _load(s, force: force)]);
+
+  Future<void> _load(OutingListState s, {bool force = false}) async {
+    final kind = s.kind;
+    final seq = ++s.seq;
+    s.loading.value = true;
+    s.failed.value = false;
+    if (s.items.isEmpty) {
+      final snap = await _repo.cachedMine(tab: _wire(s), kind: kind);
+      if (seq != s.seq) return;
+      if (snap != null && s.items.isEmpty) s.items.assignAll(snap.items);
+    }
+    final r = await _repo.mine(tab: _wire(s), kind: kind, limit: pageSize, force: force);
+    if (seq != s.seq) return;
+    switch (r) {
+      case OutingOk<OutingPageOf<Outing>>(:final value):
+        s.items.assignAll(value.items);
+        s.nextCursor = value.nextCursor;
+        s.offline.value = false;
+        s.loaded.value = true;
+        _loadedAt[_keyOf(s)] = DateTime.now();
+      case OutingErr<OutingPageOf<Outing>>(:final failure):
+        s.offline.value = failure is OutingOffline && s.items.isNotEmpty;
+        s.failed.value = s.items.isEmpty;
+        s.nextCursor = null;
+    }
+    s.loading.value = false;
+  }
+
+  /// Next page of the first list of the tab that still has one (open requests before joined outings).
+  Future<void> loadMore(MyOutingsTab tab, OutingKind? kind) async {
+    final all = sources(tab, kind);
+    if (all.any((s) => s.loading.value || s.loadingMore.value)) return;
+    final s = all.where((s) => s.hasMore).firstOrNull;
+    final cursor = s?.nextCursor;
+    if (s == null || cursor == null) return;
+    final seq = s.seq;
+    s.loadingMore.value = true;
+    final r = await _repo.mine(tab: _wire(s), kind: kind, cursor: cursor, limit: pageSize);
+    s.loadingMore.value = false;
+    if (seq != s.seq) return;
+    if (r case OutingOk<OutingPageOf<Outing>>(:final value)) {
+      final known = s.items.map((o) => o.tripId).toSet();
+      s.items.addAll(value.items.where((o) => known.add(o.tripId)));
+      s.nextCursor = value.nextCursor;
+    }
+  }
+
+  /// Back to the Trips tab or the app: refresh only the lists already shown, at most every 30 s.
+  Future<void> refreshIfStale() async {
+    final now = DateTime.now();
+    for (final s in _lists.values.toList()) {
+      if (!s.loaded.value) continue;
+      final at = _loadedAt[_keyOf(s)];
+      if (at != null && now.difference(at) < resumeGap) continue;
+      unawaited(_load(s));
+    }
+  }
+
+  /// A list hint (limits, create, delete, join): every list loaded so far revalidates.
+  Future<void> reloadAll() async {
+    await Future.wait([for (final s in _lists.values.toList()) if (s.loaded.value || s.items.isNotEmpty) _load(s, force: true)]);
+  }
+
+  void removeLocal(String tripId) {
+    for (final s in _lists.values) {
+      s.items.removeWhere((o) => o.tripId == tripId);
+    }
+  }
+
+  void clear() {
+    _lists.clear();
+    _loadedAt.clear();
+  }
+}

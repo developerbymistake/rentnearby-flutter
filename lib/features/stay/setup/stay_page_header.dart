@@ -29,15 +29,14 @@ class StayPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return SafeArea(
       bottom: false,
       child: PageHeader3D(
         tone: ListingTone.forest,
         title: title,
-        subtitle: keyboard ? null : subtitle,
+        subtitle: subtitle,
         art: asset,
-        artSize: keyboard ? 40 : 65,
+        artSize: 65,
         onBack: showBack && leadingIcon == null ? (onBack ?? () => Navigator.maybePop(context)) : null,
         leadingIcon: leadingIcon,
         onLeading: onLeading,
@@ -61,7 +60,7 @@ class StayFooter extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(16))),
         boxShadow: DS.shadows(Ink3D.topEdge),
       ),
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(14), DS.s(18), MediaQuery.viewPaddingOf(context).bottom + DS.s(20)),
+      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(14), DS.s(18), MediaQuery.paddingOf(context).bottom + DS.s(20)),
       child: child,
     );
   }

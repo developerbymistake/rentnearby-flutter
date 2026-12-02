@@ -1,7 +1,9 @@
 package com.rentnearby.rentnearby
 
 import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -67,6 +69,14 @@ class MainActivity : FlutterActivity() {
                         )
                     )
                 }
+                "canUseFullScreenIntent" -> result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+                        (getSystemService(NOTIFICATION_SERVICE) as? NotificationManager)?.canUseFullScreenIntent() != false
+                )
+                "openFullScreenIntentSettings" -> result.success(
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                        open(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
+                )
                 "deviceInfo" -> result.success(mapOf("manufacturer" to Build.MANUFACTURER, "sdk" to Build.VERSION.SDK_INT))
                 "ringAlertHold" -> result.success(
                     holdRingAlert(call.argument<String>("tag"), call.argument<Number>("ms")?.toLong() ?: 0L)

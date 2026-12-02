@@ -1,4 +1,5 @@
 import '../../../../services/api_service.dart';
+import '../../buddy_live.dart';
 import '../../shared/buddy_api_base.dart';
 import '../../shared/buddy_json.dart';
 import '../../shared/buddy_result.dart';
@@ -9,29 +10,26 @@ class BuddiesApi {
 
   static List<ReportReason>? _reasons;
 
-  Future<BuddyResult<FindResult>> find(String query, {required String source}) => BuddyApiBase.run(
-      () async => FindResult.fromJson(BuddyApiBase.dataOf(await ApiService.post('/buddies/find', {'query': query, 'source': source}))));
+  static Future<BuddyResult<void>> _blockChange(Future<BuddyResult<void>> call) async {
+    final r = await call;
+    if (r is BuddyOk) BuddyLive.blocks.value++;
+    return r;
+  }
 
-  Future<BuddyResult<BuddyList>> buddies({String? cursor, int limit = 50, String? forTripId}) => BuddyApiBase.run(() async => BuddyList.fromJson(
-      BuddyApiBase.dataOf(await BuddyApiBase.read(
-          () => ApiService.get('/buddies', params: BuddyApiBase.query({'cursor': cursor, 'limit': limit, 'forTripId': forTripId}))))));
+  Future<BuddyResult<void>> block(String userId, {ReportInput? alsoReport, String? context}) => _blockChange(BuddyApiBase.run(
+      () async => ApiService.post('/users/$userId/block', {'alsoReport': alsoReport?.toJson(), 'context': context})));
 
-  Future<BuddyResult<void>> remove(String userId) => BuddyApiBase.run(() async => ApiService.deleteJson('/buddies/$userId'));
-
-  Future<BuddyResult<BuddySummary>> summary() => BuddyApiBase.run(
-      () async => BuddySummary.fromJson(BuddyApiBase.dataOf(await BuddyApiBase.read(() => ApiService.get('/buddies/summary')))));
-
-  Future<BuddyResult<void>> block(String userId, {ReportInput? alsoReport, String? context}) => BuddyApiBase.run(
-      () async => ApiService.post('/users/$userId/block', {'alsoReport': alsoReport?.toJson(), 'context': context}));
-
-  Future<BuddyResult<void>> unblock(String userId) => BuddyApiBase.run(() async => ApiService.post('/users/$userId/unblock', const {}));
+  Future<BuddyResult<void>> unblock(String userId) =>
+      _blockChange(BuddyApiBase.run(() async => ApiService.post('/users/$userId/unblock', const {})));
 
   Future<BuddyResult<BlockedList>> blocks({String? cursor}) => BuddyApiBase.run(() async => BlockedList.fromJson(BuddyApiBase.dataOf(
       await BuddyApiBase.read(() => ApiService.get('/users/me/blocks', params: BuddyApiBase.query({'cursor': cursor}))))));
 
-  Future<BuddyResult<void>> report(String userId, {required String reasonId, String? note, required bool alsoBlock, required String context}) =>
-      BuddyApiBase.run(() async => ApiService.post(
-          '/users/$userId/report', {'reasonId': reasonId, 'note': note, 'alsoBlock': alsoBlock, 'context': context}));
+  Future<BuddyResult<void>> report(String userId, {required String reasonId, String? note, required bool alsoBlock, required String context}) {
+    final call = BuddyApiBase.run(
+        () async => ApiService.post('/users/$userId/report', {'reasonId': reasonId, 'note': note, 'alsoBlock': alsoBlock, 'context': context}));
+    return alsoBlock ? _blockChange(call) : call;
+  }
 
   Future<BuddyResult<List<ReportReason>>> reportReasons() async {
     final cached = _reasons;

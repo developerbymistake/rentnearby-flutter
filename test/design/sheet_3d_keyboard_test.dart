@@ -4,6 +4,8 @@ import 'package:bakhli/features/owner_core/plan/plan_limit_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/five_sizes.dart';
+import '../support/keyboard_probe.dart';
 import '../support/owner_sizes.dart';
 import '../support/real_phone.dart';
 
@@ -33,6 +35,39 @@ Widget _form() => Sheet3D(
         ],
       ),
     );
+
+Widget _hug() => Sheet3D(
+      tone: ListingTone.forest,
+      title: 'Search',
+      footer: PrimaryButton(key: const ValueKey('primary'), label: 'Done', onPressed: () {}),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const TextField(key: ValueKey('field'), decoration: InputDecoration(hintText: 'City')),
+          for (var i = 0; i < 30; i++) Padding(padding: DS.sym(v: 8), child: Text('City $i')),
+        ],
+      ),
+    );
+
+double _panelHeight(WidgetTester t) => t.getSize(find.byKey(Sheet3D.panelKey)).height;
+
+Future<void> _oneHeight(WidgetTester t, Size size, Widget Function() sheet) async {
+  await pumpAtSize(t, _opener(sheet), size);
+  await _open(t);
+  await t.showKeyboard(find.byKey(const ValueKey('field')));
+  await setKeyboardInset(t, 0);
+  final closed = _panelHeight(t);
+  await setKeyboardInset(t, probeInset);
+  expect(_panelHeight(t), closeTo(closed, 0.5), reason: 'open at ${sizeLabel(size)}');
+  final pinned = find.ancestor(of: find.byKey(const ValueKey('primary')), matching: find.byType(SingleChildScrollView)).evaluate().isEmpty;
+  if (size.height >= 800) expect(pinned, isTrue, reason: 'a tall screen keeps the footer pinned');
+  if (pinned) {
+    expect(t.getRect(find.byKey(const ValueKey('primary'))).bottom, lessThanOrEqualTo(size.height - probeInset + 0.5), reason: 'CTA above the keyboard at ${sizeLabel(size)}');
+  }
+  await setKeyboardInset(t, 0);
+  expect(_panelHeight(t), closeTo(closed, 0.5), reason: 'closed again at ${sizeLabel(size)}');
+  expect(t.takeException(), isNull);
+}
 
 Widget _opener(Widget Function() sheet) => Scaffold(
       body: Builder(
@@ -85,7 +120,18 @@ void main() {
     },
   );
 
-  testWidgets('a tall phone keeps the art and the subtitle; 320x568 with the keyboard drops both', (t) async {
+  for (final size in sevenSizes) {
+    testWidgets('UIB-04: a form sheet keeps one panel height with the keyboard at ${sizeLabel(size)}', (t) => _oneHeight(t, size, _form));
+    testWidgets('UIB-04: a hug sheet keeps one panel height with the keyboard at ${sizeLabel(size)}', (t) => _oneHeight(t, size, _hug));
+  }
+
+  testWidgets('UIB-04: the form sheet passes the keyboard probe on a phone', (t) async {
+    await pumpPhone(t, _opener(_form), size: const Size(360, 800));
+    await _open(t);
+    await probeKeyboard(t, cta: find.byKey(const ValueKey('primary')), field: find.byKey(const ValueKey('field')), sheet: find.byType(Sheet3D));
+  });
+
+  testWidgets('a tall phone keeps the art and the subtitle; 320x568 decides at open and keeps both while the keyboard opens', (t) async {
     await pumpPhone(t, _opener(_form), size: const Size(411, 891));
     await _open(t);
     expect(find.byType(Art3D), findsWidgets);
@@ -93,9 +139,13 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
     await pumpPhone(t, _opener(_form), size: const Size(320, 568));
     await _open(t);
+    final closed = _panelHeight(t);
+    expect(find.text('Your price for 2 nights, 2 adults'), findsOneWidget);
     openOwnerKeyboard(t, const Size(320, 568));
     await t.pump();
-    expect(find.text('Your price for 2 nights, 2 adults'), findsNothing);
+    expect(find.text('Your price for 2 nights, 2 adults'), findsOneWidget, reason: 'the keyboard never flips the layout');
+    expect(_panelHeight(t), closeTo(closed, 0.5));
+    expect(t.getRect(find.byKey(const ValueKey('primary'))).bottom, lessThanOrEqualTo(568 * (1 - ownerKeyboardShare) + 0.5));
     expect(t.takeException(), isNull);
   });
 }

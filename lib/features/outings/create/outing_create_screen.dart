@@ -1,0 +1,223 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../../../design/design.dart';
+import '../../../utils/app_toast.dart';
+import '../../events/event_date_time_step.dart';
+import '../../events/event_location_gate.dart';
+import '../../events/event_location_step.dart';
+import '../../events/event_place_step.dart';
+import '../../trip/widgets/hub/hub_art.dart';
+import '../controllers/outing_create_controller.dart';
+import '../data/outing_errors.dart';
+import '../models/outing_models.dart';
+import '../outing_look.dart';
+import '../outing_nav.dart';
+import '../outing_route_names.dart';
+import '../outing_strings.dart';
+import 'create_limits.dart';
+import 'outing_created_dialog.dart';
+import 'steps/about_step.dart';
+import 'steps/city_step.dart';
+import 'steps/name_step.dart';
+import 'steps/size_step.dart';
+import 'steps/visibility_step.dart';
+import 'steps/when_step.dart';
+import 'steps/who_step.dart';
+
+/// The create flow of plans and events (frames 1-9, E1-E9): the moved post wizard shell on the create kit.
+class OutingCreateScreen extends StatefulWidget {
+  const OutingCreateScreen({super.key, required this.kind, this.controller, this.onMakePlan});
+
+  final OutingKind kind;
+  final OutingCreateController? controller;
+
+  /// E1c "Make a plan" (tests); the app replaces this flow with the plan flow behind the limit gate.
+  final VoidCallback? onMakePlan;
+
+  static OutingCreateScreen fromRoute() => OutingCreateScreen(kind: ItemKind.parse(OutingNav.args()[OutingRouteArgs.kind]));
+
+  static String artOf(OutingStepId id, OutingKind kind) => switch (id) {
+        OutingStepId.city => ListingArt.compass,
+        OutingStepId.place => ListingArt.roundPushpin,
+        OutingStepId.name => OutingLook.art(kind),
+        OutingStepId.when => ListingArt.calendar,
+        OutingStepId.dateTime => ListingArt.alarmClock,
+        OutingStepId.size => HubArt.buddies,
+        OutingStepId.who => ListingArt.shield,
+        OutingStepId.visibility => ListingArt.locked,
+        OutingStepId.about => ListingArt.memo,
+      };
+
+  @override
+  State<OutingCreateScreen> createState() => _OutingCreateScreenState();
+}
+
+class _OutingCreateScreenState extends State<OutingCreateScreen> {
+  late final String _tag = 'create:${widget.kind.wire}:${identityHashCode(this)}';
+  late final OutingCreateController c = Get.put(widget.controller ?? OutingCreateController(kind: widget.kind), tag: _tag);
+  final List<Worker> _workers = [];
+  int _precachedFor = -1;
+
+  OutingKind get kind => widget.kind;
+  ListingTone get tone => OutingLook.tone(kind);
+
+  @override
+  void initState() {
+    super.initState();
+    void rebuild(_) {
+      if (mounted) setState(() {});
+    }
+
+    _workers
+      ..add(ever<int>(c.step, rebuild))
+      ..add(ever<bool>(c.ready, rebuild))
+      ..add(ever<EventGateState>(c.gateState, rebuild));
+  }
+
+  @override
+  void dispose() {
+    for (final w in _workers) {
+      w.dispose();
+    }
+    Get.delete<OutingCreateController>(tag: _tag);
+    super.dispose();
+  }
+
+  void _back() {
+    if (!c.back()) Navigator.of(context).maybePop();
+  }
+
+  void _precacheNext() {
+    final i = c.step.value;
+    if (_precachedFor == i) return;
+    _precachedFor = i;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (var k = i + 1; k <= i + 2 && k < c.steps.length; k++) {
+        precacheImage(AssetImage(OutingCreateScreen.artOf(c.steps[k], kind)), context).ignore();
+      }
+    });
+  }
+
+  Future<void> _create() async {
+    await FlowKeyboard.closeAndSettle(context);
+    if (!mounted) return;
+    final r = await c.submit();
+    if (!mounted) return;
+    switch (r) {
+      case OutingCreated(:final page):
+        await _created(page.tripId);
+      case OutingCreateRefused(:final failure, :final wanted):
+        await _refused(failure, wanted);
+      case OutingCreateBusy():
+        break;
+    }
+  }
+
+  Future<void> _created(String tripId) async {
+    await FlowKeyboard.closeAndSettle(context);
+    if (!mounted) return;
+    final invite = await OutingCreatedDialog.show(context, kind);
+    if (!mounted) return;
+    unawaited(OutingNav.replaceWithPage<void>(tripId));
+    if (invite == true) unawaited(OutingNav.openInviteFriends<void>(tripId));
+  }
+
+  Future<void> _refused(OutingFailure f, JoinGender wanted) async {
+    switch (f) {
+      case OutingOffline():
+        AppToast.error(OutingStrings.offlineSaved(kind));
+      case OutingGenderRefused(:final joinGender):
+        final g = wanted != JoinGender.anyone ? wanted : JoinGender.parse(joinGender);
+        AppToast.error(OutingStrings.genderToast(kind, g == JoinGender.anyone ? JoinGender.women : g));
+      case OutingInvalidField(:final type):
+        if (type != OutingErrorTypes.invalidPlan) AppToast.error(OutingStrings.textNotAllowed);
+      case OutingRateLimited():
+        AppToast.error(OutingStrings.waitMoment);
+      case OutingPlusRequired(:final data) when data.feature == 'womenOnly':
+        break;
+      case OutingDatesRefused():
+        break;
+      default:
+        if (CreateLimits.handles(f)) {
+          await CreateLimits.handle(f);
+        } else {
+          AppToast.error(OutingStrings.failed);
+        }
+    }
+  }
+
+  Widget _question(OutingStepId id) {
+    final art = OutingCreateScreen.artOf(id, kind);
+    QuestionBlock q(String title, String sub) => QuestionBlock(title: title, sub: sub, art: art, tone: tone);
+    return switch (id) {
+      OutingStepId.city => q(OutingStrings.whereTitle, OutingStrings.whereSub),
+      OutingStepId.place => Obx(() => q(OutingStrings.eventWhereTitle, OutingStrings.eventWhereSub(c.city?.name ?? ''))),
+      OutingStepId.name => q(OutingStrings.nameTitle(kind), OutingStrings.nameSub(kind)),
+      OutingStepId.when => Obx(() => q(OutingStrings.whenTitle(c.city?.name ?? ''), OutingStrings.whenSub)),
+      OutingStepId.dateTime => q(OutingStrings.eventWhenTitle, OutingStrings.eventWhenSub),
+      OutingStepId.size => q(OutingStrings.seatsTitle, OutingStrings.seatsSub(kind)),
+      OutingStepId.who => q(OutingStrings.whoTitle, OutingStrings.whoSub(kind)),
+      OutingStepId.visibility => q(OutingStrings.visibilityTitle, OutingStrings.visibilitySub(kind)),
+      OutingStepId.about => q(OutingStrings.aboutTitle(kind), OutingStrings.aboutSub),
+    };
+  }
+
+  Widget _body(OutingStepId id) => switch (id) {
+        OutingStepId.city => CityStep(c: c),
+        OutingStepId.place => EventPlaceStep(c: c),
+        OutingStepId.name => NameStep(c: c),
+        OutingStepId.when => WhenStep(c: c),
+        OutingStepId.dateTime => EventDateTimeStep(c: c),
+        OutingStepId.size => SizeStep(c: c),
+        OutingStepId.who => WhoStep(c: c),
+        OutingStepId.visibility => VisibilityStep(c: c),
+        OutingStepId.about => AboutStep(c: c),
+      };
+
+  Widget _footer(OutingStepId id) {
+    switch (id) {
+      case OutingStepId.name:
+        return ValueListenableBuilder<TextEditingValue>(
+          valueListenable: c.nameText,
+          builder: (_, v, _) => FlowCta(label: OutingStrings.next, tone: tone, onNext: OutingCreateController.titleValid(v.text) ? c.next : null),
+        );
+      case OutingStepId.about:
+        return AboutFooter(c: c, onCreate: _create);
+      default:
+        return Obx(() => FlowCta(label: OutingStrings.next, tone: tone, onNext: c.canContinue(id) ? c.next : null));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!c.ready.value) {
+      return CreateFlowScaffold(tone: tone, title: OutingStrings.createHeader(kind), body: const SizedBox.shrink(), footer: const SizedBox.shrink());
+    }
+    if (c.isEvent && c.gateState.value != EventGateState.ready) {
+      return EventLocationStep(c: c, onMakePlan: widget.onMakePlan ?? () => OutingCreateEntry.switchTo(OutingKind.plan));
+    }
+    final id = c.stepId;
+    _precacheNext();
+    return PopScope(
+      canPop: c.step.value == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) c.back();
+      },
+      child: CreateFlowScaffold(
+        key: ValueKey('create_${kind.wire}'),
+        tone: tone,
+        title: OutingStrings.createHeader(kind),
+        stepIndex: c.step.value,
+        stepCount: c.steps.length,
+        onBack: _back,
+        question: KeyedSubtree(key: ValueKey('q_${id.name}'), child: _question(id)),
+        body: KeyedSubtree(key: ValueKey('step_${id.name}'), child: _body(id)),
+        footer: _footer(id),
+      ),
+    );
+  }
+}

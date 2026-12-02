@@ -107,7 +107,7 @@ void main() {
   test('unread starts from the social me counts so the header badge is right before the chats list opens', () async {
     const counts = ChatUnread(people: 1, trips: 2, requests: 0, total: 3);
     final me = Get.put<SocialMeController>(FakeSocialMeController(freeLimits()));
-    me.me.value = SocialMe(limits: freeLimits(), chatUnread: counts);
+    me.me.value = freeLimits().copyWith(chatUnread: counts);
     final c = make();
     expect(c.unread.value.total, 3);
     me.applyUnread(const ChatUnread(people: 0, trips: 1, requests: 0, total: 1));

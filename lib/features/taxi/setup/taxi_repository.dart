@@ -10,6 +10,26 @@ class TaxiPhotoResult {
   const TaxiPhotoResult({this.photoUrl, this.status});
 }
 
+class TaxiPhotoList {
+  final List<TaxiPhotoItem> photos;
+  final String? cover;
+  final String? createdId;
+  final String? createdUrl;
+  const TaxiPhotoList({this.photos = const [], this.cover, this.createdId, this.createdUrl});
+
+  factory TaxiPhotoList.parse(Map<String, dynamic> res) {
+    final data = res['data'];
+    if (data is! Map<String, dynamic>) return const TaxiPhotoList();
+    final created = data['created'];
+    return TaxiPhotoList(
+      photos: TaxiPhotoItem.listOf(data['photos']),
+      cover: PhotoUrl.parse(data['displayPhotoUrl']),
+      createdId: created is Map ? created['photoId']?.toString() : null,
+      createdUrl: created is Map ? PhotoUrl.parse(created['photoUrl']) : null,
+    );
+  }
+}
+
 class TaxiRepository {
   const TaxiRepository();
 
@@ -35,17 +55,18 @@ class TaxiRepository {
     return const TaxiPhotoResult();
   }
 
-  Future<TaxiPhotoResult> uploadDisplayPhoto(String filePath, {void Function(int, int)? onProgress}) async {
+  Future<TaxiPhotoList> addPhoto(String filePath, {void Function(int, int)? onProgress}) async {
     final formData = FormData.fromMap({
       'photo': await AppPhotoPick.multipart(filePath),
     });
-    final res = await ApiService.postFormData('/taxis/me/display-photo', formData, onSendProgress: onProgress);
-    final data = res['data'];
-    if (data is Map<String, dynamic>) {
-      return TaxiPhotoResult(photoUrl: PhotoUrl.parse(data['displayPhotoUrl']) ?? PhotoUrl.parse(data['photoUrl']));
-    }
-    return const TaxiPhotoResult();
+    return TaxiPhotoList.parse(await ApiService.postFormData('/taxis/me/photos', formData, onSendProgress: onProgress));
   }
+
+  Future<TaxiPhotoList> deletePhoto(String photoId) async =>
+      TaxiPhotoList.parse(await ApiService.deleteJson('/taxis/me/photos/${Uri.encodeComponent(photoId)}'));
+
+  Future<TaxiPhotoList> makeCover(String photoId) async =>
+      TaxiPhotoList.parse(await ApiService.put('/taxis/me/photos/${Uri.encodeComponent(photoId)}/cover', const {}));
 
   Future<TaxiOwnerModel?> saveRoutes(List<Map<String, dynamic>> routes) async =>
       _parse(await ApiService.put('/taxis/me/routes', {'routes': routes}));

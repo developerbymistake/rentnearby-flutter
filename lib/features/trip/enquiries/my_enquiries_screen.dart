@@ -5,7 +5,6 @@ import 'package:bakhli/design/extra/ext_trip_replies.dart';
 import 'package:get/get.dart';
 import '../../buddy/shared/widgets/segment_tabs.dart';
 import '../controllers/trip_enquiry_controller.dart';
-import '../controllers/trip_plan_controller.dart';
 import '../models/trip_enquiry_model.dart';
 import '../trip_navigation.dart';
 import '../trip_strings.dart';
@@ -102,12 +101,7 @@ class _MyEnquiriesScreenState extends State<MyEnquiriesScreen> {
   void _findAnother(TripEnquiryModel e) {
     final tripId = e.tripId;
     if (tripId == null) return;
-    final plan = Get.isRegistered<TripPlanController>() ? Get.find<TripPlanController>() : null;
-    if (plan != null && plan.trip.value?.id == tripId) {
-      TripNavigation.reopenStayShortlist(e.cityLeg ?? 1);
-    } else {
-      TripNavigation.openOverview(tripId: tripId);
-    }
+    TripNavigation.openStayFlowById(context, tripId);
   }
 
   ReplyRow? _tripRow(TripEnquiryModel e) {
@@ -217,7 +211,7 @@ class _MyEnquiriesScreenState extends State<MyEnquiriesScreen> {
                 busy: TripEnquiryController.to.busyIds.contains(e.id),
                 highlighted: e.id == flash,
                 firstRow: _tripRow(e),
-                onSimilar: e.tripId == null || e.day == null ? null : () => SimilarStaysSheet.show(context, reference: e),
+                onSimilar: !SimilarStaysSheet.canShow(e) ? null : () => SimilarStaysSheet.show(context, reference: e),
                 onFindAnother: e.tripId == null ? null : () => _findAnother(e),
               ),
             ),

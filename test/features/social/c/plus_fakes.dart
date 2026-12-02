@@ -1,3 +1,4 @@
+import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/features/social/shared/data/social_me_api.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
@@ -10,7 +11,18 @@ PlanModel seekerFree() => PlanModel.fromJson({
       'code': 'SEEKER_FREE',
       'name': 'Free',
       'isDefault': true,
-      'features': {'SeekerActiveTrips': 2, 'SeekerPublicTrips': 1, 'SeekerJoinRequestsPerMonth': 1, 'SeekerNewChatsPerMonth': 3, 'SeekerGenderOnlyTrips': 0, 'SeekerNearMe': 0, 'SeekerGroupChat': 0},
+      'features': {
+        'SeekerPlans': 4,
+        'SeekerEvents': 2,
+        'SeekerFriendRequestsPerDay': 2,
+        'SeekerOpenJoinRequests': 3,
+        'SeekerNewChatsPerDay': 3,
+        'SeekerGenderOnlyTrips': 0,
+        'SeekerNearMe': 0,
+        'SeekerTravelMode': 0,
+        'SeekerProfileViews': 0,
+        'SeekerGroupChat': 0,
+      },
       'prices': [],
     }, 'Seeker');
 
@@ -18,13 +30,22 @@ PlanModel seekerPlus() => PlanModel.fromJson({
       'id': 'b1000000-0000-0000-0000-000000000502',
       'code': 'SEEKER_PLUS',
       'name': 'Bakhli Plus',
-      'tagline': 'Join more trips',
+      'tagline': 'More plans and events',
       'isDefault': false,
-      'features': {'SeekerActiveTrips': 10, 'SeekerPublicTrips': 3, 'SeekerJoinRequestsPerMonth': 5, 'SeekerNewChatsPerMonth': 10, 'SeekerGenderOnlyTrips': 1, 'SeekerNearMe': 1, 'SeekerGroupChat': 1},
+      'features': {
+        'SeekerPlans': 10,
+        'SeekerEvents': 6,
+        'SeekerFriendRequestsPerDay': 10,
+        'SeekerOpenJoinRequests': 10,
+        'SeekerNewChatsPerDay': 10,
+        'SeekerGenderOnlyTrips': 1,
+        'SeekerNearMe': 1,
+        'SeekerTravelMode': 1,
+        'SeekerProfileViews': 1,
+        'SeekerGroupChat': 1,
+      },
       'prices': [
-        {'cycleMonths': 1, 'priceInr': 200, 'perMonthInr': 200, 'playBasePlanId': 'cycle-1m'},
-        {'cycleMonths': 3, 'priceInr': 500, 'perMonthInr': 166, 'playBasePlanId': 'cycle-3m'},
-        {'cycleMonths': 12, 'priceInr': 1800, 'perMonthInr': 150, 'playBasePlanId': 'cycle-12m'},
+        {'cycleMonths': 1, 'priceInr': 200, 'playBasePlanId': 'cycle-1m'},
       ],
       'playProductId': 'seeker_plus',
     }, 'Seeker');
@@ -52,8 +73,8 @@ class FakePlanController extends PlanController {
 }
 
 class FakeSocialMeController extends SocialMeController {
-  FakeSocialMeController(SocialLimits limits) : super(api: const SocialMeApi()) {
-    me.value = SocialMe(limits: limits);
+  FakeSocialMeController(SocialMe start) : super(api: const SocialMeApi()) {
+    me.value = start;
   }
 
   @override
@@ -67,25 +88,18 @@ class FakeSocialMeController extends SocialMeController {
   Future<void> load() async {}
 }
 
-SocialLimits freeLimits({bool canUpgrade = true}) => SocialLimits(
-      isPlus: false,
+SeekerItemLimits _items({required bool canUpgrade, bool groupChat = false}) => SeekerItemLimits(
+      plans: KindLimit.zero,
+      events: KindLimit.zero,
+      joinRequests: KindLimit.zero,
+      planStateWire: 'Free',
+      groupChat: groupChat,
       canUpgrade: canUpgrade,
-      resetsAt: DateTime.utc(2026, 11, 30, 18, 30),
-      activeTrips: const LimitUse(limit: 2, used: 0),
-      publicTrips: const LimitUse(limit: 1, used: 1),
-      joinRequests: const LimitUse(limit: 1, used: 1),
-      newChats: const LimitUse(limit: 3, used: 1),
-      genderOnlyTrips: false,
-      nearMe: false,
     );
 
-SocialLimits plusLimits() => const SocialLimits(
-      isPlus: true,
-      canUpgrade: false,
-      activeTrips: LimitUse(limit: 10, used: 0),
-      publicTrips: LimitUse(limit: 3, used: 0),
-      joinRequests: LimitUse(limit: 5, used: 0),
-      newChats: LimitUse(limit: 10, used: 0),
-      genderOnlyTrips: true,
-      nearMe: true,
-    );
+SocialMe freeLimits({bool canUpgrade = true}) => SocialMe(itemLimits: _items(canUpgrade: canUpgrade));
+
+SocialMe plusLimits() => SocialMe(itemLimits: _items(canUpgrade: false, groupChat: true), plus: const PlusState(isPlus: true));
+
+SocialMe groupChatMe({required bool groupChat}) =>
+    SocialMe(itemLimits: _items(canUpgrade: true, groupChat: groupChat), plus: PlusState(isPlus: groupChat));

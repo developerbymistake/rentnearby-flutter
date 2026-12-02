@@ -1,3 +1,5 @@
+import '../features/buddy/buddy_limits.dart';
+
 enum LedgerPaymentState { open, saysPaid, received, withdrawn, notReceived }
 
 class SplitShare {
@@ -124,7 +126,6 @@ class TripExpenseEngine {
 
   static const int minAmount = 1;
   static const int maxAmount = 500000;
-  static const int maxSharers = 20;
   static const int exactSettleMaxPeople = 14;
 
   static bool counts(LedgerPaymentState state) =>
@@ -159,8 +160,8 @@ class TripExpenseEngine {
 
   static ExpenseSplit equalSplit(int amount, List<String> canonical, List<String> sharers, String payer) {
     if (amount < minAmount) throw ArgumentError.value(amount, 'amount', 'Amount must be at least 1.');
-    if (sharers.isEmpty || sharers.length > maxSharers) {
-      throw ArgumentError.value(sharers.length, 'sharers', '1 to 20 sharers.');
+    if (sharers.isEmpty || sharers.length > BuddyLimits.maxSharers) {
+      throw ArgumentError.value(sharers.length, 'sharers', '1 to ${BuddyLimits.maxSharers} sharers.');
     }
     final s = order(canonical, sharers);
     if (s.length != sharers.length) throw ArgumentError.value(sharers, 'sharers', 'A sharer is listed twice.');
@@ -192,7 +193,7 @@ class TripExpenseEngine {
       for (final id in order(canonical, by.keys))
         if (by[id]! > 0) SplitShare(id, by[id]!),
     ];
-    final valid = amount >= minAmount && assigned == amount && shares.isNotEmpty && shares.length <= maxSharers;
+    final valid = amount >= minAmount && assigned == amount && shares.isNotEmpty && shares.length <= BuddyLimits.maxSharers;
     return CustomSplitCheck(shares, assigned, amount - assigned, valid);
   }
 

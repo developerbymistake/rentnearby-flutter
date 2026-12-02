@@ -167,48 +167,105 @@ class TaxiPickupPlace {
   Map<String, dynamic> toJson() => {'cityKey': cityKey, 'name': name, 'drivers': drivers};
 }
 
+enum TaxiTripKind with WireEnum {
+  plan('plan'),
+  event('event');
+
+  const TaxiTripKind(this.wire);
+  @override
+  final String wire;
+
+  static TaxiTripKind parse(Object? raw) => raw is String && raw.toLowerCase() == 'event' ? event : plan;
+}
+
+DateTime? _date(Object? raw) => raw is String ? _day(raw) : null;
+
+String taxiDateText(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 class TaxiPickupPlaces {
   final bool paused;
-  final TaxiCityRef firstCity;
-  final TaxiCityRef lastCity;
+  final TaxiTripKind kind;
+  final TaxiCityRef city;
+  final DateTime? dateFrom;
+  final DateTime? dateTo;
+  final DateTime? eventAt;
+  final String? eventPlace;
   final List<TaxiPickupPlace> pickup;
   final List<TaxiPickupPlace> drop;
   final int sightseeingDrivers;
   final int travellers;
   final int suggestedSeats;
+  final int placesCount;
+  final List<int> seatOptions;
+  final int maxTravellers;
 
   const TaxiPickupPlaces({
     required this.paused,
-    required this.firstCity,
-    required this.lastCity,
+    this.kind = TaxiTripKind.plan,
+    required this.city,
+    this.dateFrom,
+    this.dateTo,
+    this.eventAt,
+    this.eventPlace,
     required this.pickup,
     required this.drop,
     required this.sightseeingDrivers,
     required this.travellers,
     required this.suggestedSeats,
+    this.placesCount = 0,
+    this.seatOptions = TaxiSeats.options,
+    this.maxTravellers = TaxiSeats.maxTravellers,
   });
 
-  factory TaxiPickupPlaces.fromJson(Map<String, dynamic> j) => TaxiPickupPlaces(
-        paused: _bool(j['paused']),
-        firstCity: TaxiCityRef.fromJson(_map(j['firstCity'])),
-        lastCity: TaxiCityRef.fromJson(_map(j['lastCity'])),
-        pickup: _list(j['pickup'], TaxiPickupPlace.fromJson),
-        drop: _list(j['drop'], TaxiPickupPlace.fromJson),
-        sightseeingDrivers: _int(j['sightseeingDrivers']),
-        travellers: _int(j['travellers']),
-        suggestedSeats: TaxiSeats.snap(_int(j['suggestedSeats'], 4)),
-      );
+  bool get isEvent => kind == TaxiTripKind.event;
+
+  factory TaxiPickupPlaces.fromJson(Map<String, dynamic> j) {
+    final seats = [for (final s in (j['seatOptions'] is List ? j['seatOptions'] as List : const [])) if (s is num) s.toInt()];
+    return TaxiPickupPlaces(
+      paused: _bool(j['paused']),
+      kind: TaxiTripKind.parse(j['kind']),
+      city: TaxiCityRef.fromJson(_map(j['city'])),
+      dateFrom: _date(j['dateFrom']),
+      dateTo: _date(j['dateTo']),
+      eventAt: _instant(_strOrNull(j['eventAt'])),
+      eventPlace: _strOrNull(j['eventPlace']),
+      pickup: _list(j['pickup'], TaxiPickupPlace.fromJson),
+      drop: _list(j['drop'], TaxiPickupPlace.fromJson),
+      sightseeingDrivers: _int(j['sightseeingDrivers']),
+      travellers: _int(j['travellers']),
+      suggestedSeats: TaxiSeats.snap(_int(j['suggestedSeats'], 4)),
+      placesCount: _int(j['placesCount']),
+      seatOptions: seats.isEmpty ? TaxiSeats.options : List.unmodifiable(seats),
+      maxTravellers: _int(j['maxTravellers'], TaxiSeats.maxTravellers),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'paused': paused,
-        'firstCity': firstCity.toJson(),
-        'lastCity': lastCity.toJson(),
+        'kind': kind.wire,
+        'city': city.toJson(),
+        'dateFrom': dateFrom == null ? null : taxiDateText(dateFrom!),
+        'dateTo': dateTo == null ? null : taxiDateText(dateTo!),
+        'eventAt': eventAt?.toUtc().toIso8601String(),
+        'eventPlace': eventPlace,
         'pickup': [for (final p in pickup) p.toJson()],
         'drop': [for (final p in drop) p.toJson()],
         'sightseeingDrivers': sightseeingDrivers,
         'travellers': travellers,
         'suggestedSeats': suggestedSeats,
+        'placesCount': placesCount,
+        'seatOptions': seatOptions,
+        'maxTravellers': maxTravellers,
       };
+
+  /// Every calendar day of the trip, arrival to leaving day (both inclusive); empty for an event.
+  List<DateTime> get tripDates {
+    final a = dateFrom, b = dateTo;
+    if (isEvent || a == null || b == null || b.isBefore(a)) return const [];
+    final n = DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+    return [for (var i = 0; i <= n; i++) DateTime(a.year, a.month, a.day + i)];
+  }
 
   TaxiPickupPlace? pickupByKey(int? key) => _byKey(pickup, key);
 
@@ -221,16 +278,6 @@ class TaxiPickupPlaces {
     }
     return null;
   }
-}
-
-class TaxiDayStat {
-  final int day;
-  final int km;
-  final int minutes;
-
-  const TaxiDayStat({required this.day, required this.km, required this.minutes});
-
-  Map<String, dynamic> toJson() => {'day': day, 'km': km, 'minutes': minutes};
 }
 
 class TaxiRequestSections {
@@ -250,13 +297,14 @@ class TaxiRequestDrop {
   final int cityKey;
   final String name;
   final bool sameAsPickup;
+  final bool eventPlace;
 
-  const TaxiRequestDrop({required this.cityKey, required this.name, required this.sameAsPickup});
+  const TaxiRequestDrop({required this.cityKey, required this.name, required this.sameAsPickup, this.eventPlace = false});
 
-  factory TaxiRequestDrop.fromJson(Map<String, dynamic> j) =>
-      TaxiRequestDrop(cityKey: _int(j['cityKey']), name: _str(j['name']), sameAsPickup: _bool(j['sameAsPickup']));
+  factory TaxiRequestDrop.fromJson(Map<String, dynamic> j) => TaxiRequestDrop(
+      cityKey: _int(j['cityKey']), name: _str(j['name']), sameAsPickup: _bool(j['sameAsPickup']), eventPlace: _bool(j['eventPlace']));
 
-  Map<String, dynamic> toJson() => {'cityKey': cityKey, 'name': name, 'sameAsPickup': sameAsPickup};
+  Map<String, dynamic> toJson() => {'cityKey': cityKey, 'name': name, 'sameAsPickup': sameAsPickup, 'eventPlace': eventPlace};
 }
 
 class TaxiDriverCard {
@@ -415,7 +463,10 @@ class TaxiRequest {
   final String dateFrom;
   final String dateTo;
   final int dayCount;
-  final List<int> sightseeingDays;
+  final TaxiTripKind kind;
+  final List<String> sightseeingDates;
+  final String? eventAt;
+  final int placesShared;
   final int askedCount;
   final int ringingCount;
   final int acceptedCount;
@@ -445,7 +496,10 @@ class TaxiRequest {
     required this.dateFrom,
     required this.dateTo,
     required this.dayCount,
-    required this.sightseeingDays,
+    this.kind = TaxiTripKind.plan,
+    required this.sightseeingDates,
+    this.eventAt,
+    this.placesShared = 0,
     required this.askedCount,
     required this.ringingCount,
     required this.acceptedCount,
@@ -476,7 +530,10 @@ class TaxiRequest {
         dateFrom: _str(j['dateFrom']),
         dateTo: _str(j['dateTo']),
         dayCount: _int(j['dayCount']),
-        sightseeingDays: [for (final d in (j['sightseeingDays'] is List ? j['sightseeingDays'] as List : const [])) _int(d)],
+        kind: TaxiTripKind.parse(j['kind']),
+        sightseeingDates: [for (final d in (j['sightseeingDates'] is List ? j['sightseeingDates'] as List : const [])) if (d is String) d],
+        eventAt: _strOrNull(j['eventAt']),
+        placesShared: _int(j['placesShared']),
         askedCount: _int(j['askedCount']),
         ringingCount: _int(j['ringingCount']),
         acceptedCount: _int(j['acceptedCount']),
@@ -507,7 +564,10 @@ class TaxiRequest {
         'dateFrom': dateFrom,
         'dateTo': dateTo,
         'dayCount': dayCount,
-        'sightseeingDays': sightseeingDays,
+        'kind': kind.wire,
+        'sightseeingDates': sightseeingDates,
+        'eventAt': eventAt,
+        'placesShared': placesShared,
         'askedCount': askedCount,
         'ringingCount': ringingCount,
         'acceptedCount': acceptedCount,
@@ -533,6 +593,13 @@ class TaxiRequest {
   DateTime? get to => _day(dateTo);
 
   DateTime? get waitUntilAt => _instant(waitUntil);
+
+  DateTime? get eventAtAt => _instant(eventAt);
+
+  bool get isEvent => kind == TaxiTripKind.event;
+
+  /// Sightseeing calendar days (the wire sends ISO dates).
+  List<DateTime> get sightseeingDays => [for (final d in sightseeingDates) ?_day(d)];
 
   DateTime? get updatedAtAt => _instant(updatedAt);
 

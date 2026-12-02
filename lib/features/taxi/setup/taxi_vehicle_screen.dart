@@ -9,6 +9,7 @@ import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../design/design.dart';
+import '../../../design/extra/ext_stay_owner.dart';
 import '../../../design/extra/ext_taxi_owner.dart';
 import '../../../design/extra/taxi_setup_kit.dart';
 import '../../../models/city_model.dart';
@@ -17,6 +18,7 @@ import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
+import '../../owner_core/onboarding/owner_city_search.dart';
 import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
 import '../../taxi_driver/hub/taxi_hub_sheets.dart';
@@ -40,6 +42,42 @@ abstract final class TaxiPlateDecode {
       TaxiOptionSets.normalizePlate(plate) != initialPlate || newPhoto || licenceTyped || dobPicked;
 }
 
+/// Wizard steps (mock TD2..TD7). Onboarding walks all seven; the vehicle edit page walks vehicle, driver and base.
+abstract final class TaxiWizardStep {
+  static const vehicle = 0;
+  static const photos = 1;
+  static const driver = 2;
+  static const base = 3;
+  static const route = 4;
+  static const rate = 5;
+  static const review = 6;
+  static const onboardingFlow = [vehicle, photos, driver, base, route, rate, review];
+  static const editFlow = [vehicle, driver, base];
+}
+
+/// Keys for widget tests and goldens.
+abstract final class TaxiWizardKeys {
+  static const photosSkip = ValueKey('taxi_photos_skip');
+  static const photosDrop = ValueKey('taxi_photos_drop');
+  static const photosAdd = ValueKey('taxi_photos_add');
+  static const photosMeter = ValueKey('taxi_photos_meter');
+  static const baseCard = ValueKey('taxi_base_card');
+  static const basePlace = ValueKey('taxi_base_place');
+  static const menu = ValueKey('taxi_wizard_menu');
+  static const plateField = ValueKey('taxi_plate_field');
+  static const plateBlock = ValueKey('taxi_plate_photo_block');
+  static const back = ValueKey('taxi_wizard_back');
+  static ValueKey<String> reviewRow(int step) => ValueKey('taxi_review_$step');
+}
+
+class _TaxiPhoto {
+  _TaxiPhoto.remote(TaxiPhotoItem this.remote) : local = null;
+  _TaxiPhoto.local(File this.local) : remote = null;
+  final TaxiPhotoItem? remote;
+  final File? local;
+  String get key => remote?.id ?? local!.path;
+}
+
 class TaxiVehicleScreen extends StatefulWidget {
   const TaxiVehicleScreen({super.key, this.onboarding = false});
   final bool onboarding;
@@ -50,7 +88,15 @@ class TaxiVehicleScreen extends StatefulWidget {
 enum _Ring { type, seats, plate, photo, phone, whatsApp, base }
 
 class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLocationMixin<TaxiVehicleScreen> {
-  static final ListingTone _tone = ListingTone.coral;
+  static final ListingTone _tone = ListingTone.indigo;
+  static const _vehicle = TaxiWizardStep.vehicle;
+  static const _photosStep = TaxiWizardStep.photos;
+  static const _driver = TaxiWizardStep.driver;
+  static const _base = TaxiWizardStep.base;
+  static const _route = TaxiWizardStep.route;
+  static const _rateStep = TaxiWizardStep.rate;
+  static const _reviewStep = TaxiWizardStep.review;
+
   final _ctrl = TaxiSetupController.ensure();
   final _types = TaxiVehicleTypesController.ensure();
   final _plateCtrl = TextEditingController();
@@ -75,12 +121,13 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   int? _seats;
   String? _remotePhotoUrl;
   File? _localPhoto;
-  String? _remoteDisplayUrl;
-  File? _localDisplay;
-  String? _initDisplayUrl;
+  final List<_TaxiPhoto> _photos = [];
+  final Set<String> _removedPhotoIds = {};
+  String _initPhotosKey = '';
+  String? _pickedCityName;
   bool _same = true;
-  int _step = 0;
-  int _prevStep = 0;
+  int _step = TaxiWizardStep.vehicle;
+  int _prevStep = TaxiWizardStep.vehicle;
   bool _isUploading = false;
   bool _isFinalizing = false;
   bool _busy = false;
@@ -111,6 +158,10 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     pinHintNoun: 'taxi',
   );
 
+  List<int> get _flow => widget.onboarding ? TaxiWizardStep.onboardingFlow : TaxiWizardStep.editFlow;
+  int get _pos => _flow.indexOf(_step).clamp(0, _flow.length - 1);
+  int get _nextOf => _flow[(_pos + 1).clamp(0, _flow.length - 1)];
+
   @override
   void initState() {
     super.initState();
@@ -130,7 +181,6 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       _seats = t.seats;
       _plateCtrl.text = t.plateDisplay ?? t.numberPlate ?? '';
       _remotePhotoUrl = t.platePhotoUrl;
-      _remoteDisplayUrl = t.displayPhotoUrl;
       final phone = t.contactPhone ?? '';
       _phoneCtrl.text = phone.isNotEmpty ? phone : loginPhone;
       final wa = t.whatsAppNumber ?? '';
@@ -144,11 +194,11 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     } else {
       _phoneCtrl.text = loginPhone;
     }
+    _seedPhotos(t);
     _initTypeId = _vehicleTypeId;
     _initSeats = _seats;
     _initPlate = TaxiOptionSets.normalizePlate(_plateCtrl.text);
     _initPhotoUrl = _remotePhotoUrl;
-    _initDisplayUrl = _remoteDisplayUrl;
     _initPhone = _phoneCtrl.text;
     _initWhatsApp = _effectiveWhatsApp;
     if (widget.onboarding) {
@@ -161,8 +211,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   }
 
   static int _startStep(TaxiOwnerModel? t) {
-    if (t == null || t.isRejected || !t.step1Done || !t.identityDone) return 0;
-    return t.routesDone ? 4 : 3;
+    if (t == null || t.isRejected || !t.step1Done || !t.identityDone) return TaxiWizardStep.vehicle;
+    return t.routesDone ? TaxiWizardStep.rate : TaxiWizardStep.route;
   }
 
   @override
@@ -187,6 +237,17 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   bool get _hasSavedDl => _ctrl.taxi.value?.hasDrivingLicence ?? false;
   bool get _hasSavedDob => _ctrl.taxi.value?.hasDateOfBirth ?? false;
   String get _dlTyped => TaxiIdentityValidators.normalizeDl(_dlCtrl.text);
+
+  String get _photosKey => [for (final p in _photos) p.key, '-', ...(_removedPhotoIds.toList()..sort())].join(',');
+  bool get _photosDirty => _photosKey != _initPhotosKey;
+
+  void _seedPhotos(TaxiOwnerModel? t) {
+    _photos
+      ..clear()
+      ..addAll([for (final p in t?.displayPhotos ?? const <TaxiPhotoItem>[]) _TaxiPhoto.remote(p)]);
+    _removedPhotoIds.clear();
+    _initPhotosKey = _photosKey;
+  }
 
   String? get _dlError {
     final dl = _dlTyped;
@@ -221,11 +282,11 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     if (_vehicleTypeId != _initTypeId || _seats != _initSeats) return true;
     if (TaxiOptionSets.normalizePlate(_plateCtrl.text) != _initPlate) return true;
     if (_localPhoto != null || _remotePhotoUrl != _initPhotoUrl) return true;
-    if (_localDisplay != null || _remoteDisplayUrl != _initDisplayUrl) return true;
+    if (_photosDirty) return true;
     if (_phone != _initPhone || _effectiveWhatsApp != _initWhatsApp) return true;
     if (_dlTyped.isNotEmpty || _dob != null) return true;
     final pin = selectedLocation, init = _initPin;
-    if (init == null) return _step == 2;
+    if (init == null) return _step == _base;
     return pin != null &&
         ((pin.latitude - init.latitude).abs() > 1e-6 || (pin.longitude - init.longitude).abs() > 1e-6);
   }
@@ -257,7 +318,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   }
 
   void _handleLocationStale() {
-    if (!mounted || _step != 2) return;
+    if (!mounted || _step != _base) return;
     _resolvedPin = null;
     AppToast.info('Your location may have changed — please recheck your pin.');
   }
@@ -276,12 +337,12 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   }
 
   void _onResolveOnboardingClosed() {
-    if (_step != 2) return;
+    if (_step != _base) return;
     _showOnboardingClosed();
   }
 
   void _scheduleBaseResolve() {
-    if (_step != 2 || isResolvingDistrict) return;
+    if (_step != _base || isResolvingDistrict) return;
     final pin = pinnedOrLiveLocation;
     if (pin == null) return;
     final last = _resolvedPin;
@@ -291,15 +352,17 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     }
     _resolvedPin = pin;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _step != 2) return;
+      if (!mounted || _step != _base) return;
       snapLocationToUserIfUnset();
       resolveAddressIfNeeded();
     });
   }
 
+  bool get _gatedFirst => widget.onboarding && _step == _vehicle && !_ctrl.mainBelow && !_backToReview;
+
   void _onBack() {
     if (_blocked) return;
-    if (widget.onboarding && (_step > 0 || _backToReview)) {
+    if (_pos > 0 || (widget.onboarding && _backToReview)) {
       _back();
       return;
     }
@@ -311,7 +374,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     final pin = pinnedOrLiveLocation;
     final basicSaved = widget.onboarding &&
         _localPhoto == null &&
-        _localDisplay == null &&
+        !_photosDirty &&
         pin != null &&
         _savedBasicKey == _basicBody(pin).toString();
     if ((_hasChanges && !basicSaved) || (widget.onboarding && (_routes.dirty || _rate.dirty))) {
@@ -319,6 +382,11 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     } else {
       Get.back();
     }
+  }
+
+  void _openMenu() {
+    final t = _ctrl.taxi.value;
+    OnboardingExit.openMenu(context, isDraft: t == null || t.isDraft, hasDraft: t != null);
   }
 
   Future<void> _confirmDiscard() async {
@@ -362,20 +430,6 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     });
   }
 
-  Future<void> _pickDisplay() async {
-    final file = await TaxiPhotoPick.pick(context, onDenied: _showPermissionDeniedDialog);
-    if (file == null || !mounted) return;
-    final bad = await TaxiPhotoPick.reject(file);
-    if (!mounted) return;
-    if (bad != null) {
-      AppToast.error(bad);
-      return;
-    }
-    setState(() => _localDisplay = file);
-  }
-
-  void _removeLocalDisplay() => setState(() => _localDisplay = null);
-
   void _removePhoto() => setState(() {
         if (_localPhoto != null) {
           _localPhoto = null;
@@ -383,6 +437,39 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
           _remotePhotoUrl = null;
         }
       });
+
+  Future<void> _addTaxiPhotos() async {
+    if (_blocked) return;
+    const max = TaxiOptionSets.maxPhotos;
+    final remaining = max - _photos.length;
+    if (remaining <= 0) {
+      AppToast.info(TaxiPhotoStrings.upTo(max));
+      return;
+    }
+    final picked = await TaxiPhotoPick.pickMany(context, remaining: remaining, tone: _tone, onDenied: _showPermissionDeniedDialog);
+    if (picked.isEmpty || !mounted) return;
+    final ok = <File>[];
+    for (final f in picked.take(remaining)) {
+      final bad = await TaxiPhotoPick.reject(f);
+      if (bad != null) {
+        AppToast.error(bad);
+        continue;
+      }
+      ok.add(f);
+    }
+    if (!mounted) return;
+    setState(() => _photos.addAll([for (final f in ok) _TaxiPhoto.local(f)]));
+    if (picked.length > remaining) AppToast.warning(TaxiPhotoStrings.onlyMore(remaining));
+  }
+
+  void _removeTaxiPhoto(int i) {
+    if (_blocked || i >= _photos.length) return;
+    final remote = _photos[i].remote;
+    setState(() {
+      if (remote != null) _removedPhotoIds.add(remote.id);
+      _photos.removeAt(i);
+    });
+  }
 
   Future<void> _pickType() async {
     FocusScope.of(context).unfocus();
@@ -396,6 +483,14 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       _unmark(_Ring.type);
       if (_seats != null) _unmark(_Ring.seats);
     });
+  }
+
+  Future<void> _searchCity() async {
+    FocusScope.of(context).unfocus();
+    final city = await StayCitySearchSheet.pick(context, allow: (c) => canPinAt(LatLng(c.latitude, c.longitude)));
+    if (city == null || !mounted) return;
+    setState(() => _pickedCityName = city.name);
+    moveMapTo(LatLng(city.latitude, city.longitude));
   }
 
   bool _validateVehicle() {
@@ -477,17 +572,15 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       }
       AppToast.error('Pin your base inside a served district');
       _resolvedPin = null;
-      _mark(_Ring.base);
+      setState(() => _ring = _Ring.base);
       return false;
     }
     return true;
   }
 
-  static const _reviewStep = 5;
-
   void _goTo(int step) {
     FocusScope.of(context).unfocus();
-    if (_step == 2 && step != 2) setLocationStepActive(false);
+    if (_step == _base && step != _base) setLocationStepActive(false);
     if (step == _reviewStep) _backToReview = false;
     setState(() => _step = step);
   }
@@ -500,7 +593,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       _goTo(_reviewStep);
       return;
     }
-    _goTo(_step - 1);
+    if (_pos > 0) _goTo(_flow[_pos - 1]);
   }
 
   void _goForward(int next) => _goTo(_backToReview ? _reviewStep : next);
@@ -518,15 +611,14 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         TaxiOptionSets.normalizePlate(_plateCtrl.text),
         _localPhoto?.path,
         _remotePhotoUrl,
-        _localDisplay?.path,
-        _remoteDisplayUrl,
+        _photosKey,
         _phone,
         _effectiveWhatsApp,
         _dlTyped,
         _dob,
       ].join('|');
 
-  // Vehicle and Driver are saved with the base, so a changed edit from Review saves here.
+  // Vehicle, photos and driver are saved with the base, so a changed edit from Review saves here.
   void _nextFromBasic(int next) {
     if (!_backToReview) {
       _goTo(next);
@@ -541,22 +633,21 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
 
   void _handleNext() {
     if (_blocked) return;
-    if (_step == 0) {
-      if (_validateVehicle()) _nextFromBasic(1);
-      return;
-    }
-    if (_step == 1) {
-      if (_validateContact()) _nextFromBasic(2);
-      return;
-    }
-    if (_step == 2) {
-      _save();
-    } else if (_step == 3) {
-      _saveRoutes();
-    } else if (_step == 4) {
-      _saveRate();
-    } else {
-      _confirmSubmit();
+    switch (_step) {
+      case _vehicle:
+        if (_validateVehicle()) _nextFromBasic(_nextOf);
+      case _photosStep:
+        _nextFromBasic(_driver);
+      case _driver:
+        if (_validateContact()) _nextFromBasic(_base);
+      case _base:
+        _save();
+      case _route:
+        _saveRoutes();
+      case _rateStep:
+        _saveRate();
+      default:
+        _confirmSubmit();
     }
   }
 
@@ -566,9 +657,9 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     if (!mounted) return;
     final t = _ctrl.taxi.value;
     if (t == null || !t.step1Done) {
-      _goTo(0);
+      _goTo(_vehicle);
     } else if (!t.routesDone) {
-      _goTo(3);
+      _goTo(_route);
     }
   }
 
@@ -599,14 +690,14 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         _busy = false;
       }
     }
-    if (mounted) _goForward(4);
+    if (mounted) _goForward(_rateStep);
   }
 
   Future<bool> _persistRate() async {
     final rateError = _rate.check();
     if (rateError != null) {
       AppToast.error(rateError);
-      if (_step != 4) _goTo(4);
+      if (_step != _rateStep) _goTo(_rateStep);
       return false;
     }
     if (!_rate.dirty && _rate.stored) return true;
@@ -659,17 +750,17 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       final t = _ctrl.taxi.value;
       if (t == null || !t.step1Done) {
         AppToast.warning(TaxiSetupStrings.completeVehicle);
-        _goTo(0);
+        _goTo(_vehicle);
         return;
       }
       if (!t.identityDone) {
         AppToast.warning(TaxiSetupStrings.addLicenceFirst);
-        _goTo(1);
+        _goTo(_driver);
         return;
       }
       if (!t.routesDone) {
         AppToast.warning(TaxiSetupStrings.addOneRoute);
-        _goTo(3);
+        _goTo(_route);
         return;
       }
       setState(() => _submitting = true);
@@ -698,9 +789,9 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
           _showOnboardingClosed();
         } else if (type == 'TaxiBaseOutsideDistrict') {
           _resolvedPin = null;
-          _goTo(2);
+          _goTo(_base);
         } else if (type == 'TaxiIdentityRequired') {
-          _goTo(1);
+          _goTo(_driver);
         } else if (type == 'TaxiStepLocked') {
           await _recoverStep();
         }
@@ -748,71 +839,89 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         AppToast.info(TaxiPhotoStrings.plateLockedToast);
         return true;
       }
-      final retry = await showTaxiOwnerDialog(
-        context,
-        art: ListingArt.camera,
-        title: TaxiPhotoStrings.uploadFailedTitle,
-        body: TaxiPhotoStrings.plateUploadFailedBody,
-        cancelLabel: TaxiPhotoStrings.skip,
-        confirmLabel: TaxiPhotoStrings.retry,
-        barrierDismissible: false,
-      );
+      final retry = await _askRetry(TaxiPhotoStrings.plateUploadFailedBody);
       if (retry != true || !mounted) {
-        if (mounted) _goTo(0);
+        if (mounted) _goTo(_vehicle);
         return false;
       }
     }
   }
 
-  Future<bool> _uploadPendingDisplay() async {
-    while (true) {
-      final file = _localDisplay;
-      if (file == null) return true;
-      setState(() => _isUploading = true);
-      final res = await _ctrl.uploadDisplayPhoto(file.path, reload: false);
-      if (!mounted) return false;
-      setState(() => _isUploading = false);
-      if (res != null) {
-        setState(() {
-          _localDisplay = null;
-          _remoteDisplayUrl = res.photoUrl ?? _remoteDisplayUrl;
-        });
-        return true;
-      }
-      final retry = await showTaxiOwnerDialog(
+  Future<bool?> _askRetry(String body) => showTaxiOwnerDialog(
         context,
         art: ListingArt.camera,
         title: TaxiPhotoStrings.uploadFailedTitle,
-        body: TaxiPhotoStrings.displayUploadFailedBody,
+        body: body,
         cancelLabel: TaxiPhotoStrings.skip,
         confirmLabel: TaxiPhotoStrings.retry,
         barrierDismissible: false,
       );
-      if (!mounted) return false;
-      if (retry != true) {
-        setState(() => _localDisplay = null);
-        return true;
-      }
+
+  // Taxi photos are saved at the base save point: removals, then new uploads in order, then the cover.
+  Future<bool> _syncPhotos() async {
+    if (!_photosDirty) return true;
+    List<TaxiPhotoItem>? server;
+    for (final id in _removedPhotoIds.toList()) {
+      final res = await _ctrl.deletePhoto(id);
+      if (!mounted || res == null) return false;
+      _removedPhotoIds.remove(id);
+      server = res.photos;
     }
+    var i = 0;
+    while (i < _photos.length) {
+      final file = _photos[i].local;
+      if (file == null) {
+        i++;
+        continue;
+      }
+      setState(() => _isUploading = true);
+      final res = await _ctrl.addPhoto(file.path);
+      if (!mounted) return false;
+      setState(() => _isUploading = false);
+      final id = res?.createdId;
+      if (res != null && id != null) {
+        final url = res.createdUrl ?? res.photos.firstWhereOrNull((p) => p.id == id)?.url ?? '';
+        setState(() => _photos[i] = _TaxiPhoto.remote(TaxiPhotoItem(id: id, url: url)));
+        server = res.photos;
+        i++;
+        continue;
+      }
+      if (_ctrl.lastErrorType == TaxiSetupController.photoLimitType) {
+        AppToast.info(TaxiPhotoStrings.upTo(TaxiOptionSets.maxPhotos));
+        setState(() => _photos.removeWhere((p) => p.local != null));
+        break;
+      }
+      final retry = await _askRetry(TaxiPhotoStrings.photosUploadFailedBody);
+      if (!mounted) return false;
+      if (retry != true) setState(() => _photos.removeAt(i));
+    }
+    final order = server ?? _ctrl.taxi.value?.displayPhotos ?? const <TaxiPhotoItem>[];
+    final cover = _photos.isEmpty ? null : _photos.first.remote?.id;
+    if (cover != null && (order.isEmpty || order.first.id != cover)) {
+      final res = await _ctrl.makeCover(cover);
+      if (!mounted || res == null) return false;
+    }
+    _initPhotosKey = _photosKey;
+    return true;
   }
 
   Future<void> _save() async {
     if (_blocked) return;
     if (!_validateVehicle()) {
-      _goTo(0);
+      _goTo(_vehicle);
       return;
     }
     if (!_validateContact()) {
-      _goTo(1);
+      _goTo(_driver);
       return;
     }
     if (!_validateBase()) return;
     if (widget.onboarding &&
         _localPhoto == null &&
-        _localDisplay == null &&
+        !_photosDirty &&
         (_ctrl.taxi.value?.step1Done ?? false) &&
         _savedBasicKey == _basicBody(pinnedOrLiveLocation!).toString()) {
-      _goForward(3);
+      _goForward(_route);
       return;
     }
     final review = _wasApproved && _needsReview;
@@ -835,16 +944,16 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
           final type = _ctrl.lastErrorType;
           final message = _ctrl.lastErrorMessage;
           if (type == 'TaxiPlateTaken') {
-            _goTo(0);
+            _goTo(_vehicle);
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _plateFocus.requestFocus();
             });
           } else if (TaxiIdentityValidators.dobServerMessages.contains(message)) {
             _serverDobError = message;
-            _goTo(1);
+            _goTo(_driver);
           } else if (TaxiIdentityValidators.dlServerMessages.contains(message) || type == 'TaxiIdentityRequired') {
             if (message != null && TaxiIdentityValidators.dlServerMessages.contains(message)) _serverDlError = message;
-            _goTo(1);
+            _goTo(_driver);
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) _dlFocus.requestFocus();
             });
@@ -859,17 +968,18 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         _savedBasicKey = key;
       }
       if (_localPhoto != null && !await _uploadPendingPhoto()) return;
-      if (_localDisplay != null && !await _uploadPendingDisplay()) return;
+      if (!await _syncPhotos()) return;
 
       setState(() => _isFinalizing = true);
       await _ctrl.load();
       if (!mounted) return;
+      _seedPhotos(_ctrl.taxi.value);
       setState(() => _isFinalizing = false);
       final status = _ctrl.taxi.value?.status ?? _uploadedStatus;
       TaxiDriverDeps.refreshHome().ignore();
       if (widget.onboarding) {
         _routes.refreshDefaultFrom();
-        _goForward(3);
+        _goForward(_route);
         return;
       }
       Get.back();
@@ -891,9 +1001,10 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
 
   @override
   Widget build(BuildContext context) {
-    if (_step == 2) _scheduleBaseResolve();
+    if (_step == _base) _scheduleBaseResolve();
     final reverse = _step < _prevStep;
     _prevStep = _step;
+    final onBase = _step == _base;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -901,39 +1012,29 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       },
       child: Stack(children: [
         Scaffold(
-          backgroundColor: ListingPalette.coral.page,
-          body: KitStatusBar(
-            lightIcons: false,
-            child: SafeArea(
-              bottom: false,
-              child: Column(children: [
-                _header(),
-                StepProgressHeader(tone: _tone, labels: widget.onboarding ? TaxiSetupStrings.wizardLabels : TaxiSetupStrings.progressLabels, current: _step),
-                Expanded(
-                  child: PageTransitionSwitcher(
-                    duration: templateTransitionDuration,
-                    reverse: reverse,
-                    transitionBuilder: (child, animation, secondaryAnimation) => SharedAxisTransition(
-                      fillColor: Colors.transparent,
-                      animation: animation,
-                      secondaryAnimation: secondaryAnimation,
-                      transitionType: SharedAxisTransitionType.horizontal,
-                      child: child,
-                    ),
-                    child: switch (_step) {
-                      0 => _vehicleStep(),
-                      1 => _contactStep(),
-                      2 => _baseStep(),
-                      3 => _scroll(3, [TaxiRouteFormCard(controller: _routes, tone: _tone)]),
-                      4 => _scroll(4, [TaxiLocalRateCard(controller: _rate, tone: _tone)]),
-                      _ => _reviewStepView(),
-                    },
+          resizeToAvoidBottomInset: false,
+          backgroundColor: DesignColors.scaffold,
+          body: KeyboardShield(
+            child: KitStatusBar(
+              lightIcons: false,
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: FlowLook.pageGradient(_tone)),
+                child: PageTransitionSwitcher(
+                  duration: templateTransitionDuration,
+                  reverse: reverse,
+                  transitionBuilder: (child, animation, secondaryAnimation) => SharedAxisTransition(
+                    fillColor: Colors.transparent,
+                    animation: animation,
+                    secondaryAnimation: secondaryAnimation,
+                    transitionType: SharedAxisTransitionType.horizontal,
+                    child: child,
                   ),
+                  child: onBase ? _basePage() : _formPage(),
                 ),
-              ]),
+              ),
             ),
           ),
-          bottomNavigationBar: _footer(),
+          bottomNavigationBar: onBase ? null : KeyboardDock(child: _footer()),
         ),
         if (_isUploading) const SetupBusy(message: TaxiPhotoStrings.uploadingPhoto, tone: KitTone.taxi, art: ListingArt.camera),
         Obx(() => _ctrl.isSaving.value
@@ -946,165 +1047,223 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     );
   }
 
-  Widget _header() {
-    if (!widget.onboarding) {
-      return PageHeader3D(
-        tone: _tone,
-        title: TaxiSetupStrings.step1Title,
-        subtitle: const [TaxiSetupStrings.step1Vehicle, TaxiSetupStrings.step1Licence, TaxiSetupStrings.step1Contact][_step],
-        art: ListingArt.taxi,
-        inlineTitle: true,
-        onBack: _onBack,
-      );
-    }
-    final menu = _step == 0 && !_ctrl.mainBelow && !_backToReview;
-    final t = _ctrl.taxi.value;
-    return PageHeader3D(
-      tone: _tone,
-      title: switch (_step) {
-        3 => TaxiSetupStrings.routeTitleOne,
-        4 => TaxiSetupStrings.rateTitle,
-        _reviewStep => TaxiReviewStrings.title,
-        _ => TaxiSetupStrings.step1Title,
-      },
-      subtitle: _step == _reviewStep ? TaxiReviewStrings.stepLine : TaxiSetupStrings.wizardSteps[_step],
-      art: switch (_step) { 3 => ListingArt.compass, _reviewStep => ListingArt.clipboard, _ => ListingArt.taxi },
-      inlineTitle: true,
-      onBack: menu ? null : _onBack,
-      leadingIcon: menu ? Icons.more_vert_rounded : null,
-      leadingSemantics: menu ? 'Menu' : null,
-      onLeading: menu ? () => OnboardingExit.openMenu(context, isDraft: t == null || t.isDraft, hasDraft: t != null) : null,
+  Widget _roundButton({required Key key, required IconData icon, required String label, required VoidCallback onTap}) {
+    final size = PageHeader3D.buttonSize;
+    return Tap3D(
+      key: key,
+      onTap: onTap,
+      label: label,
+      exclude: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow)),
+        child: Icon(icon, size: DS.s(28), color: _tone.text),
+      ),
     );
   }
 
-  String get _primaryLabel {
-    if (!widget.onboarding) return _step < 2 ? TaxiSetupStrings.next : TaxiSetupStrings.save;
-    return _step < _reviewStep ? TaxiSetupStrings.next : TaxiSetupStrings.submit;
-  }
-
-  Widget _footer() => Obx(() {
-        final saving = _ctrl.isSaving.value;
-        final disabled = saving || _isFinalizing || _isUploading || (_step == 2 && isResolvingDistrict);
-        return FormFooter(
-          tone: _tone,
-          top: const ToastDock(),
-          primaryLabel: _primaryLabel,
-          onPrimary: disabled ? null : _handleNext,
-          primaryLoading: saving || _isFinalizing,
-          secondaryLabel: _step > 0 || _backToReview ? 'Back' : null,
-          onSecondary: _blocked ? null : _back,
-        );
-      });
-
-  Widget _section({required _Ring? ring, required String art, required String title, String? hint, bool required = true, required Widget child}) => FormSectionCard(
-        key: ring == null ? null : _cardKeys[ring],
-        tone: _tone,
-        art: art,
-        artSide: FormArtSide.right,
-        title: title,
-        requiredMark: required,
-        hint: hint,
-        child: child,
+  Widget _backButton() => _roundButton(
+        key: TaxiWizardKeys.back,
+        icon: Icons.chevron_left_rounded,
+        label: MaterialLocalizations.of(context).backButtonTooltip,
+        onTap: _onBack,
       );
 
-  Widget _note(String text, {bool accent = false, double top = 6}) => Padding(
+  // Mock `.hdr`: back on the left; on the gated first step the back slot stays empty and the menu sits right.
+  Widget _header() {
+    final size = PageHeader3D.buttonSize;
+    final menu = _gatedFirst;
+    return Padding(
+      padding: DS.insets(l: 18, t: 8, r: 18),
+      child: SizedBox(
+        height: size,
+        child: Row(children: [
+          if (menu) SizedBox(width: size) else _backButton(),
+          const Spacer(),
+          if (menu) _roundButton(key: TaxiWizardKeys.menu, icon: Icons.more_vert_rounded, label: TaxiSetupStrings.menu, onTap: _openMenu),
+        ]),
+      ),
+    );
+  }
+
+  ({String title, String sub}) get _question => switch (_step) {
+        _vehicle => (title: TaxiSetupStrings.vehicleHeading, sub: TaxiSetupStrings.vehicleSub),
+        _photosStep => (title: TaxiPhotoStrings.photosTitle, sub: TaxiPhotoStrings.photosSub),
+        _driver => (title: TaxiSetupStrings.driverHeading, sub: TaxiSetupStrings.driverSub),
+        _route => (title: TaxiSetupStrings.routeTitleOne, sub: TaxiSetupStrings.addOneRoute),
+        _rateStep => (title: TaxiSetupStrings.rateTitle, sub: TaxiSetupStrings.rateSub),
+        _ => (title: TaxiReviewStrings.title, sub: TaxiReviewStrings.sub),
+      };
+
+  Widget _formPage() {
+    final q = _question;
+    return SafeArea(
+      key: ValueKey(_step),
+      bottom: false,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(),
+            FlowStepBar(tone: _tone, count: _flow.length, index: _pos),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(bottom: DS.s(24)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  QuestionBlock(title: q.title, sub: q.sub, tone: _tone),
+                  Padding(
+                    padding: DS.gapInsets(l: 20, t: 24, r: 20),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _stepFields()),
+                  ),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _stepFields() => switch (_step) {
+        _vehicle => _vehicleFields(),
+        _photosStep => _photoFields(),
+        _driver => _driverFields(),
+        _route => [TaxiRouteFormCard(controller: _routes, tone: _tone, flat: true)],
+        _rateStep => [TaxiLocalRateCard(controller: _rate, tone: _tone, flat: true)],
+        _ => _reviewRows(),
+      };
+
+  String get _primaryLabel {
+    if (!widget.onboarding) return _step == _base ? TaxiSetupStrings.save : TaxiSetupStrings.next;
+    if (_step == _base) return TaxiSetupStrings.confirmLocation;
+    return _step == _reviewStep ? TaxiSetupStrings.submit : TaxiSetupStrings.next;
+  }
+
+  // Mock `.foot`: the toast dock and one pinned button; only the button rides above the keyboard.
+  Widget _footer() => Obx(() {
+        final saving = _ctrl.isSaving.value;
+        final disabled = saving || _isFinalizing || _isUploading || (_step == _base && isResolvingDistrict);
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const ToastDock(),
+          FlowCta(
+            label: _primaryLabel,
+            tone: _tone,
+            onNext: disabled ? null : _handleNext,
+            loading: saving || _isFinalizing,
+          ),
+        ]);
+      });
+
+  Widget _note(String text, {bool accent = false, double top = 10}) => Padding(
         padding: EdgeInsets.only(top: DS.gv(top), left: DS.s(4)),
         child: Text(text, style: accent ? Ink3D.text(11.5, FontWeight.w600, _tone.text, height: 1.4, letterSpacing: 0) : FieldMessage.helperStyle),
       );
 
-  Widget _scroll(int key, List<Widget> children) => SingleChildScrollView(
-        key: ValueKey(key),
-        padding: EdgeInsets.only(bottom: DS.s(24)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-      );
+  Widget _label(String text, {bool first = false}) => FieldLabel(text, first: first);
 
-  Widget _reviewRow({required String art, required String title, required String detail, required int step}) => Container(
-        margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), 0),
-        padding: EdgeInsets.symmetric(horizontal: DS.s(18)),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.br(CardRadius.card), boxShadow: DS.shadows(Form3D.cardShadow)),
-        child: SummaryRow3D(
-          tone: _tone,
-          art: art,
-          title: title,
-          detail: detail.isEmpty ? null : detail,
-          actionLabel: TaxiReviewStrings.edit,
-          onAction: () => _edit(step),
-          divider: false,
-        ),
+  Widget _ringed(_Ring ring, Widget child) => KeyedSubtree(key: _cardKeys[ring], child: child);
+
+  Widget _reviewRow({required String title, required String detail, required int step}) => Container(
+        key: TaxiWizardKeys.reviewRow(step),
+        margin: EdgeInsets.only(bottom: DS.gv(10)),
+        padding: DS.insets(l: 16, t: 12, r: 16, b: 12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(FlowLook.rowRadius), boxShadow: DS.shadows(Ink3D.softShadow)),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+              if (detail.isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.only(top: DS.s(2)),
+                  child: Text(detail, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w600, Ink3D.title, height: 1.35, letterSpacing: 0)),
+                ),
+            ]),
+          ),
+          Gap.h(10),
+          Tap3D(
+            onTap: () => _edit(step),
+            label: '${TaxiReviewStrings.edit} $title',
+            exclude: true,
+            child: Padding(
+              padding: DS.sym(v: 6),
+              child: Text(TaxiReviewStrings.edit, style: Ink3D.text(13, FontWeight.w700, _tone.text, letterSpacing: 0)),
+            ),
+          ),
+        ]),
       );
 
   static String _line(List<String?> parts) => parts.where((p) => p != null && p.trim().isNotEmpty).join(' · ');
 
-  Widget _reviewStepView() {
+  List<Widget> _reviewRows() {
     final t = _ctrl.taxi.value;
     final route = (t?.routes.isNotEmpty ?? false) ? t!.routes.first : null;
     final rate = t?.localDayRate, km = t?.localDayKm;
     final seats = t?.seats;
     final phone = t?.contactPhone ?? '';
     final name = Get.find<AuthController>().user.value?.name?.trim() ?? '';
-    return _scroll(_reviewStep, [
+    return [
       _reviewRow(
-        art: ListingArt.taxi,
         title: TaxiReviewStrings.vehicle,
         detail: _line([
           t?.vehicleTypeName ?? _types.nameOf(t?.vehicleTypeId),
           seats == null ? null : TaxiReviewStrings.seats(TaxiOptionSets.seatsLabel(seats)),
           t?.plateDisplay ?? t?.numberPlate,
         ]),
-        step: 0,
+        step: _vehicle,
       ),
+      _reviewRow(title: TaxiReviewStrings.photos, detail: TaxiPhotoStrings.reviewLine(t?.displayPhotos.length ?? 0), step: _photosStep),
       _reviewRow(
-        art: ListingArt.cardIndex,
         title: TaxiReviewStrings.driver,
         detail: TaxiReviewStrings.driverLine(
           lead: name.isNotEmpty ? name : (phone.isEmpty ? null : '+91 $phone'),
           licence: t?.hasDrivingLicence ?? false,
         ),
-        step: 1,
+        step: _driver,
       ),
-      _reviewRow(art: ListingArt.roundPushpin, title: TaxiReviewStrings.base, detail: t?.baseLabel ?? '', step: 2),
+      _reviewRow(title: TaxiReviewStrings.base, detail: t?.baseLabel ?? '', step: _base),
       _reviewRow(
-        art: ListingArt.compass,
         title: TaxiReviewStrings.route,
         detail: route == null ? '' : _line([TaxiReviewStrings.routeLine(route.fromName, route.toName), Money.exact(route.fare)]),
-        step: 3,
+        step: _route,
       ),
       _reviewRow(
-        art: ListingArt.moneyBag,
         title: TaxiReviewStrings.dayRate,
         detail: rate == null || km == null ? '' : TaxiReviewStrings.rateLine(Money.exact(rate), km),
-        step: 4,
+        step: _rateStep,
       ),
-    ]);
+    ];
   }
 
-  Widget _vehicleStep() => _scroll(0, [
+  List<Widget> _vehicleFields() => [
         if (widget.onboarding && (_ctrl.taxi.value?.isRejected ?? false))
-          FormNoteCard(
-            tone: ListingTone.cC,
-            art: ListingArt.warning,
-            title: TaxiSetupStrings.notApproved,
-            body: _ctrl.taxi.value?.rejectedReason,
-            titleColor: Form3D.errorText,
+          Padding(
+            padding: EdgeInsets.only(bottom: DS.gv(14)),
+            child: FormNoteCard(
+              tone: ListingTone.cC,
+              art: ListingArt.warning,
+              title: TaxiSetupStrings.notApproved,
+              body: _ctrl.taxi.value?.rejectedReason,
+              titleColor: Form3D.errorText,
+            ),
           ),
-        _section(
-          ring: _Ring.type,
-          art: TaxiOwnerArt.car,
-          title: TaxiSetupStrings.vehicleType,
-          child: PillPickerField(
+        _ringed(
+          _Ring.type,
+          PillPickerField(
             tone: _tone,
+            label: TaxiSetupStrings.vehicleType,
+            raised: true,
             value: _vehicleTypeId == null ? null : (_vehicleTypeName ?? _types.nameOf(_vehicleTypeId)),
             hint: 'Select',
             errorRing: _ring == _Ring.type,
-            helperText: 'Pick from the list. Admin keeps the list updated.',
             onTap: _pickType,
           ),
         ),
-        _section(
-          ring: _Ring.seats,
-          art: ListingArt.bus,
-          title: 'Seats',
-          child: SegmentPills(
+        _label('Seats'),
+        _ringed(
+          _Ring.seats,
+          SegmentPills(
             tone: _tone,
             labels: [for (final s in TaxiOptionSets.seats) TaxiOptionSets.seatsLabel(s)],
             selected: _seats == null ? null : TaxiOptionSets.seats.indexOf(_seats!),
@@ -1115,11 +1274,10 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
             }),
           ),
         ),
-        _section(
-          ring: _Ring.plate,
-          art: ListingArt.key,
-          title: TaxiSetupStrings.plateNumber,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _label(TaxiSetupStrings.plateNumber),
+        _ringed(
+          _Ring.plate,
+          Column(key: TaxiWizardKeys.plateField, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TextFormField(
               controller: _plateCtrl,
               focusNode: _plateFocus,
@@ -1129,6 +1287,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
               textCapitalization: TextCapitalization.characters,
               autocorrect: false,
               enableSuggestions: false,
+              scrollPadding: EdgeInsets.all(DS.s(FlowLook.scrollPad)),
               onChanged: (_) {
                 if (_ring == _Ring.plate) setState(() => _ring = null);
               },
@@ -1143,22 +1302,9 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
               _note(TaxiPhotoStrings.plateReviewNote, accent: true),
           ]),
         ),
-        _section(
-          ring: _Ring.photo,
-          art: ListingArt.camera,
-          title: TaxiPhotoStrings.plateTitle,
-          hint: TaxiPhotoStrings.plateHint,
-          child: _proofBlock(),
-        ),
-        _section(
-          ring: null,
-          art: ListingArt.taxi,
-          title: TaxiPhotoStrings.displayTitle,
-          hint: TaxiPhotoStrings.displayHint,
-          required: false,
-          child: _displayBlock(),
-        ),
-      ]);
+        _label(TaxiPhotoStrings.plateTitle),
+        _ringed(_Ring.photo, KeyedSubtree(key: TaxiWizardKeys.plateBlock, child: _proofBlock())),
+      ];
 
   Widget _grid(List<Widget> tiles) => GridView.count(
         crossAxisCount: 3,
@@ -1167,6 +1313,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
+        clipBehavior: Clip.none,
         children: tiles,
       );
 
@@ -1192,28 +1339,57 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (tiles.isNotEmpty) _grid(tiles),
-      locked ? _note(TaxiPhotoStrings.plateLockedNote, accent: true) : _note(TaxiSetupStrings.plateMustShow),
+      locked ? _note(TaxiPhotoStrings.plateLockedNote, accent: true) : _note('${TaxiSetupStrings.plateMustShow}.'),
     ]);
   }
 
-  Widget _displayBlock() {
-    final local = _localDisplay;
-    final remote = _remoteDisplayUrl;
-    final has = local != null || remote != null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _grid([
-        if (has)
-          TaxiPlateTile(
-            tone: _tone,
-            label: TaxiPhotoStrings.taxiBand,
-            verified: local == null,
-            onRemove: local != null && !_blocked ? _removeLocalDisplay : null,
-            photo: _photoTile(local: local, url: remote),
+  // Mock TDP1 / TDP2: quiet Skip, "N of 6" meter, drop zone when empty, else the 3-column grid with Cover and remove.
+  List<Widget> _photoFields() {
+    const max = TaxiOptionSets.maxPhotos;
+    final left = max - _photos.length;
+    return [
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(child: _label(TaxiPhotoStrings.photosLabel, first: true)),
+        Tap3D(
+          key: TaxiWizardKeys.photosSkip,
+          onTap: _blocked ? null : () => _nextFromBasic(_driver),
+          label: TaxiSetupStrings.skip,
+          exclude: true,
+          child: Padding(
+            padding: DS.insets(l: 12, r: 4, b: 7),
+            child: Text(TaxiSetupStrings.skip, style: Ink3D.text(12.5, FontWeight.w600, Form3D.hint, letterSpacing: 0)),
           ),
-        TaxiAddPhotoTile(tone: _tone, label: has ? TaxiPhotoStrings.change : TaxiPhotoStrings.add, onTap: _blocked ? null : _pickDisplay),
+        ),
       ]),
-      _note(TaxiPhotoStrings.displayNote),
-    ]);
+      Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: DS.insets(r: 2, b: 10),
+          child: Text(TaxiPhotoStrings.meter(_photos.length, max), key: TaxiWizardKeys.photosMeter, style: Ink3D.text(13, FontWeight.w700, _tone.text)),
+        ),
+      ),
+      if (_photos.isEmpty)
+        KeyedSubtree(
+          key: TaxiWizardKeys.photosDrop,
+          child: PhotoDropZone3D(tone: _tone, title: TaxiPhotoStrings.addTaxiPhotos, subtitle: TaxiPhotoStrings.cameraOrGallery, onTap: _blocked ? null : _addTaxiPhotos),
+        )
+      else
+        _grid([
+          for (var i = 0; i < _photos.length; i++)
+            PhotoTile3D(
+              key: ValueKey('taxi_photo_${_photos[i].key}'),
+              image: _photoTile(local: _photos[i].local, url: _photos[i].remote?.url),
+              coverLabel: i == 0 ? TaxiPhotoStrings.cover : null,
+              removeTooltip: TaxiPhotoStrings.removePhoto,
+              onRemove: _blocked ? null : () => _removeTaxiPhoto(i),
+            ),
+          if (left > 0)
+            KeyedSubtree(
+              key: TaxiWizardKeys.photosAdd,
+              child: PhotoAddTile3D(tone: _tone, label: TaxiPhotoStrings.addPhoto, onTap: _blocked ? null : _addTaxiPhotos),
+            ),
+        ]),
+    ];
   }
 
   Widget _photoTile({File? local, String? url, bool memoryOnly = false}) => LayoutBuilder(builder: (context, box) {
@@ -1269,19 +1445,14 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     }
   }
 
-  Widget _contactStep() {
+  List<Widget> _driverFields() {
     final savedDl = _hasSavedDl && _dlCtrl.text.isEmpty;
     final dlError = _dlError;
-    return _scroll(1, [
-      FormSectionCard(
+    return [
+      KeyedSubtree(
         key: _dlKey,
-        tone: _tone,
-        art: ListingArt.clipboard,
-        artSide: FormArtSide.right,
-        title: TaxiSetupStrings.licenceNumber,
-        requiredMark: true,
-        hint: TaxiSetupStrings.adminOnly,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _label(TaxiSetupStrings.licenceNumber, first: true),
           TextFormField(
             controller: _dlCtrl,
             focusNode: _dlFocus,
@@ -1290,6 +1461,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
             textCapitalization: TextCapitalization.characters,
             autocorrect: false,
             enableSuggestions: false,
+            scrollPadding: EdgeInsets.all(DS.s(FlowLook.scrollPad)),
             onChanged: (_) => setState(() => _serverDlError = null),
             style: PillField.textStyle.copyWith(letterSpacing: 1.5, fontWeight: FontWeight.w600),
             decoration: PillField.decoration(
@@ -1300,134 +1472,191 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
             ),
           ),
           if (savedDl && dlError == null) _note(TaxiIdentityValidators.savedHelp, accent: true),
-          _note(TaxiIdentityValidators.dlHelp),
-          _note(TaxiIdentityValidators.dlOldHelp, top: 0),
+          if (dlError == null) _note(TaxiSetupStrings.dlShortHelp),
           if (_isApproved) _note('Changing the licence or date of birth sends your taxi back to review.', accent: true),
         ]),
       ),
-      FormSectionCard(
+      PillPickerField(
         tone: _tone,
-        art: ListingArt.calendar,
-        artSide: FormArtSide.right,
-        title: TaxiSetupStrings.dateOfBirth,
-        requiredMark: true,
-        hint: TaxiSetupStrings.keptForChecks,
-        child: PillPickerField(
+        label: TaxiSetupStrings.dateOfBirth,
+        firstLabel: false,
+        raised: true,
+        value: _dob != null
+            ? TaxiIdentityValidators.displayDate(_dob!)
+            : _hasSavedDob
+                ? 'Saved · Tap to change'
+                : null,
+        hint: 'Select date',
+        errorText: _dobError,
+        onTap: _pickDob,
+      ),
+      if (_dobError == null) _note(TaxiSetupStrings.keptShort, top: 0),
+      _ringed(
+        _Ring.phone,
+        PillField(
           tone: _tone,
-          value: _dob != null
-              ? TaxiIdentityValidators.displayDate(_dob!)
-              : _hasSavedDob
-                  ? 'Saved · Tap to change'
-                  : null,
-          hint: 'Select date',
-          errorText: _dobError,
-          onTap: _pickDob,
+          label: TaxiSetupStrings.phone,
+          firstLabel: false,
+          controller: _phoneCtrl,
+          focusNode: _phoneFocus,
+          keyboardType: TextInputType.phone,
+          inputFormatters: TaxiOptionSets.phoneInputFormatters,
+          prefixText: '+91',
+          hint: '10-digit mobile',
+          errorRing: _ring == _Ring.phone,
+          onChanged: (_) {
+            if (_ring == _Ring.phone) setState(() => _ring = null);
+          },
         ),
       ),
-      _section(
-        ring: _Ring.phone,
-        art: ListingArt.speechBalloon,
-        title: 'Contact',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PillField(
-            tone: _tone,
-            label: TaxiSetupStrings.phone,
-            controller: _phoneCtrl,
-            focusNode: _phoneFocus,
-            keyboardType: TextInputType.phone,
-            inputFormatters: TaxiOptionSets.phoneInputFormatters,
-            prefixText: '+91',
-            hint: '10-digit mobile',
-            errorRing: _ring == _Ring.phone,
-            onChanged: (_) {
-              if (_ring == _Ring.phone) setState(() => _ring = null);
-            },
-          ),
-          PillField(
-            key: _cardKeys[_Ring.whatsApp],
-            tone: _tone,
-            label: 'WhatsApp Number',
-            firstLabel: false,
-            fieldKey: ValueKey(_same),
-            controller: _same ? _phoneCtrl : _whatsAppCtrl,
-            focusNode: _same ? null : _whatsAppFocus,
-            enabled: !_same,
-            keyboardType: TextInputType.phone,
-            inputFormatters: TaxiOptionSets.phoneInputFormatters,
-            prefixText: '+91',
-            hint: '10-digit WhatsApp',
-            errorRing: _ring == _Ring.whatsApp,
-            onChanged: (_) {
-              if (_ring == _Ring.whatsApp) setState(() => _ring = null);
-            },
-          ),
-          Gap.v(8),
-          ToggleRow(
-            tone: _tone,
-            label: 'Same as my login number',
-            value: _same,
-            onChanged: (v) => setState(() {
-              _same = v;
-              if (!v && _whatsAppCtrl.text.isEmpty) _whatsAppCtrl.text = _phone;
-            }),
-          ),
-        ]),
-      ),
-      FormNoteCard(
+      PillField(
+        key: _cardKeys[_Ring.whatsApp],
         tone: _tone,
-        art: ListingArt.clipboard,
-        body: 'Travellers call or message you on these numbers. Bakhli takes no booking and no payment.',
+        label: 'WhatsApp Number',
+        firstLabel: false,
+        fieldKey: ValueKey(_same),
+        controller: _same ? _phoneCtrl : _whatsAppCtrl,
+        focusNode: _same ? null : _whatsAppFocus,
+        enabled: !_same,
+        keyboardType: TextInputType.phone,
+        inputFormatters: TaxiOptionSets.phoneInputFormatters,
+        prefixText: '+91',
+        hint: '10-digit WhatsApp',
+        errorRing: _ring == _Ring.whatsApp,
+        onChanged: (_) {
+          if (_ring == _Ring.whatsApp) setState(() => _ring = null);
+        },
       ),
-    ]);
+      Gap.v(10),
+      ToggleRow(
+        tone: _tone,
+        label: 'Same as my login number',
+        value: _same,
+        onChanged: (v) => setState(() {
+          _same = v;
+          if (!v && _whatsAppCtrl.text.isEmpty) _whatsAppCtrl.text = _phone;
+        }),
+      ),
+      _note(TaxiSetupStrings.contactNote),
+    ];
   }
 
-  Widget _baseStep() {
+  // Mock TD4: the map fills the screen; bar, back and city search float on top; the confirm card sits at the bottom.
+  Widget _basePage() {
+    final me = userLocation;
     final resolving = isResolvingDistrict;
     final district = resolvedDistrictName;
     final city = resolvedCityName;
-    final value = district != null
+    final place = district != null
         ? [city, district].where((e) => e != null && e.isNotEmpty).toSet().join(', ')
         : resolving
-            ? 'Detecting…'
-            : 'Pin inside a served district';
+            ? TaxiSetupStrings.detecting
+            : TaxiSetupStrings.pinServed;
     final ring = _ring == _Ring.base && district == null && !resolving;
-    // Scrolls only when the content is taller than the screen, so on most phones map drags still reach the map.
-    return SingleChildScrollView(
-      key: const ValueKey(2),
-      padding: EdgeInsets.only(bottom: DS.s(24)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        locationStepWidget(),
-        FormSectionCard(
-          key: _cardKeys[_Ring.base],
-          tone: _tone,
-          art: ListingArt.roundPushpin,
-          artSide: FormArtSide.right,
-          title: TaxiSetupStrings.base,
-          hint: TaxiSetupStrings.pinNear,
-          child: Container(
-            constraints: BoxConstraints(minHeight: DS.s(52)),
-            padding: DS.insets(l: 18, t: 8, r: 18, b: 8),
-            decoration: BoxDecoration(
-              color: ring ? Form3D.fillError : Form3D.fill,
-              borderRadius: DS.circular(26),
-              border: Border.all(color: ring ? Form3D.error : Colors.transparent, width: 1.5),
+    final hint = me == null
+        ? TaxiSetupStrings.waitingGps
+        : selectedLocation != null
+            ? TaxiSetupStrings.pinnedHint
+            : TaxiSetupStrings.pinHint;
+    final bottomPad = MediaQuery.viewPaddingOf(context).bottom;
+    return Stack(key: const ValueKey(TaxiWizardStep.base), children: [
+      Positioned.fill(
+        child: me == null
+            ? ColoredBox(
+                color: Form3D.fillOff,
+                child: Center(child: Text(TaxiSetupStrings.gettingLocation, style: Ink3D.text(14, FontWeight.w400, Ink3D.grey, letterSpacing: 0))),
+              )
+            : RepaintBoundary(child: pinMap()),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        child: SafeArea(
+          bottom: false,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            FlowStepBar(tone: _tone, count: _flow.length, index: _pos),
+            Padding(
+              padding: DS.insets(l: 18, t: 10, r: 18),
+              child: Row(children: [
+                _backButton(),
+                Gap.h(10),
+                Expanded(
+                  child: StayCitySearchBar(
+                    label: _pickedCityName,
+                    onTap: _searchCity,
+                    onClear: _pickedCityName == null ? null : () => setState(() => _pickedCityName = null),
+                  ),
+                ),
+              ]),
             ),
-            child: Row(children: [
-              Expanded(
-                child: Text(value,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Ink3D.text(15, FontWeight.w400, district != null ? Ink3D.body : Form3D.hint, letterSpacing: 0)),
-              ),
-              Gap.h(8),
-              if (resolving)
-                SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: DS.s(2.5), color: _tone.g2))
-              else if (district != null)
-                Image.asset(ListingArt.pushpin, width: DS.s(26), height: DS.s(26)),
+          ]),
+        ),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: DS.insets(l: 12, r: 16, b: 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(child: Text(TaxiSetupStrings.osmCredit, style: FieldMessage.helperStyle)),
+              if (me != null) _roundButton(key: const ValueKey('taxi_base_my_location'), icon: Icons.my_location_rounded, label: 'My location', onTap: recenterOnUser),
             ]),
           ),
-        ),
-      ]),
-    );
+          const ToastDock(),
+          Container(
+            key: TaxiWizardKeys.baseCard,
+            padding: DS.insets(t: 18).copyWith(bottom: bottomPad),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(DS.s(26))),
+              boxShadow: DS.shadows(const [BoxShadow(color: Color(0x29000000), offset: Offset(0, -6), blurRadius: 22)]),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: DS.insets(l: 20, r: 20),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Semantics(header: true, child: Text(TaxiSetupStrings.baseHeading, style: Ink3D.text(17, FontWeight.w700, Ink3D.title))),
+              Padding(
+                padding: DS.insets(t: 2, b: 12),
+                child: Text(hint, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+              ),
+              if (me != null)
+                Container(
+                  key: _cardKeys[_Ring.base],
+                  padding: DS.insets(l: 14, t: 10, r: 14, b: 10),
+                  decoration: BoxDecoration(
+                    color: ring ? Form3D.fillError : _tone.tint,
+                    borderRadius: DS.circular(16),
+                    border: Border.all(color: ring ? Form3D.error : Colors.transparent, width: 1.5),
+                  ),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(place,
+                          key: TaxiWizardKeys.basePlace,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Ink3D.text(14, FontWeight.w600, district != null ? Ink3D.title : Form3D.hint, letterSpacing: 0)),
+                    ),
+                    if (resolving) ...[
+                      Gap.h(8),
+                      SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: DS.s(2.5), color: _tone.g2)),
+                    ],
+                  ]),
+                ),
+                ]),
+              ),
+              Obx(() {
+                final saving = _ctrl.isSaving.value;
+                final disabled = saving || _isFinalizing || _isUploading || resolving;
+                return FlowCta(label: _primaryLabel, tone: _tone, onNext: disabled ? null : _handleNext, loading: saving || _isFinalizing);
+              }),
+            ]),
+          ),
+        ]),
+      ),
+    ]);
   }
 }

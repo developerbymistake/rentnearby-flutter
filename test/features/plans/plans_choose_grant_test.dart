@@ -1,7 +1,6 @@
 import 'package:bakhli/design/extra/ext_plans.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/screens/plans_billing_screen.dart';
-import 'package:bakhli/widgets/plan_cycle_option.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,8 +48,8 @@ void main() {
         expect(find.text('Active'), findsWidgets);
         expect(find.textContaining('Paid plans are coming'), findsNothing);
         expect(find.textContaining('Free for now'), findsNothing);
-        expect(find.byType(PlanCycleOption), findsNothing);
         expect(find.byType(PlanBar3D), findsNothing);
+        expect(find.textContaining('Billed '), findsNothing);
       });
     }
   });

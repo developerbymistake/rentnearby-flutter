@@ -1,24 +1,41 @@
+import 'dart:math';
+
 import 'package:signalr_netcore/iretry_policy.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
-/// Retry-delay schedule shared by every hub that must never permanently give up reconnecting
-/// (signalr_netcore's own DefaultRetryPolicy appends a final null delay, meaning it eventually
-/// stops retrying for good) — previously hand-copied identically into 3 separate private classes.
+/// Reconnect schedule of the one socket (R-M3): the first retry waits a random 2-30 s so a server restart is not met by
+/// every phone at once, then 5 / 10 / 20 / 30 s each times a random 0.5-1.5; it never gives up (no null delay).
 class HubReconnectPolicy implements IRetryPolicy {
-  const HubReconnectPolicy();
-  static const _delaysMs = [0, 2000, 5000, 10000, 15000, 30000];
+  const HubReconnectPolicy({this.random});
+
+  final Random? random;
+
+  static final Random _shared = Random();
+
+  static const int firstMinMs = 2000;
+  static const int firstMaxMs = 30000;
+  static const List<int> laterMs = [5000, 10000, 20000, 30000];
+  static const double spreadMin = 0.5;
+  static const double spreadMax = 1.5;
+
+  static int delayFor(int previousRetryCount, Random random) {
+    if (previousRetryCount <= 0) return firstMinMs + random.nextInt(firstMaxMs - firstMinMs + 1);
+    final base = laterMs[min(previousRetryCount - 1, laterMs.length - 1)];
+    return (base * (spreadMin + random.nextDouble() * (spreadMax - spreadMin))).round();
+  }
 
   @override
-  int? nextRetryDelayInMilliseconds(RetryContext retryContext) {
-    final i = retryContext.previousRetryCount;
-    return i < _delaysMs.length ? _delaysMs[i] : _delaysMs.last;
-  }
+  int? nextRetryDelayInMilliseconds(RetryContext retryContext) => delayFor(retryContext.previousRetryCount, random ?? _shared);
 }
 
-/// Single-flight connect() guard shared by every session-lifetime hub (chat/notification) —
-/// previously hand-copied identically into each. Concurrent connect() callers (e.g.
-/// MainScreen.initState() racing a fast-tapped screen open) await the same in-flight attempt
-/// instead of each independently building and starting a HubConnection.
+/// After a reconnect only the visible screen revalidates, after a further random 0-10 s.
+abstract final class HubRevalidateJitter {
+  static const int maxMs = 10000;
+
+  static Duration next(Random random) => Duration(milliseconds: random.nextInt(maxMs + 1));
+}
+
+/// Single-flight connect() guard shared by every session-lifetime hub: concurrent callers await the same attempt.
 mixin SingleFlightHubConnect {
   Future<void>? _connecting;
 
@@ -31,7 +48,5 @@ mixin SingleFlightHubConnect {
     return _connecting ??= performConnect().whenComplete(() => _connecting = null);
   }
 
-  /// disconnect() calls this instead of writing `_connecting = null` directly, since that field
-  /// now lives in this mixin rather than in each hub's own file.
   void resetConnecting() => _connecting = null;
 }

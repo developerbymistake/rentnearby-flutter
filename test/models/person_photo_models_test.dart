@@ -2,7 +2,6 @@ import 'package:bakhli/features/buddy/buddies/models/buddy_models.dart';
 import 'package:bakhli/features/buddy/shared/buddy_json.dart';
 import 'package:bakhli/features/buddy/shared/models/person_models.dart';
 import 'package:bakhli/features/buddy/sharing/models/sharing_models.dart';
-import 'package:bakhli/features/buddy/viewer/models/viewer_models.dart';
 import 'package:bakhli/models/conversation_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,7 +50,6 @@ void main() {
   _each('BuddyPerson', person, (j) => BuddyPerson.fromJson(j).photoUrl, roundTrip: (j) => BuddyPerson.fromJson(j).toJson());
   _each('MoneyPerson', {...person, 'last4': '1234', 'isMe': false, 'status': 'Joined'}, (j) => MoneyPerson.fromJson(j).photoUrl,
       roundTrip: (j) => MoneyPerson.fromJson(j).toJson());
-  _each('FoundPerson', {...person, 'relation': 'None'}, (j) => FoundPerson.fromJson(j).photoUrl);
   _each('BuddyItem', {...person, 'isNew': true}, (j) => BuddyItem.fromJson(j).photoUrl);
   _each('BuddyItem.person', {...person, 'isNew': true}, (j) => BuddyItem.fromJson(j).person.photoUrl);
   _each('BlockedPerson', person, (j) => BlockedPerson.fromJson(j).photoUrl);
@@ -59,17 +57,8 @@ void main() {
   _each('InvitedMember', {...person, 'memberId': 'm1'}, (j) => InvitedMember.fromJson(j).photoUrl);
   _each('TravellerDot', const {'userId': 'u1', 'initial': 'A', 'name': 'Aman'}, (j) => TravellerDot.fromJson(j).photoUrl,
       roundTrip: (j) => TravellerDot.fromJson(j).toJson());
-  _each('TripOwnerRef', const {'name': 'Rahul', 'username': 'Bakhli#2'}, (j) => TripOwnerRef.fromJson(j).photoUrl,
-      roundTrip: (j) => TripOwnerRef.fromJson(j).toJson());
-
-  test('FoundPerson.copyWith keeps the photo', () {
-    final p = FoundPerson.fromJson({...person, 'relation': 'None', 'photoUrl': _url});
-    expect(p.copyWith(relation: BuddyRelation.requestedByMe).photoUrl, _url);
-  });
 
   test('nested shapes parse the photo of each person', () {
-    final r = FindResult.fromJson({'found': true, 'person': {...person, 'photoUrl': _url}});
-    expect(r.person!.photoUrl, _url);
     final s = TripSharingBlock.fromJson({
       'firstTravellers': [
         {'userId': 'u1', 'initial': 'A', 'name': 'Aman', 'photoUrl': _url},

@@ -1,5 +1,3 @@
-import 'trip_constants.dart';
-import 'utils/trip_days_rules.dart';
 
 class TripStringsV2Plan {
   static const String trip = 'Trip';
@@ -117,7 +115,6 @@ class TripStringsV2Plan {
 
   static const String daysTitle = 'How many days?';
   static const String daysSub = 'Places are shared across your cities.';
-  static String daysHint(int days) => 'Up to ${TripDaysRules.total(days)} places for $days days (${TripConstants.maxSpotsPerDay} a day)';
   static String daysMinHint(int min) => min == 1 ? 'At least 1 day' : 'At least $min days for your places';
   static String days(int n) => n == 1 ? '1 day' : '$n days';
   static const String apply = 'Apply';

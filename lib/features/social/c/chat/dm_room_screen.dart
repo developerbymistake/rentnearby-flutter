@@ -12,29 +12,34 @@ import '../../../buddy/buddies/buddy_feedback.dart';
 import '../../../buddy/buddies/models/buddy_models.dart';
 import '../../../buddy/buddies/widgets/block_dialog.dart';
 import '../../../buddy/buddies/widgets/report_sheet.dart';
-import '../../../buddy/buddy_live.dart';
-import '../../../buddy/buddy_navigation.dart';
 import '../../../buddy/shared/buddy_format.dart';
 import '../../../buddy/shared/buddy_look.dart';
 import '../../../buddy/shared/buddy_result.dart';
 import '../../../buddy/shared/widgets/buddy_confirm_box.dart';
 import '../../../buddy/shared/widgets/buddy_snack.dart';
-import '../../../buddy/viewer/data/viewer_trip_cache.dart';
-import '../../../buddy/viewer/viewer_deps.dart';
-import '../../../buddy/viewer/viewer_strings.dart';
-import '../../../buddy/viewer/widgets/leave_trip_dialog.dart';
+import '../../../outings/data/outing_errors.dart';
+import '../../../outings/data/outing_repository.dart';
+import '../../../outings/models/outing_models.dart';
+import '../../../outings/outing_look.dart';
+import '../../../outings/outing_strings.dart';
+import '../../../outings/page/outing_page_menu.dart';
+import '../../../outings/requests/outing_limit_prompt.dart';
+import '../../../outings/requests/outing_members_sheet.dart';
+import '../../../outings/social_routes.dart';
+import '../../../plan_limits/item_limit_models.dart';
+import '../../../plan_limits/locked_item_parts.dart';
+import '../../../../config/app_routes.dart';
 import '../../shared/social_error_types.dart';
 import '../../shared/social_formats.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_models.dart';
 import '../../shared/social_nav.dart';
 import '../../shared/social_strings.dart';
-import '../../a/people/people_widgets.dart';
+import '../../../friends/widgets/friend_list_parts.dart';
 import '../../a/widgets/social_chips_a.dart';
-import '../../shared/widgets/plus_widgets.dart';
 import '../../shared/widgets/safety_guidelines_sheet.dart';
 import '../../shared/widgets/social_avatar_stack.dart';
-import '../social_strings_c.dart';
+import 'chat_strings_outing.dart';
 import '../widgets/chat_room_header.dart';
 import 'models/chat_models.dart';
 import 'open_room_tracker.dart';
@@ -79,7 +84,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       ..add(ever<BuddyRefused<Object?>?>(_c.refusal, _onRefusal))
       ..add(ever<String?>(_c.bounced, _onBounced))
       ..add(ever<bool>(_c.repliedFree, (v) {
-        if (v && mounted) BuddySnack.show(context, SocialStringsC.movedToPeople);
+        if (v && mounted) BuddySnack.show(context, ChatStrings.movedToPeople);
       }));
     final id = widget.roomId;
     if (id != null) _track(null, id: id);
@@ -166,16 +171,14 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     _c.refusal.value = null;
     final type = r.type;
     if (type == SocialErrorTypes.awaitingReply || type == SocialErrorTypes.guidelinesNotAccepted || type == SocialErrorTypes.onlyOwnerSends) return;
-    if (type == SocialErrorTypes.plusRequired) {
-      PlusSheets.limitReached(context, errorType: type!, data: r.data, from: 'chat', title: SocialStringsC.freeMessageUsedTitle, line: SocialStringsC.freeMessageUsedLine);
-      return;
-    }
-    if (PlusSheets.handles(type)) {
-      PlusSheets.limitReached(context, errorType: type!, data: r.data, from: 'chat');
+    final failure = OutingFailure.fromRefusal(type: type, status: r.statusCode, data: r.data);
+    if (OutingLimitPrompt.handles(failure)) {
+      unawaited(OutingLimitPrompt.show(context, failure));
       return;
     }
     if (type == SocialErrorTypes.textTooLong) return;
-    AppToast.error(r.message ?? SocialStringsC.sendFailed);
+    if (failure is OutingReadOnlyFailure) return;
+    AppToast.error(r.message ?? ChatStrings.sendFailed);
   }
 
   void _onBounced(String? text) {
@@ -208,16 +211,26 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   Widget build(BuildContext context) => KitStatusBar(
         lightIcons: false,
         child: Scaffold(
+          resizeToAvoidBottomInset: false,
           backgroundColor: ListingPalette.indigo.page,
           body: Obx(() {
             final view = _c.view.value;
+            // Built here, not in the Builder: Obx only tracks the reads made inside its own builder.
+            final body = _body(view);
             return Column(
               children: [
                 SafeArea(bottom: false, child: _header()),
                 if (view == RoomView.ready && _c.isTrip) _tripSafety(),
-                Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: _body(view))),
-                if (view == RoomView.ready) _pinnedSafety(),
-                if (view == RoomView.ready) _bottom(),
+                Expanded(
+                  child: KeyboardShield(
+                    child: Builder(builder: (c) => MediaQuery.removePadding(context: c, removeTop: true, child: body)),
+                  ),
+                ),
+                if (view == RoomView.ready)
+                  KeyboardDock(
+                    safeArea: false,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [_pinnedSafety(), _bottom()]),
+                  ),
               ],
             );
           }),
@@ -235,7 +248,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         tone: _tone,
         initial: ChatLook3D.initialOf(title),
         name: title,
-        subtitle: SocialStringsC.members(trip?.memberCount ?? 0),
+        subtitle: ChatStrings.members(trip?.memberCount ?? 0),
         subtitleLead: (trip != null && (trip.photoUrls.isNotEmpty || trip.initials.isNotEmpty)) ? SocialAvatarStack(key: const ValueKey('dm_trip_members'), photoUrls: trip.photoUrls, initials: trip.initials, size: 22) : null,
         leading: ChatRoomHeader.tripArt(key: const ValueKey('dm_trip_art'), art: art, gradient: tone.gradient),
         onBack: () => Get.back(),
@@ -243,7 +256,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         moreKey: const ValueKey('dm_room_more'),
       );
     }
-    final subtitle = r != null ? SocialPersonRoomRow.subtitleOf(r) : (_peer?.homeCity ?? SocialStringsC.newToYou);
+    final subtitle = r != null ? SocialPersonRoomRow.subtitleOf(r) : (_peer?.homeCity ?? ChatStrings.newToYou);
     return ChatRoomHeader(
       key: const ValueKey('dm_room_header'),
       tone: _tone,
@@ -275,7 +288,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         ]);
       case RoomView.gone:
         return ListView(children: [
-          ChatStateCard3D(tone: _tone, art: ListingArt.speechBalloon, title: widget.tripId != null ? SocialStringsC.noTripChat : SocialStrings.gone),
+          ChatStateCard3D(tone: _tone, art: ListingArt.speechBalloon, title: widget.tripId != null ? ChatStrings.noTripChat(_c.outingKind) : SocialStrings.gone),
         ]);
       case RoomView.ready:
         return _messages();
@@ -289,9 +302,16 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     final trip = _c.isTrip;
     final children = <Widget>[
       if (_c.loadingOlder.value) const LoadMoreFooter(loading: true),
-      const ChatSystemNote(SocialStringsC.disappear),
-      if (r != null && r.isIncomingRequest) _info(SocialStringsC.receiverInfo(_peerFirst)),
+      const ChatSystemNote(ChatStrings.disappear),
+      if (r != null && r.isIncomingRequest) _info(ChatStrings.receiverInfo(_peerFirst)),
     ];
+    if (trip && !_c.hasOlder.value && !items.any((m) => !m.isSystem)) {
+      children.add(Padding(
+        key: const ValueKey('dm_trip_empty'),
+        padding: DS.gapInsets(t: 60),
+        child: ChatStateCard3D(tone: _tone, art: ListingArt.speechBalloon, title: OutingStrings.chatQuiet(_c.outingKind), message: OutingStrings.sayHello),
+      ));
+    }
     String? lastDay;
     for (final m in items) {
       final day = _dayLabel(m.createdAt);
@@ -314,7 +334,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   Widget _tripSafety() => Padding(
         key: const ValueKey('dm_trip_safety'),
         padding: DS.gapInsets(l: 18, t: 8, r: 18, b: 4),
-        child: ChatSafetyNote3D(text: SocialStringsC.safety, margin: EdgeInsets.zero),
+        child: ChatSafetyNote3D(text: ChatStrings.groupSafety(_c.outingKind), margin: EdgeInsets.zero),
       );
 
   Widget _pinnedSafety() {
@@ -323,7 +343,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     return Padding(
       key: const ValueKey('dm_pinned_safety'),
       padding: DS.gapInsets(l: 18, r: 18, b: 10) + EdgeInsets.only(bottom: _noticeShown ? DS.s(ChatNoticePanel3D.overhang) : 0),
-      child: ChatSafetyNote3D(text: SocialStringsC.safety, margin: EdgeInsets.zero),
+      child: ChatSafetyNote3D(text: ChatStrings.safety, margin: EdgeInsets.zero),
     );
   }
 
@@ -334,14 +354,14 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   }
 
   static String _dayLabel(DateTime? at) {
-    if (at == null) return SocialStringsC.today;
+    if (at == null) return ChatStrings.today;
     final l = at.toLocal();
     final now = DateTime.now();
     final d = DateTime(l.year, l.month, l.day);
     final today = DateTime(now.year, now.month, now.day);
     final diff = today.difference(d).inDays;
-    if (diff <= 0) return SocialStringsC.today;
-    if (diff == 1) return SocialStringsC.yesterday;
+    if (diff <= 0) return ChatStrings.today;
+    if (diff == 1) return ChatStrings.yesterday;
     return BuddyFormat.dayMonth(l);
   }
 
@@ -377,7 +397,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       sender: sender,
       senderColor: sender == null ? null : _senderInk(m.senderId ?? sender),
       maxWidth: MediaQuery.sizeOf(context).width * 0.72,
-      maskToken: m.masked ? SocialStringsC.maskToken : null,
+      maskToken: m.masked ? ChatStrings.maskToken : null,
     );
     if (!mine) {
       bubble = GestureDetector(
@@ -393,14 +413,14 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         children: [
           bubble,
           if (mine && m.masked)
-            Padding(padding: DS.insets(t: 4, r: 4), child: Text(SocialStringsC.masked, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),
+            Padding(padding: DS.insets(t: 4, r: 4), child: Text(ChatStrings.masked, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),
           if (m.failed)
             Tap3D(
               key: ValueKey('dm_retry_${m.clientMessageId}'),
               onTap: () => _c.retry(m.clientMessageId ?? ''),
-              label: SocialStringsC.notSent,
+              label: ChatStrings.notSent,
               exclude: true,
-              child: Padding(padding: DS.insets(t: 4, r: 4), child: Text(SocialStringsC.notSent, style: Ink3D.text(12, FontWeight.w600, BuddyLook.dangerText, letterSpacing: 0))),
+              child: Padding(padding: DS.insets(t: 4, r: 4), child: Text(ChatStrings.notSent, style: Ink3D.text(12, FontWeight.w600, BuddyLook.dangerText, letterSpacing: 0))),
             ),
         ],
       ),
@@ -411,24 +431,24 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     final roomId = _c.currentRoomId;
     if (roomId == null || m.isLocal) return;
     showMenu3D(context, anchor: Rect.fromLTWH(at.dx, at.dy, 1, 1), items: [
-      MenuItem3D(label: SocialStringsC.reportMessage, art: ListingArt.warning, danger: true, onTap: () => _reportMessage(roomId, m.seq)),
+      MenuItem3D(label: ChatStrings.reportMessage, art: ListingArt.warning, danger: true, onTap: () => _reportMessage(roomId, m.seq)),
     ]);
   }
 
   Future<void> _reportMessage(String roomId, int seq) async {
     final ok = await ReportMessageDialog.show(context, roomId: roomId, seq: seq);
-    if (ok) AppToast.success(SocialStringsC.reported);
+    if (ok) AppToast.success(ChatStrings.reported);
   }
 
   Future<void> _deleteRequest() async {
     final ok = await BuddyConfirmBox.ask(context,
-        art: ListingArt.memo, title: SocialStringsC.deleteRequestTitle, body: SocialStringsC.deleteRequestBody, confirmLabel: SocialStringsC.delete, confirmKind: ConfirmKind.danger);
+        art: ListingArt.memo, title: ChatStrings.deleteRequestTitle, body: ChatStrings.deleteRequestBody, confirmLabel: ChatStrings.delete, confirmKind: ConfirmKind.danger);
     if (!ok || !mounted) return;
     final r = await _c.deleteRoom();
     if (!mounted) return;
     if (r.isOk) {
       Get.back();
-      AppToast.success(SocialStringsC.deleted);
+      AppToast.success(ChatStrings.deleted);
     } else {
       BuddyFeedback.writeFailed(r);
     }
@@ -458,10 +478,10 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     if (peer == null) return;
     final incoming = _c.room.value?.isIncomingRequest ?? false;
     showMenu3D(context, anchor: anchor, width: 220, items: [
-      MenuItem3D(label: SocialStringsC.viewProfile, art: ListingArt.panda, onTap: () => SocialNav.openTraveller(peer.userId)),
-      if (incoming) MenuItem3D(label: SocialStringsC.delete, art: ListingArt.memo, danger: true, onTap: _deleteRequest),
-      MenuItem3D(label: SocialStringsC.reportName(peer.shortName), art: ListingArt.warning, danger: true, onTap: _report),
-      MenuItem3D(label: SocialStringsC.blockName(peer.shortName), art: ListingArt.locked, danger: true, onTap: _block),
+      MenuItem3D(label: ChatStrings.viewProfile, art: ListingArt.panda, onTap: () => SocialNav.openTraveller(peer.userId)),
+      if (incoming) MenuItem3D(label: ChatStrings.delete, art: ListingArt.memo, danger: true, onTap: _deleteRequest),
+      MenuItem3D(label: ChatStrings.reportName(peer.shortName), art: ListingArt.warning, danger: true, onTap: _report),
+      MenuItem3D(label: ChatStrings.blockName(peer.shortName), art: ListingArt.locked, danger: true, onTap: _block),
     ]);
   }
 
@@ -469,45 +489,73 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     final trip = _c.room.value?.trip;
     final roomId = _c.currentRoomId;
     if (trip == null || roomId == null) return;
-    final seq = _c.latestOtherSeq();
+    final k = trip.outingKind;
     final left = _c.lock == RoomLock.left;
-    showMenu3D(context, anchor: anchor, width: 220, items: [
-      MenuItem3D(label: SocialStringsC.membersItem, art: ListingArt.panda, onTap: () => BuddyNavigation.openTravellers(trip.tripId)),
-      if (trip.isOwner) MenuItem3D(label: SocialStringsC.whoCanSend, art: ListingArt.crown, onTap: _whoCanSend),
-      if (seq != null) MenuItem3D(label: SocialStringsC.reportChat, art: ListingArt.warning, danger: true, onTap: () => _reportMessage(roomId, seq)),
-      if (!left) MenuItem3D(label: SocialStringsC.leaveTrip, art: ListingArt.memo, danger: true, onTap: () => _leave(trip.tripId)),
+    final owner = trip.isOwner;
+    final muted = _c.muted;
+    showMenu3D(context, anchor: anchor, width: 222, items: [
+      MenuItem3D(label: OutingStrings.safetyTips, icon: Icons.lightbulb_outline_rounded, onTap: () => SafetyGuidelinesSheet.showReadOnly(context)),
+      MenuItem3D(label: OutingStrings.members, icon: Icons.group_rounded, onTap: () => OutingMembersSheet.show(context, trip.tripId)),
+      if (owner && !_c.readOnlyShown) MenuItem3D(label: ChatStrings.whoCanSend, icon: Icons.campaign_outlined, onTap: _whoCanSend),
+      if (owner) MenuItem3D(label: OutingStrings.bannedMembers, icon: Icons.block_rounded, onTap: () => SocialRoutes.openBanned(trip.tripId, k)),
+      if (!owner && !left) MenuItem3D(label: OutingStrings.leaveItem(k), icon: Icons.logout_rounded, danger: true, onTap: () => _leave(trip.tripId, k)),
+      if (!owner) MenuItem3D(label: OutingStrings.reportItem(k), icon: Icons.flag_outlined, danger: true, onTap: () => _reportOuting(trip.tripId, k)),
+      if (!left)
+        MenuItem3D(
+          label: muted ? ChatStrings.unmuteNotifications : OutingStrings.muteNotifications,
+          icon: muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
+          onTap: () => _mute(!muted),
+        ),
     ]);
+  }
+
+  Future<void> _mute(bool value) async {
+    final f = await _c.setMuted(value);
+    if (!mounted) return;
+    if (f == null) {
+      AppToast.success(value ? OutingStrings.notificationsMuted : OutingStrings.notificationsOn);
+    } else {
+      AppToast.error(f is OutingOffline ? OutingStrings.offlineAction : OutingStrings.failed);
+    }
+  }
+
+  Future<void> _reportOuting(String tripId, OutingKind k) async {
+    final out = await ReportOutingDialog.show(context, tripId: tripId, kind: k);
+    if (!mounted || out == null) return;
+    if (out == ReportOutcome.reportedAndBlocked) {
+      _afterBlock();
+    } else {
+      AppToast.success(OutingStrings.reportThanks);
+    }
   }
 
   Future<void> _whoCanSend() async {
     final cur = _c.room.value?.trip?.onlyOwnerSends ?? false;
-    final pick = await WhoCanSendSheet.show(context, onlyOwner: cur);
+    final pick = await WhoCanSendSheet.show(context, onlyOwner: cur, kind: _c.outingKind);
     if (pick == null || pick == cur || !mounted) return;
     final r = await _c.setSendMode(pick);
     if (r is! BuddyOk) BuddyFeedback.writeFailed(r);
   }
 
-  Future<void> _leave(String tripId) async {
-    if (!await LeaveTripDialog.ask(context)) return;
-    final r = await ViewerDeps.viewer.leave(tripId);
+  Future<void> _leave(String tripId, OutingKind k) async {
+    if (!await OutingPageMenu.confirmLeave(context, k)) return;
+    final r = await OutingRepository.instance.leave(tripId);
+    if (!mounted) return;
     switch (r) {
-      case BuddyOk():
-        ViewerTripCache.remove(tripId);
-        BuddyLive.sharedTrips.value++;
-        ViewerDeps.snack(ViewerStrings.youLeft);
+      case OutingOk<void>():
+        SocialMeController.maybe?.invalidate();
         final id = _c.currentRoomId;
         if (id != null) RoomsController.maybe?.removeRoom(id);
-        if (mounted) Get.back();
-      default:
-        ViewerDeps.toastError(r);
+        Get.back();
+      case OutingErr<void>(:final failure):
+        AppToast.error(failure is OutingOffline ? OutingStrings.offlineAction : OutingStrings.failed);
     }
   }
 
   String? get _noticeText {
     final p = _c.preflight.value;
-    if (_c.cannotMessageNow.value || _c.room.value == null && p != null && !p.canMessage) return SocialStringsC.cannotMessage;
-    if (_c.lock == RoomLock.left) return _c.isTrip ? SocialStringsC.leftTrip : SocialStringsC.cannotMessage;
-    if (_c.ownerOnlyShown) return SocialStringsC.onlyOwnerSends(_c.room.value?.trip?.ownerName ?? '');
+    if (_c.cannotMessageNow.value || _c.room.value == null && p != null && !p.canMessage) return ChatStrings.cannotMessage;
+    if (_c.lock == RoomLock.left) return _c.isTrip ? ChatStrings.leftOuting(_c.outingKind) : ChatStrings.cannotMessage;
     return null;
   }
 
@@ -516,27 +564,88 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   Widget _bottom() {
     final r = _c.room.value;
     final notice = _noticeText;
-    if (notice != null) {
-      final ownerOnly = _c.ownerOnlyShown && !_c.cannotMessageNow.value;
-      return ChatNoticePanel3D(key: ValueKey(ownerOnly ? 'dm_owner_only' : 'dm_notice'), tone: _tone, text: notice);
+    if (notice != null) return ChatNoticePanel3D(key: const ValueKey('dm_notice'), tone: _tone, text: notice);
+    if (_c.isTrip) {
+      final bar = _tripBar();
+      if (bar != null) return bar;
     }
-    if (_c.plusLockShown) return _lockBar(SocialStringsC.freeMessageUsedTitle, SocialStringsC.freeMessageUsedLine, 'dm_lock_plus');
+    if (_c.plusLockShown) return _lockBar(ChatStrings.freeMessageUsedTitle, ChatStrings.freeMessageUsedLine, 'dm_lock_plus');
     final lock = _c.lock;
-    final newChats = _newChats();
-    if (lock == RoomLock.awaitingReply) return _lockBar(SocialStringsC.awaitingTitle, SocialStringsC.awaitingLine(_peerFirst), 'dm_lock_awaiting');
+    if (lock == RoomLock.awaitingReply) return _lockBar(ChatStrings.awaitingTitle, ChatStrings.awaitingLine(_peerFirst), 'dm_lock_awaiting');
     if (lock == RoomLock.limit) {
-      return _lockBar(SocialStringsC.limitTitle, SocialStringsC.limitLine(newChats), 'dm_lock_limit');
+      final free = _canUpgrade && !(SocialMeController.maybe?.plus.isPlus ?? false);
+      return _lockBar(ChatStrings.limitTitle, ChatStrings.limitLine(_newChatsLimit(), free: free), 'dm_lock_limit');
     }
     final incoming = r != null && r.isIncomingRequest;
-    return _composer(hint: incoming ? SocialStringsC.replyFree : SocialStringsC.writeMessage);
+    return _composer(hint: incoming ? ChatStrings.replyFree : ChatStrings.writeMessage);
   }
 
-  LimitLine _newChats() {
-    final pre = _c.newChats;
-    final lim = SocialMeController.maybe?.me.value?.limits.newChats;
-    final use = pre.limit > 0 ? pre : (lim ?? pre);
-    return LimitLine(limit: use.limit, left: use.left);
+  /// Frames C4b, X5, L5: the one-line bar of a plan chat that takes no message from this person now.
+  Widget? _tripBar() {
+    if (_c.readOnlyShown) {
+      return switch (_c.readOnlyCause.value) {
+        ReadOnlyCause.ended => _cbar(OutingStrings.hasEnded(_c.outingKind), key: 'dm_bar_ended', icon: Icons.lock_rounded),
+        ReadOnlyCause.lockedOwner => _barBox(const LockedChatBar(owner: true)),
+        ReadOnlyCause.lockedMember => _barBox(const LockedChatBar(owner: false)),
+        ReadOnlyCause.hidden || ReadOnlyCause.none => _cbar(OutingStrings.chatReadOnly, key: 'dm_bar_read_only', icon: Icons.lock_rounded),
+      };
+    }
+    if (_c.ownerOnlyShown) {
+      return _cbar(ChatStrings.onlyOwnerSends(_c.room.value?.trip?.ownerName ?? ''), key: 'dm_owner_only', icon: Icons.chat_bubble_outline_rounded);
+    }
+    if (_c.plusLockShown) {
+      final canUpgrade = SocialMeController.maybe?.itemLimits.canUpgrade ?? true;
+      return _cbar(ChatStrings.freeMessageUsedTitle, key: 'dm_lock_plus', action: canUpgrade ? ChatStrings.chatMorePlus : null, onAction: _groupChatPlus);
+    }
+    return null;
   }
+
+  Widget _barBox(Widget child) => Padding(
+        padding: DS.insets(l: 16, r: 16, b: 12) + EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: child,
+      );
+
+  Widget _cbar(String text, {required String key, IconData? icon, String? action, VoidCallback? onAction}) => _barBox(
+        Container(
+          key: ValueKey(key),
+          padding: DS.insets(l: 16, t: 13, r: action == null ? 16 : 10, b: 13),
+          decoration: BoxDecoration(color: ChatBarLook.fill, borderRadius: DS.circular(16)),
+          child: Row(
+            children: [
+              if (icon != null) ...[ExcludeSemantics(child: Icon(icon, size: DS.s(18), color: ChatBarLook.ink)), Gap.h(10)],
+              Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w400, ChatBarLook.ink, letterSpacing: 0))),
+              if (action != null) ...[
+                Gap.h(8),
+                Tap3D(
+                  tapKey: const ValueKey('dm_chat_more_plus'),
+                  onTap: onAction,
+                  label: action,
+                  exclude: true,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: DS.s(44)),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Container(
+                        padding: DS.sym(h: 14, v: 6),
+                        decoration: BoxDecoration(gradient: OutingLook.tone(_c.outingKind).gradient, borderRadius: DS.circular(16)),
+                        child: Text(action, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+
+  Future<void> _groupChatPlus() async {
+    final f = OutingPlusRequired(403, PlusRequiredData.fromJson(const {'feature': 'groupChat', 'canUpgrade': true}));
+    await OutingLimitPrompt.show(context, f);
+    if (mounted) await _c.refreshLock();
+  }
+
+  int _newChatsLimit() => _c.newChats.limit;
 
   Widget _panel({required Widget child}) => Container(
         width: double.infinity,
@@ -545,8 +654,10 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         child: child,
       );
 
-  Widget _lockBar(String title, String line, String key, {String button = SocialStringsC.chatMorePlus}) {
-    final canUpgrade = SocialMeController.maybe?.me.value?.limits.canUpgrade ?? true;
+  bool get _canUpgrade => SocialMeController.maybe?.me.value?.itemLimits.canUpgrade ?? true;
+
+  Widget _lockBar(String title, String line, String key, {String button = ChatStrings.chatMorePlus}) {
+    final canUpgrade = _canUpgrade;
     return _panel(
       child: Column(
         key: ValueKey(key),
@@ -577,7 +688,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   }
 
   Future<void> _openPlus() async {
-    await SocialNav.openPlus(from: 'chat');
+    await Get.toNamed(AppRoutes.plansBilling);
     if (mounted) await _c.refreshLock();
   }
 
@@ -638,7 +749,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
                       Tap3D(
                         key: const ValueKey('dm_send'),
                         onTap: live ? _send : null,
-                        label: SocialStringsC.send,
+                        label: ChatStrings.send,
                         exclude: true,
                         child: Opacity(
                           opacity: live ? Alpha.full : Alpha.v45,
@@ -660,4 +771,10 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       ),
     );
   }
+}
+
+/// Raw colours of the mock chat bar `.cbar` (frame C4b).
+abstract final class ChatBarLook {
+  static const Color fill = Color(0xFFEEF0F8);
+  static const Color ink = Color(0xFF4A5A61);
 }

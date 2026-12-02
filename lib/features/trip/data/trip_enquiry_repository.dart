@@ -62,48 +62,23 @@ class TripEnquiryRepository {
     return TripEnquiryBatch.fromJson(_data(map), asksLeft: asksLeftOf(res));
   }
 
+  static const String stayStepKey = 'stay';
+
+  static String _iso(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Stay ask by dates (07 3.6): `{kind, listingIds, checkIn, checkOut, sharePhone, clientRequestId, stepKey}`.
   Future<TripEnquiryBatch> create(String tripId,
-          {required int day, required List<String> stayIds, required int nights, String? clientRequestId, String? stepKey}) =>
+          {required DateTime checkIn, required DateTime checkOut, required List<String> stayIds, String? clientRequestId, String stepKey = stayStepKey}) =>
       _batch('/trips/$tripId/enquiries', {
-        'clientRequestId': ?clientRequestId,
-        'stepKey': ?stepKey,
         'kind': TripEnquiryKinds.stay,
-        'day': day,
         'listingIds': stayIds,
-        'allNights': nights > 1,
-        'nights': nights,
+        'checkIn': _iso(checkIn),
+        'checkOut': _iso(checkOut),
         'sharePhone': true,
+        'clientRequestId': ?clientRequestId,
+        'stepKey': stepKey,
       });
-
-  Future<TripEnquiryModel> taxiBooking(String tripId, Map<String, dynamic> body) async =>
-      _one(await ApiService.post('/trips/$tripId/taxi-bookings', body));
-
-  Future<TripEnquiryModel> journeyCarBooking(
-    String tripId, {
-    required String journeyId,
-    required int journeyLegIndex,
-    required String taxiId,
-    int? agreedFare,
-    required bool tollExtra,
-    required String pickupTime,
-    required String pickupPlace,
-    List<String> replaceEnquiryIds = const [],
-  }) =>
-      taxiBooking(tripId, {
-        'taxiId': taxiId,
-        'days': const <int>[],
-        'agreedFare': ?agreedFare,
-        'tollExtra': tollExtra,
-        'pickupTime': pickupTime,
-        'pickupPlace': pickupPlace,
-        'closeOthers': true,
-        if (replaceEnquiryIds.isNotEmpty) 'replaceEnquiryIds': replaceEnquiryIds,
-        'journeyId': journeyId,
-        'journeyLegIndex': journeyLegIndex,
-      });
-
-  Future<TripEnquiryModel> updateLead(String enquiryId) async =>
-      _one(await ApiService.post('/trips/enquiries/$enquiryId/lead-update', const {}));
 
   Future<TripEnquiryModel> refreshContext(String enquiryId) async =>
       _one(await ApiService.post('/trips/enquiries/$enquiryId/refresh-context', const {}));
@@ -129,10 +104,15 @@ class TripEnquiryRepository {
             if (!counts) 'counts': false,
           }))));
 
-  Future<SimilarStays> similar({required String tripId, required String stepKey, String? likeListingId, int limit = 3}) async =>
+  Future<SimilarStays> similar({required String tripId, String? likeListingId, DateTime? checkIn, DateTime? checkOut, int limit = 3}) async =>
       SimilarStays.fromJson(_data(await withRetry(() => ApiService.get(
-            '/trips/$tripId/steps/${Uri.encodeComponent(stepKey)}/similar-stays',
-            params: {'like': ?likeListingId, 'limit': limit},
+            '/trips/$tripId/steps/$stayStepKey/similar-stays',
+            params: {
+              'like': ?likeListingId,
+              if (checkIn != null) 'checkIn': _iso(checkIn),
+              if (checkOut != null) 'checkOut': _iso(checkOut),
+              'limit': limit,
+            },
           ))));
 
   Future<TripEnquiryModel> cancel(String enquiryId, {String? reason}) async =>

@@ -23,6 +23,8 @@ Map<String, dynamic> roomJson({
   String? preview,
   Map<String, dynamic>? trip,
   String? peerGender,
+  bool muted = false,
+  bool peerIsFriend = false,
 }) =>
     {
       'roomId': roomId,
@@ -31,8 +33,8 @@ Map<String, dynamic> roomJson({
       'iStarted': iStarted,
       'peer': kind == 'D' ? personJson(peerId, 'Kavya Sharma', gender: peerGender) : null,
       'trip': trip,
-      'peerFollowsMe': false,
-      'iFollowPeer': false,
+      'peerIsFriend': peerIsFriend,
+      'muted': muted,
       'lastSeq': lastSeq,
       'lastReadSeq': 0,
       'unread': unread,
@@ -54,13 +56,25 @@ Map<String, dynamic> messageJson(int seq, {String sender = peerId, String text =
       'clientMessageId': cid,
     };
 
-Map<String, dynamic> tripJson({String tripId = 't1', String title = 'Goa trip', bool isOwner = false, String ownerName = 'Rahul', bool onlyOwnerSends = false, int memberCount = 3}) => {
+Map<String, dynamic> tripJson({
+  String tripId = 't1',
+  String title = 'Goa trip',
+  bool isOwner = false,
+  String ownerName = 'Rahul',
+  bool onlyOwnerSends = false,
+  int memberCount = 3,
+  String outingKind = 'plan',
+  bool readOnly = false,
+}) =>
+    {
       'tripId': tripId,
       'title': title,
       'memberCount': memberCount,
       'isOwner': isOwner,
       'ownerName': ownerName,
       'onlyOwnerSends': onlyOwnerSends,
+      'outingKind': outingKind,
+      'readOnly': readOnly,
     };
 
 ChatRoomModel roomOf({String roomId = 'r1', String kind = 'D', String status = 'Active', bool iStarted = true, String lock = 'none', bool canSend = true, Map<String, dynamic>? trip, int unread = 0, String? preview, String? peerGender}) =>

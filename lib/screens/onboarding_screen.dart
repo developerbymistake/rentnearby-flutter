@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../config/profile_photo_strings.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/profile_photo_controller.dart';
-import '../design/design.dart';
 import '../design/extra/ext_auth.dart';
 import '../features/owner_core/onboarding/onboarding_exit.dart';
 import '../features/social/a/onboarding/onboarding_controller.dart';
@@ -12,6 +10,7 @@ import '../features/social/a/onboarding/onboarding_steps.dart';
 import '../features/social/a/social_strings_a.dart';
 import '../utils/app_toast.dart';
 
+/// Traveller wizard (mock O8 You, O10 Your profile); bar segments 3 and 4 of the Traveller path.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
   @override
@@ -21,9 +20,8 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _auth = Get.find<AuthController>();
   final _photo = ProfilePhotoController.ensure();
-  final _nameCtrl = TextEditingController();
-  final _nameFocus = FocusNode();
   final _aboutCtrl = TextEditingController();
+  final _aboutFocus = FocusNode();
   final _scroll = ScrollController();
   late final String _tag = 'onboarding-${identityHashCode(this)}';
   late final OnboardingController _c;
@@ -35,7 +33,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void initState() {
     super.initState();
     _c = Get.put(OnboardingController(), tag: _tag);
-    _nameCtrl.text = _c.name.value;
     _aboutCtrl.text = _c.about.value;
     _aboutWorker = ever<String>(_c.about, (v) {
       if (_aboutCtrl.text != v) _aboutCtrl.text = v;
@@ -46,9 +43,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void dispose() {
     _aboutWorker?.dispose();
     Get.delete<OnboardingController>(tag: _tag);
-    _nameCtrl.dispose();
-    _nameFocus.dispose();
     _aboutCtrl.dispose();
+    _aboutFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -69,18 +65,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  Future<void> _pickPhoto() async {
-    await _photo.choose(context);
-  }
-
   void _skipPhoto() {
     if (_photo.active) return;
+    _photo.discard();
     Get.offAllNamed(_auth.postLoginRoute);
   }
 
   Widget? _bottomLink() {
     if (_created && _uploadFailed) {
-      return AuthTextLink(tone: ListingTone.indigo, label: SocialStringsA.skipForNow, onTap: _photo.busy.value ? null : _skipPhoto);
+      return AuthTextLink(tone: ObLook.tone, label: SocialStringsA.skipForNow, onTap: _photo.busy.value ? null : _skipPhoto);
     }
     return null;
   }
@@ -108,6 +101,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await _uploadThenGo();
   }
 
+  // A photo picked on basic details whose upload failed there is retried here; usually there is none.
   Future<void> _uploadThenGo() async {
     if (_photo.localPath.value == null) {
       Get.offAllNamed(_auth.postLoginRoute);
@@ -130,64 +124,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
-        child: Scaffold(
-          backgroundColor: AuthInk.page,
-          body: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.3,
-            child: Obx(() {
-              final step = _c.step.value;
-              final last = step == OnboardingController.stepCount - 1;
-              return Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      physics: const BouncingScrollPhysics(),
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.only(bottom: DS.s(16)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          OnboardingHeader(
-                            step: step,
-                            onBack: step > 0 || _canLeave ? _back : null,
-                            onMenu: _canLeave ? null : (r) => OnboardingExit.openMenu(context, isDraft: true, hasDraft: false, anchor: r),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.only(top: DS.gv(OnboardingHeader.cardGap)),
-                            child: switch (step) {
-                              0 => OnboardingStepYou(
-                                  c: _c,
-                                  photo: _photo,
-                                  onPhoto: _pickPhoto,
-                                  nameCtrl: _nameCtrl,
-                                  nameFocus: _nameFocus,
-                                  photoUrl: _auth.user.value?.profilePhotoUrl,
-                                ),
-                              1 => OnboardingStepStyle(c: _c),
-                              _ => OnboardingStepAbout(c: _c, aboutCtrl: _aboutCtrl, photoUrl: _auth.user.value?.profilePhotoUrl),
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Obx(() => OnboardingBottom(
-                        label: last ? (_uploadFailed ? ProfilePhotoStrings.tryAgain : SocialStringsA.finish) : SocialStringsA.next,
-                        enabled: _created || _c.canNext,
-                        loading: _c.submitting.value || _auth.isLoading.value || _photo.busy.value,
-                        hint: _created ? null : _c.missingHint,
-                        onTap: _primary,
-                        link: _bottomLink(),
-                      )),
-                ],
-              );
-            }),
-          ),
-        ),
-      ),
+      child: Obx(() {
+        final step = _c.step.value;
+        final last = step == OnboardingController.stepCount - 1;
+        return OnboardingShell(
+          scroll: _scroll,
+          segments: ObLook.travellerSegments,
+          segment: last ? ObLook.segProfile : ObLook.segYou,
+          title: last ? SocialStringsA.obProfileTitle : SocialStringsA.aboutYou,
+          sub: last ? SocialStringsA.obProfileSub : SocialStringsA.obYouSub,
+          onBack: step > 0 || _canLeave ? _back : null,
+          onMenu: !_canLeave ? (r) => OnboardingExit.openMenu(context, isDraft: true, hasDraft: false, anchor: r) : null,
+          body: last ? OnboardingStepAbout(c: _c, aboutCtrl: _aboutCtrl, aboutFocus: _aboutFocus) : OnboardingStepYou(c: _c),
+          footer: Obx(() => OnboardingBottom(
+                label: last ? (_uploadFailed ? ProfilePhotoStrings.tryAgain : SocialStringsA.finish) : SocialStringsA.next,
+                enabled: _created || _c.canNext,
+                loading: _c.submitting.value || _auth.isLoading.value || _photo.busy.value,
+                hint: _created ? null : _c.missingHint,
+                onTap: _primary,
+                link: _bottomLink(),
+              )),
+        );
+      }),
     );
   }
 }

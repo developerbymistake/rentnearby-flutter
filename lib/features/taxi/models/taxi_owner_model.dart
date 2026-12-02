@@ -3,6 +3,24 @@ import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/json/owner_json.dart';
 import '../taxi_option_sets.dart';
 
+class TaxiPhotoItem {
+  final String id;
+  final String url;
+  const TaxiPhotoItem({required this.id, required this.url});
+
+  static TaxiPhotoItem? tryParse(Map<String, dynamic> j) {
+    final id = j['id']?.toString() ?? '';
+    final url = PhotoUrl.parse(j['url']);
+    return id.isEmpty || url == null ? null : TaxiPhotoItem(id: id, url: url);
+  }
+
+  static List<TaxiPhotoItem> listOf(Object? v) => [
+        if (v is List)
+          for (final e in v)
+            if (e is Map<String, dynamic>) ?tryParse(e),
+      ];
+}
+
 class TaxiRoutePlace {
   final String name;
   final String? label;
@@ -120,6 +138,7 @@ class TaxiOwnerModel {
   final String? plateDisplay;
   final String? platePhotoUrl;
   final String? displayPhotoUrl;
+  final List<TaxiPhotoItem> displayPhotos;
   final bool platePhotoLocked;
   final String? contactPhone;
   final String? whatsAppNumber;
@@ -169,6 +188,7 @@ class TaxiOwnerModel {
     this.plateDisplay,
     this.platePhotoUrl,
     this.displayPhotoUrl,
+    this.displayPhotos = const [],
     this.platePhotoLocked = false,
     this.contactPhone,
     this.whatsAppNumber,
@@ -242,6 +262,7 @@ class TaxiOwnerModel {
       plateDisplay: OwnerJson.strOrNull(json['plateDisplay']),
       platePhotoUrl: OwnerJson.strOrNull(json['platePhotoUrl']),
       displayPhotoUrl: PhotoUrl.parse(json['displayPhotoUrl']),
+      displayPhotos: TaxiPhotoItem.listOf(json['displayPhotos']),
       platePhotoLocked: json['platePhotoLocked'] == true,
       contactPhone: OwnerJson.strOrNull(json['contactPhone']),
       whatsAppNumber: OwnerJson.strOrNull(json['whatsAppNumber']),

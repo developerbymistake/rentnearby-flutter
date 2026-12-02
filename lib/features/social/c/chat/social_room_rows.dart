@@ -4,11 +4,10 @@ import '../../../../design/design.dart';
 import '../../../../design/extra/ext_chat.dart';
 import '../../../buddy/shared/buddy_look.dart';
 import '../../../buddy/shared/widgets/buddy_avatar.dart';
-import '../../b/widgets/social_widgets_b.dart';
 import '../../shared/social_nav.dart';
-import '../../shared/social_strings.dart';
+import '../../../outings/outing_strings.dart';
 import '../../shared/widgets/social_avatar_stack.dart';
-import '../social_strings_c.dart';
+import 'chat_strings_outing.dart';
 import 'chats_strings.dart';
 import 'models/chat_models.dart';
 
@@ -36,11 +35,10 @@ class SocialPersonRoomRow extends StatelessWidget {
   static final List<ListingTone> _tones = [ListingTone.teal, ListingTone.indigo, ListingTone.cD];
 
   static String subtitleOf(ChatRoomModel r) {
-    if (r.peerFollowsMe && r.iFollowPeer) return SocialStrings.followEachOther;
     final s = r.subtitle;
     if (s != null && s.isNotEmpty) return s;
-    if (r.peerFollowsMe) return SocialStrings.followsYou;
-    return r.peer?.homeCity ?? SocialStringsC.newToYou;
+    if (r.peerIsFriend) return OutingStrings.friendsTitle;
+    return r.peer?.homeCity ?? ChatStrings.newToYou;
   }
 
   @override
@@ -54,12 +52,12 @@ class SocialPersonRoomRow extends StatelessWidget {
       sticker: null,
       avatarGradient: BuddyLook.avatarGradient(peer?.userId ?? room.roomId),
       compactTop: true,
-      tag: SocialStringsC.traveller,
+      tag: ChatStrings.traveller,
       title: peer?.shortName ?? '',
       subtitle: subtitleOf(room),
       time: SocialChatTime.ago(room.lastMessageAt),
       unread: SocialChatTime.badge(room.unread),
-      preview: room.preview ?? SocialStringsC.sayHi,
+      preview: room.preview ?? ChatStrings.sayHi,
       onTap: () => SocialNav.openRoom(room.roomId),
       photoUrl: peer?.photoUrl,
     );
@@ -80,10 +78,14 @@ class SocialTripRoomRow extends StatelessWidget {
     (ListingArt.beach, ListingTone.cF),
   ];
 
+  // Same art and tone per city as the plan cards (copied from SocialLookB, which goes with social/b).
+  static const List<String> _cityArts = [ListingArt.mountain, ListingArt.canoe, ListingArt.camping, ListingArt.sunriseMountains];
+  static final List<ListingTone> _cityTones = [ListingTone.indigo, ListingTone.coral, ListingTone.teal, ListingTone.cB];
+
   static (String, ListingTone) lookOf(String tripId, {int cityKey = 0}) {
     if (cityKey != 0) {
-      final seed = SocialLookB.seedOf(cityKey, tripId);
-      return (SocialLookB.artOf(seed), SocialLookB.toneOf(seed));
+      final seed = cityKey.abs();
+      return (_cityArts[seed % _cityArts.length], _cityTones[seed % _cityTones.length]);
     }
     var h = 0;
     for (final c in tripId.codeUnits) {
@@ -102,7 +104,7 @@ class SocialTripRoomRow extends StatelessWidget {
       child: Tap3D(
         key: ValueKey('social_trip_room_${room.roomId}'),
         onTap: () => SocialNav.openRoom(room.roomId),
-        label: [trip?.title ?? '', SocialStringsC.members(trip?.memberCount ?? 0), room.preview ?? ''].join(', '),
+        label: [trip?.title ?? '', ChatStrings.members(trip?.memberCount ?? 0), room.preview ?? ''].join(', '),
         exclude: true,
         child: Container(
           padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
@@ -138,7 +140,7 @@ class SocialTripRoomRow extends StatelessWidget {
                         SocialAvatarStack(photoUrls: trip?.photoUrls ?? const [], initials: trip?.initials ?? const []),
                         Gap.h(6),
                       ],
-                      Flexible(child: Text(SocialStringsC.members(trip?.memberCount ?? 0), maxLines: 1, style: Ink3D.text(12.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),
+                      Flexible(child: Text(ChatStrings.members(trip?.memberCount ?? 0), maxLines: 1, style: Ink3D.text(12.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),
                     ]),
                     if ((room.preview ?? '').isNotEmpty) ...[
                       Gap.v(4),

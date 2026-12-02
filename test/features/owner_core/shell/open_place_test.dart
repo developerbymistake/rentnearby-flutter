@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
@@ -17,7 +18,7 @@ Future<void> _pumpApp(WidgetTester t) => pumpPhone(
       const Scaffold(body: Text('home')),
       toastHost: true,
       pages: [
-        GetPage(name: AppRoutes.tripWhere, page: () => const Scaffold(body: Text('where'))),
+        GetPage(name: OutingRouteNames.create, page: () => const Scaffold(body: Text('where'))),
         GetPage(name: AppRoutes.taxiList, page: () => const Scaffold(body: Text('taxi list'))),
         GetPage(name: AppRoutes.stayBrowse, page: () => const Scaffold(body: Text('stays page'))),
         GetPage(name: AppRoutes.taxiBrowse, page: () => const Scaffold(body: Text('taxi page'))),

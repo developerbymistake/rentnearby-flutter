@@ -1,17 +1,8 @@
-import 'social_models.dart';
 
 abstract final class SocialStrings {
-  static const String follow = 'Follow';
-  static const String following = 'Following';
-  static const String requested = 'Requested';
-  static const String followBack = 'Follow back';
   static const String message = 'Message';
-  static const String addToBuddies = 'Add to My Buddies';
-  static const String buddy = 'Buddy';
   static const String report = 'Report';
   static const String block = 'Block';
-  static const String followsYou = 'Follows you';
-  static const String followEachOther = 'You follow each other';
   static const String safetyMeet = 'Meet in a public place first. Never send money before you meet.';
   static const String retry = 'Retry';
   static const String offline = 'You are offline. Check your connection.';
@@ -19,9 +10,7 @@ abstract final class SocialStrings {
   static const String failed = 'Something went wrong. Try again.';
   static const String reportSub = 'Tell us what is wrong';
   static const String blockSub = 'They are not told';
-  static const String menOnly = 'Men only';
-  static const String womenOnly = 'Women only';
-  // Follow limit or block (D3): one generic message, never a counter or a date.
+  // A limit or a block (D3): one generic message, never a counter or a date.
   static const String tryLaterTitle = 'Try again later';
   static const String tryLaterLine = 'We limit some actions to keep Bakhli safe.';
   static const String ok = 'OK';
@@ -31,17 +20,6 @@ abstract final class SocialStrings {
   static const String removeMembersFirstTitle = 'Other travellers are on this trip';
   static const String removeMembersFirstNote = 'Remove the travellers or wait until they leave, then delete.';
   static const String seeTravellers = 'See travellers';
-
-  static String mutualsLine(Mutuals m) {
-    if (m.isEmpty) return '';
-    final first = m.names.isEmpty ? null : m.names.first;
-    if (first == null) return mutualCount(m.count);
-    final others = m.count - 1;
-    if (others <= 0) return 'Followed by $first';
-    return 'Followed by $first and $others ${others == 1 ? 'other' : 'others'} you know';
-  }
-
-  static String mutualCount(int n) => '$n mutual';
 
   static const String levelNewTraveller = 'New Traveller';
   static const String levelTrailStarter = 'Trail Starter';
@@ -77,5 +55,4 @@ abstract final class SocialStrings {
   static String levelRowLabel(String name, String range, {bool current = false}) => '$name, $range${current ? ', $youAreHere' : ''}';
   static String toNext(String? name) => ' $to${name == null ? '' : ' $name'}';
 
-  static String buddyLine(int tripsTogether) => tripsTogether <= 0 ? buddy : '$buddy · $tripsTogether ${tripsTogether == 1 ? 'trip' : 'trips'} together';
 }

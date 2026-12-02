@@ -74,7 +74,7 @@ class InboxFlatRow extends StatelessWidget {
 
   static List<InlineSpan> spans(String text, {String? name, String? place}) {
     final lead = name != null && name.isNotEmpty && text.startsWith(name);
-    final rest = lead ? text.substring(name!.length) : text;
+    final rest = lead ? text.substring(name.length) : text;
     final tail = <InlineSpan>[];
     final at = place == null || place.isEmpty ? -1 : rest.lastIndexOf(place);
     if (at < 0) {

@@ -3,6 +3,8 @@ import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/features/buddy/buddy_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
+import 'package:bakhli/features/outings/social_routes.dart';
 import 'package:bakhli/features/trip/trip_routes.dart';
 import 'package:bakhli/navigation/traveller_gate.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,24 +33,14 @@ void main() {
         _Who.unknown => auth.signIn(role: 'SOMETHING_NEW'),
       };
 
-  test('travellerOnly is exactly the trip pages, the buddy pages, the two journey pages and the 17 social pages', () {
+  test('travellerOnly is exactly the trip pages, the buddy pages, the two journey pages, the social pages and the outing pages', () {
     const social = {
       AppRoutes.settings,
       AppRoutes.notificationSettings,
       AppRoutes.editProfile,
       AppRoutes.traveller,
-      AppRoutes.people,
-      AppRoutes.addBuddies,
-      AppRoutes.followList,
-      AppRoutes.closeFriends,
-      AppRoutes.followRequests,
-      AppRoutes.travelBuddies,
-      AppRoutes.tripPost,
-      AppRoutes.postTrip,
-      AppRoutes.joinRequests,
       AppRoutes.dmRoom,
       AppRoutes.chatRequests,
-      AppRoutes.seekerPlus,
       AppRoutes.travelLevels,
     };
     final want = {
@@ -57,10 +49,11 @@ void main() {
       AppRoutes.myJourneys,
       AppRoutes.savedJourney,
       ...social,
+      ...OutingRouteNames.travellerOnly,
+      SocialRoutes.banned,
     };
     expect(AppRoutes.travellerOnly, want);
-    expect(tripPages.map((p) => p.name), contains(AppRoutes.tripArchived), reason: 'the archived trip page is a seeker trip page');
-    expect(AppRoutes.travellerOnly, hasLength(46));
+    expect(tripPages.map((p) => p.name), contains(OutingRouteNames.travelDetails));
   });
 
   test('every traveller route opens for a seeker only', () {
@@ -99,7 +92,6 @@ void main() {
   });
 
   test('travellerOnly shares no route with the owner sets', () {
-    expect(AppRoutes.travellerOnly.intersection(AppRoutes.ownerOnly), isEmpty);
     expect(AppRoutes.travellerOnly.intersection(AppRoutes.stayOwnerOnly), isEmpty);
     expect(AppRoutes.travellerOnly.intersection(AppRoutes.taxiDriverOnly), isEmpty);
   });

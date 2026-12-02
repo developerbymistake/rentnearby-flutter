@@ -28,10 +28,8 @@ abstract final class PlanWords {
   static const useSameAccount = 'Use the Google account you subscribed with.';
   static const whatYouGet = 'What you get';
   static const freeVsPlus = 'Free vs Plus';
-  static const pickHowLong = 'Pick how long';
   static const autoRenews = 'Auto-renews. Cancel anytime in Google Play.';
-  static const changeDuration = 'Change duration';
-  static const nextRenewal = 'Takes effect at your next renewal';
+  static const renewsMonthly = 'Renews every month until you cancel in Google Play.';
   static const paidPlansComing = 'Paid plans are coming';
   static const thisWeek = 'This week';
   static const whatPlusDid = 'What Plus did for you';
@@ -59,8 +57,10 @@ abstract final class PlanWords {
   static String freeUntil(DateTime d) => 'Free until ${dayMonth(d)}';
   static String tryFree(int days) => 'Try free for ${days == 1 ? '1 day' : '$days days'}';
   static String freeFor(int days) => 'Free for ${days == 1 ? '1 day' : '$days days'}';
-  static String cycle(int months) => months == 1 ? '1 month' : '$months months';
-  static String planCycle(String plan, int months) => '$plan · ${cycle(months)}';
+  static String aMonth(String price) => '$price a month';
+  static String planMonthly(String plan, String? price) => price == null ? plan : '$plan · ${aMonth(price)}';
+  static String pausedResumes(DateTime d) => 'Resumes on ${date(d)}';
+  static const paused = 'Paused';
   static String of(int used, int limit) => '$used of $limit';
 
   static String upcoming(int days) => days < 28 ? '$days days' : '${(days / 30.5).round()} months';

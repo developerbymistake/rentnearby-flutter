@@ -30,4 +30,18 @@ abstract final class TaxiPhotoStrings {
   static const plateProof = 'Plate proof';
   static const private = 'Private';
   static const couldNotUpload = 'Could not upload photo.';
+  static const couldNotSave = 'Could not save your photos. Try again.';
+  static const photosTitle = 'Taxi photos';
+  static const photosSub = 'Clear photos help travellers choose your taxi.';
+  static const photosLabel = 'Travellers see these';
+  static const addTaxiPhotos = 'Add Taxi Photos';
+  static const cameraOrGallery = 'Camera or Gallery';
+  static const addPhoto = 'Add photo';
+  static const cover = 'Cover';
+  static const removePhoto = 'Remove photo';
+  static const photosUploadFailedBody = 'A taxi photo could not be uploaded. Retry?';
+  static String meter(int n, int max) => '$n of $max';
+  static String upTo(int max) => 'You can add up to $max photos.';
+  static String onlyMore(int n) => 'Only $n more photo${n == 1 ? '' : 's'} allowed. Extra photos were removed.';
+  static String reviewLine(int n) => n == 0 ? 'No photos yet' : '$n ${n == 1 ? 'photo' : 'photos'} · first is the cover';
 }

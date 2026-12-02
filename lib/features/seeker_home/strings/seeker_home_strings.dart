@@ -37,7 +37,7 @@ abstract final class SeekerHomeStrings {
 
   static const String updatesTitle = 'Your updates';
   static const String tileInvitesTitle = 'Trip invites';
-  static const String tileFollowTitle = 'Follow requests';
+  static const String tileFriendsTitle = 'Friend requests';
   static const String tileJoinTitle = 'Join requests';
 
   static const String railsErrorTitle = 'Couldn’t load';

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../services/system_settings_channel.dart';
 import '../../../services/taxi_ring_service.dart';
+import '../../../widgets/ring/full_screen_ring_check.dart';
 import '../../../widgets/ring/ready_check_row.dart';
 import '../../trip/utils/taxi_result.dart';
 import 'controllers/driver_ready_controller.dart';
@@ -20,10 +21,13 @@ class DriverReadyScreen extends StatefulWidget {
   State<DriverReadyScreen> createState() => _DriverReadyScreenState();
 }
 
-class _DriverReadyScreenState extends State<DriverReadyScreen> {
+class _DriverReadyScreenState extends State<DriverReadyScreen> with WidgetsBindingObserver, FullScreenRingCheck<DriverReadyScreen> {
   late final DriverReadyController _ctrl = widget.controller ?? DriverReadyController.to;
   late final SystemSettingsChannel _settings = widget.settings ?? SystemSettingsChannel.instance;
   static final ListingTone _tone = ListingTone.coral;
+
+  @override
+  SystemSettingsChannel get fullScreenSettings => _settings;
 
   String? _testNote;
   bool _testOk = false;
@@ -138,6 +142,18 @@ class _DriverReadyScreenState extends State<DriverReadyScreen> {
             onFix: () => _settings.openRingChannelSettings(TaxiRingNotification.ringChannelId),
           ),
           Gap.v(12),
+          if (fullScreenOff) ...[
+            ReadyCheckRow(
+              key: const ValueKey('ready_row_full_screen'),
+              tone: _tone,
+              title: RingReadyStrings.fullScreenTitle,
+              text: RingReadyStrings.fullScreenFix,
+              done: false,
+              actionKey: const ValueKey('ready_fix_full_screen'),
+              onFix: _settings.openFullScreenIntentSettings,
+            ),
+            Gap.v(12),
+          ],
           ReadyCheckRow(
             key: const ValueKey('ready_row_battery'),
             tone: _tone,

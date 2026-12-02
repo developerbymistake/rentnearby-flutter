@@ -7,8 +7,6 @@ import '../../../controllers/location_controller.dart';
 import '../../../controllers/tab_config_controller.dart';
 import '../../../models/place_result_model.dart';
 import '../../../utils/dio_error_mapper.dart';
-import '../../trip/controllers/trip_plan_controller.dart';
-import '../../trip/models/trip_plan_model.dart';
 import '../../trip/trip_strings_steps_a3.dart';
 import '../../trip/trip_strings_city.dart';
 import '../models/taxi_browse_item.dart';
@@ -62,9 +60,6 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
   int _gen = 0;
   String _summary = '';
   String _summaryArt = ListingArt.bus;
-  String? _tripId;
-  DateTime? _tripDate;
-  int? _tripPeople;
 
   @override
   void initState() {
@@ -88,7 +83,7 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
 
   void _resolveFrom() {
     if (!mounted || _from != null) return;
-    final from = _tripFrom() ?? travellerCity(_loc);
+    final from = travellerCity(_loc);
     if (from == null) {
       final next = _loc.locationLoading.value ? _Phase.locating : _Phase.unavailable;
       if (next != _phase) setState(() => _phase = next);
@@ -100,23 +95,6 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
     _load();
   }
 
-  TaxiFromPlace? _tripFrom() {
-    if (!Get.isRegistered<TripPlanController>()) return null;
-    final c = Get.find<TripPlanController>();
-    final t = c.trip.value;
-    final start = c.startFrom;
-    if (t == null || c.plan.value == null || c.isReadOnly || start == null) return null;
-    final cityGap = TaxiOptionSets.distanceMeters(t.cityLatitude, t.cityLongitude, widget.toLat, widget.toLng);
-    if (cityGap >= _sameCityMeters) return null;
-    if (TaxiOptionSets.distanceMeters(start.lat, start.lon, widget.toLat, widget.toLng) < _sameCityMeters) return null;
-    _tripId = t.id;
-    _tripDate = c.stepDate(TripStepRole.gettingThere);
-    final n = c.settings.peopleCount;
-    _tripPeople = n > 0 ? n : null;
-    return (place: PlaceResult(name: start.name, subtitle: '', latLng: LatLng(start.lat, start.lon)), districtId: '', cityId: null);
-  }
-
-  bool get _forTrip => _tripId != null;
 
   bool get _sameCity {
     final from = _from;
@@ -146,7 +124,7 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
           toLng: widget.toLng,
           date: _date,
           people: _people,
-          fromMyLocation: !_forTrip,
+          fromMyLocation: true,
           fromName: from.place.name,
           toName: widget.stayCityName,
         );
@@ -159,12 +137,15 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
         return;
       }
       final city = await nearestCityOf(widget.toLat, widget.toLng);
-      if (city == null) {
-        if (mounted && myGen == _gen) setState(() => _phase = _Phase.citiesLoading);
-        return;
-      }
-      if (!city.available) {
-        if (mounted && myGen == _gen) setState(() => _phase = _Phase.noCity);
+      if (city.state != NearestCityState.found) {
+        if (mounted && myGen == _gen) {
+          setState(() => _phase = switch (city.state) {
+                NearestCityState.miss => _Phase.noCity,
+                NearestCityState.unavailable => _Phase.citiesLoading,
+                NearestCityState.offline => _Phase.offline,
+                _ => _Phase.error,
+              });
+        }
         return;
       }
       final page = await _repo.browseLocal(date: TaxiJourneyDate.today(), cityKey: city.cityKey, pageSize: _previewCount);
@@ -186,7 +167,7 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
   DateTime get _date {
     final n = DateTime.now();
     final today = DateTime(n.year, n.month, n.day);
-    final d = _tripDate ?? widget.date;
+    final d = widget.date;
     if (d == null) return DateTime(n.year, n.month, n.day + 1);
     final day = DateTime(d.year, d.month, d.day);
     if (day.isBefore(today)) return today;
@@ -194,7 +175,7 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
     return day.isAfter(limit) ? limit : day;
   }
 
-  int get _people => (_tripPeople ?? widget.people ?? 2).clamp(1, 12).toInt();
+  int get _people => (widget.people ?? 2).clamp(1, 12).toInt();
 
   static String _summaryOf(TaxiWaysResult r) {
     final direct = r.allTheWay;
@@ -220,10 +201,10 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
     TaxiWaysNavigation.openFeed(
       from: from.place,
       to: PlaceResult(name: widget.stayCityName, subtitle: '', latLng: LatLng(widget.toLat, widget.toLng)),
-      fromMyLocation: !_forTrip,
-      date: _forTrip ? _date : widget.date,
-      people: _forTrip ? _people : widget.people,
-      fromTrip: _forTrip || widget.date != null || widget.people != null,
+      fromMyLocation: true,
+      date: widget.date,
+      people: widget.people,
+      fromTrip: widget.date != null || widget.people != null,
     );
   }
 
@@ -260,7 +241,7 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
       if (_phase != _Phase.loading && _phase != _Phase.locating) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          if (MediaQuery.of(context).disableAnimations) {
+          if (MediaQuery.disableAnimationsOf(context)) {
             _anim.value = 1;
           } else {
             _anim.forward(from: 0);

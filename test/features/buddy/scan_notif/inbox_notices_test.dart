@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
@@ -6,7 +7,9 @@ import 'package:bakhli/features/buddy/buddy_live.dart';
 import 'package:bakhli/features/buddy/notices/controllers/notices_controller.dart';
 import 'package:bakhli/features/buddy/notices/data/notices_api.dart';
 import 'package:bakhli/features/buddy/notices/models/notice_models.dart';
+import 'package:bakhli/features/buddy/notices/notice_strings.dart';
 import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
+import 'package:bakhli/features/buddy/notices/widgets/social_notice_row.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/models/notification_model.dart';
 import 'package:bakhli/repositories/notification_repository.dart';
@@ -59,7 +62,7 @@ class _Api extends NoticesApi {
 
 class _Auth extends GetxController implements AuthController {
   @override
-  bool get canUseTravellerFeatures => true;
+  bool get canUseTravellerFeatures => false;
   final asked = <String>[];
   bool allow = true;
 
@@ -121,11 +124,10 @@ Future<(_Repo, _Api, _Auth, List<Object?>)> _open(WidgetTester t, {List<Notifica
     initialRoute: '/n',
     getPages: [
       GetPage(name: '/n', page: () => const NotificationsScreen()),
-      page(AppRoutes.buddies),
-      page(AppRoutes.tripInvite),
+      page(OutingRouteNames.friendRequests),
+      page(OutingRouteNames.page),
       page(AppRoutes.tripExpenses),
-      page(AppRoutes.tripView),
-      page(AppRoutes.tripTravellers),
+      page(OutingRouteNames.myOutings),
     ],
   ));
   await t.pump();
@@ -135,22 +137,24 @@ Future<(_Repo, _Api, _Auth, List<Object?>)> _open(WidgetTester t, {List<Notifica
 
 void main() {
   testWidgets('old rows and notice rows share one list; words come from the kind', (t) async {
-    await _open(t, rows: [_row('o1', 'Old thing')], notices: [_n(NoticeKinds.settleReminder, 'a', amount: 11816, minutesAgo: 1), _n(NoticeKinds.buddyRequest, 'b', minutesAgo: 5)]);
+    await _open(t, rows: [_row('o1', 'Old thing')], notices: [_n(NoticeKinds.settleReminder, 'a', amount: 11816, minutesAgo: 1), _n(NoticeKinds.friendRequest, 'b', minutesAgo: 5)]);
     expect(find.text('Old thing'), findsOneWidget);
     expect(find.text('Time to settle up'), findsOneWidget);
     expect(find.text('You owe Rahul ₹11,816.'), findsOneWidget);
-    expect(find.text('New buddy request'), findsOneWidget);
+    expect(find.text(NoticeStrings.friendRequestRow('Rahul')), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);
-    final y = [for (final s in ['Time to settle up', 'Old thing', 'New buddy request']) t.getTopLeft(find.text(s)).dy];
+    final y = [for (final s in ['Time to settle up', 'Old thing', NoticeStrings.friendRequestRow('Rahul')]) t.getTopLeft(find.text(s)).dy];
     expect(y[0] < y[1] && y[1] < y[2], isTrue);
     expect(find.byKey(InboxFlatRow.dotKey), findsNWidgets(3));
     expect(find.text('EXPENSES'), findsOneWidget);
-    expect(find.text('BUDDIES'), findsOneWidget);
+    expect(find.ancestor(of: find.text(NoticeStrings.friendRequestRow('Rahul')), matching: find.byType(SocialNoticeCard)), findsOneWidget,
+        reason: 'a friend notice is the person row with the face');
+    expect(find.text(NoticeStrings.tagFriends), findsNothing, reason: 'person rows carry no tag');
   });
 
   testWidgets('unknown notice kind is skipped', (t) async {
-    await _open(t, notices: [_n('FutureKind', 'z'), _n(NoticeKinds.tripInvite, 'a')]);
-    expect(find.text('Trip invite'), findsOneWidget);
+    await _open(t, notices: [_n('FutureKind', 'z'), _n(NoticeKinds.planInvite, 'a')]);
+    expect(find.text(NoticeStrings.planInviteRow('Rahul', 'Goa Trip')), findsOneWidget);
     expect(NoticesController.maybe!.notices.length, 1);
   });
 
@@ -166,19 +170,19 @@ void main() {
   });
 
   testWidgets('buddy request row marks read and opens Requests', (t) async {
-    final (_, api, auth, opened) = await _open(t, notices: [_n(NoticeKinds.buddyRequest, 'b')]);
-    await t.tap(find.text('New buddy request'));
+    final (_, api, auth, opened) = await _open(t, notices: [_n(NoticeKinds.friendRequest, 'b')]);
+    await t.tap(find.text(NoticeStrings.friendRequestRow('Rahul')));
     await t.pumpAndSettle();
     expect(api.read, ['b']);
-    expect(auth.asked, [AppRoutes.buddies]);
-    expect(opened, ['/buddies {tab: requests}']);
+    expect(auth.asked, [OutingRouteNames.friendRequests]);
+    expect(opened, ['/friend-requests {}']);
   });
 
-  testWidgets('trip invite row opens the join screen with the member id', (t) async {
-    final (_, _, _, opened) = await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a', refId: 'member-9')]);
-    await t.tap(find.text('Trip invite'));
+  testWidgets('plan invite row opens the outing page', (t) async {
+    final (_, _, _, opened) = await _open(t, notices: [_n(NoticeKinds.planInvite, 'a', refId: 'member-9')]);
+    await t.tap(find.text(NoticeStrings.planInviteRow('Rahul', 'Goa Trip')));
     await t.pumpAndSettle();
-    expect(opened, ['/trip-invite {memberId: member-9}']);
+    expect(opened, ['/outing {tripId: trip-1}']);
   });
 
   testWidgets('money rows open the expenses; said paid opens balances', (t) async {
@@ -197,10 +201,8 @@ void main() {
   });
 
   for (final (kind, title, route) in [
-    (NoticeKinds.buddyAccepted, 'Request accepted', '/buddies {tab: buddies}'),
-    (NoticeKinds.newBuddy, 'New buddy', '/buddies {tab: buddies}'),
-    (NoticeKinds.tripJoined, 'Rahul joined your trip', '/trip-travellers {tripId: trip-1}'),
-    (NoticeKinds.planUpdated, 'Plan updated', '/trip-view {tripId: trip-1}'),
+    (NoticeKinds.planJoined, NoticeStrings.joinedRow('Rahul', 'Goa Trip'), '/outing {tripId: trip-1}'),
+    (NoticeKinds.planUpdated, NoticeStrings.updatedRow('Goa Trip'), '/outing {tripId: trip-1}'),
     (NoticeKinds.expenseAdded, 'New expense', '/trip-expenses {tripId: trip-1}'),
     (NoticeKinds.shareChanged, 'Your share changed', '/trip-expenses {tripId: trip-1}'),
   ]) {
@@ -212,17 +214,17 @@ void main() {
     });
   }
 
-  testWidgets('trip deleted opens the trip view with deleted true', (t) async {
-    final (_, _, _, opened) = await _open(t, notices: [_n(NoticeKinds.tripDeleted, 'a')]);
-    await t.tap(find.text('Trip deleted'));
+  testWidgets('a cancelled plan opens My Trips', (t) async {
+    final (_, _, _, opened) = await _open(t, notices: [_n(NoticeKinds.planDeleted, 'a')]);
+    await t.tap(find.text(NoticeStrings.cancelledRow('Goa Trip')));
     await t.pumpAndSettle();
-    expect(opened, ['/trip-view {tripId: trip-1, deleted: true}']);
+    expect(opened, ['/my-outings {}']);
   });
 
   testWidgets('a route that cannot open shows the toast and stays', (t) async {
-    final (_, _, auth, opened) = await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a')]);
+    final (_, _, auth, opened) = await _open(t, notices: [_n(NoticeKinds.planInvite, 'a')]);
     auth.allow = false;
-    await t.tap(find.text('Trip invite'));
+    await t.tap(find.text(NoticeStrings.planInviteRow('Rahul', 'Goa Trip')));
     await t.pump();
     expect(opened, isEmpty);
     expect(Get.currentRoute, '/n');
@@ -231,7 +233,7 @@ void main() {
   });
 
   testWidgets('tapping marks the row read locally and drops the unread dot', (t) async {
-    await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a')]);
+    await _open(t, notices: [_n(NoticeKinds.planInvite, 'a')]);
     expect(find.byKey(InboxFlatRow.dotKey), findsOneWidget);
     expect(NoticesController.maybe!.unread.value, 1);
     NoticesController.maybe!.markRead('a');
@@ -241,16 +243,16 @@ void main() {
   });
 
   testWidgets('tapping an unread notice row lowers the bell once', (t) async {
-    await _open(t, notices: [_n(NoticeKinds.buddyRequest, 'b')], unread: 3);
+    await _open(t, notices: [_n(NoticeKinds.friendRequest, 'b')], unread: 3);
     final c = Get.find<NotificationController>();
     expect(c.unreadCount.value, 3);
-    await t.tap(find.text('New buddy request'));
+    await t.tap(find.text(NoticeStrings.friendRequestRow('Rahul')));
     await t.pumpAndSettle();
     expect(c.unreadCount.value, 2);
   });
 
   testWidgets('Mark all read shows for notice-only unread, calls the server, marks notices read', (t) async {
-    final (repo, _, _, _) = await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a'), _n(NoticeKinds.buddyRequest, 'b')], unread: 2);
+    final (repo, _, _, _) = await _open(t, notices: [_n(NoticeKinds.planInvite, 'a'), _n(NoticeKinds.friendRequest, 'b')], unread: 2);
     expect(find.text('Mark all read'), findsNothing);
     await t.tap(find.byTooltip('More options'));
     await t.pumpAndSettle();
@@ -287,16 +289,16 @@ void main() {
 
   testWidgets('bell total reads total and falls back to count', (t) async {
     expect(NotificationRepository.paramsFor(), isNotEmpty);
-    await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a')], unread: 4);
+    await _open(t, notices: [_n(NoticeKinds.planInvite, 'a')], unread: 4);
     expect(Get.find<NotificationController>().unreadCount.value, 4);
   });
 
   testWidgets('BuddyLive.notices tick reloads the notice list', (t) async {
-    final (_, api, _, _) = await _open(t, notices: [_n(NoticeKinds.tripInvite, 'a')]);
-    api.items = [_n(NoticeKinds.tripInvite, 'a'), _n(NoticeKinds.buddyRequest, 'b', minutesAgo: 20)];
+    final (_, api, _, _) = await _open(t, notices: [_n(NoticeKinds.planInvite, 'a')]);
+    api.items = [_n(NoticeKinds.planInvite, 'a'), _n(NoticeKinds.friendRequest, 'b', minutesAgo: 20)];
     BuddyLive.notices.value++;
     await t.pump();
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('New buddy request'), findsOneWidget);
+    expect(find.text(NoticeStrings.friendRequestRow('Rahul')), findsOneWidget);
   });
 }
