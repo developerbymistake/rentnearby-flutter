@@ -6,10 +6,12 @@ import '../../jobs/models/my_job_model.dart';
 import '../../owner_core/home/numbers_row.dart';
 import '../../owner_core/look/owner_look.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../strings/stay_gate_strings_work.dart';
 import '../strings/stay_work_strings.dart';
 
 const double _btnFont = 13;
+const double _btnHeight = 42;
 
 class StayJobCard extends StatelessWidget {
   const StayJobCard({super.key, required this.job, required this.onView, this.onEdit, this.onClose, this.inactiveReason});
@@ -27,7 +29,6 @@ class StayJobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final green = OwnerLook.stay.tone;
     final active = job.isActive;
     final inactive = inactiveReason != null;
     final status = active ? StayWorkStrings.jobActive : (inactive ? OwnerSharedStrings.inactive : StayWorkStrings.jobClosed);
@@ -51,35 +52,42 @@ class StayJobCard extends StatelessWidget {
       Divider(height: 1, thickness: 1, color: OwnerLook.greySoft),
     ]);
     final view = onView;
+    final edit = onEdit;
     return Semantics(
       container: true,
       label: '${job.title}, $status',
-      child: Opacity(
-        opacity: active || inactive ? Alpha.full : Alpha.strong,
-        child: Container(
-          margin: DS.gapInsets(l: 14, t: 12, r: 14),
-          padding: DS.insets(l: 14, t: 14, r: 14, b: 14),
-          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: OwnerLook.cardRadius(), boxShadow: DS.shadows(Ink3D.softShadow)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            inactive ? Opacity(opacity: Alpha.v72, child: body) : body,
-            if (active || inactive) ...[
-              Gap.v(8),
-              Text(inactiveReason ?? StayWorkStrings.applicantsLine, style: Ink3D.text(12, FontWeight.w500, Ink3D.body, letterSpacing: 0)),
+      child: OwnerCard(
+        padding: DS.all(15),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          active ? body : Opacity(opacity: inactive ? Alpha.v72 : Alpha.strong, child: body),
+          if (active || inactive) ...[
+            Gap.v(8),
+            Text(inactiveReason ?? StayWorkStrings.applicantsLine, style: Ink3D.text(12, FontWeight.w500, Ink3D.body, letterSpacing: 0)),
+          ],
+          Gap.v(10),
+          Row(children: [
+            Expanded(
+              child: GradientPillButton(
+                tone: OwnerUi.tone,
+                label: StayWorkStrings.view,
+                height: _btnHeight,
+                fontSize: _btnFont,
+                offColor: Ink3D.line,
+                offLabelColor: Ink3D.grey,
+                enabled: view != null,
+                onTap: view,
+              ),
+            ),
+            if (edit != null || inactive) ...[
+              Gap.h(8),
+              Expanded(child: OwnerButton(label: StayWorkStrings.edit, kind: edit == null ? OwnerButtonKind.off : OwnerButtonKind.line, full: true, fontSize: _btnFont, minHeight: _btnHeight, onTap: edit)),
             ],
-            Gap.v(12),
-            Row(children: [
-              Expanded(child: GradientPillButton(tone: green, label: StayWorkStrings.view, height: 42, fontSize: _btnFont, enabled: view != null, onTap: view)),
-              if (onEdit != null || inactive) ...[
-                Gap.h(8),
-                Expanded(child: WhitePillButton(tone: green, label: StayWorkStrings.edit, height: 42, fontSize: _btnFont, enabled: onEdit != null, onTap: onEdit)),
-              ],
-              if (onClose != null) ...[
-                Gap.h(8),
-                Expanded(child: WhitePillButton(tone: green, label: StayWorkStrings.close, height: 42, fontSize: _btnFont, danger: true, onTap: onClose)),
-              ],
-            ]),
+            if (onClose != null) ...[
+              Gap.h(8),
+              Expanded(child: OwnerButton(label: StayWorkStrings.close, kind: OwnerButtonKind.danger, full: true, fontSize: _btnFont, minHeight: _btnHeight, onTap: onClose)),
+            ],
           ]),
-        ),
+        ]),
       ),
     );
   }

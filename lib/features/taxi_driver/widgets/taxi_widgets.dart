@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 
 abstract final class TaxiLook {
   static const Color greyG1 = Color(0xFF9AA3B5);
@@ -28,7 +29,7 @@ abstract final class TaxiLook {
   static const Color rowLine = Color(0xFFEEF0F4);
   static const Color lockedRow = Color(0xFFF7F8FD);
   static const Color dangerLine = Color(0xFFF0B7BB);
-  static const Color artTint = Color(0x24E0525C);
+  static const Color artTint = DesignColors.brandRoyal14;
   static const Color artTintRed = Color(0x24E0525C);
   static const Color artTintAmber = Color(0x2EF2A93B);
   static const Color artTintTeal = Color(0x291FA396);
@@ -45,6 +46,7 @@ class TaxiHeroCard extends StatelessWidget {
     this.pill,
     this.line,
     this.extra,
+    this.below,
     this.margin,
   });
 
@@ -54,54 +56,54 @@ class TaxiHeroCard extends StatelessWidget {
   final String? pill;
   final String? line;
   final Widget? extra;
+  final Widget? below;
   final EdgeInsets? margin;
 
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
+    final top = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        ExcludeSemantics(child: Art3D(asset: art, size: 66, halo: 84, haloColor: white.withValues(alpha: Alpha.v22))),
+        Gap.h(16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: Ink3D.text(19, FontWeight.w700, white, height: 1.2, letterSpacing: 0)),
+              if (pill != null)
+                Padding(
+                  padding: EdgeInsets.only(top: DS.gv(4)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: white.withValues(alpha: Alpha.v22), borderRadius: DS.circular(8)),
+                    child: Padding(
+                      padding: DS.sym(h: 8, v: 2),
+                      child: Text(pill!, style: Ink3D.text(10, FontWeight.w700, white, letterSpacing: 0)),
+                    ),
+                  ),
+                ),
+              if (line != null)
+                Padding(
+                  padding: EdgeInsets.only(top: DS.gv(4)),
+                  child: Text(line!, style: Ink3D.text(12.5, FontWeight.w500, white.withValues(alpha: Alpha.v92), height: 1.35, letterSpacing: 0)),
+                ),
+              if (extra != null) Padding(padding: EdgeInsets.only(top: DS.gv(8)), child: extra),
+            ],
+          ),
+        ),
+      ],
+    );
     return Padding(
       padding: margin ?? DS.insets(l: 18, t: 20, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: TaxiLook.cardRadius(54), gradient: tone.gradient, boxShadow: tone.glow()),
+        decoration: BoxDecoration(borderRadius: OwnerUi.radius, gradient: tone.gradient, boxShadow: tone.glow()),
         child: Padding(
           padding: DS.insets(l: 16, t: 16, r: 20, b: 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              ExcludeSemantics(child: Art3D(asset: art, size: 66, halo: 84, haloColor: white.withValues(alpha: Alpha.v22))),
-              Gap.h(16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Wrap(
-                      spacing: DS.gh(8),
-                      runSpacing: DS.gv(4),
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(title, style: Ink3D.text(19, FontWeight.w700, white, height: 1.2, letterSpacing: 0)),
-                        if (pill != null)
-                          DecoratedBox(
-                            decoration: BoxDecoration(color: white.withValues(alpha: Alpha.v22), borderRadius: DS.circular(8)),
-                            child: Padding(
-                              padding: DS.sym(h: 8, v: 2),
-                              child: Text(pill!, style: Ink3D.text(10, FontWeight.w700, white, letterSpacing: 0)),
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (line != null)
-                      Padding(
-                        padding: EdgeInsets.only(top: DS.gv(4)),
-                        child: Text(line!, style: Ink3D.text(12.5, FontWeight.w500, white.withValues(alpha: Alpha.v92), height: 1.35, letterSpacing: 0)),
-                      ),
-                    if (extra != null) Padding(padding: EdgeInsets.only(top: DS.gv(8)), child: extra),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          child: below == null
+              ? top
+              : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, Gap.v(8), below!]),
         ),
       ),
     );
@@ -109,8 +111,9 @@ class TaxiHeroCard extends StatelessWidget {
 }
 
 class TaxiWhitePill extends StatelessWidget {
-  const TaxiWhitePill({super.key, required this.label, required this.color, this.onTap});
+  const TaxiWhitePill({super.key, required this.label, required this.color, this.onTap, this.expand = false});
 
+  final bool expand;
   final String label;
   final Color color;
   final VoidCallback? onTap;
@@ -127,12 +130,16 @@ class TaxiWhitePill extends StatelessWidget {
             constraints: BoxConstraints(minHeight: DS.s(48)),
             child: Align(
               alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: DS.shadows(Ink3D.whiteBtn)),
-                child: Padding(
-                  padding: DS.sym(h: 18, v: 9),
-                  child: Text(label, style: Ink3D.text(14, FontWeight.w700, color, letterSpacing: 0)),
+              widthFactor: expand ? null : 1,
+              heightFactor: expand ? 1 : null,
+              child: SizedBox(
+                width: expand ? double.infinity : null,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: DS.shadows(Ink3D.whiteBtn)),
+                  child: Padding(
+                    padding: DS.sym(h: 18, v: 9),
+                    child: Text(label, textAlign: expand ? TextAlign.center : null, style: Ink3D.text(14, FontWeight.w700, color, letterSpacing: 0)),
+                  ),
                 ),
               ),
             ),
@@ -155,19 +162,15 @@ class TaxiPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = kind == TaxiPillKind.teal || kind == TaxiPillKind.coral;
-    final gradient = switch (kind) {
-      TaxiPillKind.teal => TaxiLook.tealDeep.gradient,
-      TaxiPillKind.coral => ListingTone.coral.gradient,
-      _ => null,
-    };
+    final gradient = filled ? ListingTone.indigo.gradient : null;
     final fg = switch (kind) {
       TaxiPillKind.teal || TaxiPillKind.coral => Colors.white,
       TaxiPillKind.danger => TaxiLook.redText,
       TaxiPillKind.off => Ink3D.grey,
-      _ => TaxiLook.accentText,
+      _ => DesignColors.primary,
     };
     final border = switch (kind) {
-      TaxiPillKind.outline => Border.all(color: TaxiLook.accentText, width: DS.s(1.5)),
+      TaxiPillKind.outline => Border.all(color: DesignColors.primary, width: DS.s(1.5)),
       TaxiPillKind.danger => Border.all(color: TaxiLook.dangerLine, width: DS.s(1.5)),
       _ => null,
     };
@@ -232,9 +235,9 @@ class TaxiRowsCard extends StatelessWidget {
     return Padding(
       padding: margin ?? DS.insets(l: 18, t: 14, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: fill, borderRadius: DS.br(CardRadius.tile), boxShadow: fill == Colors.white ? DS.shadows(Ink3D.softShadow) : null),
+        decoration: BoxDecoration(color: fill, borderRadius: OwnerUi.radius, boxShadow: fill == Colors.white ? OwnerUi.shadow : null),
         child: ClipRRect(
-          borderRadius: DS.br(CardRadius.tile),
+          borderRadius: OwnerUi.radius,
           child: Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
@@ -256,11 +259,24 @@ class TaxiRowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pill = data.trailing;
+    if (pill is! TaxiPill) return _tile(context, null);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final stacks = OwnerUi.rowStacks(context, maxWidth: box.maxWidth, title: data.title, button: pill.label);
+        return _tile(context, stacks ? TaxiPill(key: pill.key, label: pill.label, kind: pill.kind, onTap: pill.onTap, busy: pill.busy, expand: true) : null);
+      },
+    );
+  }
+
+  Widget _tile(BuildContext context, Widget? below) {
     final tile = ColoredBox(
       color: data.locked ? TaxiLook.lockedRow : Colors.transparent,
       child: Padding(
         padding: DS.sym(h: 14, v: 10),
-        child: ConstrainedBox(
+        child: _withBelow(
+          below,
+          ConstrainedBox(
           constraints: BoxConstraints(minHeight: DS.s(56)),
           child: Row(
             children: [
@@ -287,15 +303,19 @@ class TaxiRowTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (data.trailing != null) ...[Gap.h(8), data.trailing!],
+              if (below == null && data.trailing != null) ...[Gap.h(8), data.trailing!],
             ],
           ),
+        ),
         ),
       ),
     );
     if (data.onTap == null) return tile;
     return InkWell(onTap: data.onTap, child: Semantics(container: true, label: data.semantics, child: tile));
   }
+
+  static Widget _withBelow(Widget? below, Widget row) =>
+      below == null ? row : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, Gap.v(6), below]);
 }
 
 class TaxiSectionTitle extends StatelessWidget {
@@ -419,7 +439,7 @@ class TaxiErrorCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: margin ?? DS.insets(l: 18, t: 20, r: 18),
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: TaxiLook.cardRadius(68), boxShadow: DS.shadows(Ink3D.softShadow)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow),
           child: Padding(
             padding: DS.insets(l: 18, t: 28, r: 18, b: 18),
             child: Column(
@@ -436,7 +456,7 @@ class TaxiErrorCard extends StatelessWidget {
                   ),
                 if (action != null && onAction != null) ...[
                   Gap.v(18),
-                  GradientPillButton(tone: ListingTone.coral, label: action!, onTap: onAction),
+                  GradientPillButton(tone: ListingTone.indigo, label: action!, onTap: onAction),
                 ],
               ],
             ),
@@ -472,14 +492,14 @@ class TaxiStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
-    final radius = TaxiLook.cardRadius(54);
+    final radius = OwnerUi.radius;
     return Padding(
       padding: margin ?? DS.insets(l: 18, t: 20, r: 18),
       child: Semantics(
         container: true,
         label: '$title, $line',
         child: DecoratedBox(
-          decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: DS.shadows(Ink3D.softShadow)),
+          decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: OwnerUi.shadow),
           child: ClipRRect(
             borderRadius: radius,
             child: Column(
@@ -625,21 +645,27 @@ class TaxiRingStripView extends StatelessWidget {
           decoration: BoxDecoration(color: fill, borderRadius: DS.circular(14)),
           child: Padding(
             padding: DS.sym(h: 14, v: 10),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ExcludeSemantics(child: greyArt ? ColorFiltered(colorFilter: _grey, child: art) : art),
-                Gap.h(12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(title, style: Ink3D.text(12.5, FontWeight.w600, ink, height: 1.35, letterSpacing: 0)),
-                      Text(body, style: Ink3D.text(11.5, FontWeight.w400, ink, height: 1.35, letterSpacing: 0)),
-                    ],
-                  ),
+                Row(
+                  children: [
+                    ExcludeSemantics(child: greyArt ? ColorFiltered(colorFilter: _grey, child: art) : art),
+                    Gap.h(12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(title, style: Ink3D.text(12.5, FontWeight.w600, ink, height: 1.35, letterSpacing: 0)),
+                          Text(body, style: Ink3D.text(11.5, FontWeight.w400, ink, height: 1.35, letterSpacing: 0)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                if (action != null) ...[Gap.h(8), TaxiPill(label: action!, kind: TaxiPillKind.coral, onTap: onAction)],
+                if (action != null) ...[Gap.v(6), TaxiPill(label: action!, kind: TaxiPillKind.coral, onTap: onAction, expand: true)],
               ],
             ),
           ),
@@ -673,7 +699,10 @@ class TaxiLabel extends StatelessWidget {
 }
 
 class TaxiPageHeader extends StatelessWidget {
-  const TaxiPageHeader({super.key, required this.title, this.subtitle, this.onBack, this.asset = ListingArt.bell, this.trailing});
+  const TaxiPageHeader({super.key, required this.title, this.subtitle, this.onBack, this.asset = ListingArt.bell, this.trailing, this.tone});
+
+  /// Header tone; coral when not given.
+  final ListingTone? tone;
 
   final String title;
   final String? subtitle;
@@ -685,7 +714,7 @@ class TaxiPageHeader extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
         bottom: false,
         child: PageHeader3D(
-          tone: ListingTone.coral,
+          tone: tone ?? ListingTone.coral,
           title: title,
           subtitle: subtitle,
           art: asset,
@@ -701,7 +730,7 @@ abstract final class TaxiConfirm {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (c) => Dialog3D(
-        tone: ListingTone.coral,
+        tone: ListingTone.indigo,
         art: ListingArt.warning,
         title: title,
         body: body,
@@ -720,7 +749,10 @@ abstract final class TaxiConfirm {
 }
 
 class TaxiDeleteRow extends StatelessWidget {
-  const TaxiDeleteRow({super.key, required this.title, required this.sub, required this.busy, required this.onDelete});
+  const TaxiDeleteRow({super.key, required this.title, required this.sub, required this.busy, required this.onDelete, this.chevron = false});
+
+  /// A chevron instead of the Delete pill; the whole row is the button.
+  final bool chevron;
 
   final String title;
   final String sub;
@@ -735,8 +767,11 @@ class TaxiDeleteRow extends StatelessWidget {
           title: title,
           titleColor: TaxiLook.redText,
           sub: sub,
-          trailing: TaxiPill(label: OwnerSharedStrings.delete, kind: TaxiPillKind.danger, busy: busy, onTap: onDelete),
+          trailing: chevron
+              ? ExcludeSemantics(child: Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint))
+              : TaxiPill(label: OwnerSharedStrings.delete, kind: TaxiPillKind.danger, busy: busy, onTap: onDelete),
           onTap: busy ? null : onDelete,
+          semantics: chevron ? title : null,
         ),
       ]);
 }

@@ -18,7 +18,7 @@ abstract final class StayCancelBookingSheet {
     final dates = StayWorkFormat.dates(e);
     final done = await OwnerSheet.show<bool>(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       title: StayWorkStrings.cancelBooking,
       subtitle: StayWorkStrings.nameDates(guest, dates),
       size: SheetSize.form,
@@ -102,7 +102,7 @@ class StayCancelBookingFormState extends State<StayCancelBookingForm> {
         ),
         Gap.v(6),
         PillField(
-          tone: OwnerLook.stay.tone,
+          tone: OwnerLook.blue.tone,
           controller: reason,
           minLines: 1,
           maxLines: 4,
@@ -180,7 +180,7 @@ class _StayCancelBookingFooterState extends State<StayCancelBookingFooter> {
       children: [
         Expanded(
           child: GradientPillButton(
-            tone: OwnerLook.stay.tone,
+            tone: OwnerLook.blue.tone,
             label: StayWorkStrings.cancelBooking,
             danger: true,
             loading: saving,

@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import '../../../../utils/app_toast.dart';
 import '../../../../utils/contact_launcher.dart';
 import '../../../owner_core/sheets/owner_confirm.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import '../../../taxi_driver/strings/taxi_work_strings.dart';
 import '../../../trip/utils/taxi_result.dart';
 import '../controllers/driver_app_bookings_controller.dart';
@@ -95,7 +96,7 @@ class _DriverBookingsSectionState extends State<DriverBookingsSection> {
       body: TaxiWorkStrings.endTripBody(DriverBookingLook._first(b.travellerName)),
       confirm: TaxiWorkStrings.endTrip,
       cancel: TaxiWorkStrings.notYet,
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       art: ListingArt.flag,
     );
     if (!ok || !mounted) return;
@@ -147,7 +148,7 @@ class _DriverBookingsSectionState extends State<DriverBookingsSection> {
           child: StateCard.error(
             title: TaxiWorkStrings.couldNotLoadBookings,
             message: TaxiWorkStrings.checkConnection,
-            kit: KitTone.taxiDriver,
+            kit: KitTone.brand,
             actionLabel: TaxiWorkStrings.tryAgain,
             onAction: _c.reload,
           ),
@@ -155,13 +156,13 @@ class _DriverBookingsSectionState extends State<DriverBookingsSection> {
       } else if (!loaded) {
         list = Column(children: [
           for (var i = 0; i < 2; i++)
-            Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: SkeletonBox(height: DS.s(86), radius: DS.radius(18))),
+            Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: SkeletonBox(height: DS.s(86), radius: DS.radius(24))),
         ]);
       } else if (items.isEmpty) {
         list = Padding(
           key: const ValueKey('app_bookings_empty'),
           padding: EdgeInsets.only(top: DS.gv(12)),
-          child: const StateCard(title: TaxiWorkStrings.noBookings, message: TaxiWorkStrings.noBookingsLine, kit: KitTone.taxiDriver, asset: ListingArt.taxi),
+          child: const StateCard(title: TaxiWorkStrings.noBookings, message: TaxiWorkStrings.noBookingsLine, kit: KitTone.brand, asset: ListingArt.taxi),
         );
       } else {
         list = ListView.builder(
@@ -190,8 +191,6 @@ class _DriverBookingsSectionState extends State<DriverBookingsSection> {
 }
 
 class DriverBookingCard extends StatelessWidget {
-  static const double _pillFont = 12;
-
   const DriverBookingCard({super.key, required this.booking, required this.busy, required this.onCall, required this.onEnd, required this.onWithdraw});
 
   final DriverBooking booking;
@@ -224,8 +223,8 @@ class DriverBookingCard extends StatelessWidget {
       padding: DS.insets(l: 14, t: 12, r: 12, b: 12),
       decoration: BoxDecoration(
         color: look.muted ? TaxiStatusLook.dimCard : DesignColors.surface,
-        borderRadius: DS.circular(16),
-        boxShadow: look.muted ? null : DS.shadows(TripLook.cardShadowSoft),
+        borderRadius: OwnerUi.radius,
+        boxShadow: look.muted ? null : OwnerUi.shadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,37 +264,33 @@ class DriverBookingCard extends StatelessWidget {
             Row(children: [
               if (canCall)
                 Expanded(
-                  child: WhitePillButton(
+                  child: OwnerButton(
                     key: ValueKey('booking_call_${b.bookingId}'),
-                    tone: ListingTone.coral,
+                    kind: OwnerButtonKind.line,
+                    full: true,
                     label: TaxiWorkStrings.callTraveller,
-                    height: 38,
-                    fontSize: _pillFont,
                     onTap: () => onCall(phone),
                   ),
                 ),
               if (canCall && (canEnd || canWithdraw)) Gap.h(10),
               if (canEnd)
                 Expanded(
-                  child: GradientPillButton(
+                  child: OwnerButton(
                     key: ValueKey('booking_end_${b.bookingId}'),
-                    tone: ListingTone.coral,
+                    full: true,
                     label: TaxiWorkStrings.endTrip,
-                    height: 38,
-                    fontSize: _pillFont,
-                    enabled: !busy,
+                    busy: busy,
                     onTap: onEnd,
                   ),
                 )
               else if (canWithdraw)
                 Expanded(
-                  child: WhitePillButton(
+                  child: OwnerButton(
                     key: ValueKey('booking_withdraw_${b.bookingId}'),
-                    tone: ListingTone.coral,
+                    kind: OwnerButtonKind.line,
+                    full: true,
                     label: TaxiWorkStrings.withdraw,
-                    height: 38,
-                    fontSize: _pillFont,
-                    enabled: !busy,
+                    busy: busy,
                     onTap: onWithdraw,
                   ),
                 ),

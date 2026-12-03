@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design/design.dart';
 import '../look/owner_look.dart';
 import '../strings/owner_shared_strings.dart';
+import '../ui/owner_ui.dart';
 import 'gate_keys.dart';
 import 'plan_gate.dart';
 
@@ -39,6 +40,7 @@ class SeePlusButton extends StatelessWidget {
     this.onPressed,
     this.compact = true,
     this.taxi = false,
+    this.gold = false,
   });
 
   final String label;
@@ -46,18 +48,23 @@ class SeePlusButton extends StatelessWidget {
   final bool compact;
   final bool taxi;
 
+  /// The full-width gold button of the redesigned owner tabs.
+  final bool gold;
+
   @override
   Widget build(BuildContext context) {
     if (!PlanGate.canUpgrade) return const SizedBox.shrink();
     return KeyedSubtree(
       key: GateKeys.seePlus,
-      child: PrimaryButton(
-        label: label,
-        compact: compact,
-        expand: false,
-        tone: taxi ? OwnerLook.taxi.kit : OwnerLook.stay.kit,
-        onPressed: onPressed ?? PlanGate.seePlus,
-      ),
+      child: gold
+          ? OwnerButton(label: label, kind: OwnerButtonKind.gold, full: true, onTap: onPressed ?? PlanGate.seePlus)
+          : PrimaryButton(
+              label: label,
+              compact: compact,
+              expand: false,
+              tone: taxi ? OwnerLook.taxi.kit : OwnerLook.stay.kit,
+              onPressed: onPressed ?? PlanGate.seePlus,
+            ),
     );
   }
 }
@@ -69,12 +76,14 @@ abstract final class SoftLock {
     bool taxi = false,
     VoidCallback? onTap,
     Widget? unlocked,
+    bool gold = false,
   }) => _SoftLockRow(
     text: text,
     sub: sub,
     taxi: taxi,
     onTap: onTap,
     unlocked: unlocked,
+    gold: gold,
   );
 
   static Widget strip({required String text, bool taxi = false, VoidCallback? onTap}) => _PlanStrip(text: text, taxi: taxi, onTap: onTap);
@@ -109,6 +118,7 @@ class _SoftLockRow extends StatelessWidget {
     required this.taxi,
     this.onTap,
     this.unlocked,
+    required this.gold,
   });
 
   final String text;
@@ -116,6 +126,7 @@ class _SoftLockRow extends StatelessWidget {
   final bool taxi;
   final VoidCallback? onTap;
   final Widget? unlocked;
+  final bool gold;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +143,7 @@ class _SoftLockRow extends StatelessWidget {
           borderRadius: DS.circular(14),
           border: Border.all(color: look.lockLine),
         ),
-        child: Row(
+        child: _body(Row(
           children: [
             Art3D(asset: ListingArt.locked, size: 26),
             Gap.h(10),
@@ -164,13 +175,23 @@ class _SoftLockRow extends StatelessWidget {
                 ],
               ),
             ),
-            Gap.h(8),
-            SeePlusButton(taxi: taxi, onPressed: onTap),
+            if (!gold) ...[
+              Gap.h(8),
+              SeePlusButton(taxi: taxi, onPressed: onTap),
+            ],
           ],
-        ),
+        )),
       ),
     );
   }
+
+  Widget _body(Widget row) => gold
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [row, Gap.v(6), SeePlusButton(gold: true, onPressed: onTap)],
+        )
+      : row;
 }
 
 class _PlanStrip extends StatelessWidget {

@@ -6,9 +6,9 @@ import '../../../design/design.dart';
 import '../../../design/extra/ext_details.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
-import '../../../widgets/tab_header.dart';
 import '../../owner_core/data/owner_args.dart';
 import '../../owner_core/sheets/owner_states.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../taxi/models/taxi_owner_model.dart';
 import '../../taxi/setup/taxi_setup_controller.dart';
 import '../home/taxi_driver_home_screen.dart';
@@ -83,17 +83,16 @@ class _TaxiHubScreenState extends State<TaxiHubScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
+      backgroundColor: OwnerUi.headerFill,
       body: Obx(() {
         final load = _c.load.value;
         final t = load.valueOrNull;
         final subtitle = t != null ? (t.plateDisplay ?? t.numberPlate ?? '') : (load is OwnerLoadEmpty<TaxiOwnerModel> ? TaxiHubStrings.noTaxiYet : '');
-        return TabHeaderFrame(
+        return OwnerBlueFrame(
           title: TaxiHubStrings.title,
-          subtitle: subtitle,
-          color: ListingPalette.coral.page,
+          subtitle: subtitle.isEmpty ? null : subtitle,
           child: RefreshIndicator(
-            color: ListingPalette.coral.g2,
+            color: OwnerUi.refresh,
             onRefresh: _c.reload,
             child: SingleChildScrollView(
               controller: _scroll,
@@ -181,7 +180,7 @@ class _TaxiHubScreenState extends State<TaxiHubScreen> {
 
     children.add(Padding(
       padding: DS.insets(t: 6),
-      child: Obx(() => TaxiDeleteRow(title: TaxiHubStrings.deleteTaxi, sub: TaxiHubStrings.removeListing, busy: _c.deleting.value, onDelete: () => _confirmDelete(t))),
+      child: Obx(() => TaxiDeleteRow(chevron: true, title: TaxiHubStrings.deleteTaxi, sub: TaxiHubStrings.removeListing, busy: _c.deleting.value, onDelete: () => _confirmDelete(t))),
     ));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }
@@ -230,30 +229,39 @@ class _PhotosCard extends StatelessWidget {
   final TaxiOwnerModel taxi;
   final RxBool uploading;
 
+  // The title never wraps beside the button: Manage moves below, full width.
+  Widget _head() => LayoutBuilder(
+        builder: (context, box) {
+          final style = Ink3D.text(13, FontWeight.w600, Ink3D.title, letterSpacing: 0);
+          final pill = OwnerUi.textWidth(context, TaxiPhotoStrings.manage, Ink3D.text(12.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)) + DS.s(14) * 2 + DS.s(3);
+          final stacks = OwnerUi.textWidth(context, TaxiPhotoStrings.photoCardTitle, style) + DS.gh(8) + pill > box.maxWidth;
+          final title = Text(TaxiPhotoStrings.photoCardTitle, style: style);
+          final manage = Obx(() => TaxiPill(
+                label: TaxiPhotoStrings.manage,
+                kind: TaxiPillKind.outline,
+                expand: stacks,
+                busy: uploading.value,
+                onTap: TaxiDisplayPhotoAction.manage,
+              ));
+          return stacks
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, Gap.v(6), manage])
+              : Row(children: [Expanded(child: title), Gap.h(8), manage]);
+        },
+      );
+
   @override
   Widget build(BuildContext context) {
     final url = taxi.displayPhotoUrl;
     return Padding(
       padding: DS.insets(l: 18, t: 8, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: TaxiLook.cardRadius(36), boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow),
         child: Padding(
           padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(child: Text(TaxiPhotoStrings.photoCardTitle, style: Ink3D.text(13, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
-                  Gap.h(8),
-                  Obx(() => TaxiPill(
-                        label: TaxiPhotoStrings.manage,
-                        kind: TaxiPillKind.outline,
-                        busy: uploading.value,
-                        onTap: TaxiDisplayPhotoAction.manage,
-                      )),
-                ],
-              ),
+              _head(),
               Gap.v(12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -58,6 +58,8 @@ abstract final class TaxiHomeStrings {
   static const chevron = '›';
 
   static const needsAttention = 'NEEDS ATTENTION';
+  static const nothingNeedsAttention = 'Nothing needs your attention.';
+  static const noUpcoming = 'No upcoming bookings yet.';
   static String seeAll(int n) => 'See all ($n)';
   static const attentionPageTitle = 'Needs attention';
   static String attentionPageSub(int n) => n == 1 ? '1 thing, most urgent first' : '$n things, most urgent first';

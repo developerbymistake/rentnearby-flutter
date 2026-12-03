@@ -8,8 +8,10 @@ import '../../owner_core/look/owner_look.dart';
 import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../strings/taxi_availability_strings.dart';
 import '../strings/taxi_calendar_strings.dart';
+import '../widgets/taxi_widgets.dart';
 import 'taxi_calendar_widgets.dart';
 
 class TaxiMonthGrid extends StatelessWidget {
@@ -86,14 +88,16 @@ class TaxiDayBox extends StatelessWidget {
     if (!cell.inMonth) return SizedBox(height: DS.s(42));
     final muted = cell.isPast || cell.outsideWindow;
     final bar = !off && cell.bar != BarPart.none && cell.appCount > 0;
-    final fill = off || selected
-        ? TaxiCal.tileFill
-        : bar
-            ? Color.alphaBlend(TaxiCal.greenFill, DesignColors.surface)
-            : muted
-                ? OwnerLook.pastDay
-                : DesignColors.surface;
-    final textColor = off ? TaxiCal.accent : (muted && !bar ? OwnerLook.pastText : (bar ? TaxiCal.greenText : Ink3D.title));
+    final fill = off
+        ? TaxiLook.accentSoft
+        : selected
+            ? DesignColors.brandTint
+            : bar
+                ? Color.alphaBlend(TaxiCal.greenFill, DesignColors.surface)
+                : muted
+                    ? OwnerLook.pastDay
+                    : TaxiLook.lockedRow;
+    final textColor = off ? TaxiLook.accentText : (muted && !bar ? OwnerLook.pastText : (bar ? TaxiCal.greenText : Ink3D.title));
     final radius = DS.circular(10);
     final ring = cell.isToday || selected;
     Widget box = Container(
@@ -101,7 +105,7 @@ class TaxiDayBox extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         color: fill,
-        border: ring ? Border.all(color: TaxiCal.ownDot, width: DS.s(2)) : (off ? Border.all(color: TaxiCal.ownDot, width: DS.s(1.5)) : null),
+        border: ring ? Border.all(color: DesignColors.brandRoyal, width: DS.s(2)) : (off ? Border.all(color: TaxiCal.ownDot, width: DS.s(1.5)) : null),
       ),
       child: Stack(
         children: [
@@ -117,7 +121,7 @@ class TaxiDayBox extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${cell.date.day}',
-                    maxLines: 1, style: Ink3D.text(12.5, cell.isToday ? FontWeight.w700 : FontWeight.w600, cell.isToday ? TaxiCal.accent : textColor, letterSpacing: 0)),
+                    maxLines: 1, style: Ink3D.text(12.5, cell.isToday ? FontWeight.w700 : FontWeight.w600, cell.isToday ? DesignColors.primary : textColor, letterSpacing: 0)),
                 SizedBox(height: DS.s(2)),
                 _Dots(cell: cell, bar: bar),
               ],
@@ -182,7 +186,7 @@ class TaxiLegend extends StatelessWidget {
             width: DS.s(11),
             height: DS.s(11),
             decoration: BoxDecoration(
-              color: TaxiCal.tileFill,
+              color: TaxiLook.accentSoft,
               borderRadius: DS.circular(4),
               border: Border.all(color: TaxiCal.ownDot, width: DS.s(1.5)),
             ),
@@ -230,7 +234,7 @@ class TaxiMonthChips extends StatelessWidget {
                   alignment: Alignment.center,
                   padding: DS.sym(h: 14),
                   decoration: BoxDecoration(
-                    gradient: on ? TaxiCal.hero : null,
+                    gradient: on ? OwnerUi.tone.gradient : null,
                     color: on ? null : DesignColors.surface,
                     borderRadius: DS.circular(18),
                     boxShadow: DS.shadows(ShadowTokens.elev1),
@@ -265,8 +269,8 @@ class TaxiMonthPager extends StatelessWidget {
           child: Container(
             width: DS.s(40),
             height: DS.s(40),
-            decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.whiteBtn)),
-            child: Icon(icon, size: DS.s(24), color: onTap == null ? Ink3D.hint : TaxiCal.accent),
+            decoration: const BoxDecoration(color: DesignColors.brandTint, shape: BoxShape.circle),
+            child: Icon(icon, size: DS.s(24), color: onTap == null ? Ink3D.hint : DesignColors.primary),
           ),
         ),
       );
@@ -299,12 +303,8 @@ class TaxiMonthPager extends StatelessWidget {
                 borderRadius: DS.circular(14),
                 child: Container(
                   padding: DS.sym(h: 12, v: 5),
-                  decoration: BoxDecoration(
-                    color: DesignColors.surface,
-                    borderRadius: DS.circular(14),
-                    border: Border.all(color: TaxiCal.ownDot, width: DS.s(1.2)),
-                  ),
-                  child: Text(OwnerSharedStrings.plus, style: Ink3D.text(11, FontWeight.w700, TaxiCal.accent, letterSpacing: 0)),
+                  decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(14)),
+                  child: Text(OwnerSharedStrings.plus, style: Ink3D.text(11, FontWeight.w700, DesignColors.primary, letterSpacing: 0)),
                 ),
               ),
             ),

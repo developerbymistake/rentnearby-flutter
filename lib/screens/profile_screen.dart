@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -22,6 +26,7 @@ import '../features/buddy/widgets/username_qr_sheet.dart';
 import '../utils/app_date_format.dart';
 import '../utils/app_toast.dart';
 import '../utils/input_formatters.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/profile_photo_circle.dart';
 import '../widgets/role_option_card.dart';
 import '../widgets/tab_header.dart';
@@ -30,13 +35,22 @@ import 'terms_of_service_screen.dart';
 import '../features/buddy/offline/logout_guard.dart';
 import '../features/owner_core/plan/plan_card_state.dart';
 import '../features/owner_core/plan/profile_plan_card.dart';
+import '../features/owner_core/ui/owner_ui.dart';
+import '../features/social/a/profile/profile_look.dart';
+import '../features/trip/widgets/hub/hub_tokens.dart';
 import '../widgets/account_blockers_sheet.dart';
 import 'profile/profile_rows.dart';
 
+part 'profile/owner_profile_cover.dart';
 part 'profile/profile_actions.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  static const Key coverKey = ValueKey('owner_profile_cover');
+  static const Key plansKey = ValueKey('owner_profile_plans');
+  static const Key photoButtonKey = ValueKey('owner_profile_photo_button');
+
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -46,6 +60,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _photo = ProfilePhotoController.ensure();
 
   static const int _count = 9;
+
+  bool _pastCover = false;
+
+  // Owners get the cover look; a traveller who falls back to this screen keeps the plain one.
+  bool get _ownerLook => !_auth.canUseTravellerFeatures || _auth.isOwnerShell;
 
   @override
   void initState() {
@@ -69,6 +88,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ListingPalette.indigo.page,
+      resizeToAvoidBottomInset: false,
+      body: TabEntrance(
+        tab: AppTabs.profile,
+        child: Obx(() => _ownerLook ? _ownerBody() : _plainBody()),
+      ),
+    );
+  }
+
+  String get _title => Get.find<TabConfigController>().displayNameForIndex(AppTabs.profile, 'Profile');
+
+  Widget _plainBody() {
     var i = 0;
     Widget item(Widget w) => StaggerItem(index: i++, child: w);
     final body = SingleChildScrollView(
@@ -82,81 +114,146 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _hero(),
             Gap.v(16),
             item(Obx(() => _auth.isOwner ? _buildPlansCard() : const SizedBox.shrink())),
-            Obx(() => ProfileRows.forShell(_auth.shellKind.value)),
-            item(Obx(() => _auth.canUseTravellerFeatures
-                ? _sectionGroup(BuddyStrings.sectionUsername, [_usernameTile()])
-                : const SizedBox.shrink())),
-            item(_sectionGroup('ACCOUNT', [
-              _accountPhoneTile(),
-              _accountVisibilityTile(),
-              _accountRoleTile(),
-            ])),
-            item(Obx(() {
-              final rows = <({String art, String title, String route})>[
-                if (_auth.canOpenRoute(OutingRouteNames.myOutings)) (art: ListingArt.luggage, title: 'My Trips', route: OutingRouteNames.myOutings),
-                if (_auth.jobsBrowseEnabled && ProfileRows.showsJobsFeed(_auth.shellKind.value)) (art: ListingArt.briefcase, title: 'Jobs', route: AppRoutes.jobs),
-                if (_auth.canOpenRoute(AppRoutes.myJourneys))
-                  (art: ListingArt.compass, title: 'My Journeys', route: AppRoutes.myJourneys),
-                (art: ListingArt.warning, title: 'My Reports', route: AppRoutes.myFiledReports),
-              ];
-              return _sectionGroup('ACTIVITY', [
-                for (var r = 0; r < rows.length; r++)
-                  IconRow3D(
-                    art: rows[r].art,
-                    title: rows[r].title,
-                    divider: r > 0,
-                    onTap: () => Get.toNamed(rows[r].route),
-                  ),
-              ]);
-            })),
-            item(_sectionGroup('SUPPORT', [
-              IconRow3D(art: ListingArt.speechBalloon, title: 'Contact Support', onTap: ProfileActions.contactSupport),
-              IconRow3D(art: ListingArt.star, title: 'Rate App', divider: true, onTap: ProfileActions.rateApp),
-              IconRow3D(art: ListingArt.airplane, title: 'Share App', divider: true, onTap: ProfileActions.shareApp),
-            ])),
-            item(_sectionGroup('LEGAL', [
-              IconRow3D(
-                art: ListingArt.clipboard,
-                title: 'Privacy Policy',
-                onTap: ProfileActions.openPrivacy,
-              ),
-              IconRow3D(
-                art: ListingArt.clipboard,
-                title: 'Terms of Service',
-                divider: true,
-                onTap: ProfileActions.openTerms,
-              ),
-            ])),
-            item(_logoutButton()),
-            item(Padding(
-              padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), BarMetrics.bodyBottomOf(context)),
-              child: Center(
-                child: Obx(() => TextLink(
-                      label: 'Delete Account',
-                      onTap: _auth.isLoading.value ? null : () => ProfileActions.confirmDeleteAccount(context),
-                    )),
-              ),
-            )),
+            ..._sections(item, owner: false),
           ],
         ),
       ),
     );
-    return Scaffold(
-      backgroundColor: ListingPalette.indigo.page,
-      resizeToAvoidBottomInset: false,
-      body: TabEntrance(
-        tab: AppTabs.profile,
-        child: Obx(
-          () => TabHeaderFrame(
-            title: Get.find<TabConfigController>().displayNameForIndex(AppTabs.profile, 'Profile'),
-            subtitle: 'Your account',
-            color: ListingPalette.indigo.page,
-            child: body,
+    return Obx(() => TabHeaderFrame(
+          title: _title,
+          subtitle: 'Your account',
+          color: ListingPalette.indigo.page,
+          child: body,
+        ));
+  }
+
+  Widget _ownerBody() {
+    return Builder(builder: (context) {
+      var i = 0;
+      Widget item(Widget w) => StaggerItem(index: i++, child: w);
+      final top = MediaQuery.paddingOf(context).top;
+      final height = _OwnerCover.heightOf(context);
+      return KitStatusBar(
+        lightIcons: !_pastCover,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: HubTokens.pageGradient),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                NotificationListener<ScrollNotification>(
+                  onNotification: (n) => _onOwnerScroll(n, height - top - DS.s(ProfileLook.statsOverlap)),
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: StaggerHost(
+                      count: _count,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _ownerHead(height),
+                          ..._sections(item, owner: true),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_pastCover) Positioned(left: 0, right: 0, top: 0, height: top, child: const ColoredBox(color: OwnerUi.headerFill)),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
+
+  bool _onOwnerScroll(ScrollNotification n, double edge) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final past = n.metrics.pixels > edge;
+    if (past != _pastCover) setState(() => _pastCover = past);
+    return false;
+  }
+
+  /// The cover with the Plans & Billing card over its lower edge (the place of the traveller's stats card).
+  Widget _ownerHead(double height) {
+    final cover = _OwnerCover(key: ProfileScreen.coverKey, auth: _auth, photo: _photo, title: () => _title, onEditName: _openEditNameSheet);
+    return Obx(() {
+      if (!_auth.isOwner) return SizedBox(height: height, child: cover);
+      return Stack(
+        children: [
+          Positioned(left: 0, right: 0, top: 0, height: height, child: cover),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: height - DS.s(ProfileLook.statsOverlap)),
+              KeyedSubtree(key: ProfileScreen.plansKey, child: _buildPlansCard(owner: true)),
+            ],
+          ),
+        ],
+      );
+    });
+  }
+
+  List<Widget> _sections(Widget Function(Widget) item, {required bool owner}) => [
+        Obx(() => ProfileRows.forShell(_auth.shellKind.value)),
+        item(Obx(() => _auth.canUseTravellerFeatures
+            ? _sectionGroup(BuddyStrings.sectionUsername, [_usernameTile()], owner: owner)
+            : const SizedBox.shrink())),
+        item(_sectionGroup('ACCOUNT', [
+          _accountPhoneTile(),
+          _accountVisibilityTile(),
+          _accountRoleTile(),
+        ], owner: owner)),
+        item(Obx(() {
+          final rows = <({String art, String title, String route})>[
+            if (_auth.canOpenRoute(OutingRouteNames.myOutings)) (art: ListingArt.luggage, title: 'My Trips', route: OutingRouteNames.myOutings),
+            if (_auth.jobsBrowseEnabled && ProfileRows.showsJobsFeed(_auth.shellKind.value)) (art: ListingArt.briefcase, title: 'Jobs', route: AppRoutes.jobs),
+            if (_auth.canOpenRoute(AppRoutes.myJourneys))
+              (art: ListingArt.compass, title: 'My Journeys', route: AppRoutes.myJourneys),
+            (art: ListingArt.warning, title: 'My Reports', route: AppRoutes.myFiledReports),
+          ];
+          return _sectionGroup('ACTIVITY', [
+            for (var r = 0; r < rows.length; r++)
+              IconRow3D(
+                art: rows[r].art,
+                title: rows[r].title,
+                divider: r > 0,
+                onTap: () => Get.toNamed(rows[r].route),
+              ),
+          ], owner: owner);
+        })),
+        item(_sectionGroup('SUPPORT', [
+          IconRow3D(art: ListingArt.speechBalloon, title: 'Contact Support', onTap: ProfileActions.contactSupport),
+          IconRow3D(art: ListingArt.star, title: 'Rate App', divider: true, onTap: ProfileActions.rateApp),
+          IconRow3D(art: ListingArt.airplane, title: 'Share App', divider: true, onTap: ProfileActions.shareApp),
+        ], owner: owner)),
+        item(_sectionGroup('LEGAL', [
+          IconRow3D(
+            art: ListingArt.clipboard,
+            title: 'Privacy Policy',
+            onTap: ProfileActions.openPrivacy,
+          ),
+          IconRow3D(
+            art: ListingArt.clipboard,
+            title: 'Terms of Service',
+            divider: true,
+            onTap: ProfileActions.openTerms,
+          ),
+        ], owner: owner)),
+        item(_logoutButton()),
+        item(Builder(
+          builder: (inner) => Padding(
+            padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), BarMetrics.bodyBottomOf(inner)),
+            child: Center(
+              child: Obx(() => TextLink(
+                    label: 'Delete Account',
+                    onTap: _auth.isLoading.value ? null : () => ProfileActions.confirmDeleteAccount(context),
+                  )),
+            ),
+          ),
+        )),
+      ];
 
   Widget _hero() {
     return Padding(
@@ -334,12 +431,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: FittedBox(fit: BoxFit.scaleDown, child: _gradientPill(label, onTap)),
       );
 
-  Widget _buildPlansCard() {
+  Widget _buildPlansCard({bool owner = false}) {
     final plans = Get.find<PlanController>();
     final compact = MediaQuery.sizeOf(context).width < 340 || MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    return WhiteCard3D(
-      padding: DS.sym(h: 4, v: 5),
-      child: Obx(() {
+    final body = Obx(() {
         final me = plans.myPlan.value;
         final name = me.planName.toLowerCase().contains('plan') ? me.planName : '${me.planName} plan';
         final copy = me.paymentEnabled ? PlanCopies.of(me.featureKey) : null;
@@ -353,14 +448,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           below: Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
           onTap: () => Get.toNamed(AppRoutes.plansBilling),
           trailing: me.paymentEnabled && !compact
-              ? _planPill(me.hasPaidPlan ? 'Manage' : 'Upgrade', () => Get.toNamed(AppRoutes.plansBilling))
+              ? (owner
+                  ? OwnerButton(label: me.hasPaidPlan ? 'Manage' : 'Upgrade', onTap: () => Get.toNamed(AppRoutes.plansBilling))
+                  : _planPill(me.hasPaidPlan ? 'Manage' : 'Upgrade', () => Get.toNamed(AppRoutes.plansBilling)))
               : Icon(Icons.chevron_right_rounded, size: DS.s(22), color: DesignColors.textDisabled),
         );
-      }),
-    );
+    });
+    if (owner) return OwnerCard(margin: DS.insets(l: 18, r: 18), padding: DS.sym(h: 4, v: 5), child: body);
+    return WhiteCard3D(padding: DS.sym(h: 4, v: 5), child: body);
   }
 
-  Widget _sectionGroup(String label, List<Widget> children) {
+  Widget _sectionGroup(String label, List<Widget> children, {required bool owner}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -368,7 +466,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: EdgeInsets.fromLTRB(DS.s(22), DS.gv(22), DS.s(22), DS.gv(12)),
           child: Text(label, style: Ink3D.text(12, FontWeight.w700, Ink3D.grey, letterSpacing: 0.8)),
         ),
-        WhiteCard3D(child: Column(children: children)),
+        owner
+            ? OwnerCard(margin: DS.insets(l: 18, r: 18), padding: DS.sym(v: 6), child: Column(children: children))
+            : WhiteCard3D(child: Column(children: children)),
       ],
     );
   }

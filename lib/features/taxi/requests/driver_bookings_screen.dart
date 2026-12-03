@@ -1,6 +1,5 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/taxi_status_look.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,6 +7,7 @@ import 'package:get/get.dart';
 import '../../../config/app_insets.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/contact_launcher.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../trip/utils/taxi_result.dart';
 import '../../trip/widgets/taxi_status/taxi_driver_card.dart' show TaxiStateChip;
 import 'controllers/driver_bookings_controller.dart';
@@ -69,29 +69,14 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DesignColors.scaffold,
-      body: Column(
-        children: [
-          Obx(() {
-            final sub = DriverBookingsStrings.monthName(_c.month.value);
-            return MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: ModuleHeader(
-                title: DriverBookingsStrings.title,
-                subtitle: sub,
-                titleStyle: TripCustomizeLook.headerTitle,
-                subtitleWidget: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TripCustomizeLook.headerSubtitle),
-                autoHeight: true,
-                compact: true,
-                tone: KitTone.brand,
-                gradient: ListingTone.indigo.gradient,
-                onBack: () => Get.back(),
-              ),
-            );
-          }),
-          Expanded(child: Obx(_body)),
-        ],
-      ),
+      backgroundColor: OwnerUi.headerFill,
+      body: Obx(() => OwnerPlainFrame(
+            title: DriverBookingsStrings.title,
+            subtitle: DriverBookingsStrings.monthName(_c.month.value),
+            onBack: () => Get.back(),
+            showIcons: false,
+            child: Obx(_body),
+          )),
     );
   }
 
@@ -334,9 +319,9 @@ class _BookingCard extends StatelessWidget {
       padding: DS.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: DS.br(TripCustomizeLook.addDayRadius),
+        borderRadius: OwnerUi.radius,
         border: live ? Border.all(color: TaxiStatusLook.goodLine, width: DS.s(2)) : null,
-        boxShadow: DS.shadows(TripLook.cardShadowSoft),
+        boxShadow: OwnerUi.shadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -384,14 +369,14 @@ class _BookingCard extends StatelessWidget {
                     PillAction(
                       key: ValueKey('booking_withdraw_${b.bookingId}'),
                       label: DriverBookingsStrings.withdraw,
-                      tone: KitTone.taxi,
+                      tone: KitTone.brand,
                       onTap: busy ? null : onWithdraw,
                     ),
                   if (canEnd)
                     PillAction(
                       key: ValueKey('booking_end_${b.bookingId}'),
                       label: DriverBookingsStrings.endTrip,
-                      tone: KitTone.trip,
+                      tone: KitTone.brand,
                       filled: true,
                       onTap: busy ? null : onEnd,
                     ),
@@ -399,8 +384,8 @@ class _BookingCard extends StatelessWidget {
                     PillAction(
                       key: ValueKey('booking_call_${b.bookingId}'),
                       label: DriverBookingsStrings.call,
-                      tone: KitTone.trip,
-                      icon: Icon(Icons.call_rounded, size: DS.s(16), color: KitTone.trip.accentDark),
+                      tone: KitTone.brand,
+                      icon: Icon(Icons.call_rounded, size: DS.s(16), color: KitTone.brand.accentDark),
                       onTap: () => onCall(phone),
                     ),
                 ],

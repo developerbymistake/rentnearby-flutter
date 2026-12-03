@@ -223,6 +223,18 @@ void main() {
       expect(find.text('APP CARDS'), findsOneWidget);
     });
 
+    testWidgets('no trips this month keeps the heading; one From the app heading', (tester) async {
+      final c = calSetUp(CalFake(months: {'2026-11': monthJson(entries: const [])}));
+      TaxiDriverDeps.appBookings = () => const Text('APP CARDS');
+      await pumpPhone(tester, TaxiBookingsTab(root: true, controller: c));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('No trips this month yet.'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Trips this month'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('APP CARDS'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('From the app'), findsOneWidget);
+      expect(find.text('All confirmed trips · last 90 days'), findsOneWidget);
+    });
+
     testWidgets('owned controller is released on dispose', (tester) async {
       // The owned controller runs on the real clock: serve the month it opens, else the read retries on a timer.
       final now = DateTime.now();
@@ -673,8 +685,9 @@ void main() {
     testWidgets('empty and loading states', (tester) async {
       calSetUp(CalFake());
       await pumpPhone(tester, card(const OwnerUpcoming()));
-      expect(find.text('Upcoming bookings'), findsNothing);
-      expect(find.text('See all ›'), findsNothing);
+      expect(find.text('Upcoming bookings'), findsOneWidget);
+      expect(find.text('See all ›'), findsOneWidget);
+      expect(find.text('No upcoming bookings yet.'), findsOneWidget);
       await pumpPhone(tester, const Scaffold(body: SingleChildScrollView(child: TaxiUpcomingCardView(load: OwnerLoadLoading()))));
       expect(find.text('Upcoming bookings'), findsOneWidget);
     });

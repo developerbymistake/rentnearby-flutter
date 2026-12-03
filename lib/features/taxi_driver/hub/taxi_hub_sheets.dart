@@ -61,7 +61,7 @@ abstract final class TaxiEditFareSheet {
     text.addListener(() => value.value = text.text);
     return OwnerSheet.show<void>(
       context,
-      look: OwnerLook.taxi,
+      look: OwnerLook.blue,
       title: TaxiHubStrings.editFareTitle,
       subtitle: TaxiHubStrings.editFareSub(TaxiHubStrings.routeTitleOf(route.fromName, route.toName), route.roundTrip),
       art: ListingArt.moneyBag,
@@ -76,7 +76,7 @@ abstract final class TaxiEditFareSheet {
             children: [
               Gap.v(6),
               PillField(
-                tone: ListingTone.coral,
+                tone: ListingTone.indigo,
                 controller: text,
                 autofocus: true,
                 keyboardType: TextInputType.number,
@@ -101,7 +101,7 @@ abstract final class TaxiEditFareSheet {
         valueListenable: value,
         builder: (_, t, _) => Obx(
           () => GradientPillButton(
-            tone: ListingTone.coral,
+            tone: ListingTone.indigo,
             label: TaxiHubStrings.save,
             loading: ctrl.busy.value,
             enabled: TaxiRules.fareOk(TaxiRules.parse(t)) && !ctrl.busy.value,
@@ -138,7 +138,7 @@ abstract final class TaxiLocalRateSheet {
     km.addListener(bump);
     return OwnerSheet.show<void>(
       context,
-      look: OwnerLook.taxi,
+      look: OwnerLook.blue,
       title: TaxiHubStrings.localTitle,
       subtitle: TaxiHubStrings.localSub,
       art: ListingArt.mountain,
@@ -157,7 +157,7 @@ abstract final class TaxiLocalRateSheet {
               Gap.v(6),
               _label(TaxiHubStrings.dayRate),
               PillField(
-                tone: ListingTone.coral,
+                tone: ListingTone.indigo,
                 controller: rate,
                 keyboardType: TextInputType.number,
                 inputFormatters: _digits(8, group: true),
@@ -167,7 +167,7 @@ abstract final class TaxiLocalRateSheet {
               if (rateBad) _hint(TaxiHubStrings.fareRange, bad: true),
               Gap.v(10),
               _label(TaxiHubStrings.kmIncluded),
-              PillField(tone: ListingTone.coral, controller: km, keyboardType: TextInputType.number, inputFormatters: _digits(4), errorRing: kmBad),
+              PillField(tone: ListingTone.indigo, controller: km, keyboardType: TextInputType.number, inputFormatters: _digits(4), errorRing: kmBad),
               if (kmBad) _hint(TaxiHubStrings.kmRange, bad: true),
               Gap.v(10),
               _hint(TaxiHubStrings.localNote),
@@ -184,7 +184,7 @@ abstract final class TaxiLocalRateSheet {
           final empty = rate.text.trim().isEmpty && km.text.trim().isEmpty;
           final valid = empty || (TaxiRules.fareOk(r) && TaxiRules.kmOk(k));
           return GradientPillButton(
-            tone: ListingTone.coral,
+            tone: ListingTone.indigo,
             label: TaxiHubStrings.save,
             loading: ctrl.busy.value,
             enabled: valid && !ctrl.busy.value,
@@ -254,7 +254,7 @@ abstract final class TaxiEditRouteSheet {
     fare.addListener(bump);
     return OwnerSheet.show<void>(
       context,
-      look: OwnerLook.taxi,
+      look: OwnerLook.blue,
       title: TaxiHubStrings.editRouteTitle,
       subtitle: TaxiHubStrings.routeNumber(route.routeIndex),
       size: SheetSize.form,
@@ -286,7 +286,7 @@ abstract final class TaxiEditRouteSheet {
                         child: ConstrainedBox(
                           constraints: BoxConstraints(minHeight: DS.s(48)),
                           child: DecoratedBox(
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), border: Border.all(color: ListingPalette.coral.line, width: DS.s(1.5))),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), border: Border.all(color: ListingPalette.indigo.line, width: DS.s(1.5))),
                             child: Padding(
                               padding: DS.sym(h: 16, v: 10),
                               child: Row(
@@ -332,7 +332,7 @@ abstract final class TaxiEditRouteSheet {
                 child: Text(TaxiHubStrings.fareLabel, style: Ink3D.text(12, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
               ),
               PillField(
-                tone: ListingTone.coral,
+                tone: ListingTone.indigo,
                 controller: fare,
                 keyboardType: TextInputType.number,
                 inputFormatters: _digits(8, group: true),
@@ -377,7 +377,7 @@ abstract final class TaxiEditRouteSheet {
           final f = TaxiRules.parse(fare.text);
           final problem = sameAs(draft.from, draft.to, [for (final r in taxi.routes) if (r.id != route.id) r]);
           return GradientPillButton(
-            tone: ListingTone.coral,
+            tone: ListingTone.indigo,
             label: TaxiHubStrings.saveRoute,
             loading: ctrl.busy.value,
             enabled: TaxiRules.fareOk(f) && !ctrl.busy.value,
@@ -407,7 +407,7 @@ abstract final class TaxiReviewSheet {
   static Future<bool> ask(BuildContext context) async {
     final ok = await OwnerSheet.show<bool>(
       context,
-      look: OwnerLook.taxi,
+      look: OwnerLook.blue,
       title: TaxiHubStrings.reviewTitle,
       art: ListingArt.clipboard,
       size: SheetSize.hug,
@@ -418,7 +418,7 @@ abstract final class TaxiReviewSheet {
       footer: (c) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GradientPillButton(tone: ListingTone.coral, label: TaxiHubStrings.reviewSend, onTap: () => Navigator.of(c).pop(true)),
+          GradientPillButton(tone: ListingTone.indigo, label: TaxiHubStrings.reviewSend, onTap: () => Navigator.of(c).pop(true)),
           Gap.v(6),
           TextButton(
             onPressed: () => Navigator.of(c).pop(false),

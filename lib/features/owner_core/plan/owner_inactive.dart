@@ -7,8 +7,9 @@ import 'gate_keys.dart';
 import 'owner_manage_card.dart';
 
 class OwnerInactive extends StatelessWidget {
-  const OwnerInactive({super.key, required this.child, required this.reason, required this.onDelete, this.busy = false, this.taxi = false});
+  const OwnerInactive({super.key, required this.child, required this.reason, required this.onDelete, this.busy = false, this.taxi = false, this.tone});
 
+  final ListingTone? tone;
   final Widget child;
   final String reason;
   final VoidCallback onDelete;
@@ -29,7 +30,7 @@ class OwnerInactive extends StatelessWidget {
                 Expanded(child: Text(reason, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.grey, height: 1.35, letterSpacing: 0))),
                 Gap.h(8),
                 WhitePillButton(
-                  tone: taxi ? OwnerLook.taxi.tone : OwnerLook.stay.tone,
+                  tone: tone ?? (taxi ? OwnerLook.taxi.tone : OwnerLook.stay.tone),
                   label: OwnerSharedStrings.delete,
                   danger: true,
                   expand: false,

@@ -276,13 +276,13 @@ class TaxiTripFields extends StatelessWidget {
             decoration: BoxDecoration(
               color: DesignColors.surface,
               borderRadius: DS.circular(14),
-              border: Border.all(color: error == null ? TaxiCal.coral.line : DesignColors.error, width: DS.s(1)),
+              border: Border.all(color: error == null ? TaxiCal.look.line : DesignColors.error, width: DS.s(1)),
             ),
             child: Row(
               children: [
                 Expanded(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
                 ?clear,
-                Icon(Icons.arrow_drop_down_rounded, size: DS.s(22), color: TaxiCal.accent),
+                Icon(Icons.arrow_drop_down_rounded, size: DS.s(22), color: TaxiCal.look.text),
               ],
             ),
           ),
@@ -500,9 +500,9 @@ class TaxiInput extends StatelessWidget {
           errorText: errorText,
           errorMaxLines: 2,
           errorStyle: Ink3D.text(11.5, FontWeight.w500, DesignColors.error, letterSpacing: 0),
-          enabledBorder: border(alert ? DesignColors.error : TaxiCal.coral.line),
+          enabledBorder: border(alert ? DesignColors.error : TaxiCal.look.line),
           disabledBorder: border(Ink3D.line),
-          focusedBorder: border(alert ? DesignColors.error : TaxiCal.ownDot, 1.4),
+          focusedBorder: border(alert ? DesignColors.error : TaxiCal.look.accent, 1.4),
           errorBorder: border(DesignColors.error),
           focusedErrorBorder: border(DesignColors.error, 1.4),
         ),

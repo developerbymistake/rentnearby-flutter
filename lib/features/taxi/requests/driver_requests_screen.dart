@@ -1,8 +1,7 @@
-import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../owner_core/ui/owner_ui.dart';
 import 'controllers/driver_ready_controller.dart';
 import 'controllers/driver_requests_controller.dart';
 import 'strings/driver_requests_strings.dart';
@@ -29,33 +28,19 @@ class DriverRequestsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
-      body: Column(
-        children: [
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.3,
-            child: ModuleHeader(
-              title: DriverRequestsStrings.title,
-              subtitle: DriverRequestsStrings.subtitle,
-              titleStyle: TripCustomizeLook.headerTitle,
-              subtitleWidget: Text(DriverRequestsStrings.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TripCustomizeLook.headerSubtitle),
-              autoHeight: true,
-              compact: true,
-              tone: KitTone.taxiDriver,
-              gradient: ListingTone.coral.gradient,
-              onBack: onBack ?? () => Get.back(),
-            ),
-          ),
-          Expanded(
-            child: DriverRequestsBody(
-              controller: controller,
-              ready: ready,
-              onOpenReady: onOpenReady,
-              onOpenOffer: onOpenOffer,
-              tick: tick,
-            ),
-          ),
-        ],
+      backgroundColor: OwnerUi.headerFill,
+      body: OwnerPlainFrame(
+        title: DriverRequestsStrings.title,
+        subtitle: DriverRequestsStrings.subtitle,
+        onBack: onBack ?? () => Get.back(),
+        showIcons: false,
+        child: DriverRequestsBody(
+          controller: controller,
+          ready: ready,
+          onOpenReady: onOpenReady,
+          onOpenOffer: onOpenOffer,
+          tick: tick,
+        ),
       ),
     );
   }

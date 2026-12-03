@@ -10,11 +10,11 @@ import '../../../design/design.dart';
 import '../../../design/extra/ext_details.dart';
 import '../../../services/system_settings_channel.dart';
 import '../../../utils/app_toast.dart';
-import '../../../widgets/tab_header.dart';
 import '../../owner_core/home/numbers_row.dart';
 import '../../owner_core/data/owner_args.dart';
 import '../../owner_core/home/owner_home_models.dart';
 import '../../owner_core/sheets/owner_states.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../taxi/setup/taxi_setup_controller.dart';
 import '../strings/taxi_home_strings.dart';
 import '../hub/taxi_hub_controller.dart';
@@ -106,17 +106,16 @@ class _TaxiDriverHomeScreenState extends State<TaxiDriverHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
+      backgroundColor: OwnerUi.headerFill,
       body: Obx(() {
         final load = _c.load.value;
         final dto = load.valueOrNull;
         final subtitle = dto == null ? '' : TaxiHomeCompose.subtitle(TaxiHomeCompose.stateOf(dto.listing), onTripUntil: _tripUntil(dto));
-        return TabHeaderFrame(
+        return OwnerBlueFrame(
           title: TaxiHomeStrings.hi(_name),
-          subtitle: subtitle,
-          color: ListingPalette.coral.page,
+          subtitle: subtitle.isEmpty ? null : subtitle,
           child: RefreshIndicator(
-            color: ListingPalette.coral.g2,
+            color: OwnerUi.refresh,
             onRefresh: _c.reload,
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -204,8 +203,8 @@ class TaxiHomeBody extends StatelessWidget {
         children
           ..add(_hero(context, state, l))
           ..add(const TaxiStrip(art: ListingArt.alarmClock, text: TaxiHomeStrings.reviewTip, fill: TaxiLook.accentSoft, ink: TaxiLook.accentText))
-          ..add(const TaxiLabel(text: TaxiHomeStrings.whileYouWait))
-          ..add(TaxiRowsCard(rows: [
+          ..add(const OwnerSectionTitle(title: TaxiHomeStrings.whileYouWait))
+          ..add(TaxiRowsCard(margin: DS.insets(l: 18, t: 8, r: 18), rows: [
             TaxiRowData(
               art: ListingArt.alarmClock,
               title: TaxiHomeStrings.getReady,
@@ -225,7 +224,7 @@ class TaxiHomeBody extends StatelessWidget {
       case TaxiHomeState.rejected:
         children
           ..add(_hero(context, state, l))
-          ..add(const TaxiLabel(text: TaxiHomeStrings.needHelp))
+          ..add(const OwnerSectionTitle(title: TaxiHomeStrings.needHelp))
           ..add(TaxiRowsCard(rows: [
             TaxiRowData(
               art: ListingArt.speechBalloon,
@@ -236,7 +235,7 @@ class TaxiHomeBody extends StatelessWidget {
               trailing: Text(TaxiHomeStrings.chevron, style: Ink3D.text(22, FontWeight.w400, Ink3D.hint, letterSpacing: 0)),
               semantics: TaxiHomeStrings.contactSupport,
             ),
-          ], margin: DS.insets(l: 18, t: 4, r: 18)));
+          ], margin: DS.insets(l: 18, t: 8, r: 18)));
       default:
         children.add(_hero(context, state, l));
         if (state == TaxiHomeState.changesReview) {
@@ -245,22 +244,19 @@ class TaxiHomeBody extends StatelessWidget {
         if (state == TaxiHomeState.takenDown) {
           children.add(const TaxiStrip(art: ListingArt.shield, text: TaxiHomeStrings.takenDownStrip, fill: TaxiLook.greenSoft, ink: TaxiLook.greenText));
         }
-        if (views.isNotEmpty) {
-          children
-            ..add(TaxiLabel(
-              text: TaxiHomeStrings.needsAttention,
-              trailing: total > 2
-                  ? TextButton(
-                      onPressed: () => Get.toNamed(AppRoutes.taxiAttention),
-                      child: Text(TaxiHomeStrings.seeAll(total), style: Ink3D.text(13, FontWeight.w600, TaxiLook.accentText, letterSpacing: 0)),
-                    )
-                  : null,
-            ))
-            ..add(Obx(() => TaxiRowsCard(
-                  rows: TaxiHomeCompose.rowViews(rows, actions, controller.now.value).take(2).toList(),
-                  margin: DS.insets(l: 18, t: 8, r: 18),
-                )));
-        }
+        children
+          ..add(OwnerSectionTitle(
+            title: TaxiHomeStrings.needsAttention,
+            link: views.isNotEmpty && total > 2 ? TaxiHomeStrings.seeAll(total) : null,
+            onLink: () => Get.toNamed(AppRoutes.taxiAttention),
+          ))
+          ..add(Obx(() {
+            final shown = TaxiHomeCompose.rowViews(rows, actions, controller.now.value).take(2).toList();
+            final margin = DS.insets(l: 18, t: 8, r: 18);
+            return shown.isEmpty
+                ? OwnerEmptyLine(text: TaxiHomeStrings.nothingNeedsAttention, art: ListingArt.bell, margin: margin)
+                : TaxiRowsCard(rows: shown, margin: margin);
+          }));
         if (banner != null) {
           children.add(TaxiStrip(art: ListingArt.roundPushpin, text: banner, fill: TaxiLook.amberSoft, ink: TaxiLook.amberText));
         }
@@ -269,7 +265,7 @@ class TaxiHomeBody extends StatelessWidget {
         }
         if (state == TaxiHomeState.live || state == TaxiHomeState.offline) {
           children
-            ..add(const TaxiSectionTitle(title: TaxiHomeStrings.quickActions))
+            ..add(const OwnerSectionTitle(title: TaxiHomeStrings.quickActions))
             ..add(_quick(context));
         }
     }
@@ -286,7 +282,9 @@ class TaxiHomeBody extends StatelessWidget {
         title: title,
         pill: TaxiHomeCompose.pill(state),
         line: TaxiHomeCompose.line(state, l),
-        extra: state == TaxiHomeState.rejected ? TaxiWhitePill(label: TaxiHomeStrings.fixAndResubmit, color: TaxiLook.redText, onTap: TaxiHomeActions.openSetup) : null,
+        below: state == TaxiHomeState.rejected
+            ? TaxiWhitePill(label: TaxiHomeStrings.fixAndResubmit, color: TaxiLook.redText, onTap: TaxiHomeActions.openSetup, expand: true)
+            : null,
       );
     }
     final showSwitch = TaxiHomeCompose.showsSwitch(state);
@@ -382,9 +380,12 @@ class TaxiHomeBody extends StatelessWidget {
           ),
       };
 
-  Widget _quick(BuildContext context) => TaxiRail(tiles: [
-        TaxiRailTile(tone: ListingTone.coral, art: ListingArt.moneyBag, title: TaxiHomeStrings.editFares, sub: TaxiHomeStrings.editFaresSub, onTap: () => Get.toNamed(AppRoutes.taxiRoutes, arguments: OwnerArgs.manage)),
-        TaxiRailTile(tone: ListingTone.sunrise, art: ListingArt.alarmClock, title: TaxiHomeStrings.readyCheck, sub: TaxiHomeStrings.readyCheckSub, onTap: () => Get.toNamed(AppRoutes.taxiReady)),
-        TaxiRailTile(tone: ListingTone.indigo, art: ListingArt.star, title: TaxiHomeStrings.myRating, sub: TaxiHomeStrings.myRatingSub, onTap: () => Get.toNamed(AppRoutes.taxiRating)),
-      ]);
+  Widget _quick(BuildContext context) => OwnerQuickGrid(
+        margin: DS.insets(l: 18, t: 10, r: 18),
+        actions: [
+          OwnerQuickAction(tone: ListingTone.coral, art: ListingArt.moneyBag, title: TaxiHomeStrings.editFares, sub: TaxiHomeStrings.editFaresSub, onTap: () => Get.toNamed(AppRoutes.taxiRoutes, arguments: OwnerArgs.manage)),
+          OwnerQuickAction(tone: ListingTone.sunrise, art: ListingArt.alarmClock, title: TaxiHomeStrings.readyCheck, sub: TaxiHomeStrings.readyCheckSub, onTap: () => Get.toNamed(AppRoutes.taxiReady)),
+          OwnerQuickAction(tone: ListingTone.indigo, art: ListingArt.star, title: TaxiHomeStrings.myRating, sub: TaxiHomeStrings.myRatingSub, onTap: () => Get.toNamed(AppRoutes.taxiRating)),
+        ],
+      );
 }

@@ -80,7 +80,7 @@ class _OfferBody extends StatefulWidget {
 }
 
 class _OfferBodyState extends State<_OfferBody> {
-  static const _tone = KitTone.stay;
+  static const _tone = KitTone.brand;
 
   static const int _maxLines = 5;
 
@@ -435,7 +435,7 @@ class _OfferBodyState extends State<_OfferBody> {
     );
   }
 
-  static final ListingTone _look = ListingTone.forest;
+  static final ListingTone _look = ListingTone.indigo;
 
   int? get _aboveListed {
     final listed = widget.view.listedStayTotal;

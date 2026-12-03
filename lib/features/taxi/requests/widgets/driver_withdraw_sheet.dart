@@ -131,9 +131,8 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
       children: [
         GradientPillButton(
           key: const ValueKey('driver_withdraw_confirm'),
-          tone: ListingTone.coral,
+          tone: ListingTone.indigo,
           label: TaxiWorkStrings.confirmWithdraw,
-          shadows: TaxiStatusLook.redPill,
           height: 46,
           fontSize: _pillFont,
           enabled: picked != null,
@@ -142,7 +141,7 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
         Gap.v(10),
         WhitePillButton(
           key: const ValueKey('driver_withdraw_keep'),
-          tone: ListingTone.coral,
+          tone: ListingTone.indigo,
           label: _booking ? TaxiWorkStrings.keepBooking : TaxiWorkStrings.keep,
           height: 46,
           fontSize: _pillFont,
@@ -218,7 +217,7 @@ class _ReasonChip extends StatelessWidget {
         padding: DS.sym(h: 12),
         decoration: BoxDecoration(
           color: selected ? null : DesignColors.surface,
-          gradient: selected ? ListingTone.forest.gradient : null,
+          gradient: selected ? ListingTone.indigo.gradient : null,
           borderRadius: DS.circular(16),
           border: selected ? null : Border.all(color: DesignColors.divider, width: DS.s(1)),
           boxShadow: selected ? DS.shadows(TaxiStatusLook.chipShadow) : null,

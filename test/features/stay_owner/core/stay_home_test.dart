@@ -10,6 +10,7 @@ import 'package:bakhli/features/owner_core/data/owner_result.dart';
 import 'package:bakhli/features/owner_core/home/owner_home_models.dart';
 import 'package:bakhli/features/owner_core/plan/gate_keys.dart';
 import 'package:bakhli/features/owner_core/sheets/owner_states.dart';
+import 'package:bakhli/features/owner_core/ui/owner_ui.dart';
 import 'package:bakhli/features/stay_owner/home/stay_owner_home_controller.dart';
 import 'package:bakhli/features/stay_owner/home/stay_owner_home_screen.dart';
 import 'package:bakhli/features/stay_owner/stay_owner_deps.dart';
@@ -109,10 +110,19 @@ void main() {
       expect(find.text('Payment issue'), findsNothing);
     });
 
-    testWidgets('no row hides See all', (t) async {
+    testWidgets('no row: heading stays with the empty line, no See all (N)', (t) async {
       await _pump(t, homeJson());
-      expect(find.textContaining('See all'), findsNothing);
-      expect(find.text('Needs attention'), findsNothing);
+      expect(find.textContaining('See all ('), findsNothing);
+      expect(find.text('Needs attention'), findsOneWidget);
+      expect(find.text('Nothing needs your attention.'), findsOneWidget);
+    });
+
+    testWidgets('no upcoming rows: heading, See all and the empty line stay', (t) async {
+      StayOwnerDeps.upcomingCard = StayUpcomingCard.fromHome;
+      await _pump(t, homeJson()..['upcoming'] = {...upcomingJson(), 'rows': <dynamic>[]});
+      for (final s in ['Upcoming bookings', 'See all ›', 'No upcoming bookings yet.']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
     });
 
     testWidgets('missing numbers print an en dash, zero prints 0', (t) async {
@@ -123,7 +133,7 @@ void main() {
 
     testWidgets('quick actions: three tiles, no share and no job tile', (t) async {
       await _pump(t, homeJson());
-      expect(find.byType(MealsCardV), findsNWidgets(3));
+      expect(find.byType(OwnerQuickGrid), findsOneWidget);
       for (final s in ['Manage rooms', 'Rooms and prices', 'Manage calendar', 'Bookings and dates', 'Contact details', 'UPI and WhatsApp']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }

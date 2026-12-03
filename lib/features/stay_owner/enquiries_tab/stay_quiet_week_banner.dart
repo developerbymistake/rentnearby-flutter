@@ -5,7 +5,8 @@ import '../../../controllers/plan_controller.dart';
 import '../../../design/design.dart';
 import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_gate.dart';
-import '../../owner_core/plan/soft_lock.dart';
+import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../home/stay_owner_home_controller.dart';
 import '../strings/stay_gate_strings_work.dart';
 
@@ -27,21 +28,30 @@ class StayQuietWeekBanner extends StatelessWidget {
         if (!PlanGate.canUpgrade || (listing != null && (listing.areaPaused || listing.tabOff))) return const SizedBox.shrink();
         return Container(
           key: gateKey,
-          margin: DS.gapInsets(l: 14, t: 16, r: 14),
-          padding: DS.insets(l: 14, t: 12, r: 12, b: 12),
-          decoration: BoxDecoration(color: ListingTone.indigo.tint, borderRadius: DS.circular(12)),
-          child: Row(
+          margin: OwnerUi.cardMargin,
+          padding: DS.all(15),
+          decoration: BoxDecoration(color: ListingTone.indigo.tint, borderRadius: OwnerUi.radius),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ExcludeSemantics(child: Art3D(asset: ListingArt.crown, size: 36)),
-              Gap.h(12),
-              Expanded(
-                child: Text(
-                  StayGateStringsWork.quietWeek,
-                  style: Ink3D.text(12.5, FontWeight.w600, ListingTone.indigo.text, height: 1.35, letterSpacing: 0),
-                ),
+              Row(
+                children: [
+                  ExcludeSemantics(child: Art3D(asset: ListingArt.crown, size: 36)),
+                  Gap.h(12),
+                  Expanded(
+                    child: Text(
+                      StayGateStringsWork.quietWeek,
+                      style: Ink3D.text(12.5, FontWeight.w600, ListingTone.indigo.text, height: 1.35, letterSpacing: 0),
+                    ),
+                  ),
+                ],
               ),
-              Gap.h(8),
-              const SeePlusButton(),
+              Gap.v(10),
+              KeyedSubtree(
+                key: GateKeys.seePlus,
+                child: OwnerButton(label: OwnerSharedStrings.seePlus, kind: OwnerButtonKind.gold, full: true, onTap: PlanGate.seePlus),
+              ),
             ],
           ),
         );

@@ -8,9 +8,10 @@ import '../../owner_core/look/owner_look.dart';
 import '../../owner_core/money/money_notes_fields.dart';
 import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_gate.dart';
-import '../../owner_core/plan/soft_lock.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../strings/taxi_calendar_strings.dart';
+import '../widgets/taxi_see_plus.dart';
 import 'taxi_trip_text.dart';
 
 abstract final class TaxiCal {
@@ -29,17 +30,13 @@ abstract final class TaxiCal {
   static const Color softFill = OwnerLook.gateBox;
   static Color get tealFill => ListingPalette.teal.tint;
   static Color get tealText => ListingPalette.teal.text;
-  static OwnerLook get look => OwnerLook.taxi;
-  static KitTone get kit => coral.tone;
+  static OwnerLook get look => OwnerLook.blue;
+  static KitTone get kit => KitTone.brand;
   static LinearGradient get hero => coral.gradient;
 
   static bool get isPlus => PlanGate.paymentOn && !PlanGate.canUpgrade;
 
-  static BoxDecoration card({bool hero = true}) => BoxDecoration(
-        color: DesignColors.surface,
-        borderRadius: hero ? DS.br(CardRadius.hero) : DS.circular(16),
-        boxShadow: DS.shadows(ShadowTokens.elev1),
-      );
+  static BoxDecoration card() => BoxDecoration(color: DesignColors.surface, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow);
 }
 
 enum TaxiBadgeKind { fromApp, addedByYou, confirmed, cancelled, plus }
@@ -93,11 +90,11 @@ class TaxiDateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = muted ? Ink3D.hint : TaxiCal.accent;
+    final color = muted ? Ink3D.hint : DesignColors.primary;
     return Container(
       width: DS.s(46),
       padding: DS.sym(v: 6),
-      decoration: BoxDecoration(color: muted ? TaxiCal.greyFill : TaxiCal.tileFill, borderRadius: DS.circular(10)),
+      decoration: BoxDecoration(color: muted ? TaxiCal.greyFill : DesignColors.brandTint, borderRadius: DS.circular(14)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -209,7 +206,7 @@ class TaxiCardSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = DS.radius(18);
+    final r = DS.radius(24);
     final radius = BorderRadius.only(
       topLeft: Radius.circular(first ? r : 0),
       topRight: Radius.circular(first ? r : 0),
@@ -221,7 +218,7 @@ class TaxiCardSegment extends StatelessWidget {
       decoration: BoxDecoration(
         color: DesignColors.surface,
         borderRadius: radius,
-        boxShadow: last ? DS.shadows(ShadowTokens.elev1) : null,
+        boxShadow: last ? OwnerUi.shadow : null,
         border: first ? null : Border(top: BorderSide(color: Ink3D.line, width: DS.s(1))),
       ),
       child: ClipRRect(borderRadius: radius, child: Material(color: Colors.transparent, child: child)),
@@ -373,7 +370,7 @@ class TaxiCalPageHeader extends StatelessWidget {
           subtitle: subtitle,
           autoHeight: true,
           compact: true,
-          tone: TaxiCal.kit,
+          tone: TaxiCal.coral.tone,
           gradient: TaxiCal.hero,
           onBack: () => Navigator.of(context).maybePop(),
           trailing: [if (plusPill && TaxiCal.isPlus) const TaxiPlusPill()],
@@ -478,9 +475,9 @@ class TaxiSmallOutline extends StatelessWidget {
             decoration: BoxDecoration(
               color: DesignColors.surface,
               borderRadius: DS.circular(16),
-              border: Border.all(color: TaxiCal.ownDot, width: DS.s(1.2)),
+              border: Border.all(color: DesignColors.primary, width: DS.s(1.2)),
             ),
-            child: Center(widthFactor: 1, child: Text(label, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, TaxiCal.accent, letterSpacing: 0))),
+            child: Center(widthFactor: 1, child: Text(label, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, DesignColors.primary, letterSpacing: 0))),
           ),
         ),
       );
@@ -632,7 +629,7 @@ class TaxiMoneyCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (locked) const SeePlusButton(taxi: true) else if (TaxiCal.isPlus) const TaxiBadge(kind: TaxiBadgeKind.plus),
+              if (locked) const TaxiSeePlus() else if (TaxiCal.isPlus) const TaxiBadge(kind: TaxiBadgeKind.plus),
             ],
           ),
           Gap.v(12),
@@ -648,7 +645,7 @@ class TaxiMoneyCard extends StatelessWidget {
     if (locked || onOpen == null) return card;
     return Semantics(
       button: true,
-      child: InkWell(onTap: onOpen, borderRadius: DS.br(CardRadius.hero), child: card),
+      child: InkWell(onTap: onOpen, borderRadius: OwnerUi.radius, child: card),
     );
   }
 }
@@ -662,7 +659,7 @@ class TaxiMeterTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: DS.sym(h: 12, v: 10),
-        decoration: TaxiCal.card(hero: false),
+        decoration: TaxiCal.card(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

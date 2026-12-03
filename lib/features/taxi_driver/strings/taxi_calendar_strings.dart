@@ -22,6 +22,8 @@ abstract final class TaxiCalendarStrings {
   static const add = '+ Add';
   static const fromTheApp = 'From the app';
   static const allConfirmedTrips = 'All confirmed trips';
+  static const allConfirmedLast90 = 'All confirmed trips · last 90 days';
+  static const noTripsThisMonth = 'No trips this month yet.';
   static const couldNotLoadBookings = 'Could not load bookings';
   static String shownOf(int shown) => '$shown of $shown shown';
   static String hiddenTrips(int n) => n == 1 ? '1 more trip is hidden. They show as dates pass.' : '$n more trips are hidden. They show as dates pass.';

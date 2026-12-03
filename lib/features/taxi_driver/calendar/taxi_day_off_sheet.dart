@@ -179,7 +179,7 @@ abstract final class TaxiDayOffSheet {
                   onTap: () => Navigator.of(c).pop((action: TaxiDayOffAction.remove, reason: null)),
                   child: Padding(
                     padding: DS.sym(h: 6, v: 8),
-                    child: Text(TaxiAvailabilityStrings.removeDayOff, style: Ink3D.text(12.5, FontWeight.w600, TaxiCal.accent, letterSpacing: 0)),
+                    child: Text(TaxiAvailabilityStrings.removeDayOff, style: Ink3D.text(12.5, FontWeight.w600, DesignColors.primary, letterSpacing: 0)),
                   ),
                 ),
               ),

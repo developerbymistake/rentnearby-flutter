@@ -159,6 +159,13 @@ void main() {
       expect(find.text(s), findsOneWidget, reason: s);
     }
     expect(find.byType(TaxiDeleteRow), findsOneWidget);
+    expect(find.descendant(of: find.byType(TaxiDeleteRow), matching: find.byType(TaxiPill)), findsNothing);
+    await t.ensureVisible(find.text('Delete taxi'));
+    await t.tap(find.text('Delete taxi'));
+    await _settle(t);
+    expect(find.text('Delete taxi?'), findsOneWidget);
+    await t.tap(find.text('Keep'));
+    await _settle(t);
     await _close(t);
   });
 }

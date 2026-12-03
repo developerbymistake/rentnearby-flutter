@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../design/design.dart';
 import '../../../utils/money_format.dart';
 import '../../owner_core/home/numbers_row.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../stay/models/stay_owner_model.dart';
 import '../strings/stay_hub_strings.dart';
-import '../widgets/stay_widgets.dart';
 
 class StayPreviewCard extends StatelessWidget {
   const StayPreviewCard({super.key, required this.stay, this.onView});
@@ -23,9 +23,10 @@ class StayPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = ListingTone.forest;
+    final action = OwnerUi.tone;
     const white = Colors.white;
     final from = stay.minPricePerNight;
-    final radius = StayLook.cardRadius(54);
+    final radius = OwnerUi.radius;
     final place = [if (stay.locality.isNotEmpty) stay.locality, if (stay.isApproved && stay.acceptingGuests) StayHubStrings.accepting].join(' · ');
     Widget chip(String t) => DecoratedBox(
           decoration: BoxDecoration(color: white.withValues(alpha: Alpha.v22), borderRadius: DS.circular(10)),
@@ -43,18 +44,18 @@ class StayPreviewCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(stay.name ?? '', maxLines: 2, style: Ink3D.text(16, FontWeight.w700, white, height: 1.25, letterSpacing: 0)),
-                if (place.isNotEmpty) Text(place, maxLines: 2, style: Ink3D.text(12, FontWeight.w500, white.withValues(alpha: Alpha.v92), letterSpacing: 0)),
+                Gap.v(4),
+                Wrap(
+                  spacing: DS.gh(8),
+                  runSpacing: DS.gv(4),
+                  children: [chip(_chip), if (stay.isFeatured) chip(StayHubStrings.featuredChip)],
+                ),
+                if (place.isNotEmpty) ...[
+                  Gap.v(4),
+                  Text(place, maxLines: 2, style: Ink3D.text(12, FontWeight.w500, white.withValues(alpha: Alpha.v92), letterSpacing: 0)),
+                ],
               ],
             ),
-          ),
-          Gap.h(8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              chip(_chip),
-              if (stay.isFeatured) ...[Gap.v(4), chip(StayHubStrings.featuredChip)],
-            ],
           ),
         ],
       ),
@@ -62,7 +63,7 @@ class StayPreviewCard extends StatelessWidget {
     return Padding(
       padding: DS.insets(l: 18, t: 20, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: OwnerUi.shadow),
         child: ClipRRect(
           borderRadius: radius,
           child: Column(
@@ -80,7 +81,7 @@ class StayPreviewCard extends StatelessWidget {
               if (onView != null)
                 Padding(
                   padding: DS.insets(l: 14, t: 6, r: 14, b: 14),
-                  child: GradientPillButton(tone: tone, label: StayHubStrings.view, height: 42, fontSize: 13, onTap: onView),
+                  child: GradientPillButton(tone: action, label: StayHubStrings.view, height: 42, fontSize: 13, onTap: onView),
                 ),
             ],
           ),

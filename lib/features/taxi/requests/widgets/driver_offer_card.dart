@@ -1,17 +1,16 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/taxi_status_look.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 
 import '../../../owner_core/home/numbers_row.dart';
+import '../../../owner_core/look/owner_look.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import 'driver_state_chip.dart';
 import '../models/driver_request_models.dart';
 import '../strings/driver_requests_strings.dart';
 import '../../../taxi_driver/strings/taxi_work_strings.dart';
 
-const double _buttonFont = 13;
-const double _buttonHeight = 48;
 const double _artFade = 0.6;
 
 const ColorFilter _grey = ColorFilter.matrix(<double>[
@@ -63,9 +62,9 @@ class DriverOfferCard extends StatelessWidget {
       padding: DS.all(16),
       decoration: BoxDecoration(
         color: muted ? TaxiStatusLook.dimCard : DesignColors.surface,
-        borderRadius: DS.br(TripCustomizeLook.addDayRadius),
+        borderRadius: OwnerUi.radius,
         border: _booked ? Border.all(color: TaxiStatusLook.goodLine, width: DS.s(2)) : null,
-        boxShadow: muted ? null : DS.shadows(TripLook.cardShadowSoft),
+        boxShadow: muted ? null : OwnerUi.shadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,25 +109,21 @@ class DriverOfferCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: WhitePillButton(
+                  child: OwnerButton(
                     key: ValueKey('request_decline_${offer.offerId}'),
-                    tone: ListingTone.coral,
+                    kind: OwnerButtonKind.line,
+                    full: true,
                     label: TaxiWorkStrings.decline,
                     onTap: enabled && !expired ? onDecline : null,
-                    height: _buttonHeight,
-                    fontSize: _buttonFont,
                   ),
                 ),
                 Gap.h(12),
                 Expanded(
-                  child: GradientPillButton(
+                  child: OwnerButton(
                     key: ValueKey('request_accept_${offer.offerId}'),
-                    tone: ListingTone.coral,
+                    full: true,
                     label: TaxiWorkStrings.accept,
                     onTap: enabled && !expired ? onAccept : null,
-                    shadows: TaxiStatusLook.redPill,
-                    height: _buttonHeight,
-                    fontSize: _buttonFont,
                   ),
                 ),
               ],
@@ -164,13 +159,18 @@ class DriverOfferCard extends StatelessWidget {
           style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0),
         ),
         Gap.v(10),
-        OwnerFacts(
-          labelFirst: true,
-          facts: [
-            NumberTile(value: _dates(), label: DriverRequestsStrings.datesLabel),
-            NumberTile(value: DriverRequestsStrings.daysNights(offer), label: DriverRequestsStrings.lengthLabel),
-            NumberTile(value: offer.seats > 0 ? TaxiWorkStrings.seater(offer.seats) : NumberTile.missing, label: DriverRequestsStrings.carLabel),
-          ],
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.symmetric(horizontal: BorderSide(color: OwnerLook.greySoft, width: DS.s(1))),
+          ),
+          child: OwnerFacts(
+            labelFirst: true,
+            facts: [
+              NumberTile(value: _dates(), label: DriverRequestsStrings.datesLabel),
+              NumberTile(value: DriverRequestsStrings.daysNights(offer), label: DriverRequestsStrings.lengthLabel),
+              NumberTile(value: offer.seats > 0 ? TaxiWorkStrings.seater(offer.seats) : NumberTile.missing, label: DriverRequestsStrings.carLabel),
+            ],
+          ),
         ),
         Gap.v(10),
         _sections(),
@@ -194,9 +194,9 @@ class DriverOfferCard extends StatelessWidget {
       spacing: DS.gh(8),
       runSpacing: DS.gv(8),
       children: [
-        if (s.pickup) const DriverStateChip(label: TaxiWorkStrings.pickup),
-        if (s.sightseeing) DriverStateChip(label: TaxiWorkStrings.sightseeing(offer.sightseeingDayCount)),
-        if (s.drop) const DriverStateChip(label: TaxiWorkStrings.drop),
+        if (s.pickup) const DriverStateChip(label: TaxiWorkStrings.pickup, info: true),
+        if (s.sightseeing) DriverStateChip(label: TaxiWorkStrings.sightseeing(offer.sightseeingDayCount), info: true),
+        if (s.drop) const DriverStateChip(label: TaxiWorkStrings.drop, info: true),
       ],
     );
   }

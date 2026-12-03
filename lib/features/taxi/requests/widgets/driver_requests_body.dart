@@ -8,9 +8,10 @@ import '../../../../controllers/auth_controller.dart';
 import '../../../owner_core/plan/gate_keys.dart';
 import '../../../owner_core/plan/plan_gate.dart';
 import '../../../owner_core/plan/plan_keys.dart';
-import '../../../owner_core/plan/soft_lock.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import '../../../taxi_driver/strings/taxi_gate_strings_work.dart';
 import '../../../taxi_driver/strings/taxi_work_strings.dart';
+import '../../../taxi_driver/widgets/taxi_see_plus.dart';
 import '../../../trip/utils/taxi_result.dart';
 import '../controllers/driver_ready_controller.dart';
 import '../controllers/driver_requests_controller.dart';
@@ -18,8 +19,6 @@ import '../data/driver_request_repository.dart';
 import '../models/driver_request_models.dart';
 import 'driver_offer_card.dart';
 import 'driver_ready_strip.dart';
-
-const double _pillFont = 14;
 
 /// Groups of the requests list, prepared outside build.
 class DriverOfferGroups {
@@ -249,7 +248,7 @@ class _DriverRequestsBodyState extends State<DriverRequestsBody> with AutomaticK
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _maxWidth),
               child: RefreshIndicator(
-                color: ListingPalette.coral.g2,
+                color: OwnerUi.refresh,
                 onRefresh: _refresh,
                 child: Obx(_list),
               ),
@@ -377,13 +376,12 @@ class _DriverRequestsBodyState extends State<DriverRequestsBody> with AutomaticK
       _Turn() => const DriverTurnBannerCard(),
       _More() => Padding(
           padding: EdgeInsets.only(top: DS.gv(16)),
-          child: WhitePillButton(
+          child: OwnerButton(
             key: const ValueKey('requests_more'),
-            tone: ListingTone.coral,
+            kind: OwnerButtonKind.line,
+            full: true,
             label: TaxiWorkStrings.showMore,
             onTap: _c.isBusy(DriverRequestAction.more) ? null : () => unawaited(_c.loadMore()),
-            height: 44,
-            fontSize: _pillFont,
           ),
         ),
       _ => const SizedBox.shrink(),
@@ -398,21 +396,27 @@ class DriverTurnBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = ListingPalette.indigo.text;
     return Padding(
       key: GateKeys.of('G3'),
       padding: EdgeInsets.only(top: DS.gv(18)),
       child: Container(
-        padding: DS.insets(l: 14, t: 10, r: 12, b: 10),
-        decoration: BoxDecoration(color: ListingPalette.coral.tint, borderRadius: DS.circular(14)),
-        child: Row(
+        padding: DS.all(14),
+        decoration: BoxDecoration(color: ListingPalette.indigo.tint, borderRadius: OwnerUi.radius),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Art3D(asset: ListingArt.crown, size: 34, shadowAlpha: 0),
-            Gap.h(12),
-            Expanded(
-              child: Text(TaxiGateStringsWork.turnTwice, style: Ink3D.text(12, FontWeight.w600, ListingPalette.coral.text, height: 1.4, letterSpacing: 0)),
+            Row(
+              children: [
+                const Art3D(asset: ListingArt.crown, size: 34, shadowAlpha: 0),
+                Gap.h(12),
+                Expanded(
+                  child: Text(TaxiGateStringsWork.turnTwice, style: Ink3D.text(12, FontWeight.w600, ink, height: 1.4, letterSpacing: 0)),
+                ),
+              ],
             ),
-            Gap.h(8),
-            const SeePlusButton(taxi: true),
+            Gap.v(8),
+            const TaxiSeePlus(full: true),
           ],
         ),
       ),
@@ -430,7 +434,7 @@ class _Skeleton extends StatelessWidget {
           for (var i = 0; i < 2; i++)
             Padding(
               padding: EdgeInsets.only(top: DS.gv(18)),
-              child: SkeletonBox(height: DS.s(150), radius: DS.radius(20)),
+              child: SkeletonBox(height: DS.s(150), radius: DS.radius(24)),
             ),
         ],
       );
@@ -452,14 +456,20 @@ class _StateView extends StatelessWidget {
       padding: DS.sym(v: 32),
       child: Column(
         children: [
-          Art3D(asset: art, size: 84, shadowBlur: 6, shadowOffset: const Offset(3, 5)),
+          Container(
+            width: DS.s(112),
+            height: DS.s(112),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: OwnerUi.shadow),
+            child: Art3D(asset: art, size: 72, shadowBlur: 6, shadowOffset: const Offset(3, 5)),
+          ),
           Gap.v(12),
           Text(title, textAlign: TextAlign.center, style: Ink3D.text(20, FontWeight.w700, Ink3D.title)),
           Gap.v(6),
           Text(line, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w400, Ink3D.copy)),
           if (a != null) ...[
             Gap.v(16),
-            WhitePillButton(key: const ValueKey('requests_retry'), tone: ListingTone.coral, label: a, onTap: onAction, height: 44, fontSize: _pillFont),
+            OwnerButton(key: const ValueKey('requests_retry'), label: a, onTap: onAction),
           ],
         ],
       ),
