@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../../../config/app_routes.dart';
 import '../../../../design/design.dart';
 import '../../../../utils/app_toast.dart';
-import '../../../owner_core/look/owner_look.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import '../../calendar/widgets/stay_calendar_widgets.dart';
 import '../../strings/stay_quote_doc_strings.dart';
 import '../../strings/stay_quote_strings.dart';
@@ -124,22 +124,23 @@ class _QuoteListScreenState extends State<QuoteListScreen> {
       final rows = c?.rows.toList() ?? const <QuoteIndexRow>[];
       final downloaded = rows.where((r) => r.downloaded).toList();
       final drafts = rows.where((r) => !r.downloaded).toList();
+      final loaded = c != null && c.loaded.value;
       return ListView(
         padding: DS.insets(b: 24),
         children: [
           if (_source.offline) StaySmallLine(text: StayQuoteStrings.offline),
           QuoteUsageHero(view: QuoteUsageSource.view(hub: usage)),
-          if (c != null && c.loaded.value && rows.isEmpty)
-            QuoteMessageCard(title: StayQuoteStrings.emptyTitle, message: StayQuoteStrings.emptyBody),
-          if (drafts.isNotEmpty) ...[
-            const StaySectionTitle(title: StayQuoteStrings.notDownloaded),
-            QuotePlainRowsCard(rows: [for (final r in drafts) _row(r)]),
-          ],
-          if (downloaded.isNotEmpty) ...[
-            const StaySectionTitle(title: StayQuoteStrings.downloadedHere),
-            StaySmallLine(text: StayQuoteStrings.nothingOnline),
-            QuotePlainRowsCard(rows: [for (final r in downloaded) _row(r)]),
-          ],
+          const StaySectionTitle(title: StayQuoteStrings.notDownloaded),
+          if (drafts.isNotEmpty)
+            QuotePlainRowsCard(radius: OwnerUi.radius, rows: [for (final r in drafts) _row(r)])
+          else if (loaded)
+            QuoteCard(child: Text(StayQuoteStrings.noDrafts, style: QuoteText.small)),
+          const StaySectionTitle(title: StayQuoteStrings.downloadedHere),
+          StaySmallLine(text: StayQuoteStrings.nothingOnline),
+          if (downloaded.isNotEmpty)
+            QuotePlainRowsCard(radius: OwnerUi.radius, rows: [for (final r in downloaded) _row(r)])
+          else if (loaded && rows.isEmpty)
+            QuoteMessageCard(radius: OwnerUi.radius, title: StayQuoteStrings.emptyTitle, message: StayQuoteStrings.emptyBody),
         ],
       );
     });
@@ -153,12 +154,11 @@ class _QuoteListScreenState extends State<QuoteListScreen> {
         ),
         padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(10), DS.s(14), MediaQuery.viewPaddingOf(context).bottom + DS.s(12)),
         child: Row(children: [
-          Expanded(child: StayPill(label: StayQuoteStrings.fromAnEnquiry, kind: StayPillKind.outline, expand: true, onTap: _c == null ? null : _fromEnquiry)),
+          StayPill(label: StayQuoteStrings.fromAnEnquiry, kind: StayPillKind.outline, onTap: _c == null ? null : _fromEnquiry),
           Gap.h(10),
           Expanded(
             child: PrimaryButton(
               label: StayQuoteStrings.newQuotation,
-              tone: StayCalKit.green,
               compact: true,
               onPressed: _c == null ? null : () => _openForm(const {'new': true}),
             ),
@@ -169,20 +169,20 @@ class _QuoteListScreenState extends State<QuoteListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: OwnerLook.stay.page,
-      body: Column(children: [
-        Obx(() {
-          _ready.value;
-          final name = _source.businessName;
-          return StayCalHeader(
-            title: StayQuoteStrings.title,
-            subtitle: name,
-            trailing: StayWhitePill(label: StayQuoteStrings.businessDetails, color: StayLook.indigoText, onTap: () => Get.toNamed(AppRoutes.stayQuotationBusiness)),
-          );
-        }),
-        Expanded(child: _body()),
-        _bar(),
-      ]),
+      body: Obx(() {
+        _ready.value;
+        return OwnerPlainFrame(
+          title: StayQuoteStrings.title,
+          subtitle: _source.businessName.isEmpty ? null : _source.businessName,
+          showIcons: false,
+          onBack: () => Navigator.maybePop(context),
+          trailing: StayWhitePill(label: StayQuoteStrings.businessDetails, color: StayLook.indigoText, onTap: () => Get.toNamed(AppRoutes.stayQuotationBusiness)),
+          child: Column(children: [
+            Expanded(child: _body()),
+            _bar(),
+          ]),
+        );
+      }),
     );
   }
 }

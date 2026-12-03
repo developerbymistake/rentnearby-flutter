@@ -3,9 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../design/design.dart';
 import '../../../../utils/input_formatters.dart';
-import '../../calendar/widgets/stay_calendar_widgets.dart';
 import '../../strings/stay_quote_strings.dart';
-import '../../widgets/stay_widgets.dart';
 import '../controllers/quote_form_controller.dart';
 import '../model/quote_draft.dart';
 import '../model/quote_money.dart';
@@ -64,16 +62,18 @@ class _QuoteLineSheetState extends State<QuoteLineSheet> {
   Widget build(BuildContext context) {
     final amount = QuoteMoney.line(_rateValue, _qty, _nights);
     return SheetFrame(
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
       title: widget.line == null ? StayQuoteStrings.addLine : StayQuoteStrings.editLine,
-      footer: PrimaryButton(label: widget.line == null ? StayQuoteStrings.add : StayQuoteStrings.save, tone: StayCalKit.green, onPressed: _save),
+      footer: PrimaryButton(label: widget.line == null ? StayQuoteStrings.add : StayQuoteStrings.save, onPressed: _save),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PillField(
-            tone: ListingTone.forest,
+            tone: ListingTone.indigo,
             controller: _desc,
             label: StayQuoteStrings.description,
+            requiredMark: true,
+            errorText: _error == StayQuoteStrings.errDescription ? _error : null,
             maxLength: QuoteLimits.description,
             counterText: '',
             textCapitalization: TextCapitalization.sentences,
@@ -81,7 +81,7 @@ class _QuoteLineSheetState extends State<QuoteLineSheet> {
             onChanged: (_) => setState(() => _error = null),
           ),
           Gap.v(8),
-          Wrap(spacing: DS.s(6), runSpacing: DS.s(6), children: [
+          QuoteChipLine(children: [
             for (final s in StayQuoteStrings.descriptionSuggestions)
               QuoteChipTap(
                 label: s,
@@ -92,21 +92,25 @@ class _QuoteLineSheetState extends State<QuoteLineSheet> {
                 }),
               ),
           ]),
+          Gap.v(10),
           PillField(
-            tone: ListingTone.forest,
+            tone: ListingTone.indigo,
             controller: _rate,
             label: StayQuoteStrings.rate,
+            requiredMark: true,
+            errorText: _error == StayQuoteStrings.errRate ? _error : null,
             helperText: StayQuoteStrings.perNight,
             prefixText: QuoteMoney.fieldPrefix,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
             onChanged: (_) => setState(() => _error = null),
           ),
+          if (_error == StayQuoteStrings.errRate) Padding(padding: DS.insets(l: 8, t: 4), child: Text(StayQuoteStrings.perNight, style: QuoteText.hint)),
           Gap.v(6),
           Row(children: [
             Expanded(
               child: StepperField(
-                tone: ListingTone.forest,
+                tone: ListingTone.indigo,
                 label: StayQuoteStrings.qty,
                 value: _qty,
                 min: 1,
@@ -117,7 +121,7 @@ class _QuoteLineSheetState extends State<QuoteLineSheet> {
             Gap.h(12),
             Expanded(
               child: StepperField(
-                tone: ListingTone.forest,
+                tone: ListingTone.indigo,
                 label: StayQuoteStrings.nightsLabel,
                 value: _nights,
                 min: 1,
@@ -129,13 +133,13 @@ class _QuoteLineSheetState extends State<QuoteLineSheet> {
           Container(
             margin: DS.insets(t: 14),
             padding: DS.sym(h: 14, v: 10),
-            decoration: BoxDecoration(color: StayLook.greenSoft, borderRadius: DS.circular(12)),
+            decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(12)),
             child: Row(children: [
               Expanded(child: Text(StayQuoteStrings.lineMath(QuoteMoney.group(_rateValue), _qty, _nights), style: QuoteText.small.copyWith(color: Ink3D.sub))),
               Text(QuoteMoney.inr(amount), style: QuoteText.total),
             ]),
           ),
-          if (_error != null) Padding(padding: DS.insets(t: 8), child: Text(_error!, style: QuoteText.error)),
+          if (_error != null && _error != StayQuoteStrings.errDescription && _error != StayQuoteStrings.errRate) Padding(padding: DS.insets(t: 8), child: Text(_error!, style: QuoteText.error)),
           Gap.v(8),
         ],
       ),
@@ -176,18 +180,17 @@ class _QuotePaymentSheetState extends State<QuotePaymentSheet> {
   }
 
   Future<void> _pickDate() async {
-    final d = await TemplateCalendarPopup.pickDate(context, initial: _date, label: StayQuoteStrings.date, tone: StayCalKit.green);
+    final d = await TemplateCalendarPopup.pickDate(context, initial: _date, label: StayQuoteStrings.date);
     if (d != null && mounted) setState(() => _date = d);
   }
 
   @override
   Widget build(BuildContext context) {
     return SheetFrame(
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
       title: StayQuoteStrings.payment,
       footer: PrimaryButton(
         label: StayQuoteStrings.save,
-        tone: StayCalKit.green,
         onPressed: () => Navigator.of(context).pop(QuotePaymentInput(
           label: _label.text.trim().isEmpty ? widget.payment.label : _label.text.trim(),
           date: _date,
@@ -198,16 +201,18 @@ class _QuotePaymentSheetState extends State<QuotePaymentSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PillField(
-            tone: ListingTone.forest,
+            tone: ListingTone.indigo,
             controller: _label,
             label: StayQuoteStrings.label,
             maxLength: QuoteLimits.payLabel,
             counterText: '',
             inputFormatters: noEmojiInputFormatters,
           ),
-          PillPickerField(tone: ListingTone.forest, label: StayQuoteStrings.date, value: StayQuoteStrings.dayMonthYear(_date), onTap: _pickDate),
+          Gap.v(8),
+          PillPickerField(tone: ListingTone.indigo, label: StayQuoteStrings.date, value: StayQuoteStrings.dayMonthYear(_date), onTap: _pickDate),
+          Gap.v(8),
           PillField(
-            tone: ListingTone.forest,
+            tone: ListingTone.indigo,
             controller: _amount,
             label: StayQuoteStrings.amount,
             prefixText: QuoteMoney.fieldPrefix,

@@ -6,11 +6,8 @@ import 'package:bakhli/design/extra/ext_journeys.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:bakhli/design/extra/ways_kit.dart';
 import '../../../models/place_result_model.dart';
-import '../../../navigation/traveller_gate.dart';
 import '../../../widgets/listing_contact_actions.dart';
 import '../../trip/trip_strings_final_aa.dart';
-import '../journeys/journey_models.dart';
-import '../journeys/journeys_controller.dart';
 import 'destination_section.dart';
 import 'widgets/journey_driver_card.dart';
 import 'models/taxi_ways_models.dart';
@@ -97,7 +94,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         tag: _tag,
       );
       _c = c;
-      if (TravellerGate.allowed) JourneysController.ensure().load();
     }
   }
 
@@ -227,7 +223,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
               title: TaxiWaysStrings.title,
               subtitle: from.isEmpty || to.isEmpty ? '' : TaxiWaysStrings.subtitle(from, to),
               onBack: () => Get.back(),
-              trailing: TravellerGate.allowed ? _journeysButton() : null,
               bottom: Padding(
                 padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), 0),
                 child: Column(
@@ -259,35 +254,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         ),
       ),
     );
-  }
-
-  Widget _journeysButton() {
-    final j = JourneysController.ensure();
-    return Obx(() {
-      final alert = j.journeys.any(
-        (e) => e.status == JourneyStatus.driverUnavailable,
-      );
-      return Tooltip(
-        message: TaxiWaysStrings.myJourneys,
-        child: RoundIconButton3D(
-          asset: TravelIcon.note,
-          onTap: () => TaxiWaysNavigation.openMyJourneys(),
-          semanticsLabel: TaxiWaysStrings.myJourneys,
-          scaled: false,
-          badge: alert
-              ? Container(
-                  width: DS.s(12),
-                  height: DS.s(12),
-                  decoration: BoxDecoration(
-                    color: WaysTokens.confirmEnd,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: DesignColors.surface, width: 1.5),
-                  ),
-                )
-              : null,
-        ),
-      );
-    });
   }
 
   Widget _pill({required Widget child, VoidCallback? onTap}) => DecoratedBox(
@@ -727,8 +693,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     final out = <Widget>[];
     var lastCars = 0;
     var bestShown = false;
-    var noteShown = false;
-    final canUse = c.inTrip;
     final people = c.people.value;
     var driverIndex = 0;
     final hasOnTheWay = rows.any((e) => e is WayDriver && e.isOnTheWay);
@@ -765,8 +729,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
               ? () => JourneyDriverCard.call(row)
               : () => ListingContactActions.call(context, kind: ListingKind.taxi, id: row.taxiId),
           callBusy: ListingContactActions.isBusy(ListingKind.taxi, row.taxiId),
-          onUse: canUse ? () => _useDriver(context, c, r, row) : null,
-          useBusy: c.busyPlans.isNotEmpty,
         );
         out.add(_enter(Obx(build)));
       } else if (row is WayPlan) {
@@ -778,11 +740,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
               planIndex: r.plans.indexOf(row),
               bestReason: reason,
               onOpen: () => TaxiWaysNavigation.openPlan(c.openArgs(row)),
-              onUse: canUse
-                  ? () => c.actions.useForTrip(row, context: context)
-                  : null,
-              useBusy: c.busyPlans.contains(row.planKey),
-              useNote: canUse && !noteShown && (noteShown = true),
             ),
           ),
         );
@@ -829,13 +786,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     ...list.where((d) => d.basedHere),
     ...list.where((d) => !d.basedHere),
   ];
-
-  Future<void> _useDriver(
-    BuildContext context,
-    TaxiWaysController c,
-    TaxiWaysResult r,
-    WayDriver d,
-  ) => c.actions.useForTrip(c.singlePlan(_companions(r, d)), context: context);
 
   void _openDriver(TaxiWaysController c, TaxiWaysResult r, WayDriver d) {
     final plan = c.singlePlan(_companions(r, d));

@@ -21,7 +21,9 @@ class QuotePlainRow {
 }
 
 class QuotePlainRowsCard extends StatelessWidget {
-  const QuotePlainRowsCard({super.key, required this.rows, this.margin});
+  const QuotePlainRowsCard({super.key, required this.rows, this.margin, this.radius});
+
+  final BorderRadius? radius;
 
   final List<QuotePlainRow> rows;
   final EdgeInsets? margin;
@@ -61,9 +63,9 @@ class QuotePlainRowsCard extends StatelessWidget {
     return Padding(
       padding: margin ?? DS.insets(l: 18, t: 14, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.br(CardRadius.tile), boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: radius ?? DS.br(CardRadius.tile), boxShadow: DS.shadows(Ink3D.softShadow)),
         child: ClipRRect(
-          borderRadius: DS.br(CardRadius.tile),
+          borderRadius: radius ?? DS.br(CardRadius.tile),
           child: Column(children: [
             for (var i = 0; i < rows.length; i++) ...[
               if (i > 0) Divider(height: 1, thickness: 1, color: StayLook.rowLine),
@@ -78,7 +80,9 @@ class QuotePlainRowsCard extends StatelessWidget {
 
 // Empty or error message card, no art.
 class QuoteMessageCard extends StatelessWidget {
-  const QuoteMessageCard({super.key, required this.title, this.message, this.actionLabel, this.onAction});
+  const QuoteMessageCard({super.key, required this.title, this.message, this.actionLabel, this.onAction, this.radius});
+
+  final BorderRadius? radius;
 
   final String title;
   final String? message;
@@ -89,7 +93,7 @@ class QuoteMessageCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: DS.insets(l: 18, t: 20, r: 18),
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: StayLook.cardRadius(68), boxShadow: DS.shadows(Ink3D.softShadow)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: radius ?? StayLook.cardRadius(68), boxShadow: DS.shadows(Ink3D.softShadow)),
           child: Padding(
             padding: DS.all(18),
             child: Column(

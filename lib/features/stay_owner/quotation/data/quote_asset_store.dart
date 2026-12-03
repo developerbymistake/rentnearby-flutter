@@ -8,6 +8,7 @@ import 'package:get_storage/get_storage.dart';
 import '../../../owner_core/data/owner_result.dart';
 import '../../../owner_core/json/owner_json.dart';
 import '../pdf/quote_engine.dart';
+import '../pdf/quote_log.dart';
 import 'quote_api.dart';
 import 'quote_models.dart';
 
@@ -145,13 +146,20 @@ class QuoteAssetStore {
   // Only server-stripped bytes reach the phone store (the local crop still carries EXIF). True = file on the phone.
   Future<bool> fetchImage(String userId, QuoteImageKind kind, int version) async {
     final r = await api.image(kind);
-    if (r is! OwnerOk<Uint8List>) return false;
+    if (r is! OwnerOk<Uint8List>) {
+      QuoteLog.warn('${kind.wire} not downloaded: ${r.runtimeType}');
+      return false;
+    }
     final bytes = r.value;
-    if (!isJpeg(bytes) || bytes.length > maxImageBytes) return false;
+    if (!isJpeg(bytes) || bytes.length > maxImageBytes) {
+      QuoteLog.warn('${kind.wire} refused: ${bytes.length} bytes, jpeg=${isJpeg(bytes)}');
+      return false;
+    }
     try {
       await engine.putImage(userId: userId, kind: kind, version: version, bytes: bytes);
       return true;
-    } catch (_) {
+    } catch (e) {
+      QuoteLog.warn('${kind.wire} not stored: $e');
       return false;
     }
   }

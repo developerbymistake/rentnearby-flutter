@@ -1,4 +1,4 @@
-import 'dart:developer' as developer;
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -9,7 +9,7 @@ import '../../../../config/app_routes.dart';
 import '../../../../controllers/plan_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../utils/app_toast.dart';
-import '../../../owner_core/look/owner_look.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import '../../calendar/widgets/stay_calendar_widgets.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../../widgets/stay_widgets.dart';
@@ -18,14 +18,16 @@ import '../controllers/quote_form_controller.dart';
 import '../model/quote_money.dart';
 import '../model/quote_source.dart';
 import '../pdf/quote_engine.dart';
+import '../pdf/quote_log.dart';
 import '../pdf/quote_page_image.dart';
+import '../pdf/quote_preview_runner.dart';
 import '../pdf/quote_templates.dart';
 import '../widgets/quote_calm_limit_sheet.dart';
 import '../widgets/quote_line_card.dart';
 import '../widgets/quote_plain_rows.dart';
 import '../widgets/quote_usage_line.dart';
 
-// Q6 / Q7: the A4 page as an image (offline, no PDF, no count), then Download PDF.
+// The A4 page as an image (offline, no PDF, no count) with the design chips, then Download PDF.
 class QuotePreviewScreen extends StatefulWidget {
   const QuotePreviewScreen({super.key, required this.args, this.source, this.engine, this.offline});
 
@@ -35,6 +37,7 @@ class QuotePreviewScreen extends StatefulWidget {
   final QuoteOfflineCheck? offline;
 
   static const int maxWidthPx = 1080;
+  static const Duration imageWait = Duration(seconds: 5);
 
   @override
   State<QuotePreviewScreen> createState() => _QuotePreviewScreenState();
@@ -43,6 +46,7 @@ class QuotePreviewScreen extends StatefulWidget {
 class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   late final QuoteSource _source = widget.source ?? AppQuoteSource();
   late final QuoteEngineApi _engine = widget.engine ?? QuoteEngine.instance;
+  late final QuotePreviewRunner _runner = QuotePreviewRunner(_engine);
   QuoteFormController? _c;
   QuoteDownloadController? _dl;
   bool _owns = false;
@@ -50,6 +54,8 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   List<TransformationController> _zoom = const [];
   final _zoomed = ValueNotifier<bool>(false);
   String? _error;
+  String? _code;
+  bool _tooLong = false;
   bool _disposed = false;
 
   @override
@@ -60,72 +66,115 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
 
   Future<void> _start() async {
     final had = QuoteFormController.maybe;
-    final c = await QuoteFormController.open(widget.args, _source);
+    final QuoteFormController? c;
+    try {
+      c = await QuoteFormController.open(widget.args, _source);
+    } catch (e) {
+      final f = QuoteEngineException.from(e, 'open');
+      QuoteLog.warn('preview open failed: ${f.code} $e');
+      if (!_disposed) _fail(f.failure, f.code);
+      return;
+    }
     if (!mounted) return;
     if (c == null) {
       Get.back<void>();
       return;
     }
+    final form = c;
     setState(() {
-      _c = c;
-      _owns = !identical(had, c);
-      _dl = QuoteDownloadController(form: c, source: _source, engine: _engine, offline: widget.offline);
+      _c = form;
+      _owns = !identical(had, form);
+      _dl = QuoteDownloadController(form: form, source: _source, engine: _engine, offline: widget.offline);
     });
+    Future<void>? late;
     if (!_source.offline) {
+      Future<void>? fetch;
       try {
-        await _source.ensureImages(c.business.value.assetsVersion);
-      } catch (_) {}
+        fetch = _source.ensureImages(form.business.value.assetsVersion);
+        await fetch.timeout(QuotePreviewScreen.imageWait);
+      } on TimeoutException {
+        late = fetch;
+        QuoteLog.warn('images slow: preview shown without waiting');
+      } catch (e) {
+        QuoteLog.warn('images not fetched: $e');
+      }
       if (!mounted) return;
     }
-    await _render(c);
+    await _render(form);
+    if (late != null) unawaited(_redrawWhenFetched(form, late));
+  }
+
+  Future<void> _redrawWhenFetched(QuoteFormController form, Future<void> fetch) async {
+    try {
+      await fetch;
+    } catch (e) {
+      QuoteLog.warn('images not fetched: $e');
+      return;
+    }
+    if (!mounted || (_dl?.busy.value ?? false)) return;
+    await _render(form);
   }
 
   int _widthPx() {
     return math.min((MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round(), QuotePreviewScreen.maxWidthPx);
   }
 
-  Future<QuotePreview> _preview(QuoteFormController c) {
-    final template = QuoteTemplates.safe(c.draft.value.template);
-    return _engine.preview(template, c.doc(), widthPx: _widthPx(), watermark: c.business.value.previewWatermark);
+  void _fail(QuoteEngineFailure failure, String code) => setState(() {
+        _error = QuoteDownloadController.messageOf(failure);
+        _code = failure == QuoteEngineFailure.renderFailed ? code : null;
+      });
+
+  void _clear() {
+    final old = _pages;
+    setState(() {
+      _pages = const [];
+      _error = null;
+      _code = null;
+      _tooLong = false;
+      for (final z in _zoom) {
+        z.value = Matrix4.identity();
+      }
+    });
+    QuotePageImage.disposeAll(old);
   }
 
-  // A killed renderer fails once with renderFailed; one automatic retry builds a new WebView (same rule as the download).
-  Future<QuotePreview> _previewOnce(QuoteFormController c) async {
-    try {
-      return await _preview(c);
-    } on QuoteEngineException catch (e) {
-      if (e.failure != QuoteEngineFailure.renderFailed || _disposed) rethrow;
-      developer.log('preview failed, retrying: ${e.detail}', name: 'QuotePdf');
-      return _preview(c);
+  // The runner keeps only the newest request, so quick chip taps never show an older design.
+  Future<void> _render(QuoteFormController c) async {
+    _clear();
+    final out = await _runner.run(QuoteTemplates.safe(c.draft.value.template), c.doc, widthPx: _widthPx(), watermark: c.business.value.previewWatermark);
+    if (_disposed) {
+      if (out is QuotePreviewReady) QuotePageImage.disposeAll(out.images);
+      return;
+    }
+    switch (out) {
+      case QuotePreviewReady(:final images, :final tooLong):
+        setState(() {
+          if (_zoom.length != images.length) _resetZoom(images.length);
+          _pages = images;
+          _tooLong = tooLong;
+        });
+      case QuotePreviewFailed(:final failure, :final code):
+        _fail(failure, code);
+      case QuotePreviewStale():
+        break;
     }
   }
 
   Future<void> _retry() async {
     final c = _c;
-    if (c == null) return;
-    setState(() => _error = null);
+    if (c == null) {
+      setState(() => _error = null);
+      await _start();
+      return;
+    }
     await _render(c);
   }
 
-  Future<void> _render(QuoteFormController c) async {
-    try {
-      final p = await _previewOnce(c);
-      final images = await QuotePageImage.decodeAll(p);
-      if (_disposed) {
-        QuotePageImage.disposeAll(images);
-        return;
-      }
-      final old = _pages;
-      setState(() {
-        _pages = images;
-        _error = null;
-        if (_zoom.length != images.length) _resetZoom(images.length);
-      });
-      QuotePageImage.disposeAll(old);
-    } on QuoteEngineException catch (e) {
-      developer.log('preview failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
-      if (!_disposed) setState(() => _error = QuoteDownloadController.messageOf(e.failure));
-    }
+  Future<void> _choose(String id) async {
+    final c = _c;
+    if (c == null || (_dl?.busy.value ?? false) || QuoteTemplates.safe(c.draft.value.template) == id) return;
+    c.setTemplate(id);
+    await _render(c);
   }
 
   // One zoom per page; while a page is zoomed the list stops scrolling, so a drag pans the page instead of fighting the list.
@@ -144,6 +193,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   @override
   void dispose() {
     _disposed = true;
+    _runner.cancel();
     for (final z in _zoom) {
       z.dispose();
     }
@@ -168,8 +218,8 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
         // The owner may have bought Plus from the sheet: the next tap must see the new limit.
         await _source.refreshUsage();
         if (mounted) setState(() {});
-      case QuoteDownloadMessage(:final message):
-        AppToast.info(message);
+      case QuoteDownloadMessage message:
+        AppToast.info(message.text);
       case QuoteDownloadInvalid():
         AppToast.info(StayQuoteStrings.fixForm);
     }
@@ -181,30 +231,84 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
     return StayQuoteStrings.downloadsLine(QuoteUsageSource.view(hub: _source.usage).line1);
   }
 
-  Widget _page() {
-    if (_error != null) return QuoteMessageCard(title: _error!, actionLabel: StayQuoteStrings.tryAgain, onAction: _retry);
-    if (_pages.isEmpty) return Padding(padding: DS.all(18), child: const SkeletonFormCard());
+  Widget _chip(QuoteTemplateInfo t, bool on) => Semantics(
+        button: true,
+        selected: on,
+        label: t.name,
+        excludeSemantics: true,
+        child: GestureDetector(
+          key: ValueKey('quote_design_${t.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _choose(t.id),
+          child: Container(
+            padding: DS.sym(h: 4, v: 7),
+            decoration: BoxDecoration(
+              color: on ? DesignColors.brandTint : DesignColors.surface,
+              borderRadius: DS.circular(16),
+              border: Border.all(color: on ? DesignColors.brandRoyal : Colors.transparent, width: DS.s(2)),
+              boxShadow: DS.shadows(Ink3D.softShadow),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(
+                width: DS.s(56),
+                height: DS.s(56) * 1123 / 794,
+                child: Image.asset(t.thumb, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              ),
+              Gap.v(5),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(t.name, maxLines: 1, style: QuoteText.label)),
+            ]),
+          ),
+        ),
+      );
+
+  List<Widget> _picker(QuoteFormController c) {
+    final selected = QuoteTemplates.safe(c.draft.value.template);
+    return [
+      Row(children: [
+        for (var i = 0; i < QuoteTemplates.all.length; i++) ...[
+          if (i > 0) Gap.h(9),
+          Expanded(child: _chip(QuoteTemplates.all[i], QuoteTemplates.all[i].id == selected)),
+        ],
+      ]),
+      Padding(
+        padding: DS.insets(t: 7, b: 4),
+        child: Text(QuoteTemplates.of(selected).sub, textAlign: TextAlign.center, style: QuoteText.small),
+      ),
+    ];
+  }
+
+  Widget _body() {
+    final c = _c;
+    final error = _error;
     return ValueListenableBuilder<bool>(
       valueListenable: _zoomed,
-      builder: (context, zoomed, child) => ListView(
+      builder: (context, zoomed, _) => ListView(
         physics: zoomed ? const NeverScrollableScrollPhysics() : null,
-        padding: DS.insets(l: 10, t: 12, r: 10, b: 12),
+        padding: DS.insets(l: 14, t: 8, r: 14, b: 16),
         children: [
-          for (var i = 0; i < _pages.length; i++)
-            Container(
-              margin: DS.insets(b: 10),
-              decoration: BoxDecoration(boxShadow: DS.shadows(Ink3D.softShadow)),
-              child: AspectRatio(
-                aspectRatio: _pages[i].width / _pages[i].height,
-                child: InteractiveViewer(
-                  transformationController: i < _zoom.length ? _zoom[i] : null,
-                  maxScale: 2,
-                  minScale: 1,
-                  panEnabled: zoomed,
-                  child: RawImage(image: _pages[i], fit: BoxFit.fill),
+          if (c != null) ..._picker(c),
+          if (error != null)
+            QuoteMessageCard(radius: OwnerUi.radius, title: error, message: _code == null ? null : StayQuoteStrings.errorCode(_code!), actionLabel: StayQuoteStrings.tryAgain, onAction: _retry)
+          else if (_pages.isEmpty)
+            Padding(padding: DS.insets(t: 10), child: const SkeletonFormCard())
+          else ...[
+            if (_tooLong) Padding(padding: DS.insets(t: 4), child: Text(StayQuoteStrings.tooLong, textAlign: TextAlign.center, style: QuoteText.error)),
+            for (var i = 0; i < _pages.length; i++)
+              Container(
+                margin: DS.insets(t: 8),
+                decoration: BoxDecoration(boxShadow: DS.shadows(Ink3D.softShadow)),
+                child: AspectRatio(
+                  aspectRatio: _pages[i].width / _pages[i].height,
+                  child: InteractiveViewer(
+                    transformationController: i < _zoom.length ? _zoom[i] : null,
+                    maxScale: 2,
+                    minScale: 1,
+                    panEnabled: zoomed,
+                    child: RawImage(image: _pages[i], fit: BoxFit.fill),
+                  ),
                 ),
               ),
-            ),
+          ],
         ],
       ),
     );
@@ -220,7 +324,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
       ),
       padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(10), DS.s(14), MediaQuery.viewPaddingOf(context).bottom + DS.s(12)),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(StayQuoteStrings.previewOnly, textAlign: TextAlign.center, style: QuoteText.small.copyWith(color: Ink3D.sub)),
+        Text(StayQuoteStrings.previewOnly, textAlign: TextAlign.center, style: QuoteText.small),
         Gap.v(8),
         Row(children: [
           Expanded(child: StayPill(label: StayQuoteStrings.edit, kind: StayPillKind.outline, expand: true, onTap: () => Get.until((r) => r.settings.name == AppRoutes.stayQuotationEdit || r.isFirst))),
@@ -229,7 +333,6 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
             flex: 2,
             child: Obx(() => PrimaryButton(
                   label: StayQuoteStrings.downloadPdf,
-                  tone: StayCalKit.green,
                   compact: true,
                   loading: _dl?.busy.value ?? false,
                   onPressed: canDownload && !(_dl?.busy.value ?? false) && _pages.isNotEmpty ? _download : null,
@@ -237,7 +340,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
           ),
         ]),
         Gap.v(4),
-        Text(canDownload ? _footLine(c) : StayQuoteStrings.updateToDownload, textAlign: TextAlign.end, style: QuoteText.small),
+        Text(canDownload ? _footLine(c) : StayQuoteStrings.updateToDownload, textAlign: TextAlign.center, style: QuoteText.small),
       ]),
     );
   }
@@ -245,17 +348,18 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final c = _c;
+    final guest = c?.draft.value.guestName ?? '';
     return Scaffold(
-      backgroundColor: OwnerLook.stay.page,
-      body: Column(children: [
-        StayCalHeader(
-          title: StayQuoteStrings.preview,
-          subtitle: c == null ? null : '${c.numberHint} · ${QuoteTemplates.of(c.draft.value.template).name}',
-          trailing: StayWhitePill(label: StayQuoteStrings.change, color: StayLook.indigoText, onTap: () => Get.back<void>()),
-        ),
-        Expanded(child: _page()),
-        if (c != null) _bar(c),
-      ]),
+      body: OwnerPlainFrame(
+        title: StayQuoteStrings.preview,
+        subtitle: c == null ? null : (guest.isEmpty ? c.numberHint : '${c.numberHint} · $guest'),
+        showIcons: false,
+        onBack: () => Navigator.maybePop(context),
+        child: Column(children: [
+          Expanded(child: _body()),
+          if (c != null) _bar(c),
+        ]),
+      ),
     );
   }
 }
@@ -279,15 +383,20 @@ class QuoteSavedSheet extends StatelessWidget {
     final r = result.reservation;
     final u = result.usage;
     return SheetFrame(
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
       title: StayQuoteStrings.savedTitle,
       subtitle: StayQuoteStrings.savedSub(f.displayName, f.pages),
       footer: Column(mainAxisSize: MainAxisSize.min, children: [
         PrimaryButton(
           label: StayQuoteStrings.openFile,
-          tone: StayCalKit.green,
           onPressed: () async {
-            final o = await engine.open(f.uri).catchError((_) => QuoteOpenResult.missing);
+            QuoteOpenResult o;
+            try {
+              o = await engine.open(f.uri);
+            } catch (e) {
+              QuoteLog.warn('open failed: ${QuoteEngineException.from(e, 'open').code}');
+              o = QuoteOpenResult.noApp;
+            }
             if (o == QuoteOpenResult.noApp) AppToast.info(StayQuoteStrings.noPdfApp);
             if (o == QuoteOpenResult.missing) AppToast.info(StayQuoteStrings.fileGone);
           },
@@ -302,7 +411,7 @@ class QuoteSavedSheet extends StatelessWidget {
         if (r.freeAt(DateTime.now()))
           Padding(
             padding: DS.insets(t: 10),
-            child: Text(StayQuoteStrings.freeReDownload(r.freeUntil.toLocal()), textAlign: TextAlign.center, style: QuoteText.label.copyWith(color: StayLook.greenText)),
+            child: Text(StayQuoteStrings.freeReDownload(r.freeUntil.toLocal()), textAlign: TextAlign.center, style: QuoteText.label.copyWith(color: DesignColors.primary)),
           ),
         Gap.v(8),
       ]),

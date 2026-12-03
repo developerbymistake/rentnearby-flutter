@@ -9,7 +9,6 @@ import '../outings/models/outing_models.dart';
 import '../outings/outing_nav.dart';
 import '../outings/outing_route_names.dart';
 import '../plan_limits/item_limit_gate.dart';
-import '../taxi/ways/taxi_ways_navigation.dart';
 import 'controllers/trip_taxi_request_controller.dart';
 
 class TripNavigation {
@@ -89,10 +88,6 @@ class TripNavigation {
 
   static Future<void>? openMyEnquiries({String? enquiryId, String? bucket}) =>
       Get.toNamed(AppRoutes.myEnquiries, arguments: {'enquiryId': ?enquiryId, 'bucket': ?bucket});
-
-  static Future<void> openJourney(String journeyId) async {
-    await TaxiWaysNavigation.openSavedJourney(journeyId);
-  }
 
   static Future<void> openWhereToNext() async {
     if (!await ItemLimitGate.ensureCanCreate(ItemKind.plan)) return;

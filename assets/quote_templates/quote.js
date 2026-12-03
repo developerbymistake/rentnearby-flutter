@@ -108,7 +108,10 @@
         hideRow(img);
         return;
       }
-      img.addEventListener('error', function () { hideRow(img); });
+      img.addEventListener('error', function () {
+        console.error('image not loaded: ' + name);
+        hideRow(img);
+      });
       img.src = '/img/' + name + '.jpg?v=' + encodeURIComponent(String(data.assetsVersion || 0));
     });
   }
@@ -324,6 +327,12 @@
     return Promise.all(waits);
   }
 
+  function fail(id, step, e) {
+    var detail = (step + ' ' + (e && e.name ? e.name + ': ' + e.message : String(e))).slice(0, 120);
+    console.error(detail);
+    done(id, { ok: false, pages: 0, fit: 0, reason: 'RenderFailed', detail: detail });
+  }
+
   function done(id, result) {
     result.id = id;
     window.__quoteState = JSON.stringify(result);
@@ -335,7 +344,7 @@
       try {
         data = decode(b64);
       } catch (e) {
-        done(id, { ok: false, pages: 0, fit: 0, reason: 'RenderFailed' });
+        fail(id, 'decode', e);
         return true;
       }
       document.title = data && typeof data.number === 'string' ? data.number.slice(0, 40) : '';
@@ -343,7 +352,7 @@
       try {
         onePage();
       } catch (e) {
-        done(id, { ok: false, pages: 0, fit: 0, reason: 'RenderFailed' });
+        fail(id, 'fill', e);
         return true;
       }
       fontsReady()
@@ -351,8 +360,8 @@
           var result = layout(start);
           return imagesReady().then(function () { done(id, result); });
         })
-        .catch(function () {
-          done(id, { ok: false, pages: 0, fit: 0, reason: 'RenderFailed' });
+        .catch(function (e) {
+          fail(id, 'layout', e);
         });
       return true;
     },

@@ -5,6 +5,7 @@ import '../../../stay/enquiries/stay_enquiries_controller.dart';
 import '../../../stay/enquiries/stay_enquiry_format.dart';
 import '../../../trip/data/trip_enquiry_repository.dart';
 import '../../../trip/models/trip_enquiry_model.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import '../../enquiries_tab/stay_work_format.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../../strings/stay_work_strings.dart';
@@ -92,12 +93,14 @@ class _QuoteEnquiryPickSheetState extends State<QuoteEnquiryPickSheet> {
     if (items.isEmpty) return Padding(padding: DS.sym(v: 16), child: Text(StayQuoteStrings.noEnquiries, style: QuoteText.body.copyWith(color: Ink3D.sub)));
     return QuotePlainRowsCard(
       margin: DS.insets(t: 10, b: 8),
+      radius: OwnerUi.radius,
       rows: [
         for (final e in items)
           QuotePlainRow(
             title: StayEnquiryFormat.guest(e),
             sub: _sub(e),
             semantics: StayEnquiryFormat.guest(e),
+            trailing: Icon(Icons.chevron_right_rounded, size: DS.s(20), color: Ink3D.hint),
             onTap: () => Navigator.of(context).pop(QuotePrefill.fromEnquiry(e)),
           ),
       ],
@@ -105,5 +108,5 @@ class _QuoteEnquiryPickSheetState extends State<QuoteEnquiryPickSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SheetFrame(tone: ListingTone.forest, title: StayQuoteStrings.chooseEnquiry, child: _body());
+  Widget build(BuildContext context) => SheetFrame(tone: ListingTone.indigo, title: StayQuoteStrings.chooseEnquiry, child: _body());
 }

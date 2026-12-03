@@ -99,10 +99,13 @@ class FakeEngine implements QuoteEngineApi {
   final renderErrors = <Object>[];
   QuoteDoc? lastRendered;
   String? lastFileName;
+  final replaced = <String?>[];
   final deleted = <String>[];
   final opened = <String>[];
   List<QuotePreviewPage> previewPages = const [];
   final previewFailures = <QuoteEngineFailure>[];
+  bool previewTooLong = false;
+  Object? openError;
   int _n = 0;
 
   static QuotePreviewPage tinyPage() => QuotePreviewPage(width: 2, height: 3, rgba: Uint8List(2 * 3 * 4));
@@ -131,12 +134,13 @@ class FakeEngine implements QuoteEngineApi {
   Future<QuotePreview> preview(String template, QuoteDoc doc, {required int widthPx, required bool watermark}) async {
     calls.add('preview:$watermark');
     if (previewFailures.isNotEmpty) throw QuoteEngineException(previewFailures.removeAt(0), 'test');
-    return QuotePreview(pages: previewPages, fit: 0);
+    return QuotePreview(pages: previewPages, fit: 0, tooLong: previewTooLong);
   }
 
   @override
-  Future<QuoteFile> render(String template, QuoteDoc doc, {required String fileName}) async {
+  Future<QuoteFile> render(String template, QuoteDoc doc, {required String fileName, String? replaceUri}) async {
     calls.add('render');
+    replaced.add(replaceUri);
     if (renderFailures.isNotEmpty) throw QuoteEngineException(renderFailures.removeAt(0));
     if (renderErrors.isNotEmpty) throw renderErrors.removeAt(0);
     lastRendered = doc;
@@ -148,6 +152,8 @@ class FakeEngine implements QuoteEngineApi {
   @override
   Future<QuoteOpenResult> open(String uri) async {
     opened.add(uri);
+    final e = openError;
+    if (e != null) throw e;
     return QuoteOpenResult.opened;
   }
 
@@ -169,6 +175,7 @@ class FakeSource implements QuoteSource {
   bool bankSaved0;
   bool offline0;
   Object? bankError;
+  Future<void>? imagesGate;
   int refreshes = 0;
   final watchers = <void Function()>[];
 
@@ -233,7 +240,10 @@ class FakeSource implements QuoteSource {
   Future<bool> hasImage(QuoteImageKind kind, int version) async => kind == QuoteImageKind.logo;
 
   @override
-  Future<void> ensureImages(int assetsVersion) async => log.add('images:$assetsVersion');
+  Future<void> ensureImages(int assetsVersion) async {
+    log.add('images:$assetsVersion');
+    await imagesGate;
+  }
 
   @override
   Future<QuoteReserveOutcome> reserve(String documentId, QuoteKind kind) async {

@@ -44,10 +44,8 @@ void main() {
     expect(t.widget<TaxiCalmCard>(find.byType(TaxiCalmCard)).picked, isTrue);
   });
 
-  testWidgets('Use for my trip and busy Call', (t) async {
-    await _pump(t, WayDriverRow(driver: _d(), onTap: () {}, onCall: () {}, callBusy: true, onUse: () {}));
-    expect(find.text('Use for my trip'), findsOneWidget);
-    expect(_action(t, 'Use for my trip').kind, CalmActionKind.plain);
+  testWidgets('busy Call', (t) async {
+    await _pump(t, WayDriverRow(driver: _d(), onTap: () {}, onCall: () {}, callBusy: true));
     expect(_action(t, 'Call').busy, isTrue);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
@@ -84,7 +82,7 @@ void main() {
           t,
           Column(children: [
             WayDriverRow(driver: _d(featured: true), people: 8, noReply: true, bestReason: 'Cheapest for 8 people', onTap: () {}, onCall: () {}, onShortlist: () {}, shortlisted: true),
-            WayDriverRow(driver: _d(vehicle: 'Tempo Traveller'), onTap: () {}, onCall: () {}, onUse: () {}),
+            WayDriverRow(driver: _d(vehicle: 'Tempo Traveller'), onTap: () {}, onCall: () {}),
           ]),
           width: w,
           scale: s,

@@ -135,7 +135,6 @@ abstract final class SocialStringsA {
   static const String notifyNearbyTrips = 'Trips near me';
   static const String myTrips = 'My Trips';
   static const String jobs = 'Jobs';
-  static const String myJourneys = 'My Journeys';
   static const String myReports = 'My Reports';
   static const String contactSupport = 'Contact Support';
   static const String rateApp = 'Rate App';

@@ -595,8 +595,6 @@ class NotificationService extends GetxService {
     AppRoutes.taxiWays,
     AppRoutes.journeyPlan,
     AppRoutes.journeyRoad,
-    AppRoutes.myJourneys,
-    AppRoutes.savedJourney,
     AppRoutes.tripStay,
     AppRoutes.tripReplies,
     AppRoutes.stayEnquiries,
@@ -636,8 +634,6 @@ class NotificationService extends GetxService {
   static const _refreshInPlaceRoutes = {
     AppRoutes.stayEnquiries,
     AppRoutes.tripLeads,
-    AppRoutes.myJourneys,
-    AppRoutes.savedJourney,
     AppRoutes.tripReplies,
     AppRoutes.myEnquiries,
     AppRoutes.tripTaxiStatus,
@@ -903,11 +899,10 @@ class NotificationService extends GetxService {
     final current = Get.arguments;
     final open = current is Map ? current : const <String, dynamic>{};
     if (route == OutingRouteNames.myOutings && _outingKindOf(args) != _outingKindOf(open)) return false;
-    for (final key in const ['tripId', 'day', 'journeyId', 'tab']) {
+    for (final key in const ['tripId', 'day', 'tab']) {
       final want = args?[key];
       if (want == null) continue;
-      var have = open[key];
-      if (key == 'journeyId') have ??= open['id'] ?? (current is String ? current : null);
+      final have = open[key];
       if (have?.toString() != want.toString()) return false;
     }
     return true;

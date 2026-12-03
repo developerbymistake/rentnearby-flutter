@@ -143,6 +143,26 @@ abstract final class StayQuoteStrings {
   static const remove = 'Remove';
   static const edit = 'Edit';
 
+  // Form: optional rows and their closed values
+  static const phoneAndBooked = 'Phone and booked by';
+  static const guestsAndMeal = 'Guests and meal plan';
+  static const discountAndGst = 'Discount and GST';
+  static const dateAndValidity = 'Date and validity';
+  static const none = 'None';
+  static const mySavedText = 'My saved text';
+  static const changedForDoc = 'Changed for this document';
+  static const noDrafts = 'No drafts.';
+  static String _count(int n, String one) => n == 1 ? '$n $one' : '$n ${one}s';
+  static String guestsValue(int adults, int kids, int rooms, String? meal) => [
+        [_count(adults, 'adult'), if (kids > 0) _count(kids, 'kid')].join(', '),
+        if (rooms > 0) _count(rooms, 'room'),
+        ?meal,
+      ].join(' · ');
+  static String discountValue(String amount) => '$discount $amount';
+  static String paymentsValue(String received, String left) => '$received · balance $left';
+  static String dateValue(DateTime date, DateTime till) => '${dayMonth(date)} · valid till ${dayMonth(till)}';
+  static String numberOnDownload(String number) => '$number · $givenOnDownload';
+
   // Form errors
   static const errGuest = 'Enter the guest name.';
   static const errLines = 'Add at least one line.';
@@ -206,6 +226,7 @@ abstract final class StayQuoteStrings {
   static const offlineDownload = 'You are offline. Connect to download. Your quotation is saved on this phone.';
   static const renderFailed = 'Could not make the PDF. Try again.';
   static const tryAgain = 'Try again';
+  static String errorCode(String code) => 'Error code: $code';
   static const tooLong = 'This document is too long for two pages. Shorten the terms or remove a line.';
   static const unsupported = 'Update Android System WebView from Play Store to make PDFs.';
   static const noPdfApp = 'No app to open PDFs. You can find the file in Downloads.';

@@ -209,8 +209,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final rows = <({String art, String title, String route})>[
             if (_auth.canOpenRoute(OutingRouteNames.myOutings)) (art: ListingArt.luggage, title: 'My Trips', route: OutingRouteNames.myOutings),
             if (_auth.jobsBrowseEnabled && ProfileRows.showsJobsFeed(_auth.shellKind.value)) (art: ListingArt.briefcase, title: 'Jobs', route: AppRoutes.jobs),
-            if (_auth.canOpenRoute(AppRoutes.myJourneys))
-              (art: ListingArt.compass, title: 'My Journeys', route: AppRoutes.myJourneys),
             (art: ListingArt.warning, title: 'My Reports', route: AppRoutes.myFiledReports),
           ];
           return _sectionGroup('ACTIVITY', [

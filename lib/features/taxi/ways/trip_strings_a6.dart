@@ -1,14 +1,9 @@
 import '../../trip/utils/trip_format.dart';
-import '../taxi_option_sets.dart';
 import 'models/taxi_ways_models.dart';
 
 class TripStringsA6 {
   static String carsPerLeg(int n) => '$n cars for each drive';
   static String? legSeats(WayLeg leg) => leg.carsNeeded <= 1 ? null : (leg.seatsNote ?? carsPerLeg(leg.carsNeeded));
-  static String seatsNote(int? seats, int cars, int people) {
-    final s = seats == null ? '' : 'Seats ${TaxiOptionSets.seatsLabel(seats)} · ';
-    return '$s$cars ${cars == 1 ? 'car' : 'cars'} for $people';
-  }
 
   static const String journeyGoneTitle = "Couldn't open this journey";
   static const String journeyGoneBody = 'The ways list changed. Your picks are safe.';

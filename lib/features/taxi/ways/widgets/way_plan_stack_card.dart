@@ -12,9 +12,6 @@ class WayPlanCardFrame extends StatelessWidget {
   final int planIndex;
   final String? bestReason;
   final VoidCallback onOpen;
-  final VoidCallback? onUse;
-  final bool useBusy;
-  final bool useNote;
   final Widget child;
 
   const WayPlanCardFrame({
@@ -24,9 +21,6 @@ class WayPlanCardFrame extends StatelessWidget {
     required this.onOpen,
     required this.child,
     this.bestReason,
-    this.onUse,
-    this.useBusy = false,
-    this.useNote = false,
   });
 
   ListingTone get _tone => bestReason != null ? ListingTone.coral : [ListingTone.cB, ListingTone.cC, ListingTone.cD][planIndex.abs() % 3];
@@ -48,7 +42,6 @@ class WayPlanCardFrame extends StatelessWidget {
 
   List<WayButton> _buttons() {
     final drivers = [for (final l in plan.legs) ?l.firstDriver];
-    final use = onUse;
     return [
       for (final d in drivers) ...[
         WayButton(
@@ -61,7 +54,6 @@ class WayPlanCardFrame extends StatelessWidget {
             onTap: () => JourneyDriverCard.whatsApp(d),
           ),
       ],
-      if (use != null) WayButton(label: TaxiWaysStrings.savePlan, onTap: use, busy: useBusy),
       WayButton(label: TaxiWaysStrings.openJourney, onTap: onOpen, full: true),
     ];
   }
@@ -81,7 +73,6 @@ class WayPlanCardFrame extends StatelessWidget {
       bestLabel: reason != null ? TaxiWaysStrings.bestWay : null,
       rows: _rows(),
       buttons: _buttons(),
-      note: useNote && onUse != null ? TaxiWaysStrings.useNote : null,
       onTap: onOpen,
     );
   }
@@ -92,9 +83,6 @@ class WayPlanStackCard extends StatelessWidget {
   final int planIndex;
   final String? bestReason;
   final VoidCallback onOpen;
-  final VoidCallback? onUse;
-  final bool useBusy;
-  final bool useNote;
 
   const WayPlanStackCard({
     super.key,
@@ -102,9 +90,6 @@ class WayPlanStackCard extends StatelessWidget {
     required this.planIndex,
     required this.onOpen,
     this.bestReason,
-    this.onUse,
-    this.useBusy = false,
-    this.useNote = false,
   });
 
   static String driverLabel(WayLeg leg) {
@@ -120,9 +105,6 @@ class WayPlanStackCard extends StatelessWidget {
         planIndex: planIndex,
         bestReason: bestReason,
         onOpen: onOpen,
-        onUse: onUse,
-        useBusy: useBusy,
-        useNote: useNote,
         child: const SizedBox.shrink(),
       );
 }

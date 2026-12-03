@@ -20,4 +20,14 @@ void main() {
     expect(t.route, OutingRouteNames.page);
     expect(t.args, {OutingRouteArgs.tripId: 't1'});
   });
+
+  test('notices for the removed saved journey pages open taxi browse', () {
+    for (final old in ['/my-journeys', '/saved-journey']) {
+      expect(AppRoutes.isRegistered(old), isFalse, reason: old);
+      final t = AppRoutes.liveTarget(old, {'journeyId': 'j1', 'id': 'j1'})!;
+      expect(t.route, AppRoutes.taxiBrowse, reason: old);
+      expect(t.args, isNull, reason: old);
+    }
+    expect(AppRoutes.isRegistered(AppRoutes.taxiBrowse), isTrue);
+  });
 }

@@ -6,7 +6,6 @@ import 'change_driver_sheet.dart';
 import 'models/taxi_ways_models.dart';
 import 'taxi_ways_repository.dart';
 import 'taxi_ways_strings.dart';
-import 'way_actions.dart';
 
 class JourneyPlanController extends GetxController {
   JourneyPlanController(this.args, {TaxiWaysRepository repo = const TaxiWaysRepository()})
@@ -18,25 +17,12 @@ class JourneyPlanController extends GetxController {
   final TaxiWaysRepository _repo;
   final Rx<WayPlan> plan;
   final RxMap<int, WayDriver> chosen;
-  final busy = <String>{}.obs;
   final loading = false.obs;
   final offline = false.obs;
   final refreshFailed = false.obs;
   final notFound = false.obs;
 
-  late final WayActions actions = WayActions(
-    tripId: args.tripId,
-    tripRole: args.tripRole,
-    tripLegIndex: args.tripLegIndex,
-    date: () => args.date,
-    people: () => args.people,
-    chosenOf: (_) => Map<int, WayDriver>.from(chosen),
-    busy: busy,
-  );
-
   String get planKey => args.planKey;
-
-  bool get isBusy => busy.contains(planKey);
 
   @override
   void onInit() {
@@ -103,8 +89,4 @@ class JourneyPlanController extends GetxController {
     final picked = await ChangeDriverSheet.show(context, leg: leg, people: args.people, current: chosen[leg.index]);
     if (picked != null) choose(leg.index, picked);
   }
-
-  Future<void> useForTrip(BuildContext context) => actions.useForTrip(plan.value, context: context);
-
-  Future<void> saveJourney() => actions.saveJourney(plan.value);
 }

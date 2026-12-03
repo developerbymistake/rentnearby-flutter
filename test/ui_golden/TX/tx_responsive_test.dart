@@ -62,7 +62,7 @@ void main() {
                 child: Column(children: [
                   JourneyDriverCard(
                       driver: _driver, otherCount: 3, onChange: () {}, onTap: () {}, selected: true, seatsNote: 'Seats 7, you need 9'),
-                  WayPlanRibbonCard(plan: plan2, planIndex: 0, bestReason: 'Lowest fare', onOpen: () {}, onUse: () {}),
+                  WayPlanRibbonCard(plan: plan2, planIndex: 0, bestReason: 'Lowest fare', onOpen: () {}),
                   SizedBox(height: 300, child: ListView(scrollDirection: Axis.horizontal, children: [LocalTaxiRailCard(item: taxi)])),
                 ]),
               ),

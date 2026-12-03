@@ -5,10 +5,7 @@ class TripStringsStepsA3 {
   static const String gettingThere = 'Getting there';
   static const String gettingThereCaps = 'GETTING THERE';
   static const String comingBackCaps = 'COMING BACK';
-  static const String useForMyTrip = 'Use for my trip';
   static const String arrangeMyself = TripStateLabels.arrangeMyself;
-  static const String inYourTrip = 'In your trip';
-  static const String alsoRemovedFromTrip = 'It is also removed from your trip.';
 
   static const String seeWays = 'See ways to go';
   static const String noWaysYet = 'No ways yet';

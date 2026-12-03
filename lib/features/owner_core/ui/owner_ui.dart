@@ -50,7 +50,7 @@ class OwnerBlueFrame extends StatelessWidget {
 }
 
 class OwnerPlainFrame extends StatelessWidget {
-  const OwnerPlainFrame({super.key, required this.title, required this.child, this.subtitle, this.onBack, this.showIcons = true});
+  const OwnerPlainFrame({super.key, required this.title, required this.child, this.subtitle, this.onBack, this.showIcons = true, this.trailing});
 
   static const Key backKey = ValueKey('owner_header_back');
 
@@ -61,6 +61,8 @@ class OwnerPlainFrame extends StatelessWidget {
 
   /// Bell and chats beside a back header; the tab roots (no back) always have them.
   final bool showIcons;
+
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +81,7 @@ class OwnerPlainFrame extends StatelessWidget {
         children: [
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3,
-            child: _BackHeader(title: title, subtitle: subtitle, onBack: back, showIcons: showIcons),
+            child: _BackHeader(title: title, subtitle: subtitle, onBack: back, showIcons: showIcons, trailing: trailing),
           ),
           Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: page)),
         ],
@@ -89,23 +91,27 @@ class OwnerPlainFrame extends StatelessWidget {
 }
 
 class _BackHeader extends StatelessWidget {
-  const _BackHeader({required this.title, required this.subtitle, required this.onBack, required this.showIcons});
+  const _BackHeader({required this.title, required this.subtitle, required this.onBack, required this.showIcons, this.trailing});
 
   final String title;
   final String? subtitle;
   final VoidCallback onBack;
   final bool showIcons;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final line = subtitle;
+    final end = trailing;
+    final drop = end != null && (MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(10) > 11.5);
     return ColoredBox(
       color: OwnerUi.headerFill,
       child: SafeArea(
         bottom: false,
         child: Padding(
           padding: DS.insets(l: 18, t: 10, r: 18, b: 14, scaled: false),
-          child: Row(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Row(
             children: [
               ChatRoundButton3D(
                   key: OwnerPlainFrame.backKey, icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: ListingTone.indigo, size: HeaderButton3D.size, scaled: false),
@@ -127,12 +133,15 @@ class _BackHeader extends StatelessWidget {
                   ],
                 ),
               ),
+              if (end != null && !drop) ...[SizedBox(width: DS.s(10, scaled: false)), end],
               if (showIcons) ...[
                 SizedBox(width: DS.s(10, scaled: false)),
                 const TabHeaderIcons(),
               ],
             ],
           ),
+          if (drop) end,
+          ]),
         ),
       ),
     );

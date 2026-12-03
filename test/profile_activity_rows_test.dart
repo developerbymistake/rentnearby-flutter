@@ -1,4 +1,3 @@
-import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
@@ -57,32 +56,24 @@ void main() {
   setUpAll(loadRealFonts);
   tearDown(Get.reset);
 
-  testWidgets('Seeker with the Taxi tab on sees My Trips first, then Jobs, My Journeys, My Reports', (t) async {
+  testWidgets('Seeker sees My Trips first, then Jobs and My Reports, and no My Journeys', (t) async {
     await _open(t);
-    expect(_activity(t), ['My Trips', 'Jobs', 'My Journeys', 'My Reports']);
+    expect(_activity(t), ['My Trips', 'Jobs', 'My Reports']);
   });
 
-  testWidgets('Seeker with the Taxi tab off does not see My Journeys', (t) async {
+  testWidgets('Seeker with the Taxi tab off keeps the same rows', (t) async {
     await _open(t, tabsOff: {AppTabKeys.taxi});
     expect(_activity(t), ['My Trips', 'Jobs', 'My Reports']);
   });
 
-  testWidgets('Seeker with Stays off loses Jobs but keeps My Trips and My Journeys', (t) async {
+  testWidgets('Seeker with Stays off loses Jobs but keeps My Trips', (t) async {
     await _open(t, tabsOff: {AppTabKeys.stays});
-    expect(_activity(t), ['My Trips', 'My Journeys', 'My Reports']);
+    expect(_activity(t), ['My Trips', 'My Reports']);
   });
 
-  testWidgets('Taxi driver has no My Trips and no My Journeys', (t) async {
+  testWidgets('Taxi driver has no My Trips', (t) async {
     await _open(t, driver: true);
     expect(_activity(t), ['Jobs', 'My Reports']);
   });
 
-  testWidgets('My Journeys follows the route guard, not the driver role', (t) async {
-    final tabs = await _open(t);
-    final auth = Get.find<AuthController>();
-    expect(auth.canListTaxis.value, isFalse);
-    expect(auth.canOpenRoute(AppRoutes.myJourneys), isTrue);
-    tabs.off.add(AppTabKeys.taxi);
-    expect(auth.canOpenRoute(AppRoutes.myJourneys), isFalse);
-  });
 }

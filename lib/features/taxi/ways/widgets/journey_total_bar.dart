@@ -4,41 +4,10 @@ import 'package:bakhli/design/extra/ext_journeys.dart';
 import '../../../../models/browse_item.dart';
 import '../taxi_ways_strings.dart';
 
-class JourneyPrimaryButton extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final bool busy;
-
-  const JourneyPrimaryButton({super.key, required this.label, required this.onPressed, this.busy = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return GradientPillButton(
-      tone: ListingTone.coral,
-      label: label,
-      loading: busy,
-      height: 52,
-      fontSize: 15,
-      onTap: busy ? null : onPressed,
-    );
-  }
-}
-
 class JourneyTotalBar extends StatelessWidget {
   final int total;
-  final VoidCallback? onSave;
-  final VoidCallback? onUse;
-  final String? useLabel;
-  final bool busy;
 
-  const JourneyTotalBar({
-    super.key,
-    required this.total,
-    this.onSave,
-    this.onUse,
-    this.useLabel,
-    this.busy = false,
-  });
+  const JourneyTotalBar({super.key, required this.total});
 
   @override
   Widget build(BuildContext context) {
@@ -58,10 +27,6 @@ class JourneyTotalBar extends StatelessWidget {
           Text(BrowseItem.inr(total), style: Ink3D.text(26, FontWeight.w700, tone.text)),
         ]),
         Gap.v(12),
-        if (onUse != null)
-          JourneyPrimaryButton(label: useLabel ?? '', onPressed: onUse, busy: busy)
-        else if (onSave != null)
-          JourneyPrimaryButton(label: TaxiWaysStrings.saveJourney, onPressed: onSave, busy: busy),
         const JourneyPayLine(TaxiWaysStrings.payLine),
       ],
     );

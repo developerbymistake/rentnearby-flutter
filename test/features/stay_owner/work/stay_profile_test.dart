@@ -43,7 +43,7 @@ void _setUp({ShellKind kind = ShellKind.stayOwner, bool payment = true, String r
 }
 
 List<String> _activity(WidgetTester t) {
-  const labels = ['Plan a trip', 'My Trips', 'Jobs', 'My Journeys', 'My Reports'];
+  const labels = ['Plan a trip', 'My Trips', 'Jobs', 'My Reports'];
   final found = <MapEntry<String, double>>[];
   for (final l in labels) {
     final f = find.text(l);

@@ -7,7 +7,6 @@ import '../../taxi_option_sets.dart';
 import '../models/taxi_ways_models.dart';
 import '../taxi_ways_strings.dart';
 import '../../../trip/trip_strings_algo_aa.dart';
-import '../../../trip/trip_strings_steps_a3.dart';
 import '../../../trip/trip_strings_shortlist.dart';
 
 class WayDriverRow extends StatelessWidget {
@@ -17,8 +16,6 @@ class WayDriverRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onCall;
   final bool callBusy;
-  final VoidCallback? onUse;
-  final bool useBusy;
   final VoidCallback? onShortlist;
   final bool shortlisted;
   final bool shortlistBusy;
@@ -34,8 +31,6 @@ class WayDriverRow extends StatelessWidget {
     this.bestReason,
     this.onCall,
     this.callBusy = false,
-    this.onUse,
-    this.useBusy = false,
     this.onShortlist,
     this.shortlisted = false,
     this.shortlistBusy = false,
@@ -88,9 +83,7 @@ class WayDriverRow extends StatelessWidget {
             onTap: onShortlist,
             selected: shortlisted,
             busy: shortlistBusy,
-          )
-        else if (onUse != null)
-          CalmAction(kind: CalmActionKind.plain, icon: Icons.bookmark_add_outlined, label: TripStringsStepsA3.useForMyTrip, onTap: onUse, busy: useBusy),
+          ),
       ],
       picked: shortlisted,
       onTap: onTap,

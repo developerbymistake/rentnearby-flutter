@@ -191,4 +191,19 @@ void main() {
     expect(c.doc().toJson()['assetsVersion'], 3);
     expect(c.doc(assetsVersion: 4).toJson()['assetsVersion'], 4);
   });
+
+  test('a drafted payment joins only on commit and the limit of 6 holds at commit', () {
+    final c = make();
+    final p = c.draftPayment(QuotePayKind.cash)!;
+    expect(c.draft.value.payments, isEmpty);
+    expect(p.label, StayQuoteStrings.payCashLabel);
+    expect(c.commitPayment(p.copyWith(amount: 500)), isTrue);
+    expect(c.draft.value.payments.single.amount, 500);
+    for (var i = 0; i < QuoteLimits.maxPayments; i++) {
+      c.commitPayment(p);
+    }
+    expect(c.draft.value.payments.length, QuoteLimits.maxPayments);
+    expect(c.commitPayment(p), isFalse);
+    expect(c.draftPayment(QuotePayKind.upi), isNull);
+  });
 }

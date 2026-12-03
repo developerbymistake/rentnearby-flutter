@@ -88,8 +88,6 @@ class AppRoutes {
   static const String taxiWays = '/taxi-ways';
   static const String journeyPlan = '/journey-plan';
   static const String journeyRoad = '/journey-road';
-  static const String myJourneys = '/my-journeys';
-  static const String savedJourney = '/saved-journey';
 
   static const String tripStay = '/trip-stay';
   static const String tripReplies = '/trip-replies';
@@ -191,8 +189,6 @@ class AppRoutes {
     tripExpense,
     tripSettle,
     tripMoneySummary,
-    myJourneys,
-    savedJourney,
     settings,
     notificationSettings,
     editProfile,
@@ -245,8 +241,6 @@ class AppRoutes {
     taxiRouteResults: AppTabKeys.taxi,
     journeyPlan: AppTabKeys.taxi,
     journeyRoad: AppTabKeys.taxi,
-    myJourneys: AppTabKeys.taxi,
-    savedJourney: AppTabKeys.taxi,
     tripLeads: AppTabKeys.taxi,
     taxiRequestRing: AppTabKeys.taxi,
     taxiRequests: AppTabKeys.taxi,
@@ -303,6 +297,7 @@ class AppRoutes {
       '/people' || '/buddies' || '/close-friends' || '/follow-list' || '/add-buddies' => OutingRouteNames.friends,
       '/follow-requests' => OutingRouteNames.friendRequests,
       '/seeker-plus' => plansBilling,
+      '/my-journeys' || '/saved-journey' => taxiBrowse,
       '/post-trip' || '/trip-where' => OutingRouteNames.create,
       _ => null,
     };

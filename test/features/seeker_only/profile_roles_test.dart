@@ -62,13 +62,13 @@ Future<void> _finish(WidgetTester t) async {
   expect(t.takeException(), isNull);
 }
 
-const _travellerTexts = [BuddyStrings.sectionUsername, _username, 'My Trips', 'My Journeys'];
+const _travellerTexts = [BuddyStrings.sectionUsername, _username, 'My Trips'];
 
 void main() {
   setUpAll(loadRealFonts);
   tearDown(Get.reset);
 
-  testWidgets('seeker sees BUDDIES, username, Buddies, My Trips and My Journeys', (t) async {
+  testWidgets('seeker sees BUDDIES, username, Buddies and My Trips', (t) async {
     _setUp(UserRoleKeys.seeker, ShellKind.seeker);
     await _open(t);
     for (final text in _travellerTexts) {

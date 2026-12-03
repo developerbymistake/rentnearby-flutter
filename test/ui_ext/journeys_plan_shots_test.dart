@@ -121,7 +121,7 @@ void main() {
         await settlePhone(t);
         await shot(t, 'plan_$tag');
         expect(find.text('2 other drivers', skipOffstage: false), findsOneWidget);
-        expect(find.text('Save journey'), findsOneWidget);
+        expect(find.text('Save journey'), findsNothing);
         await _scroll(t, 3000);
         await shot(t, 'plan_end_$tag');
         expect(t.takeException(), isNull);
@@ -133,7 +133,7 @@ void main() {
       await pumpPhone(t, _host(_args(trip: true), const JourneyPlanScreen()));
       await settlePhone(t);
       await shot(t, 'plan_trip');
-      expect(find.text('Use for my trip'), findsOneWidget);
+      expect(find.text('Use for my trip'), findsNothing);
       await t.ensureVisible(find.text('Change car here'));
       await _scroll(t, t.state<ScrollableState>(find.byType(Scrollable).first).position.pixels - 160);
       await settlePhone(t);

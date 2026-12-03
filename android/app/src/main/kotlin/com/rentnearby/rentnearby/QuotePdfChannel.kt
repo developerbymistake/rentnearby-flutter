@@ -26,6 +26,7 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.os.Environment
 import android.os.Handler
+import android.os.SystemClock
 import android.util.Log
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -37,6 +38,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceResponse
@@ -77,7 +79,13 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         private const val MAX_QUEUE = 4
         private const val MAX_NAME = 76
         private const val LOW_RAM_WIDTH = 720
-        private const val JS_TIMEOUT_MS = 8000L
+        private const val JS_TIMEOUT_MS = 10_000L
+        private const val COLD_EXTRA_MS = 10_000L
+        private const val PRINT_TIMEOUT_MS = 12_000L
+        private const val RASTER_TIMEOUT_MS = 20_000L
+        private const val HARD_CAP_MS = 52_000L
+        private const val BLANK_RETRY_MS = 400L
+        private const val INK_MIN = 12
         private const val DRAW_FALLBACK_MS = 1200L
         private const val TAG = "QuotePdf"
         private const val RENDER_TIMEOUT_MS = 30_000L
@@ -97,7 +105,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
 
     private class Fail(val code: String, message: String = code) : Exception(message)
 
-    private data class Layout(val ok: Boolean, val pages: Int, val fit: Int, val reason: String?)
+    private data class Layout(val ok: Boolean, val pages: Int, val fit: Int, val reason: String?, val detail: String?)
 
     private class Target(val uri: Uri?, val file: File?, val pfd: ParcelFileDescriptor)
 
@@ -105,9 +113,12 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
 
     // One queued call. A job is live only while it is `current` and unanswered; every async continuation checks
     // that, so a failed, timed-out or cancelled job can never touch the WebView, the next job or Downloads.
-    private inner class Job(val token: Int?, private val timeoutMs: Long, private val result: MethodChannel.Result, private val body: (Job) -> Unit) {
+    private inner class Job(val op: String, val token: Int?, val timeoutMs: Long, private val result: MethodChannel.Result, private val body: (Job) -> Unit) {
         var answered = false
             private set
+        var stage = "start"
+        var dirty = false
+        private var startedAt = 0L
         val targets = ArrayList<Target>()
         val signals = ArrayList<CancellationSignal>()
         private val watchdog = Runnable {
@@ -119,8 +130,16 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
 
         val alive: Boolean get() = !answered && current === this
 
+        fun rearm(ms: Long) {
+            if (answered) return
+            main.removeCallbacks(watchdog)
+            val left = startedAt + HARD_CAP_MS - SystemClock.elapsedRealtime()
+            main.postDelayed(watchdog, ms.coerceAtMost(left).coerceAtLeast(0L))
+        }
+
         fun start() {
             current = this
+            startedAt = SystemClock.elapsedRealtime()
             main.postDelayed(watchdog, timeoutMs)
             guard { body(this) }
         }
@@ -129,7 +148,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         fun refuse(fail: Fail) {
             if (answered) return
             answered = true
-            result.error(fail.code, fail.message, null)
+            result.error(fail.code, fail.message, diag(op, "queued", fail.message))
         }
 
         fun done(value: Any?, fail: Fail?) {
@@ -144,9 +163,12 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 current = null
                 running = false
             }
+            if (dirty || fail?.code == "RenderFailed") destroyWebView()
             if (fail != null) {
+                val code = diag(op, stage, fail.message)
                 Log.w(TAG, "quote job failed: ${fail.code} ${fail.message}")
-                result.error(fail.code, fail.message, null)
+                Log.w(TAG, "quote diag: $code ${SystemClock.elapsedRealtime() - startedAt}ms")
+                result.error(fail.code, fail.message, code)
             } else {
                 result.success(value)
             }
@@ -163,6 +185,10 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
             } catch (e: OutOfMemoryError) {
                 done(null, Fail("RenderFailed", "memory"))
             } catch (e: Exception) {
+                Log.w(TAG, "quote error at $op/$stage", e)
+                done(null, Fail("RenderFailed", "${e.javaClass.simpleName}: ${e.message}"))
+            } catch (e: Error) {
+                Log.w(TAG, "quote error at $op/$stage", e)
                 done(null, Fail("RenderFailed", e.javaClass.simpleName))
             }
         }
@@ -186,6 +212,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
     @Volatile private var imgUser: String? = null
     @Volatile private var imgVersion = 0
     private var seq = 0
+    private var webViewMajor = "?"
 
     init {
         channel.setMethodCallHandler(this)
@@ -202,7 +229,14 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 "clearUser" -> clearUser(call, result)
                 "warmUp" -> enqueue(call, result, STEP_TIMEOUT_MS) { job -> warmUp(job, call.argument<String>("template")) }
                 "layout" -> enqueue(call, result, STEP_TIMEOUT_MS) { job -> layoutCall(job, call) }
-                "preview" -> enqueue(call, result, STEP_TIMEOUT_MS) { job -> previewCall(job, call) }
+                "preview" -> {
+                    dropOlderPreviews()
+                    enqueue(call, result, STEP_TIMEOUT_MS) { job -> previewCall(job, call) }
+                }
+                "log" -> {
+                    Log.w(TAG, (call.argument<String>("message") ?: "").take(500))
+                    result.success(null)
+                }
                 "render" -> enqueue(call, result, RENDER_TIMEOUT_MS) { job -> renderCall(job, call) }
                 "cancel" -> {
                     cancel(call.argument<Int>("job"))
@@ -218,9 +252,23 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 else -> result.notImplemented()
             }
         } catch (e: Fail) {
-            result.error(e.code, e.message, null)
+            Log.w(TAG, "quote call failed: ${call.method} ${e.code} ${e.message}")
+            result.error(e.code, e.message, diag(call.method, "call", e.message))
         } catch (e: Exception) {
-            result.error("RenderFailed", e.javaClass.simpleName, null)
+            Log.w(TAG, "quote call failed: ${call.method}", e)
+            result.error("RenderFailed", "${e.javaClass.simpleName}: ${e.message}", diag(call.method, "call", e.javaClass.simpleName))
+        }
+    }
+
+    private fun diag(op: String, stage: String, reason: String?): String {
+        val short = (reason ?: "").replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().take(28)
+        return "$op/$stage/$short/A${Build.VERSION.SDK_INT}/W$webViewMajor"
+    }
+
+    private fun dropOlderPreviews() {
+        queue.filter { it.op == "preview" }.forEach {
+            queue.remove(it)
+            it.refuse(Fail("Superseded", "superseded"))
         }
     }
 
@@ -230,7 +278,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
             return
         }
         releaseWhenIdle = false
-        queue.addLast(Job(call.argument<Int>("job"), timeoutMs, result, body))
+        queue.addLast(Job(call.method, call.argument<Int>("job"), timeoutMs, result, body))
         next()
     }
 
@@ -387,6 +435,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         view.isVerticalScrollBarEnabled = false
         view.isHorizontalScrollBarEnabled = false
         view.setBackgroundColor(Color.WHITE)
+        webViewMajor = Regex("Chrome/(\\d+)").find(view.settings.userAgentString ?: "")?.groupValues?.get(1) ?: "?"
         view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean = true
@@ -399,6 +448,14 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 val r = onReady
                 onReady = null
                 r?.invoke()
+            }
+
+            override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) pageFailed(v, "page error ${error.errorCode}")
+            }
+
+            override fun onReceivedHttpError(v: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+                if (request.isForMainFrame) pageFailed(v, "page http ${errorResponse.statusCode}")
             }
 
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail?): Boolean {
@@ -442,11 +499,20 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         onReady = null
         holder?.let { (it.parent as? ViewGroup)?.removeView(it) }
         holder = null
-        try {
-            view.stopLoading()
-            view.destroy()
-        } catch (_: Exception) {
+        main.post {
+            try {
+                view.stopLoading()
+                view.destroy()
+            } catch (_: Exception) {
+            }
         }
+    }
+
+    private fun pageFailed(v: WebView, reason: String) {
+        if (v !== webView) return
+        Log.w(TAG, reason)
+        destroyWebView()
+        current?.done(null, Fail("RenderFailed", reason))
     }
 
     private fun asset(path: String): ByteArray {
@@ -481,6 +547,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 else -> empty404()
             }
         } catch (e: Exception) {
+            Log.w(TAG, "asset failed: $path ${e.javaClass.simpleName}")
             empty404()
         }
     }
@@ -492,6 +559,8 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
             then()
             return
         }
+        job.stage = "load"
+        job.rearm(job.timeoutMs + COLD_EXTRA_MS)
         template = name
         pageReady = false
         onReady = { job.guard(then) }
@@ -526,6 +595,8 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         loadTemplate(job, name) {
             val view = webView ?: throw Fail("RenderFailed", "gone")
             val id = ++seq
+            job.stage = "fill"
+            job.rearm(job.timeoutMs)
             view.evaluateJavascript("window.__quote&&__quote.render('$b64',$minFit,$id)") { started ->
                 job.guard {
                     if (view !== webView) return@guard
@@ -548,7 +619,8 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                     null
                 }
                 if (state != null && state.optInt("id") == id) {
-                    val layout = Layout(state.optBoolean("ok"), state.optInt("pages"), state.optInt("fit"), state.optString("reason").ifEmpty { null })
+                    val layout = Layout(state.optBoolean("ok"), state.optInt("pages"), state.optInt("fit"), state.optString("reason").ifEmpty { null }, state.optString("detail").ifEmpty { null })
+                    job.rearm(job.timeoutMs)
                     afterDraw(job, view, id) { then(layout) }
                 } else if (System.currentTimeMillis() > until) {
                     job.done(null, Fail("RenderFailed", "js-timeout"))
@@ -561,13 +633,34 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
 
     private fun layoutMap(l: Layout) = mapOf("ok" to l.ok, "pages" to l.pages, "fit" to l.fit, "reason" to l.reason)
 
-    private fun layoutCall(job: Job, call: MethodCall) = fill(job, call, 0) { l -> job.done(layoutMap(l), null) }
+    private fun jsFail(l: Layout) = Fail(l.reason ?: "RenderFailed", l.detail?.let { "js $it" } ?: l.reason ?: "RenderFailed")
+
+    private fun layoutCall(job: Job, call: MethodCall) = fill(job, call, 0) { l ->
+        if (!l.ok && l.reason != "TooLong") job.done(null, jsFail(l)) else job.done(layoutMap(l), null)
+    }
+
+    private fun hasInk(b: Bitmap): Boolean {
+        val row = IntArray(b.width)
+        var ink = 0
+        var y = 0
+        while (y < b.height) {
+            b.getPixels(row, 0, b.width, 0, y, b.width, 1)
+            for (c in row) {
+                if (Color.red(c) < 245 || Color.green(c) < 245 || Color.blue(c) < 245) {
+                    if (++ink >= INK_MIN) return true
+                }
+            }
+            y += 2
+        }
+        return false
+    }
 
     // ---------- preview ----------
 
-    private fun resize(job: Job, w: Int, h: Int, then: () -> Unit) {
+    // The width never changes: a resized width rescales the page by its earlier sizes. Shots scale the canvas instead.
+    private fun resize(job: Job, pages: Int, then: () -> Unit) {
         val view = webView ?: throw Fail("RenderFailed", "gone")
-        view.layoutParams = FrameLayout.LayoutParams(w, h)
+        view.layoutParams = FrameLayout.LayoutParams(PAGE_W, PAGE_H * pages)
         view.requestLayout()
         val id = ++seq
         view.post {
@@ -631,40 +724,61 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         val widthPx = (call.argument<Int>("widthPx") ?: 1080).coerceIn(200, maxWidth)
         val mark = call.argument<Boolean>("watermark") == true
         fill(job, call, 0) { l ->
-            if (!l.ok && l.pages == 0) {
-                job.done(null, Fail(l.reason ?: "RenderFailed"))
+            val tooLong = !l.ok && l.reason == "TooLong"
+            if (!l.ok && !tooLong) {
+                job.done(null, jsFail(l))
                 return@fill
             }
             val pages = l.pages.coerceIn(1, 2)
             val pageH = Math.round(widthPx * PAGE_H.toFloat() / PAGE_W)
             val out = ArrayList<Map<String, Any>>(pages)
-            fun shoot(i: Int) {
+            fun shoot(i: Int, redraw: Boolean) {
                 val view = webView ?: throw Fail("RenderFailed", "gone")
+                job.stage = "shot"
                 val b = shotBitmap(widthPx, pageH)
                 val c = Canvas(b)
                 c.drawColor(Color.WHITE)
                 c.save()
-                c.translate(0f, -(i * pageH).toFloat())
+                c.scale(widthPx.toFloat() / PAGE_W, widthPx.toFloat() / PAGE_W)
+                c.translate(0f, -(i * PAGE_H).toFloat())
                 view.draw(c)
                 c.restore()
-                if (mark) watermark(b, "PREVIEW")
                 val queued = background {
-                    val rgba: ByteArray? = try {
-                        ByteArray(b.byteCount).also { b.copyPixelsToBuffer(ByteBuffer.wrap(it)) }
+                    var blank = false
+                    var rgba: ByteArray? = null
+                    try {
+                        blank = try {
+                            !hasInk(b)
+                        } catch (t: Throwable) {
+                            Log.w(TAG, "blank check skipped: ${t.javaClass.simpleName}")
+                            false
+                        }
+                        if (!blank) {
+                            if (mark) watermark(b, "PREVIEW")
+                            rgba = ByteArray(b.byteCount).also { b.copyPixelsToBuffer(ByteBuffer.wrap(it)) }
+                        }
                     } catch (t: Throwable) {
-                        null
+                        rgba = null
                     }
+                    val pixels = rgba
+                    val empty = blank
                     main.post {
                         job.guard {
-                            if (rgba == null) throw Fail("RenderFailed", "memory")
-                            out.add(mapOf("width" to widthPx, "height" to pageH, "rgba" to rgba))
-                            if (i + 1 < pages) shoot(i + 1) else job.done(mapOf("pages" to out, "fit" to l.fit), null)
+                            if (empty) {
+                                if (!redraw) throw Fail("RenderFailed", "blank page ${i + 1}")
+                                view.invalidate()
+                                main.postDelayed({ job.guard { shoot(i, false) } }, BLANK_RETRY_MS)
+                                return@guard
+                            }
+                            if (pixels == null) throw Fail("RenderFailed", "memory")
+                            out.add(mapOf("width" to widthPx, "height" to pageH, "rgba" to pixels))
+                            if (i + 1 < pages) shoot(i + 1, true) else job.done(mapOf("pages" to out, "fit" to l.fit, "tooLong" to tooLong), null)
                         }
                     }
                 }
                 if (!queued) throw Fail("RenderFailed", "closed")
             }
-            resize(job, widthPx, pageH * pages) { shoot(0) }
+            resize(job, pages) { shoot(0, true) }
         }
     }
 
@@ -679,12 +793,14 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
     }
 
     private fun openTarget(job: Job, name: String): Target {
+        job.stage = "save"
         val t = try {
             createTarget(name)
         } catch (e: Fail) {
             throw e
         } catch (e: Exception) {
-            throw Fail("NoSpace")
+            Log.w(TAG, "create file failed", e)
+            throw Fail("NoSpace", "create ${e.javaClass.simpleName}")
         }
         job.targets.add(t)
         return t
@@ -727,68 +843,114 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         t.file?.delete()
     }
 
-    // Opens the written file and checks page count and A4 size; a stray blank page is a failure. Executor only.
-    private fun verify(t: Target, pages: Int): Boolean {
+    private fun verify(t: Target, pages: Int): String? {
         return try {
             val read = (if (t.uri != null) activity.contentResolver.openFileDescriptor(t.uri, "r") else ParcelFileDescriptor.open(t.file, ParcelFileDescriptor.MODE_READ_ONLY))
-                ?: return false
+                ?: return "unreadable"
             val renderer = PdfRenderer(read)
             try {
-                if (renderer.pageCount != pages) return false
+                if (renderer.pageCount != pages) return "pages ${renderer.pageCount} of $pages"
                 for (i in 0 until renderer.pageCount) {
                     val page = renderer.openPage(i)
-                    val a4 = Math.abs(page.width - PDF_W) <= 2 && Math.abs(page.height - PDF_H) <= 2
-                    page.close()
-                    if (!a4) return false
+                    try {
+                        if (Math.abs(page.width - PDF_W) > 2 || Math.abs(page.height - PDF_H) > 2) return "not A4"
+                        if (drawnBlank(page)) return "blank page ${i + 1}"
+                    } finally {
+                        page.close()
+                    }
                 }
-                true
+                null
             } finally {
                 renderer.close()
                 read.close()
             }
         } catch (e: Exception) {
-            false
+            "unreadable ${e.javaClass.simpleName}"
+        } catch (e: OutOfMemoryError) {
+            "memory"
         }
     }
 
-    private fun checkFile(job: Job, t: Target, written: Boolean, pages: Int, then: (Boolean) -> Unit) {
-        if (!written) return then(false)
+    private fun drawnBlank(page: PdfRenderer.Page): Boolean = try {
+        val thumb = Bitmap.createBitmap(PDF_W / 3, PDF_H / 3, Bitmap.Config.ARGB_8888)
+        try {
+            thumb.eraseColor(Color.WHITE)
+            page.render(thumb, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+            !hasInk(thumb)
+        } finally {
+            thumb.recycle()
+        }
+    } catch (t: Throwable) {
+        Log.w(TAG, "blank check skipped: ${t.javaClass.simpleName}")
+        false
+    }
+
+    private fun checkFile(job: Job, t: Target, written: Boolean, pages: Int, then: (String?) -> Unit) {
+        if (!written) return then("not written")
+        job.stage = "verify"
         val queued = background {
-            val good = verify(t, pages)
-            main.post { job.guard { then(good) } }
+            val problem = verify(t, pages)
+            main.post { job.guard { then(problem) } }
         }
-        if (!queued) then(false)
+        if (!queued) then("closed")
     }
 
-    private fun printE1(job: Job, name: String, t: Target, then: (Boolean) -> Unit) {
-        val view = webView ?: return then(false)
+    private fun printE1(job: Job, name: String, t: Target, then: (printed: Boolean, hung: Boolean, reason: String) -> Unit) {
+        val view = webView ?: return then(false, false, "gone")
+        job.stage = "print"
+        job.rearm(PRINT_TIMEOUT_MS + COLD_EXTRA_MS)
         val attrs = PrintAttributes.Builder()
             .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
             .setResolution(PrintAttributes.Resolution("quote", "quote", 300, 300))
             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
             .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
             .build()
-        val adapter = view.createPrintDocumentAdapter(name)
         val signal = CancellationSignal()
         job.signals.add(signal)
-        QuotePdfPrinter(attrs).print(adapter, t.pfd, signal, object : QuotePdfPrinter.Callback {
-            override fun onDone() {
-                main.post { job.guard { then(true) } }
+        var settled = false
+        var hang: Runnable? = null
+        fun settle(printed: Boolean, hung: Boolean, reason: String) {
+            if (settled) return
+            settled = true
+            hang?.let { main.removeCallbacks(it) }
+            if (reason.isNotEmpty()) Log.w(TAG, "print: $reason")
+            then(printed, hung, reason)
+        }
+        val timer = Runnable {
+            job.guard {
+                if (!settled) {
+                    job.dirty = true
+                    runCatching { signal.cancel() }
+                    settle(false, true, "print hang")
+                }
             }
+        }
+        hang = timer
+        main.postDelayed(timer, PRINT_TIMEOUT_MS)
+        val printStarted = runCatching {
+            val adapter = view.createPrintDocumentAdapter(name)
+            QuotePdfPrinter(attrs).print(adapter, t.pfd, signal, object : QuotePdfPrinter.Callback {
+                override fun onDone() {
+                    main.post { job.guard { settle(true, false, "") } }
+                }
 
-            override fun onFailed(reason: String) {
-                main.post { job.guard { then(false) } }
-            }
-        })
+                override fun onFailed(reason: String) {
+                    main.post { job.guard { settle(false, false, reason) } }
+                }
+            })
+        }
+        printStarted.exceptionOrNull()?.let { settle(false, false, it.javaClass.simpleName) }
     }
 
     // E2: the same WebView drawn page by page into one reused bitmap at 2.5x (one retry at 2x on low memory).
     private fun printE2(job: Job, pages: Int, t: Target, scale: Float, then: (Boolean) -> Unit) {
         val w = Math.round(PAGE_W * scale)
         val h = Math.round(PAGE_H * scale)
-        resize(job, w, h * pages) {
+        resize(job, pages) {
             val view = webView ?: return@resize then(false)
             var bitmap: Bitmap? = null
+            // PdfDocument reads the pixels only in writeTo: every earlier page keeps its own copy until then.
+            val copies = ArrayList<Bitmap>()
             val doc = PdfDocument()
             val bmp: Bitmap = try {
                 val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -798,13 +960,15 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 for (i in 0 until pages) {
                     bc.save()
                     bc.drawColor(Color.WHITE)
-                    bc.translate(0f, -(i * h).toFloat())
+                    bc.scale(scale, scale)
+                    bc.translate(0f, -(i * PAGE_H).toFloat())
                     view.draw(bc)
                     bc.restore()
                     val page = doc.startPage(PdfDocument.PageInfo.Builder(PDF_W, PDF_H, i + 1).create())
                     page.canvas.save()
                     page.canvas.scale(PDF_W.toFloat() / w, PDF_H.toFloat() / h)
-                    page.canvas.drawBitmap(b, 0f, 0f, paint)
+                    val shot = if (i == pages - 1) b else (b.copy(Bitmap.Config.ARGB_8888, false) ?: throw OutOfMemoryError()).also { copies.add(it) }
+                    page.canvas.drawBitmap(shot, 0f, 0f, paint)
                     page.canvas.restore()
                     doc.finishPage(page)
                 }
@@ -812,6 +976,7 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
             } catch (e: OutOfMemoryError) {
                 doc.close()
                 bitmap?.recycle()
+                copies.forEach { it.recycle() }
                 if (scale > 2f) printE2(job, pages, t, 2f, then) else then(false)
                 return@resize
             }
@@ -824,12 +989,14 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
                 } finally {
                     doc.close()
                     bmp.recycle()
+                    copies.forEach { it.recycle() }
                 }
                 main.post { job.guard { then(ok) } }
             }
             if (!queued) {
                 doc.close()
                 bmp.recycle()
+                copies.forEach { it.recycle() }
                 then(false)
             }
         }
@@ -862,43 +1029,80 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         null
     }
 
-    // Executor only. The earlier copy (replace) goes first so the new file keeps the plain name.
-    private fun publish(t: Target, name: String, replace: Uri?): Published {
-        if (t.uri != null) {
+    private class Staged(val commit: () -> Published, val discard: () -> Unit)
+
+    private fun stage(t: Target, name: String, replace: Uri?): Staged {
+        val uri = t.uri
+        if (uri != null) {
             closeQuietly(t.pfd)
-            if (replace != null && replace != t.uri) removeUri(replace)
-            val size = activity.contentResolver.openFileDescriptor(t.uri, "r")?.use { it.statSize } ?: 0L
-            activity.contentResolver.update(t.uri, ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                put(MediaStore.MediaColumns.IS_PENDING, 0)
-            }, null, null)
-            return Published(t.uri, queryName(t.uri) ?: name, size)
+            val size = activity.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: 0L
+            val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            try {
+                activity.contentResolver.update(uri, done, null, null)
+            } catch (e: Exception) {
+                Log.w(TAG, "publish retry: ${e.javaClass.simpleName}")
+                activity.contentResolver.update(uri, done, null, null)
+            }
+            return Staged(
+                commit = {
+                    if (replace != null && replace != uri) {
+                        removeUri(replace)
+                        if (queryName(uri) != name) {
+                            try {
+                                activity.contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name) }, null, null)
+                            } catch (e: Exception) {
+                                Log.w(TAG, "rename failed: ${e.javaClass.simpleName}")
+                            }
+                        }
+                    }
+                    Published(uri, queryName(uri) ?: name, size)
+                },
+                discard = { removeUri(uri) },
+            )
         }
         closeQuietly(t.pfd)
         val src = t.file ?: throw Fail("RenderFailed", "file")
+        val dir: File
+        val temp: File
+        try {
+            @Suppress("DEPRECATION")
+            dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
+            temp = File(dir, name.removeSuffix(".pdf") + "_${System.currentTimeMillis()}.pdf")
+            try {
+                FileInputStream(src).use { input -> FileOutputStream(temp).use { input.copyTo(it) } }
+            } catch (e: Exception) {
+                temp.delete()
+                throw e
+            }
+        } catch (e: SecurityException) {
+            throw Fail("StorageDenied")
+        } finally {
+            src.delete()
+        }
+        return Staged(commit = { register(temp, dir, name, replace) }, discard = { temp.delete() })
+    }
+
+    private fun register(temp: File, dir: File, name: String, replace: Uri?): Published {
         try {
             if (replace != null) removeUri(replace)
-            @Suppress("DEPRECATION")
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
             var out = File(dir, name)
             var n = 1
             while (out.exists()) {
                 out = File(dir, name.removeSuffix(".pdf") + "_$n.pdf")
                 n++
             }
-            FileInputStream(src).use { input -> FileOutputStream(out).use { input.copyTo(it) } }
+            if (!temp.renameTo(out)) out = temp
             val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             @Suppress("DEPRECATION")
             val id = dm.addCompletedDownload(out.name, out.name, true, "application/pdf", out.absolutePath, out.length(), false)
             val uri = dm.getUriForDownloadedFile(id) ?: run {
-                dm.remove(id)
+                // dm.remove deletes the file too: keep it when the earlier copy is already gone.
+                if (replace == null) dm.remove(id)
                 throw Fail("RenderFailed", "uri")
             }
             return Published(uri, out.name, out.length())
         } catch (e: SecurityException) {
             throw Fail("StorageDenied")
-        } finally {
-            src.delete()
         }
     }
 
@@ -912,27 +1116,31 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         fun attempt(minFit: Int, retried: Boolean) {
             fill(job, call, minFit) { l ->
                 if (!l.ok) {
-                    job.done(null, Fail(l.reason ?: "RenderFailed"))
+                    job.done(null, jsFail(l))
                     return@fill
                 }
                 val t = openTarget(job, name)
-                printE1(job, name, t) { printed ->
-                    checkFile(job, t, printed, l.pages) { good ->
-                        if (good) {
+                printE1(job, name, t) { printed, hung, why ->
+                    checkFile(job, t, printed, l.pages) { problem ->
+                        if (problem == null) {
                             finishRender(job, t, name, l, "print", replace)
-                        } else if (!retried && l.fit < 2) {
+                        } else if (!hung && !retried && l.fit < 2) {
                             dropTarget(job, t)
                             attempt(l.fit + 1, true)
                         } else {
                             dropTarget(job, t)
+                            val first = why.ifEmpty { problem }
+                            Log.w(TAG, "print failed ($first), trying the image PDF")
                             val t2 = openTarget(job, name)
+                            job.stage = "raster"
+                            job.rearm(RASTER_TIMEOUT_MS)
                             printE2(job, l.pages, t2, RASTER_SCALE) { ok ->
-                                checkFile(job, t2, ok, l.pages) { good2 ->
-                                    if (good2) {
+                                checkFile(job, t2, ok, l.pages) { problem2 ->
+                                    if (problem2 == null) {
                                         finishRender(job, t2, name, l, "raster", replace)
                                     } else {
                                         dropTarget(job, t2)
-                                        job.done(null, Fail("RenderFailed", "verify"))
+                                        job.done(null, Fail("RenderFailed", "$problem2 after $first"))
                                     }
                                 }
                             }
@@ -944,27 +1152,28 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         attempt(0, false)
     }
 
-    // The target leaves the job's list before publishing; if the job died meanwhile the published file is removed.
+    private fun publishFail(e: Exception): Fail {
+        if (e is Fail) return e
+        Log.w(TAG, "publish failed", e)
+        return Fail("NoSpace", "publish ${e.javaClass.simpleName}")
+    }
+
+    // The target leaves the job's list before publishing. A job that died meanwhile removes only the new file;
+    // the earlier copy is touched only while the job is still alive, and after that the new file is kept.
     private fun finishRender(job: Job, t: Target, name: String, l: Layout, engine: String, replace: Uri?) {
         job.targets.remove(t)
+        job.stage = "publish"
         webView?.layoutParams = FrameLayout.LayoutParams(PAGE_W, PAGE_H)
         val queued = background {
             val outcome: Any = try {
-                publish(t, name, replace)
-            } catch (e: Fail) {
-                dropTarget(t)
-                e
+                stage(t, name, replace)
             } catch (e: Exception) {
                 dropTarget(t)
-                Fail("NoSpace")
+                publishFail(e)
             }
             main.post {
-                if (outcome is Published) {
-                    if (job.alive) {
-                        job.done(mapOf("uri" to outcome.uri.toString(), "displayName" to outcome.displayName, "pages" to l.pages, "engine" to engine, "bytes" to outcome.bytes), null)
-                    } else {
-                        background { removeUri(outcome.uri) }
-                    }
+                if (outcome is Staged) {
+                    commitRender(job, outcome, l, engine)
                 } else if (outcome is Fail) {
                     job.done(null, outcome)
                 }
@@ -973,6 +1182,31 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
         if (!queued) {
             dropTarget(t)
             throw Fail("RenderFailed", "closed")
+        }
+    }
+
+    private fun commitRender(job: Job, staged: Staged, l: Layout, engine: String) {
+        if (!job.alive) {
+            background { staged.discard() }
+            return
+        }
+        val queued = background {
+            val outcome: Any = try {
+                staged.commit()
+            } catch (e: Exception) {
+                publishFail(e)
+            }
+            main.post {
+                if (outcome is Published) {
+                    job.done(mapOf("uri" to outcome.uri.toString(), "displayName" to outcome.displayName, "pages" to l.pages, "engine" to engine, "bytes" to outcome.bytes), null)
+                } else if (outcome is Fail) {
+                    job.done(null, outcome)
+                }
+            }
+        }
+        if (!queued) {
+            staged.discard()
+            job.done(null, Fail("RenderFailed", "closed"))
         }
     }
 
@@ -1001,6 +1235,9 @@ class QuotePdfChannel private constructor(private val activity: Activity, messen
             activity.startActivity(intent)
             result.success(mapOf("opened" to true))
         } catch (e: ActivityNotFoundException) {
+            result.success(mapOf("noApp" to true))
+        } catch (e: Exception) {
+            Log.w(TAG, "open failed", e)
             result.success(mapOf("noApp" to true))
         }
     }
