@@ -267,7 +267,7 @@ class _TripStayScreenState extends State<TripStayScreen> {
           return Column(
             children: [
               Padding(
-                padding: DS.gapInsets(t: 8, b: 8),
+                padding: DS.insets(l: 14, t: 8, r: 14, b: 8),
                 child: Text(TripStringsV2Find.splitNote, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
               ),
               _nightByNight(w),
@@ -284,7 +284,7 @@ class _TripStayScreenState extends State<TripStayScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: DS.gapInsets(t: 16, b: 8),
+              padding: DS.insets(l: 14, t: 16, r: 14, b: 8),
               child: Semantics(
                 header: true,
                 child: Text(TripStringsV2Find.nightLabel(i + 1 + TripClock.daysBetween(t.start ?? night, w.checkIn), TripFormat.shortDate(night)),
@@ -309,14 +309,13 @@ class _TripStayScreenState extends State<TripStayScreen> {
   Widget? _repliesButton(OutingTravel t) => Obx(() {
         final any = _enq.stayRowsOf(t.tripId).any((e) => e.isOpen || e.isConfirmed || e.isBooked);
         if (!any) return const SizedBox.shrink();
-        return Tap3D(
+        return RoundIconButton3D(
           key: TripStayScreen.repliesKey,
-          label: StayAskStrings.replies,
+          asset: ListingArt.clipboard,
+          size: HeaderButton3D.size,
+          scaled: false,
+          semanticsLabel: StayAskStrings.replies,
           onTap: () => TripNavigation.openReplies(t.tripId),
-          child: Container(
-            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow)),
-            child: Center(child: Art3D(asset: ListingArt.clipboard, size: 24, shadowAlpha: 0.2)),
-          ),
         );
       });
 
@@ -356,13 +355,13 @@ class _TripStayScreenState extends State<TripStayScreen> {
               child: CustomScrollView(
                 slivers: [
                   SliverPadding(
-                    padding: DS.gapInsets(l: 20, t: 14, r: 20, b: 16),
+                    padding: DS.gapInsets(t: 14, b: 16),
                     sliver: SliverMainAxisGroup(
                       slivers: [
                         SliverToBoxAdapter(
                           child: Obx(() => _supply.byPlaces.value && _supply.stays.isNotEmpty
                               ? Padding(
-                                  padding: DS.gapInsets(b: 14),
+                                  padding: DS.insets(l: 14, r: 14, b: 14),
                                   child: InfoNote(key: TripStayScreen.sortedKey, text: OutingStrings.sortedByPlaces, tone: _tone),
                                 )
                               : const SizedBox.shrink()),

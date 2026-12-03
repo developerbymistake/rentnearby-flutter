@@ -45,6 +45,7 @@ class ChatBubble3D extends StatelessWidget {
     this.senderColor,
     this.maxWidth,
     this.maskToken,
+    this.onSenderTap,
   });
 
   final ListingTone tone;
@@ -57,6 +58,7 @@ class ChatBubble3D extends StatelessWidget {
   final Color? senderColor;
   final double? maxWidth;
   final String? maskToken;
+  final VoidCallback? onSenderTap;
 
   Widget _body(TextStyle style) {
     final token = maskToken;
@@ -98,7 +100,11 @@ class ChatBubble3D extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (named) ...[
-          Text(sender!, style: Ink3D.text(12.5, FontWeight.w600, senderColor ?? Ink3D.sub)),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onSenderTap,
+            child: Text(sender!, style: Ink3D.text(12.5, FontWeight.w600, senderColor ?? Ink3D.sub)),
+          ),
           SizedBox(height: DS.s(2)),
         ],
         Align(

@@ -29,7 +29,7 @@ abstract final class JobsLook {
 }
 
 class JobsBackButton extends StatelessWidget {
-  const JobsBackButton({super.key, required this.tone, required this.onTap, this.size = 46});
+  const JobsBackButton({super.key, required this.tone, required this.onTap, this.size = HeaderButton3D.size});
 
   final ListingTone tone;
   final VoidCallback? onTap;
@@ -37,7 +37,7 @@ class JobsBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (onTap == null) return SizedBox(width: DS.s(size), height: DS.s(size));
+    if (onTap == null) return SizedBox(width: size, height: size);
     return Tooltip(
       message: 'Back',
       excludeFromSemantics: true,
@@ -46,10 +46,10 @@ class JobsBackButton extends StatelessWidget {
         label: 'Back',
         exclude: true,
         child: Container(
-          width: DS.s(size),
-          height: DS.s(size),
+          width: size,
+          height: size,
           decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: JobsLook.pill),
-          child: Icon(Icons.chevron_left_rounded, size: DS.s(28), color: tone.text),
+          child: Icon(Icons.chevron_left_rounded, size: HeaderButton3D.art, color: tone.text),
         ),
       ),
     );

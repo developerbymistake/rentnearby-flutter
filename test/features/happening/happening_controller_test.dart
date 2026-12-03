@@ -276,7 +276,7 @@ void main() {
     expect(c.view, HappeningView.unsupported);
     await c.teleport(goa);
     expect(c.view, HappeningView.content);
-    expect(c.placeName, 'District 5');
+    expect(c.placeName, 'Goa');
     await c.teleport(nainital);
     expect(c.view, HappeningView.unsupported);
   });
@@ -374,7 +374,7 @@ void main() {
     expect(c.teleportCity.value, goa);
     expect(t.calls.last.params?['cityKey'], goa.key);
     expect(c.district.value?.name, 'District 5');
-    expect(c.placeName, 'District 5');
+    expect(c.placeName, 'Goa');
     final before = happeningCalls(t);
     await c.teleport(nainital);
     expect(c.teleportCity.value, isNull);

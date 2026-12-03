@@ -24,6 +24,7 @@ abstract final class ExpenseStrings {
   static const String add = 'Add';
 
   static const String emptyTitle = 'No expenses yet';
+  static const String noHistory = 'No changes yet';
   static const String emptyLine = 'Add what the group spends, day by day.';
   static String emptyViewer(String owner) => '$owner has not added any expense yet';
 
@@ -48,12 +49,13 @@ abstract final class ExpenseStrings {
   static const String fromBookedStay = 'From your booked stay';
   static String dayDate(int day, DateTime? date) => date == null ? 'Day $day' : 'Day $day · ${BuddyFormat.dayMonth(date)}';
   static const String amount = 'Amount';
-  static const String wholeRupees = 'Whole rupees';
+  static const String amountWhole = 'Amount (whole rupees)';
+  static const String nextWhatFor = 'Next: what was it for?';
   static String amountBox(int? amount) => '${Money.symbol} ${Money.group(amount ?? 0)}';
   static const String whatFor = 'What was it for?';
   static const String titleHint = 'For example, lunch at Mall Road';
-  static const String category = 'Category';
-  static const String linkedTo = 'Linked to';
+  static const String whichDay = 'Which day?';
+  static const String change = 'Change';
   static const String bookedTaxi = 'Booked taxi';
   static const String bookedStay = 'Booked stay';
   static String bookedStayNamed(String name) => 'Booked stay · $name';
@@ -62,10 +64,11 @@ abstract final class ExpenseStrings {
   static const String paidByLabel = 'Paid by';
   static String you(String name) => '$name (you)';
   static const String splitAmong = 'Split among';
-  static const String splitAll = 'All travellers';
-  static const String splitChosen = 'Choose people';
+  static const String splitAll = 'All';
+  static const String splitChosen = 'People';
   static const String splitCustom = 'Custom';
   static const String notInThis = 'Not in this one';
+  static const String enterAmountForShares = 'Enter the amount to see each share';
   static String leftover(int r, String name) => '${BuddyFormat.rupees(r)} left over is added to $name\'s share';
   static String each(int each, int n) => '${BuddyFormat.rupees(each)} each, shared by $n';
   static String sharedBy(int n) => 'Shared by $n';

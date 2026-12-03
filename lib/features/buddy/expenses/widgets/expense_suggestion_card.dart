@@ -25,7 +25,7 @@ class ExpenseSuggestionCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: DesignColors.surface,
           borderRadius: ExpenseShape.corner(40),
-          border: Border.all(color: ExpenseLook.roseBorder, width: DS.s(2)),
+          border: Border.all(color: ExpenseLook.accentBorder, width: DS.s(2)),
           boxShadow: ExpenseShape.card(),
         ),
         child: Column(
@@ -53,7 +53,7 @@ class ExpenseSuggestionCard extends StatelessWidget {
               children: [
                 SmallPill(key: skipKey, label: ExpenseStrings.skip, onTap: onSkip, busy: busy),
                 Gap.h(10),
-                SmallPill(key: addKey, label: ExpenseStrings.add, onTap: onAdd, kind: SmallPillKind.rose),
+                SmallPill(key: addKey, label: ExpenseStrings.add, onTap: onAdd, kind: SmallPillKind.indigo),
               ],
             ),
           ],

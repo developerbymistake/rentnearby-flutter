@@ -11,6 +11,10 @@ class TopRouteObserver extends NavigatorObserver {
     if (route is PageRoute) top.value = route.settings.name;
   }
 
+  // A page leaving may reveal a sheet or dialog: the top page is then the last one still on the stack.
+  static Route<dynamic>? _revealed(Route<dynamic>? previous) =>
+      previous is PageRoute || _pages.isEmpty ? previous : _pages.last;
+
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is PageRoute) _pages.add(route);
@@ -21,7 +25,7 @@ class TopRouteObserver extends NavigatorObserver {
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is PageRoute) {
       _pages.remove(route);
-      _set(previousRoute);
+      _set(_revealed(previousRoute));
     }
   }
 
@@ -29,7 +33,7 @@ class TopRouteObserver extends NavigatorObserver {
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is! PageRoute) return;
     _pages.remove(route);
-    if (route.settings.name == top.value) _set(previousRoute);
+    if (route.settings.name == top.value) _set(_revealed(previousRoute));
   }
 
   @override

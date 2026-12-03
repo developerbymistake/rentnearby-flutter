@@ -6,6 +6,7 @@ import '../design/design.dart';
 import '../design/extra/ext_auth.dart';
 import '../features/social/a/onboarding/onboarding_steps.dart';
 import '../controllers/location_controller.dart';
+import '../features/trip/widgets/hub/hub_art.dart';
 import '../features/owner_core/plan/plan_bindings.dart';
 import '../models/role_model.dart';
 import '../widgets/global_location_gates.dart';
@@ -96,6 +97,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
           for (var i = 0; i < _roles.length; i++) ...[
             if (i > 0) Gap.v(12),
             RoleOptionCard(
+              onboarding: true,
               role: _roles[i],
               selected: _roles[i].key == _selectedKey,
               onTap: () => setState(() => _selectedKey = _roles[i].key),
@@ -106,7 +108,14 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
     }
     return PopScope(
       canPop: _correction,
-      child: OnboardingShell(
+      child: OnbShell.hero(
+        art: HubArt.travelingCouple,
+        artHeight: 132,
+        haloSize: 150,
+        heroTop: 212,
+        titleSize: 22,
+        side: 18,
+        sheetColor: OnbLook.tint,
         segments: _correction ? 0 : ObLook.travellerSegments,
         segment: ObLook.segRole,
         title: 'Select your role',
@@ -116,11 +125,12 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
                 ? 'A later change needs approval.'
                 : 'You can change this once, before you submit.',
         onBack: _correction ? () => Get.back() : null,
-        body: AuthRoleDescLines(descriptions: [for (final r in _roles) r.description], child: list),
+        body: list,
         footer: Obx(() {
           final busy = _auth.isLoading.value;
           final disabled = _loading || _roles.isEmpty || busy;
-          return OnboardingBottom(
+          return OnbBottom(
+            side: 18,
             label: 'Continue',
             loading: busy,
             enabled: !disabled,

@@ -1122,10 +1122,10 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
         Navigator.of(context).maybePop();
       },
       child: Container(
-        width: DS.s(KitMetrics.touch),
-        height: DS.s(KitMetrics.touch),
-          decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(ShadowTokens.elev2)),
-          child: Icon(Icons.chevron_left_rounded, color: _forest.accentDark, size: DS.s(26)),
+        width: HeaderButton3D.size,
+        height: HeaderButton3D.size,
+          decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.whiteBtn)),
+          child: Icon(Icons.chevron_left_rounded, color: _forest.accentDark, size: HeaderButton3D.art),
         ),
       ),
     );

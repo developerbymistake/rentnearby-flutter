@@ -20,8 +20,8 @@ abstract final class TripStringsHub {
   static const String rentalsTitle = 'RENT A BIKE';
   static const String adventuresLine = 'Rafting, trekking, paragliding and more';
   static const String adventuresTitle = 'ADVENTURES';
-  static const String groupsLine = 'Join destination and activity';
-  static const String groupsTitle = 'TRAVEL GROUPS';
+  static const String groupsLine = 'Find people to travel with';
+  static const String groupsTitle = 'JOIN A PLAN';
 
   static const String tourLabel = 'Trips Tour';
 }

@@ -130,7 +130,7 @@ abstract final class PlusGate {
   /// [data] is the refusal data when the server refused (JoinRequestLimit, NewChatLimit, PlusRequired); empty for a pre-check.
   /// [title] / [line] / [art] replace the copy for a caller with its own drawn wording (the free group-chat message C4b, Teleport T1).
   /// [single] = one button (T1); a held or paused account keeps its two buttons.
-  static Future<void> show(BuildContext context, String feature, {Map<String, dynamic> data = const {}, String? title, String? line, String? art, bool single = false}) {
+  static Future<void> show(BuildContext context, String feature, {Map<String, dynamic> data = const {}, String? title, String? line, String? art, bool single = false, ItemKind? kind}) {
     final me = SocialMeController.maybe;
     final key = _paidKey(feature);
     final base = PlusView.of(feature, data: data, limits: me?.itemLimits, paidValue: key == null ? null : SeekerPlanKeys.paid(key), paused: LimitFacts.read().paused);
@@ -145,9 +145,9 @@ abstract final class PlusGate {
           title: view.title,
           body: view.body,
           primaryLabel: PlusView.label(view.primary),
-          onPrimary: () => _run(c, view.primary),
+          onPrimary: () => _run(c, view.primary, kind),
           secondaryLabel: view.secondary == null ? null : PlusView.label(view.secondary!),
-          onSecondary: view.secondary == null ? null : () => _run(c, view.secondary!),
+          onSecondary: view.secondary == null ? null : () => _run(c, view.secondary!, kind),
         ),
       ),
     );
@@ -174,7 +174,7 @@ abstract final class PlusGate {
     return '$line ${base.primary == PlusAction.resumeInPlay ? ItemLimitStrings.resumeToUse : ItemLimitStrings.fixToUse}';
   }
 
-  static void _run(BuildContext c, PlusAction a) {
+  static void _run(BuildContext c, PlusAction a, ItemKind? kind) {
     Navigator.of(c).pop();
     switch (a) {
       case PlusAction.getPlus:
@@ -183,7 +183,7 @@ abstract final class PlusGate {
       case PlusAction.resumeInPlay:
         actions.openManagePlay();
       case PlusAction.seeMyRequests:
-        actions.openSentRequests();
+        actions.openSentRequests(kind: kind);
       default:
         break;
     }

@@ -225,15 +225,15 @@ void main() {
   tearDown(Get.reset);
 
   group('basic details (new user)', () {
-    testWidgets('the photo row is the first block, above the phone row', (t) async {
+    testWidgets('the photo circle is the first block, above the phone row', (t) async {
       _setup();
       _Photo().put();
       await _openBasicDetails(t);
-      expect(t.getTopLeft(find.byType(OnboardingPhotoRow)).dy, lessThan(t.getTopLeft(find.textContaining('+91')).dy));
+      expect(t.getTopLeft(find.byType(OnboardingPhotoAvatar)).dy, lessThan(t.getTopLeft(find.textContaining('+91')).dy));
       expect(find.text(SocialStringsA.addPhoto), findsOneWidget);
       expect(find.text(SocialStringsA.addPhotoWhy), findsOneWidget);
       final circle = t.getRect(find.byType(ProfilePhotoCircle));
-      expect(t.getTopLeft(find.text(SocialStringsA.addPhoto)).dx, greaterThan(circle.right), reason: 'copy sits right of the circle');
+      expect(t.getTopLeft(find.text(SocialStringsA.addPhoto)).dy, greaterThan(circle.bottom), reason: 'copy sits under the circle');
     });
 
     testWidgets('Get Started without a photo: account created, no upload, no red ring', (t) async {
@@ -255,7 +255,7 @@ void main() {
       await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
       expect(p.picks, 1);
       expect(find.byKey(ProfilePhotoCircle.localKey), findsOneWidget);
-      expect(t.widget<GradientPillButton>(OnboardingWalk.finish).enabled, isFalse);
+      expect(t.widget<OnbPrimaryButton>(OnboardingWalk.finish).enabled, isFalse);
       await _tap(t, OnboardingWalk.finish);
       expect(find.text(BasicDetailsStrings.title), findsOneWidget);
       expect(_auth.created, isEmpty);
@@ -393,7 +393,7 @@ void main() {
       await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
       await OnboardingWalk.basicName(t, 'Rahul Mehra');
       await _tap(t, find.text(BasicDetailsStrings.button));
-      expect(t.widget<GradientPillButton>(OnboardingWalk.finish).loading, isTrue);
+      expect(t.widget<OnbPrimaryButton>(OnboardingWalk.finish).loading, isTrue);
       expect(find.text(ProfilePhotoStrings.tryAgain), findsNothing);
       p.hold!.complete({
         'data': {'id': 'u1', 'phoneNumber': '1', 'createdAt': '2026-11-22T10:00:00Z', 'profilePhotoUrl': 'https://x/a.jpg'},

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
 import '../../../widgets/profile_avatar.dart';
-import '../../buddy/shared/buddy_look.dart';
 
 /// A person's photo filling a box (P4 hero, PV2 cards); no photo = the person's avatar gradient with a large soft initial.
 class PersonPhoto extends StatelessWidget {
@@ -17,14 +16,14 @@ class PersonPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = DecoratedBox(
-      decoration: BoxDecoration(gradient: BuddyLook.avatarGradient(seed)),
+      decoration: BoxDecoration(gradient: BrightCard.of(seed).gradient),
       child: Center(
         child: ExcludeSemantics(
           child: Text(
             initial,
             maxLines: 1,
             textScaler: TextScaler.noScaling,
-            style: Ink3D.text(initialSize, FontWeight.w700, DesignColors.onPrimary.withValues(alpha: Alpha.v55), letterSpacing: 0),
+            style: Ink3D.text(initialSize, FontWeight.w700, BrightCard.initialInk, letterSpacing: 0),
           ),
         ),
       ),

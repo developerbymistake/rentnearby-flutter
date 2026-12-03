@@ -11,18 +11,25 @@ import '../outing_strings.dart';
 /// P12 Travel mode (Plus): pick a city to browse its events. The list is the city catalog already on the phone
 /// (search is local, no request per key); the pick is only for this feed, the stored event city stays the GPS city.
 class TravelModeCitySheet extends StatefulWidget {
-  const TravelModeCitySheet({super.key, required this.homeCity, this.catalog});
+  const TravelModeCitySheet({super.key, required this.homeCity, this.catalog, this.title, this.line, this.info});
 
   final String? homeCity;
   final TripCityCatalog? catalog;
+
+  /// Words of a caller that shows more than events; null = the events wording.
+  final String? title;
+  final String? line;
+  final String Function(String city)? info;
 
   static const Key searchKey = ValueKey('travel_mode_search');
   static const Key emptyKey = ValueKey('travel_mode_empty');
 
   static Key rowKey(int cityKey) => ValueKey('travel_mode_city_$cityKey');
 
-  static Future<EventCityRef?> show(BuildContext context, {String? homeCity, TripCityCatalog? catalog}) =>
-      Sheet3D.show<EventCityRef>(context, builder: (_) => TravelModeCitySheet(homeCity: homeCity, catalog: catalog));
+  static Future<EventCityRef?> show(BuildContext context,
+          {String? homeCity, TripCityCatalog? catalog, String? title, String? line, String Function(String city)? info}) =>
+      Sheet3D.show<EventCityRef>(context,
+          builder: (_) => TravelModeCitySheet(homeCity: homeCity, catalog: catalog, title: title, line: line, info: info));
 
   @override
   State<TravelModeCitySheet> createState() => _TravelModeCitySheetState();
@@ -76,9 +83,9 @@ class _TravelModeCitySheetState extends State<TravelModeCitySheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(header: true, child: Text(OutingStrings.eventsAnyCity, style: Ink3D.text(22, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+          Semantics(header: true, child: Text(widget.title ?? OutingStrings.eventsAnyCity, style: Ink3D.text(22, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
           Gap.v(4),
-          Text(OutingStrings.pickCityEvents, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+          Text(widget.line ?? OutingStrings.pickCityEvents, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
           Gap.v(14),
           SheetSearchField(
             key: TravelModeCitySheet.searchKey,
@@ -90,7 +97,7 @@ class _TravelModeCitySheetState extends State<TravelModeCitySheet> {
               if (mounted) setState(() => _q = v);
             }),
           ),
-          if (home != null && home.isNotEmpty) ...[Gap.v(12), InfoNote(text: OutingStrings.travelModeInfo(home), tone: tone)],
+          if (home != null && home.isNotEmpty) ...[Gap.v(12), InfoNote(text: (widget.info ?? OutingStrings.travelModeInfo)(home), tone: tone)],
           Gap.v(12),
           if (cities.isEmpty)
             Padding(

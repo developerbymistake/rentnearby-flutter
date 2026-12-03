@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/input_formatters.dart';
 import '../data/outing_errors.dart';
@@ -260,7 +261,11 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
         ),
       );
 
-  Widget _empty() => const SizedBox.shrink(key: InviteFriendsScreen.emptyKey);
+  Widget _empty() => Align(
+        key: InviteFriendsScreen.emptyKey,
+        alignment: Alignment.topLeft,
+        child: EmptySectionLine(OutingStrings.noFriendsToInvite, padding: DS.insets(l: 22, t: 16, r: 22)),
+      );
 
   bool get _noFriends => _load == _Load.ready && !_everHadFriends && _query.isEmpty && _items.isEmpty;
 
@@ -271,7 +276,11 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
 
   Widget _list() {
     if (_items.isEmpty) {
-      return const SizedBox.shrink(key: InviteFriendsScreen.noResultKey);
+      return Align(
+        key: InviteFriendsScreen.noResultKey,
+        alignment: Alignment.topLeft,
+        child: EmptySectionLine(OutingStrings.noFriendFound, padding: DS.insets(l: 22, t: 8, r: 22)),
+      );
     }
     return ListView.builder(
       controller: _scroll,

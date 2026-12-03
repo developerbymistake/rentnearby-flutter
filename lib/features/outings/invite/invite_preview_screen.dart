@@ -106,7 +106,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
           setState(() => _requested = true);
         }
       case OutingErr<JoinResult>(:final failure):
-        if (await OutingLimitPrompt.show(context, failure)) return;
+        if (await OutingLimitPrompt.show(context, failure, kind: p.outing.kind)) return;
         switch (failure) {
           case OutingNotFound():
             setState(() => _view = _View.gone);
@@ -140,7 +140,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
     return Stack(
         clipBehavior: Clip.none,
         children: [
-          OutingCover(kind: o.kind, height: cover),
+          OutingCover(kind: o.kind, height: cover, cityKey: o.city.key),
           Container(
             margin: EdgeInsets.only(top: cover - DS.s(28)),
             padding: DS.insets(l: 18, t: 26, r: 18),
@@ -156,7 +156,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
                   child: Semantics(header: true, child: Text(o.title, style: Ink3D.text(26, FontWeight.w700, Ink3D.title, height: 1.15, letterSpacing: 0))),
                 ),
                 OutingFactsCard(page: OutingPage(card: o, viewer: const OutingViewer(role: OutingViewerRole.visitor), version: 0)),
-                if (about.isNotEmpty) OutingDetailsCard(text: about),
+                OutingDetailsCard(text: about),
               ],
             ),
           ),

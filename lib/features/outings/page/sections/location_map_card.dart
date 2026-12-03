@@ -76,8 +76,10 @@ class _LocationMapCardState extends State<LocationMapCard> {
   @override
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(color: Color.lerp(Colors.white, Ink3D.hint, 0.18)!);
+    // The plan page itself is a pause route: pause only while another screen covers this one.
+    final onTop = ModalRoute.of(context)?.isCurrent ?? true;
     final map = Obx(() {
-      final paused = mapShouldPause.value;
+      final paused = mapShouldPause.value && !onTop;
       if (!_seen || paused) return placeholder;
       return widget.mapBuilder?.call(context) ?? RepaintBoundary(child: _map());
     });

@@ -5,7 +5,6 @@ import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
-import 'package:bakhli/design/extra/ext_buddy.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/models/user_model.dart';
 import 'package:bakhli/screens/basic_details_screen.dart';
@@ -101,7 +100,7 @@ Future<void> _drain(WidgetTester t) async {
   await t.pump(const Duration(seconds: 1));
 }
 
-GradientPillButton _button(WidgetTester t) => t.widget<GradientPillButton>(OnboardingWalk.finish);
+OnbPrimaryButton _button(WidgetTester t) => t.widget<OnbPrimaryButton>(OnboardingWalk.finish);
 
 void main() {
   setUpAll(() async {
@@ -117,16 +116,16 @@ void main() {
       expect(find.text(BasicDetailsStrings.title), findsOneWidget);
       expect(find.text(BasicDetailsStrings.subtitle), findsOneWidget);
       expect(find.text(BasicDetailsStrings.button), findsOneWidget);
-      expect(find.text(BasicDetailsStrings.fullName), findsOneWidget);
-      final bar = t.widget<FlowStepBar>(find.byType(FlowStepBar));
+      expect(find.text('${BasicDetailsStrings.fullName} *'), findsOneWidget, reason: 'required field');
+      final bar = t.widget<OnbProgressBar>(find.byType(OnbProgressBar));
       expect((bar.count, bar.index), (ObLook.travellerSegments, ObLook.segBasic), reason: 'O4: thin bar, first of 4 segments');
       expect(find.textContaining('Step '), findsNothing);
-      expect(find.byKey(OnboardingTopBar.backKey), findsOneWidget, reason: 'back to login until the account exists');
-      expect(find.byType(OnboardingPhotoRow), findsOneWidget);
-      expect(find.byKey(OnboardingPhotoRow.skipKey), findsOneWidget);
+      expect(find.byKey(OnbHeader.backKey), findsOneWidget, reason: 'back to login until the account exists');
+      expect(find.byType(OnboardingPhotoAvatar), findsOneWidget);
+      expect(find.byKey(OnboardingPhotoLead.skipKey), findsOneWidget);
       expect(find.text(AuthVerifiedRow.verifiedLabel), findsOneWidget);
       expect(find.text('+91 $_phone'), findsOneWidget);
-      expect(find.byType(UsernameLockedPill), findsOneWidget);
+      expect(find.byKey(BasicDetailsScreen.usernameRowKey), findsOneWidget);
       expect(find.text(_username), findsOneWidget);
       expect(find.byKey(OnboardingWalk.basicNameKey), findsOneWidget);
       await _drain(t);
@@ -138,7 +137,7 @@ void main() {
     testWidgets('keyboard per frame: Get Started rides the keyboard, the caret stays visible ($size, $scale)', (t) async {
       _setup();
       await _open(t, size: size, scale: scale);
-      await probePageKeyboardFrames(t, header: find.byType(OnboardingTopBar), stepBar: find.byType(FlowStepBar), cta: OnboardingWalk.finish, field: find.byKey(OnboardingWalk.basicNameKey));
+      await probePageKeyboardFrames(t, header: find.byKey(OnbHeader.backKey), stepBar: find.byType(OnbProgressBar), cta: OnboardingWalk.finish, field: find.byKey(OnboardingWalk.basicNameKey));
       await _drain(t);
     });
   }
@@ -214,7 +213,7 @@ void main() {
     await _open(t, size: pageProbeSize, scale: pageProbeTextScale);
     photo.localPath.value = 'picked.jpg';
     await t.pump();
-    await t.tap(find.byKey(OnboardingPhotoRow.skipKey));
+    await t.tap(find.byKey(OnboardingPhotoLead.skipKey));
     await t.pump();
     expect(photo.localPath.value, isNull);
     await _drain(t);

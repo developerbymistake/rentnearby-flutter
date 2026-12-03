@@ -45,6 +45,7 @@ abstract final class ProfileStatColors {
 
 // Travel level widget sizes (unscaled logical values, always passed through the DS scale API).
 abstract final class LevelSizes {
+  static const double cardRadius = 22;
   static const double tile = 50;
   static const double badge = 24;
   static const double medal = 62;

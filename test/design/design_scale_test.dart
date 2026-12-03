@@ -26,24 +26,24 @@ void main() {
   group('approved values', () {
     setUp(DS.applyApproved);
 
-    test('size and font are 0.80', () {
-      expect(DS.s(100), closeTo(80, 1e-9));
-      expect(DS.f(20), closeTo(16, 1e-9));
-      expect(DS.radius(10), closeTo(8, 1e-9));
+    test('size and font are 0.90', () {
+      expect(DS.s(100), closeTo(90, 1e-9));
+      expect(DS.f(20), closeTo(18, 1e-9));
+      expect(DS.radius(10), closeTo(9, 1e-9));
     });
 
-    test('gap is size x gapRel = 0.72', () {
-      expect(DS.gapV, closeTo(0.72, 1e-9));
-      expect(DS.gapH, closeTo(0.72, 1e-9));
-      expect(DS.gv(100), closeTo(72, 1e-9));
-      expect(DS.gh(100), closeTo(72, 1e-9));
+    test('gap is size x gapRel = 0.81', () {
+      expect(DS.gapV, closeTo(0.81, 1e-9));
+      expect(DS.gapH, closeTo(0.81, 1e-9));
+      expect(DS.gv(100), closeTo(81, 1e-9));
+      expect(DS.gh(100), closeTo(81, 1e-9));
     });
 
     test('font never goes below the floor and never grows past its original size', () {
       expect(DS.fontFloor, 10);
-      expect(DS.f(12), 10);
+      expect(DS.f(11), 10);
       expect(DS.f(9), 9);
-      expect(DS.f(13), closeTo(10.4, 1e-9));
+      expect(DS.f(13), closeTo(11.7, 1e-9));
     });
 
     test('font stays <= size so text cannot clip', () {

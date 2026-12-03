@@ -1,16 +1,17 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
-import '../../outings/feed/feed_card.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../outings/models/outing_models.dart';
 import '../../outings/outing_nav.dart';
 import '../explore_nav.dart';
 import '../explore_route_names.dart';
 import '../widgets/rail_chevron.dart';
+import 'explore_strings.dart';
+import 'home_plan_cards.dart';
 
-/// E-B1 Trending / Upcoming Plans: title + round chevron (opens E-L0 / E-L1), `FeedCard` with cover 168 at 0.778 of the width.
+/// E-B1 Trending / Upcoming Plans: title + round chevron (opens E-L0 / E-L1). Trending = a rail of scene cards,
+/// Upcoming = a column of tickets.
 class PlansRail extends StatelessWidget {
   const PlansRail({super.key, required this.title, required this.mode, required this.items});
 
@@ -24,46 +25,53 @@ class PlansRail extends StatelessWidget {
 
   static Key cardKey(String tripId) => ValueKey('explore_plan_$tripId');
 
-  static double coverHeight() => DS.s(168);
+  bool get _trending => mode == ExplorePlansMode.trending;
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
     return Column(
       key: railKey(mode),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TitleRow3D(title: title, trailing: RailChevron(title: title, onTap: () => ExploreNav.openPlans(mode))),
-        LayoutBuilder(builder: (context, box) {
-          final w = box.maxWidth * widthRatio;
-          final cover = coverHeight();
-          final gap = DS.gh(6.5);
-          final side = DS.s(18);
-          final pad = EdgeInsets.only(left: side, top: DS.s(2), right: math.max(0, side - gap), bottom: DS.s(8));
-          var h = 0.0;
-          for (final o in items) {
-            h = math.max(h, FeedCard.heightOf(context, o, width: w, coverHeight: cover));
-          }
-          return SizedBox(
-            height: h + pad.vertical,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              clipBehavior: Clip.none,
-              padding: pad,
-              itemExtent: w + gap,
-              itemCount: items.length,
-              itemBuilder: (_, i) {
-                final o = items[i];
-                return Align(
-                  alignment: Alignment.topLeft,
-                  child: FeedCard(key: cardKey(o.tripId), outing: o, width: w, coverHeight: cover, onTap: () => OutingNav.openPage(o.tripId)),
-                );
-              },
+        if (items.isEmpty)
+          EmptySectionLine(_trending ? ExploreStrings.trendingEmpty : ExploreStrings.upcomingEmpty)
+        else if (_trending)
+          _cards()
+        else
+          for (final o in items)
+            Padding(
+              padding: DS.insets(l: 18, r: 18, b: 11),
+              child: UpcomingTicket(key: cardKey(o.tripId), outing: o, onTap: () => OutingNav.openPage(o.tripId)),
             ),
-          );
-        }),
       ],
     );
   }
+
+  Widget _cards() => LayoutBuilder(builder: (context, box) {
+        final side = DS.s(18);
+        final width = items.length == 1 ? box.maxWidth - side * 2 : box.maxWidth * widthRatio;
+        final height = box.maxWidth * 232 / 378;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          clipBehavior: Clip.none,
+          padding: EdgeInsets.fromLTRB(side, DS.s(2), side, DS.s(16)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) Gap.h(12),
+                TrendingPlanCard(
+                  key: cardKey(items[i].tripId),
+                  outing: items[i],
+                  width: width,
+                  minHeight: height,
+                  onTap: () => OutingNav.openPage(items[i].tripId),
+                ),
+              ],
+            ],
+          ),
+        );
+      });
 }

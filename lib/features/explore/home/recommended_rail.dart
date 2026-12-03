@@ -3,11 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../people/widgets/person_portrait_card.dart';
 import '../models/explore_models.dart';
 import 'explore_strings.dart';
 
-/// E-B1 Recommended Travellers: title only (no chevron), portrait cards 0.389 of the width, gap 13; absent when empty.
+/// E-B1 Recommended Travellers: title only (no chevron), portrait cards 0.389 of the width, gap 13.
 class RecommendedRail extends StatelessWidget {
   const RecommendedRail({super.key, required this.people});
 
@@ -19,7 +20,12 @@ class RecommendedRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (people.isEmpty) return const SizedBox.shrink();
+    if (people.isEmpty) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [TitleRow3D(title: ExploreStrings.recommendedTitle), EmptySectionLine(ExploreStrings.travellersEmpty)],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

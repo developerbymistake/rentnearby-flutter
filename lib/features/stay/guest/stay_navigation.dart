@@ -16,6 +16,7 @@ class StayNavigation {
     final nav = tab ? tabKeys[AppTabs.stays].currentState : Get.key.currentState;
     if (nav == null) return;
     if (tab) {
+      AppSheet.dismissShellSheets();
       Route<dynamic>? top;
       nav.popUntil((route) {
         top = route;

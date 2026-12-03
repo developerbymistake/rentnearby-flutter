@@ -78,7 +78,7 @@ class ArtLift {
     'bed': 0.25,
     'automobile': 0.28,
     'camera': 0.28,
-    'taxi': 0.21,
+    'yellow_taxi': 0.13,
     'bus': 0.19,
     'speech_balloon': 0.10,
     'world_map': 0.09,

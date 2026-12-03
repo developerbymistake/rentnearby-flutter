@@ -1,13 +1,13 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/friends/screens/new_chat_screen.dart';
+import 'package:bakhli/features/social/c/widgets/icon_title_header.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/friends/widgets/friend_list_parts.dart';
 import 'package:bakhli/features/friends/widgets/friend_row.dart';
 import 'package:bakhli/features/friends/widgets/plus_crown.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/social/c/chat/chats_strings.dart';
-import 'package:bakhli/features/trip/widgets/trip_plan_header.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,23 +94,24 @@ void main() {
     expect(find.text(FriendsStrings.friendsCount(3)), findsNothing);
   });
 
-  testWidgets('NC1c: no match draws nothing and keeps the search field', (t) async {
+  testWidgets('NC1c: no match shows one line and keeps the search field', (t) async {
     withFriends([friend('k1', 'Karan Mehta')]);
     await pumpSocial(t, const NewChatScreen());
     await t.enterText(field(), 'Zor');
     await t.pump(const Duration(milliseconds: 350));
     await settle(t);
     expect(find.text('Karan Mehta'), findsNothing);
-    expect(find.byKey(PeopleStates.blankKey, skipOffstage: false), findsOneWidget);
+    expect(find.text(FriendsStrings.noMatch), findsOneWidget);
     expect(find.byKey(NewChatScreen.searchKey), findsOneWidget);
   });
 
-  testWidgets('NC1d: no friends yet: blank under the header, no search, no count, no Add friend, no Find by username', (t) async {
+  testWidgets('NC1d: no friends yet: search and heading stay with one line, no count, no Add friend, no Find by username', (t) async {
     withFriends(const []);
     await pumpSocial(t, const NewChatScreen());
-    expect(find.byKey(PeopleStates.blankKey, skipOffstage: false), findsOneWidget);
-    expect(find.byType(StateCard), findsNothing, reason: 'hide rule: no empty-state text block');
-    expect(find.byKey(NewChatScreen.searchKey), findsNothing);
+    expect(find.byKey(PeopleStates.emptyLineKey), findsOneWidget);
+    expect(find.text(FriendsStrings.noFriends), findsOneWidget);
+    expect(find.byType(StateCard), findsNothing, reason: 'no art and no button in an empty section');
+    expect(find.byKey(NewChatScreen.searchKey), findsOneWidget);
     expect(find.text(FriendsStrings.friendsCount(0)), findsNothing);
     expect(find.text(FriendsStrings.addFriend), findsNothing);
     expect(find.text(FriendsStrings.findByUsername), findsNothing);
@@ -130,7 +131,7 @@ void main() {
     await pumpAtSize(t, const NewChatScreen(), const Size(360, 640));
     await settle(t);
     final search = t.getRect(field());
-    await probeKeyboard(t, header: find.byType(TripFlowHeader), cta: find.byKey(NewChatScreen.bodyKey), field: field());
+    await probeKeyboard(t, header: find.byType(IconTitleHeader), cta: find.byKey(NewChatScreen.bodyKey), field: field());
     expect(t.getRect(field()), search);
   });
 

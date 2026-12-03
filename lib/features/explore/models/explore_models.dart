@@ -93,7 +93,7 @@ class DistrictRef {
   }
 }
 
-/// `GET /trips/explore`: an empty list means the section is hidden.
+/// `GET /trips/explore`: an empty list keeps its heading with one line under it.
 class ExploreHome {
   const ExploreHome({this.travellers = const [], this.trending = const [], this.upcoming = const [], this.destinations = const []});
 

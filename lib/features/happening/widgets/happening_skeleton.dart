@@ -16,7 +16,7 @@ class HappeningSkeleton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: DS.insets(l: 20, t: 6, r: 20),
+          padding: DS.insets(l: 18, r: 18).copyWith(top: DS.gv(18)),
           child: SkeletonBox(height: DS.s(68), borderRadius: DS.circular(20)),
         ),
         Padding(
@@ -30,9 +30,9 @@ class HappeningSkeleton extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             padding: DS.insets(l: 18, r: 18),
             children: [
-              SkeletonBox(width: DS.s(152), height: DS.s(217), borderRadius: DS.circular(20)),
+              SkeletonBox(width: DS.s(152), height: DS.s(217), borderRadius: DS.circular(22)),
               SizedBox(width: DS.gh(13)),
-              SkeletonBox(width: DS.s(152), height: DS.s(217), borderRadius: DS.circular(20)),
+              SkeletonBox(width: DS.s(152), height: DS.s(217), borderRadius: DS.circular(22)),
             ],
           ),
         ),

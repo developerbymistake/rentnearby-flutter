@@ -101,9 +101,10 @@ class HappeningController extends GetxController {
   /// Header place: the shown district, else the own district of the server; the GPS district only before the
   /// first server answer (never while teleported).
   String? get placeName {
+    final picked = teleportCity.value;
+    if (picked != null) return picked.name;
     final d = district.value?.name;
     if (d != null && d.isNotEmpty) return d;
-    if (teleported) return null;
     final own = _ownName.value ?? (_answered.value ? null : _loc?.selectedDistrict.value?.name);
     return own == null || own.isEmpty ? null : own;
   }
@@ -326,6 +327,14 @@ class HappeningController extends GetxController {
     final next = own != null && city.key == own.key ? null : city;
     if (next?.key == teleportCity.value?.key) return;
     teleportCity.value = next;
+    _clear();
+    _syncCopy();
+    await reload();
+  }
+
+  Future<void> backToMyCity() async {
+    if (!teleported) return;
+    teleportCity.value = null;
     _clear();
     _syncCopy();
     await reload();

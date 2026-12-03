@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -18,6 +20,8 @@ import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_nav.dart';
 import '../outing_strings.dart';
+import '../requests/join_cta.dart';
+import 'outing_page_menu.dart';
 import 'outing_page_strings.dart';
 import 'page_seams.dart';
 import 'sections/add_to_trip_card.dart';
@@ -47,6 +51,7 @@ class OutingPageScreen extends StatefulWidget {
   static const Key shareKey = ValueKey('outing_page_share');
   static const Key requestsKey = ValueKey('outing_page_requests');
   static const Key menuKey = ValueKey('outing_page_menu');
+  static const Key reportKey = ValueKey('outing_page_report');
   static const Key ctaKey = ValueKey('outing_page_cta');
 
   @override
@@ -58,6 +63,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
   final _scroll = ScrollController();
   final _solid = ValueNotifier<bool>(false);
   final _collapsed = ValueNotifier<bool>(false);
+  final _barHeight = ValueNotifier<double>(0);
   OutingPlacesController? _places;
   Worker? _pageWorker;
   Animation<double>? _covered;
@@ -93,6 +99,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     _scroll.dispose();
     _solid.dispose();
     _collapsed.dispose();
+    _barHeight.dispose();
     if (_places != null) unawaited(OutingPlacesController.release(widget.tripId));
     OutingPageController.release(widget.tripId);
     super.dispose();
@@ -148,6 +155,26 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
 
   void _offline() => AppToast.info(OutingStrings.offlineAction);
 
+  Future<void> _members(OutingPage p) async {
+    if (c.offlineCopy.value) return _offline();
+    await PageSeams.members(context, p.card);
+    if (mounted) c.changed();
+  }
+
+  VoidCallback? _membersTap(OutingPage p) => p.member == null ? null : () => _members(p);
+
+  VoidCallback? _ownerTap(OutingPage p) {
+    final o = p.card.owner;
+    return p.isOwner || o.userId.isEmpty ? null : () => SocialNav.openTraveller(o.userId);
+  }
+
+  Future<void> _report(OutingPage p) => PageSeams.report(context, widget.tripId, p.card.kind, onBlocked: _gone);
+
+  // Only the full size of the bar counts, so the spacer never changes while the button is collapsed.
+  void _onBarSize(Size size) {
+    if (mounted && !_collapsed.value && size.height != _barHeight.value) _barHeight.value = size.height;
+  }
+
   bool _canEdit(OutingPage p) => p.isOwner && !p.card.isLocked && !p.card.isCompleted && !(p.member?.hidden ?? false);
 
   Future<void> _refresh() async {
@@ -158,6 +185,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     final offline = c.offlineCopy.value;
     final canShare = (p.shareUrl ?? '').isNotEmpty || p.isOwner;
     final waiting = p.isOwner ? p.waitingRequests : 0;
+    final canReport = !p.isOwner && OutingMenuRules.of(p.card, viewer: p.viewer).contains(OutingMenuItem.report);
     return [
       if (canShare)
         TopBarButton(key: OutingPageScreen.shareKey, icon: Icons.share_rounded, label: OutingStrings.share, solid: solid, onTap: offline ? _offline : () => _share(p)),
@@ -169,6 +197,14 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
           solid: solid,
           badge: waiting,
           onTap: offline ? _offline : _openRequests,
+        ),
+      if (canReport)
+        TopBarButton(
+          key: OutingPageScreen.reportKey,
+          icon: Icons.flag_outlined,
+          label: OutingStrings.reportItem(p.card.kind),
+          solid: solid,
+          onTap: offline ? _offline : () => _report(p),
         ),
       TopBarButton(key: OutingPageScreen.menuKey, icon: Icons.more_vert_rounded, label: OutingPageStrings.moreOptions, solid: solid, onTap: offline ? _offline : () => _menu(p)),
     ];
@@ -231,7 +267,9 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
             controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverToBoxAdapter(child: _HeaderSection(c: c, coverHeight: cover, onEditDates: _editDates, onDeleted: _gone)),
+              SliverToBoxAdapter(
+                child: _HeaderSection(c: c, coverHeight: cover, onEditDates: _editDates, onDeleted: _gone, ownerTap: _ownerTap, membersTap: _membersTap),
+              ),
               SliverPadding(
                 padding: DS.insets(l: 18, r: 18),
                 sliver: SliverList.list(
@@ -247,7 +285,12 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
                   ],
                 ),
               ),
-              SliverToBoxAdapter(child: SizedBox(height: DS.s(110) + MediaQuery.paddingOf(context).bottom)),
+              SliverToBoxAdapter(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _barHeight,
+                  builder: (context, bar, _) => SizedBox(height: math.max(DS.s(110), bar + DS.s(34)) + MediaQuery.paddingOf(context).bottom),
+                ),
+              ),
             ],
           ),
         ),
@@ -265,7 +308,10 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
           left: DS.s(20),
           right: DS.s(20),
           bottom: DS.s(22) + MediaQuery.paddingOf(context).bottom,
-          child: Obx(() => _bottom(c.page.value)),
+          child: _MeasureSize(
+            onSize: _onBarSize,
+            child: JoinCtaCollapse(collapsed: _collapsed, child: Obx(() => _bottom(c.page.value))),
+          ),
         ),
       ],
     );
@@ -289,9 +335,14 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         LiveCard(title: p.card.title, dates: dates),
-        ExpensesEntryCard(tone: OutingLook.tone(p.card.kind), hasExpenses: _hasExpenses(p), onOpen: () => BuddyNavigation.openExpenses(widget.tripId)),
+        ExpensesEntryCard(tone: OutingLook.tone(p.card.kind), hasExpenses: _hasExpenses(p), onOpen: _openExpenses),
       ],
     );
+  }
+
+  Future<void> _openExpenses() async {
+    await BuddyNavigation.openExpenses(widget.tripId);
+    if (mounted) c.changed();
   }
 
   // A loaded expenses controller is newer than the page payload (an expense added after the page loaded).
@@ -310,6 +361,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     return GoingWithCard(
       page: p,
       onInvite: owner && !c.offlineCopy.value ? () => OutingNav.openInviteFriends(widget.tripId) : null,
+      onMembers: _membersTap(p),
       onRequests: requests ? _openRequests : null,
     );
   }
@@ -354,8 +406,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
 
   Widget _createdBy(OutingPage? p) {
     if (p == null) return const SizedBox.shrink();
-    final o = p.card.owner;
-    return CreatedByCard(owner: o, onOpen: p.isOwner || o.userId.isEmpty ? null : () => SocialNav.openTraveller(o.userId));
+    return CreatedByCard(owner: p.card.owner, onOpen: _ownerTap(p));
   }
 
   Widget _bottom(OutingPage? p) {
@@ -382,12 +433,21 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
 
 /// Cover + rounded sheet with the title, the locked / read-only banner, the facts card, Details and the ended note.
 class _HeaderSection extends StatelessWidget {
-  const _HeaderSection({required this.c, required this.coverHeight, required this.onEditDates, required this.onDeleted});
+  const _HeaderSection({
+    required this.c,
+    required this.coverHeight,
+    required this.onEditDates,
+    required this.onDeleted,
+    required this.ownerTap,
+    required this.membersTap,
+  });
 
   final OutingPageController c;
   final double coverHeight;
   final VoidCallback onEditDates;
   final VoidCallback onDeleted;
+  final VoidCallback? Function(OutingPage page) ownerTap;
+  final VoidCallback? Function(OutingPage page) membersTap;
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -399,7 +459,7 @@ class _HeaderSection extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            OutingCover(kind: o.kind, height: coverHeight),
+            OutingCover(kind: o.kind, height: coverHeight, cityKey: o.city.key),
             Container(
               margin: EdgeInsets.only(top: coverHeight - DS.s(28)),
               padding: DS.insets(l: 18, t: 26, r: 18),
@@ -420,13 +480,47 @@ class _HeaderSection extends StatelessWidget {
                   if (blocked) Padding(padding: DS.gapInsets(b: 14), child: PageSeams.lockedPageBanner(o)),
                   OutingFactsCard(page: p, onEditDates: canDates ? onEditDates : null),
                   if (p.isOwner && o.isLocked) Padding(padding: DS.gapInsets(b: 14), child: PageSeams.lockedPageActions(o, onDeleted)),
-                  if (p.about.trim().isNotEmpty) OutingDetailsCard(text: p.about.trim()),
+                  OutingDetailsCard(text: p.about.trim()),
                   if (o.isCompleted) OutingEndedNote(kind: o.kind, endedOn: OutingFormat.endedOn(o.when)),
                 ],
               ),
             ),
-            Positioned(left: DS.s(20), top: coverHeight - DS.s(100), child: CreatorBadge(owner: o.owner)),
+            Positioned(left: DS.s(20), top: coverHeight - DS.s(100), child: CreatorBadge(owner: o.owner, onTap: ownerTap(p))),
+            Positioned(
+              left: DS.s(20 + OutingLook.creatorAvatar + 10),
+              top: coverHeight - DS.s(100),
+              height: DS.s(OutingLook.creatorAvatar),
+              child: CoverFaces(preview: p.goingPreview, goingCount: o.goingCount, onTap: membersTap(p)),
+            ),
           ],
         );
       });
+}
+
+class _MeasureSize extends SingleChildRenderObjectWidget {
+  const _MeasureSize({required this.onSize, required super.child});
+
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _MeasureBox(onSize);
+
+  @override
+  void updateRenderObject(BuildContext context, _MeasureBox renderObject) => renderObject.onSize = onSize;
+}
+
+class _MeasureBox extends RenderProxyBox {
+  _MeasureBox(this.onSize);
+
+  ValueChanged<Size> onSize;
+  Size? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _last) return;
+    _last = size;
+    final now = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onSize(now));
+  }
 }

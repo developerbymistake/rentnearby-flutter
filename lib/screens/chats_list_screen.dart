@@ -11,7 +11,6 @@ import '../features/buddy/shared/widgets/buddy_avatar.dart';
 import '../features/social/c/chat/chats_inbox_widgets.dart';
 import '../features/social/c/chat/chats_strings.dart';
 import '../features/social/c/chat/chat_strings_outing.dart';
-import '../features/outings/outing_look.dart';
 import '../features/social/c/chat/models/chat_models.dart';
 import '../features/social/c/chat/rooms_controller.dart';
 import '../features/social/c/chat/social_room_rows.dart';
@@ -21,6 +20,7 @@ import '../features/social/shared/social_strings.dart';
 import '../models/conversation_model.dart';
 import '../utils/input_formatters.dart';
 import '../utils/listing_kind_visuals.dart';
+import '../widgets/empty_section_line.dart';
 
 class ChatsListScreen extends StatefulWidget {
   const ChatsListScreen({super.key});
@@ -138,7 +138,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         .toList();
   }
 
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
+  static final Color _page = ListingPalette.indigo.page;
 
   void _toggleSearch() {
     final opening = !_searchOpen;
@@ -161,7 +162,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       lightIcons: false,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: ListingPalette.forest.page,
+        backgroundColor: _page,
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -201,14 +202,13 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   }
 
   Widget _headerActions() {
-    final search = ChatRoundButton3D(
-      icon: _searchOpen ? Icons.close_rounded : Icons.search_rounded,
-      onTap: _toggleSearch,
-      tooltip: _searchOpen ? 'Close search' : 'Search',
-      tone: _tone,
-      gradient: true,
-      size: IconTitleHeader.button,
-    );
+    final search = _searchOpen
+        ? ChatRoundButton3D(icon: Icons.close_rounded, onTap: _toggleSearch, tooltip: 'Close search', tone: _tone, size: IconTitleHeader.button, scaled: false)
+        : Tooltip(
+            message: 'Search',
+            excludeFromSemantics: true,
+            child: RoundIconButton3D(asset: ListingArt.search, onTap: _toggleSearch, semanticsLabel: 'Search', size: IconTitleHeader.button, scaled: false),
+          );
     final rooms = _rooms;
     if (rooms == null) return search;
     return Row(
@@ -221,9 +221,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           return ChatRequestsButton(
             count: n > 0 ? n : rooms.unread.value.requests,
             onTap: () => Get.toNamed(AppRoutes.chatRequests),
-            tone: _tone,
             size: IconTitleHeader.button,
-            page: ListingPalette.forest.page,
           );
         }),
         Gap.h(8),
@@ -234,8 +232,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
             onTap: () => _openMenu(ctx),
             tooltip: ChatsStrings.more,
             tone: _tone,
-            gradient: true,
             size: IconTitleHeader.button,
+            scaled: false,
           ),
         ),
       ],
@@ -313,7 +311,16 @@ class _ChatsListScreenState extends State<ChatsListScreen>
                   : (_down(peopleState) && _down(tripState) && _ctrl.visibleConversations.isEmpty);
           if (down && q.isEmpty) return _buildRoomsError(rooms, offline: (groupsOnly ? tripState : peopleState) == RoomsLoad.offline);
           if (q.isNotEmpty) return _buildNoMatches();
-          return _buildHiddenEmpty(() => Future.wait([_refresh(), rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)]));
+          // Never say "no chats" while a list that feeds this filter did not load.
+          final failed = [if (!friendsOnly) tripState, if (!groupsOnly) peopleState].where(_down).toList();
+          if (failed.isNotEmpty) return _buildRoomsError(rooms, offline: failed.first == RoomsLoad.offline);
+          final line = switch (filter) {
+            ChatFilter.all => ChatsStrings.noChats,
+            ChatFilter.unread => ChatsStrings.noUnread,
+            ChatFilter.groups => ChatsStrings.noGroups,
+            ChatFilter.friends => ChatsStrings.noFriendChats,
+          };
+          return _buildEmpty(line, () => Future.wait([_refresh(), rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)]));
         }
         final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
         final entries = <(DateTime, Widget)>[
@@ -329,7 +336,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           child: ListView.builder(
             controller: _scrollCtrl,
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + DS.s(OutingLook.fabRound + 22) + AppInsets.bottomViewPadding(context)),
+            padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + DS.s(NewChatFab.height + 22) + AppInsets.bottomViewPadding(context)),
             itemCount: entries.length + (loadingMore ? 1 : 0),
             itemBuilder: (_, i) {
               if (i >= entries.length) return _buildLoadMoreSpinner();
@@ -353,11 +360,11 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         ],
       );
 
-  Widget _buildHiddenEmpty(Future<void> Function() onRefresh) => RefreshIndicator(
+  Widget _buildEmpty(String line, Future<void> Function() onRefresh) => RefreshIndicator(
         color: _tone.g2,
         backgroundColor: DesignColors.surface,
         onRefresh: onRefresh,
-        child: ListView(key: const ValueKey('chats_empty_hidden'), physics: const AlwaysScrollableScrollPhysics()),
+        child: ListView(key: const ValueKey('chats_empty'), physics: const AlwaysScrollableScrollPhysics(), children: [EmptySectionLine(line)]),
       );
 
   Widget _listingList() => Obx(() {
@@ -365,7 +372,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       final items = _ctrl.visibleConversations;
 
       if (loading && items.isEmpty) return _buildShimmer();
-      if (items.isEmpty) return _buildHiddenEmpty(_refresh);
+      if (items.isEmpty) return _buildEmpty(ChatsStrings.noChats, _refresh);
 
       final filtered = _filtered(items);
       if (filtered.isEmpty) return _buildNoMatches();
@@ -400,7 +407,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       value: '',
       buttonArt: '',
       inline: true,
-      margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(18), DS.s(18), 0),
+      margin: EdgeInsets.fromLTRB(DS.s(14), DS.gv(4), DS.s(14), DS.gv(14)),
       buttonChild: Icon(Icons.search_rounded, size: DS.s(24), color: DesignColors.onPrimary),
       field: TextField(
         controller: _searchCtrl,

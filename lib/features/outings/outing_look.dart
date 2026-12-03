@@ -57,7 +57,7 @@ abstract final class OutingLook {
         bottomRight: const Radius.circular(CardRadius.corner),
       ));
 
-  static List<BoxShadow> get sectionShadow => DS.shadows(const [BoxShadow(color: Color(0x1F3C4696), offset: Offset(0, 6), blurRadius: 16)]);
+  static List<BoxShadow> get sectionShadow => ApprovedShadows.white;
   static List<BoxShadow> get cardIdle => FlowLook.cardIdle();
   static List<BoxShadow> cardSelected(ListingTone t) => FlowLook.cardSelected(t);
   static List<BoxShadow> fabGlow(ListingTone t) => DS.shadows([BoxShadow(color: t.g2.withValues(alpha: Alpha.v45), offset: const Offset(0, 10), blurRadius: 22)]);

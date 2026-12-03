@@ -193,6 +193,7 @@ class _ReportListingSheetState extends State<ReportListingSheet> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(DS.s(24), DS.s(14), DS.s(24), DS.s(26) + pad.bottom),
                     child: PillButtonRow(
+                      stackUnder: DS.s(280),
                       children: [
                         WhitePillButton(
                           tone: tone,

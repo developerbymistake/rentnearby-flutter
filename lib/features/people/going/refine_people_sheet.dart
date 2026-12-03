@@ -16,7 +16,7 @@ import '../people_strings.dart';
 import 'people_filters.dart';
 
 /// S10 Refine Search on People: Location and Date for everybody, Advanced Filters live with `peopleSearch`,
-/// blurred and inert (with Get Plus) without it. No text field; fixed footer (Apply Filters, Reset).
+/// blurred with Get Plus without it (a tap on the area opens the Plus sheet). No text field; fixed footer (Apply Filters, Reset).
 class RefinePeopleSheet extends StatefulWidget {
   const RefinePeopleSheet({
     super.key,
@@ -186,45 +186,52 @@ class _RefinePeopleSheetState extends State<RefinePeopleSheet> {
     );
   }
 
-  Widget _locked() => Stack(
-        key: RefinePeopleSheet.lockedKey,
-        children: [
-          ExcludeSemantics(
-            child: IgnorePointer(
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: DS.s(3.5), sigmaY: DS.s(3.5)),
-                child: Opacity(opacity: 0.75, child: _advanced(live: false)),
+  void _openPlus() => PlusGate.show(context, PlusFeatures.peopleSearch);
+
+  Widget _locked() => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _openPlus,
+        child: Stack(
+          key: RefinePeopleSheet.lockedKey,
+          children: [
+            ExcludeSemantics(
+              child: IgnorePointer(
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: DS.s(3.5), sigmaY: DS.s(3.5)),
+                  child: Opacity(opacity: 0.75, child: _advanced(live: false)),
+                ),
               ),
             ),
-          ),
-          Positioned.fill(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: DS.s(34),
-                    height: DS.s(34),
-                    decoration: const BoxDecoration(color: DesignColors.brandNavy, shape: BoxShape.circle),
-                    child: Icon(Icons.lock_rounded, size: DS.s(18), color: DesignColors.onPrimary),
-                  ),
-                  Gap.v(6),
-                  Text(PeopleStrings.unlockFilters, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _heading),
-                  Text(PeopleStrings.unlockFiltersLine, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _label),
-                  Gap.v(10),
-                  GradientPillButton(
-                    key: RefinePeopleSheet.getPlusKey,
-                    tone: _tone,
-                    label: ItemLimitStrings.getPlus,
-                    height: 42,
-                    expand: false,
-                    onTap: () => PlusGate.show(context, PlusFeatures.peopleSearch),
-                  ),
-                ],
+            Positioned.fill(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: DS.s(34),
+                      height: DS.s(34),
+                      decoration: const BoxDecoration(color: DesignColors.brandNavy, shape: BoxShape.circle),
+                      child: Icon(Icons.lock_rounded, size: DS.s(18), color: DesignColors.onPrimary),
+                    ),
+                    Gap.v(6),
+                    Text(PeopleStrings.unlockFilters, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _heading),
+                    Text(PeopleStrings.unlockFiltersLine, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _label),
+                    Gap.v(10),
+                    GradientPillButton(
+                      key: RefinePeopleSheet.getPlusKey,
+                      tone: _tone,
+                      label: ItemLimitStrings.getPlus,
+                      height: 42,
+                      expand: false,
+                      onTap: _openPlus,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
 
   Widget _advanced({required bool live}) {

@@ -10,8 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('hub shows WHERE TO NEXT? and CREATE EVENT first, then the kept tiles; plans, events, stays, taxi and groups are live', () {
     final v = HubTiles.visible();
-    expect(v.map((t) => t.id).toList(), ['plans', 'events', 'stays', 'taxi', 'groups', 'rentals', 'adventures', 'guide']);
-    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['plans', 'events', 'stays', 'taxi', 'groups']);
+    expect(v.map((t) => t.id).toList(), ['plans', 'events', 'taxi', 'stays', 'groups', 'rentals', 'adventures', 'guide']);
+    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['plans', 'events', 'taxi', 'stays', 'groups']);
     expect(v.firstWhere((t) => t.id == 'plans').route, OutingRouteNames.plansHub);
     expect(v.firstWhere((t) => t.id == 'events').route, OutingRouteNames.eventsHub);
     expect(v.where((t) => t.status == HubTileStatus.soon).map((t) => t.id).toList(), ['rentals', 'adventures', 'guide']);
@@ -51,8 +51,8 @@ void main() {
 
   test('groups tile carries its copy and art', () {
     final groups = HubTiles.all.firstWhere((t) => t.id == 'groups');
-    expect(groups.line, 'Join destination and activity');
-    expect(groups.title, 'TRAVEL GROUPS');
+    expect(groups.line, 'Find people to travel with');
+    expect(groups.title, 'JOIN A PLAN');
     expect(groups.art.map((a) => a.asset).toList(), [HubArt.buddies]);
   });
 

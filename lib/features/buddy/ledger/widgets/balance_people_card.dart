@@ -50,8 +50,8 @@ class BalancePeopleCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                MoneyName(person: p.person, style: Ink3D.text(14.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                Text(LedgerStrings.paidShare(p.paid, p.share), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                MoneyName(person: p.person, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                Text(LedgerStrings.paidShare(p.paid, p.share), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
               ],
             ),
           ),

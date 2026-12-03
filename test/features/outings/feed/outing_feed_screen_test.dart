@@ -2,6 +2,7 @@ import 'package:bakhli/features/outings/controllers/outing_feed_controller.dart'
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/outings/feed/feed_card.dart';
+import 'package:bakhli/features/outings/feed/feed_row.dart';
 import 'package:bakhli/features/outings/feed/outing_feed_screen.dart';
 import 'package:bakhli/features/outings/feed/travel_mode_city_sheet.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
@@ -9,6 +10,7 @@ import 'package:bakhli/features/outings/models/outing_places.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/social/shared/data/social_me_api.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
+import 'package:bakhli/features/trip/widgets/hub/hub_art.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/design/design.dart';
@@ -65,7 +67,10 @@ void _serve({int plans = 2, int events = 1, bool locationRequired = false, int p
   });
 }
 
-Widget _screen(OutingFeedController c) => OutingFeedScreen(controller: c, point: const GeoPoint(latitude: 29.38, longitude: 79.45));
+Widget _screen(OutingFeedController c) {
+  if (!Get.isRegistered<TripCityCatalog>()) Get.put<TripCityCatalog>(FakeCatalog(), permanent: true);
+  return OutingFeedScreen(controller: c, point: const GeoPoint(latitude: 29.38, longitude: 79.45));
+}
 
 void main() {
   setUp(() {
@@ -76,15 +81,18 @@ void main() {
   });
   tearDown(Get.reset);
 
-  testWidgets('F1: chips All / Plans / Events + city chip; All = city events first, then plans', (tester) async {
+  testWidgets('F1: header, chips All / Plans / Events without a city line; All = city events first, then plans', (tester) async {
     _serve();
     await pumpPhone(tester, _screen(_Feed(city: const EventCityRef(key: 210000001, name: 'Nainital'))));
     await tester.pump();
+    expect(find.text(OutingStrings.feedTitle), findsOneWidget);
+    expect(find.text(OutingStrings.feedSubtitle), findsOneWidget);
     expect(find.text(OutingStrings.chipAll), findsOneWidget);
-    expect(find.byKey(OutingFeedScreen.cityChipKey), findsOneWidget);
+    expect(find.byKey(OutingFeedScreen.cityLineKey), findsNothing);
     expect(find.descendant(of: find.byKey(OutingFeedScreen.chipsKey), matching: find.byType(Art3D)), findsNothing, reason: 'filter chips are text only');
-    expect(find.descendant(of: find.byKey(OutingFeedScreen.cityChipKey), matching: find.byIcon(Icons.keyboard_arrow_down_rounded)), findsOneWidget);
-    expect(find.text('Nainital'), findsWidgets);
+    expect(find.byType(FeedRow), findsWidgets);
+    expect(find.byType(FeedCard), findsNothing);
+    expect(find.text(OutingStrings.going(3)), findsWidgets);
     expect(find.textContaining('⌄'), findsNothing, reason: 'no glyph outside Poppins');
     final ev = tester.getRect(find.byKey(OutingFeedScreen.cardKey('event0')));
     final pl = tester.getRect(find.byKey(OutingFeedScreen.cardKey('plan0')));
@@ -94,11 +102,11 @@ void main() {
     expect(t.calls.firstWhere((c) => c.params?['kind'] == 'plan').params?['cityKey'], isNull);
   });
 
-  testWidgets('Plans chip: no city chip, no events request after the switch', (tester) async {
+  testWidgets('Plans chip: no city line, no events request after the switch', (tester) async {
     _serve();
     await pumpPhone(tester, _screen(_Feed(initial: FeedChip.plans)));
     await tester.pump();
-    expect(find.byKey(OutingFeedScreen.cityChipKey), findsNothing);
+    expect(find.byKey(OutingFeedScreen.cityLineKey), findsNothing);
     expect(t.calls.where((c) => c.params?['kind'] == 'event'), isEmpty);
   });
 
@@ -106,27 +114,28 @@ void main() {
     _serve();
     await pumpPhone(tester, _screen(_Feed(initial: FeedChip.events, city: const EventCityRef(key: 210000001, name: 'Nainital'))));
     await tester.pump();
-    expect(find.text('Nainital'), findsWidgets);
+    expect(find.textContaining('${OutingStrings.eventsIn}Nainital'), findsOneWidget);
+    expect(find.text(OutingStrings.changeCity), findsOneWidget);
     expect(find.text(OutingStrings.otherCities), findsOneWidget);
     expect(find.byKey(OutingFeedScreen.lockedKey), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(OutingFeedScreen.plusBannerKey), 200, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(OutingFeedScreen.plusBannerKey));
     await tester.pump();
     expect(log, contains('plus travelMode'));
-    await tester.scrollUntilVisible(find.byKey(OutingFeedScreen.cityChipKey), -200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byKey(OutingFeedScreen.cityChipKey));
+    await tester.scrollUntilVisible(find.byKey(OutingFeedScreen.cityLineKey), -200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byKey(OutingFeedScreen.cityLineKey));
     await tester.pump();
     expect(log.where((l) => l == 'plus travelMode').length, 2);
   });
 
-  testWidgets('Plus user: the city chip opens P12 and a picked city reloads events for that city only', (tester) async {
+  testWidgets('Plus user: the city line opens P12 and a picked city reloads events for that city only', (tester) async {
     _serve();
     Get.put<TripCityCatalog>(FakeCatalog([TripCityModel.fromJson({'cityKey': 5, 'name': 'Goa', 'stateName': 'Goa', 'latitude': 15.5, 'longitude': 73.8, 'status': 'Ready', 'spotCount': 3})]), permanent: true);
     final c = _Feed(initial: FeedChip.events, city: const EventCityRef(key: 210000001, name: 'Nainital'), plus: true);
     await pumpPhone(tester, _screen(c));
     await tester.pump();
     expect(find.byKey(OutingFeedScreen.lockedKey), findsNothing);
-    await tester.tap(find.byKey(OutingFeedScreen.cityChipKey));
+    await tester.tap(find.byKey(OutingFeedScreen.cityLineKey));
     await tester.pumpAndSettle();
     expect(find.text(OutingStrings.eventsAnyCity), findsOneWidget);
     await tester.tap(find.byKey(TravelModeCitySheet.rowKey(5)));
@@ -143,21 +152,20 @@ void main() {
     expect(find.text(OutingStrings.locationForEvents), findsOneWidget);
   });
 
-  testWidgets('empty feed: blank under the header, no empty-state art or text (hide rule)', (tester) async {
+  testWidgets('empty feed: buddies art and the empty text under the chips', (tester) async {
     _serve(plans: 0);
     await pumpPhone(tester, _screen(_Feed(initial: FeedChip.plans)));
     await tester.pump();
     expect(find.text(OutingStrings.feedTitle), findsOneWidget);
     expect(find.byKey(OutingFeedScreen.chipsKey), findsOneWidget);
-    expect(tester.getSize(find.byKey(OutingFeedScreen.emptyKey, skipOffstage: false)).height, 0);
-    expect(find.byType(FeedCard), findsNothing);
-    expect(find.byWidgetPredicate((w) => w is Art3D && w.asset == ListingArt.compass), findsNothing);
+    expect(find.byKey(OutingFeedScreen.emptyKey), findsOneWidget);
+    expect(find.text(OutingStrings.feedEmpty(OutingKind.plan)), findsOneWidget);
+    expect(find.byType(FeedRow), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is Art3D && w.asset == HubArt.buddies), findsOneWidget);
     expect(find.byType(StateCard), findsNothing);
     for (final k in [OutingFeedScreen.loadingKey, OutingFeedScreen.errorKey, OutingFeedScreen.locationKey]) {
       expect(find.byKey(k), findsNothing);
     }
-    expect(find.textContaining('No plans'), findsNothing);
-    expect(find.textContaining('Be the first'), findsNothing);
   });
 
   testWidgets('load error: StateCard error with Retry (ER1)', (tester) async {
@@ -167,11 +175,11 @@ void main() {
     expect(find.byKey(OutingFeedScreen.errorKey), findsOneWidget);
   });
 
-  testWidgets('200 items in the feed build fewer than 10 cards (lazy list)', (tester) async {
+  testWidgets('200 items in the feed build fewer than 25 rows (lazy list)', (tester) async {
     _serve(plans: 200);
     await pumpPhone(tester, _screen(_Feed(initial: FeedChip.plans)));
     await tester.pump();
-    expect(find.byType(FeedCard, skipOffstage: false).evaluate().length, lessThan(10));
+    expect(find.byType(FeedRow, skipOffstage: false).evaluate().length, lessThan(25));
   });
 
   testWidgets('paging: the next page comes near the end, once', (tester) async {

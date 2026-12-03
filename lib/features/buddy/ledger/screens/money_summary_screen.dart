@@ -16,6 +16,7 @@ import '../ledger_strings.dart';
 import '../models/ledger_models.dart';
 import '../widgets/balances_view.dart';
 import '../widgets/ledger_menu.dart';
+import '../../../../widgets/empty_section_line.dart';
 
 class MoneySummaryScreen extends StatefulWidget {
   const MoneySummaryScreen({super.key, required this.tripId});
@@ -59,7 +60,7 @@ class _MoneySummaryScreenState extends State<MoneySummaryScreen> {
       ],
       scroll: false,
       body: RefreshIndicator(
-        color: BuddyLook.roseEnd,
+        color: BuddyLook.indigoText,
         onRefresh: _c.reload,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -107,7 +108,7 @@ class MoneySummaryBody extends StatelessWidget {
       children: [
         _top(s),
         MoneyHero(label: LedgerStrings.totalSpent, amount: BuddyFormat.rupees(s.total), cells: first, footer: rest.isEmpty ? null : _moreCells(rest)),
-        if (cats.isNotEmpty) _categories(cats),
+        _categories(cats),
         Tap3D(
           tapKey: MoneySummaryScreen.planKey,
           onTap: () => LedgerDeps.openPlanATrip(),
@@ -143,7 +144,7 @@ class MoneySummaryBody extends StatelessWidget {
                 child: SmallPill(
                   key: MoneySummaryScreen.settleKey,
                   label: LedgerStrings.settleUpTitle,
-                  kind: SmallPillKind.rose,
+                  kind: SmallPillKind.indigo,
                   onTap: () => LedgerDeps.openSettleUp(tripId),
                 ),
               ),
@@ -180,14 +181,14 @@ class MoneySummaryBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+        Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
         Text(c.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w600, BuddyLook.subText, letterSpacing: 0)),
       ],
     ),
   );
 
   Widget _categories(List<CategoryTotal> cats) {
-    final top = cats.first.amount;
+    final top = cats.isEmpty ? 0 : cats.first.amount;
     final rowStyle = Ink3D.text(13, FontWeight.w600, Ink3D.title, letterSpacing: 0);
     return Container(
       margin: DS.insets(l: 18, t: 16, r: 18),
@@ -201,6 +202,7 @@ class MoneySummaryBody extends StatelessWidget {
             padding: EdgeInsets.only(bottom: DS.s(4)),
             child: Text(LedgerStrings.byCategory, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
           ),
+          if (cats.isEmpty) const EmptySectionLine(LedgerStrings.noCategorySpend, padding: EdgeInsets.zero),
           for (final c in cats)
             Padding(
               padding: DS.sym(v: 6),

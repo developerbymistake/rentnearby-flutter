@@ -21,6 +21,7 @@ import '../../taxi/guest/taxi_detail_screen.dart' show DetailSharingOverlay;
 import '../setup/stay_option_sets.dart';
 import 'stay_detail_strings.dart';
 import 'stay_guest_controller.dart';
+import '../../../widgets/empty_section_line.dart';
 
 final _kTone = ListingTone.forest;
 final _kPage = ListingPalette.forest.page;
@@ -256,10 +257,9 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
             _hero(s),
             _sec(0, _titleCard(s)),
             _sec(1, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (s.rooms.isNotEmpty) ...[
-                const TitleRow3D(title: 'Rooms'),
-                for (var i = 0; i < s.rooms.length; i++) _roomCard(s.rooms[i], i),
-              ],
+              const TitleRow3D(title: 'Rooms'),
+              if (s.rooms.isEmpty) const EmptySectionLine(StayDetailStrings.noRooms),
+              for (var i = 0; i < s.rooms.length; i++) _roomCard(s.rooms[i], i),
               DetailInfoCard(tone: _kTone, rows: [
                 if (s.stayTypeName != null && s.stayTypeName!.isNotEmpty) DetailInfo(ListingArt.hotel, 'Stay type', s.stayTypeName!),
                 DetailInfo(ListingArt.roundPushpin, 'Location', s.locality.isEmpty ? '-' : s.locality),
@@ -279,15 +279,26 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
                         ),
                       ],
                     ))
+                  : const SizedBox.shrink())
+            else
+              Obx(() => TabConfigController.to.isTaxiActive
+                  ? _sec(2, const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [TitleRow3D(title: 'Getting there'), EmptySectionLine(StayDetailStrings.noLocation)],
+                    ))
                   : const SizedBox.shrink()),
-            if (s.facilities.isNotEmpty)
-              _sec(3, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const TitleRow3D(title: 'Facilities'),
+            _sec(3, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const TitleRow3D(title: 'Facilities'),
+              if (s.facilities.isEmpty)
+                const EmptySectionLine(StayDetailStrings.noFacilities)
+              else
                 DetailChipGrid(tone: _kTone, items: [for (final f in s.facilities) _facility(f)]),
-              ])),
-            if (rules != null)
-              _sec(4, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const TitleRow3D(title: 'House rules'),
+            ])),
+            _sec(4, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const TitleRow3D(title: 'House rules'),
+              if (rules == null)
+                const EmptySectionLine(StayDetailStrings.noRules)
+              else
                 DetailChipGrid(tone: _kTone, rules: true, items: [
                   DetailChipItem(art: ListingArt.key, label: 'Check-in', value: StayOptionSets.time12(rules.checkInTime)),
                   DetailChipItem(art: ListingArt.luggage, label: 'Check-out', value: StayOptionSets.time12(rules.checkOutTime)),
@@ -298,12 +309,14 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
                     value: StayOptionSets.labelOf(StayOptionSets.cancellation, rules.cancellationPolicy),
                   ),
                 ]),
-              ])),
-            if (s.description != null && s.description!.isNotEmpty)
-              _sec(5, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const TitleRow3D(title: 'About this stay'),
-                DetailAboutCard(text: s.description!),
-              ])),
+            ])),
+            _sec(5, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const TitleRow3D(title: 'About this stay'),
+              if (s.description?.isNotEmpty ?? false)
+                DetailAboutCard(text: s.description!)
+              else
+                const EmptySectionLine(StayDetailStrings.noDescription),
+            ])),
             _sec(6, DetailPosted(text: 'Posted ${_timeAgo(s.createdAt)}')),
             Gap.v(28),
           ]),
@@ -361,9 +374,9 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
     if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     if (diff.inDays < 7) return '${diff.inDays}d ago';
-    if (diff.inDays < 30) return '${(diff.inDays / 7).floor()} weeks ago';
-    if (diff.inDays < 365) return '${(diff.inDays / 30).floor()} months ago';
-    return '${(diff.inDays / 365).floor()} years ago';
+    if (diff.inDays < 30) return diff.inDays ~/ 7 == 1 ? '1 week ago' : '${diff.inDays ~/ 7} weeks ago';
+    if (diff.inDays < 365) return diff.inDays ~/ 30 == 1 ? '1 month ago' : '${diff.inDays ~/ 30} months ago';
+    return diff.inDays ~/ 365 == 1 ? '1 year ago' : '${diff.inDays ~/ 365} years ago';
   }
 
   Widget _buildActionBar() {

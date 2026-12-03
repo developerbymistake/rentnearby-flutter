@@ -6,7 +6,7 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../controllers/location_controller.dart';
 import '../../../design/design.dart';
-import '../../trip/widgets/hub/hub_header.dart';
+import '../../trip/widgets/hub/hub_art.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import '../controllers/outing_feed_controller.dart';
 import '../list/outing_filter_chips.dart';
@@ -17,10 +17,11 @@ import '../outing_strings.dart';
 import '../page/outing_page_strings.dart';
 import '../page/page_seams.dart';
 import 'feed_card.dart';
+import 'feed_row.dart';
 import 'travel_mode_city_sheet.dart';
 
 /// F1 public feed (plans of every city, events of one city) and T1 (free user: own city, other cities locked behind
-/// one Plus banner). Cards are built lazily; a viewer change rebuilds one card only.
+/// one Plus banner). Rows are built lazily; a viewer change rebuilds one card only.
 class OutingFeedScreen extends StatefulWidget {
   const OutingFeedScreen({super.key, this.controller, this.point});
 
@@ -30,7 +31,7 @@ class OutingFeedScreen extends StatefulWidget {
   final GeoPoint? point;
 
   static const Key chipsKey = ValueKey('feed_chips');
-  static const Key cityChipKey = ValueKey('feed_city_chip');
+  static const Key cityLineKey = ValueKey('feed_city_line');
   static const Key emptyKey = ValueKey('feed_empty');
   static const Key errorKey = ValueKey('feed_error');
   static const Key loadingKey = ValueKey('feed_loading');
@@ -105,7 +106,12 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
                   controller: _scroll,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    SliverToBoxAdapter(child: SafeArea(bottom: false, child: Obx(_header))),
+                    SliverToBoxAdapter(
+                      child: SafeArea(
+                        bottom: false,
+                        child: FlowHeader(tone: OutingLook.plan, title: OutingStrings.feedTitle, subtitle: OutingStrings.feedSubtitle, large: true),
+                      ),
+                    ),
                     SliverToBoxAdapter(child: Obx(_chips)),
                     Obx(_list),
                     SliverToBoxAdapter(child: Obx(_tail)),
@@ -118,31 +124,18 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
         ),
       );
 
-  Widget _header() {
-    final events = _c.chip.value == FeedChip.events;
-    final city = _c.eventsCity?.name;
-    return HubHeader(
-      lead: events ? OutingStrings.eventsNearYou : OutingStrings.feedTitle,
-      title: events && city != null ? city : OutingStrings.explore,
-      back: true,
-      minHeight: 96,
-      titleTop: 20,
-      onBack: () => Navigator.of(context).maybePop(),
-    );
-  }
-
   Widget _chips() {
     final chip = _c.chip.value;
     final city = _c.eventsCity?.name;
-    return Padding(
-      padding: DS.gapInsets(l: 20, t: 12, r: 20, b: 4),
-      child: Wrap(
-        key: OutingFeedScreen.chipsKey,
-        spacing: DS.gh(8),
-        runSpacing: DS.gv(8),
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          OutingFilterChips(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          key: OutingFeedScreen.chipsKey,
+          padding: DS.gapInsets(l: 20, t: 12, r: 20, b: 4),
+          child: OutingFilterChips(
+            singleLine: true,
             tone: OutingLook.plan,
             picks: const [
               QuickPick(id: 'all', label: OutingStrings.chipAll),
@@ -152,17 +145,9 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
             selectedId: _chipIds[chip.index],
             onPick: (p) => _c.setChip(FeedChip.values[_chipIds.indexOf(p.id)]),
           ),
-          if (chip != FeedChip.plans && city != null)
-            ChoicePill(
-              key: OutingFeedScreen.cityChipKey,
-              tone: OutingLook.plan,
-              label: city,
-              trailingIcon: Icons.keyboard_arrow_down_rounded,
-              selected: false,
-              onTap: _city,
-            ),
-        ],
-      ),
+        ),
+        if (chip == FeedChip.events && city != null) _CityLine(key: OutingFeedScreen.cityLineKey, city: city, onTap: _city),
+      ],
     );
   }
 
@@ -179,8 +164,8 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
           final o = items[i];
           return Padding(
             key: OutingFeedScreen.cardKey(o.tripId),
-            padding: DS.gapInsets(b: 14),
-            child: FeedCard(outing: o, onTap: () => OutingNav.openPage(o.tripId)),
+            padding: DS.gapInsets(b: 12),
+            child: FeedRow(outing: o, onTap: () => OutingNav.openPage(o.tripId)),
           );
         },
       ),
@@ -242,8 +227,60 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
           ]),
         );
       case FeedLoad.ready:
-        return const SizedBox.shrink(key: OutingFeedScreen.emptyKey);
+        final kind = switch (_c.chip.value) { FeedChip.plans => OutingKind.plan, FeedChip.events => OutingKind.event, FeedChip.all => null };
+        return Padding(
+          key: OutingFeedScreen.emptyKey,
+          padding: DS.gapInsets(l: 30, t: 50, r: 30, b: 8),
+          child: Column(children: [
+            const ExcludeSemantics(child: Art3D(asset: HubArt.buddies, size: 150, shadowOffset: Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.22)),
+            Gap.v(10),
+            Text(OutingStrings.feedEmpty(kind), textAlign: TextAlign.center, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+          ]),
+        );
     }
+  }
+}
+
+/// "Events in <city>  Change" under the filters of the Events tab; a tap opens Travel mode.
+class _CityLine extends StatelessWidget {
+  const _CityLine({super.key, required this.city, required this.onTap});
+
+  final String city;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = ListingTone.indigo.text;
+    return Semantics(
+      button: true,
+      label: '${OutingStrings.eventsIn}$city. ${OutingStrings.changeCity}',
+      excludeSemantics: true,
+      child: Tap3D(
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: DS.s(40)),
+          padding: DS.gapInsets(l: 20, t: 10, r: 20, b: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: OutingStrings.eventsIn,
+                    children: [TextSpan(text: city, style: Ink3D.text(13.5, FontWeight.w700, Ink3D.title, letterSpacing: 0))],
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Ink3D.text(13.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0),
+                ),
+              ),
+              Gap.h(8),
+              Text(OutingStrings.changeCity, style: Ink3D.text(13.5, FontWeight.w700, link, letterSpacing: 0)),
+              Icon(Icons.chevron_right_rounded, size: DS.s(18), color: link),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

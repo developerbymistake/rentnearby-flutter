@@ -244,6 +244,7 @@ FakeMe installMe(SeekerItemLimits l) => Get.put<SocialMeController>(FakeMe(l)) a
 class RecordingActions extends ItemLimitActions {
   final List<String> calls = [];
   bool deleteResult = true;
+  ItemKind? requestsKind;
 
   @override
   void openPlans() => calls.add('plans');
@@ -252,7 +253,10 @@ class RecordingActions extends ItemLimitActions {
   @override
   void openMyItems(ItemKind kind) => calls.add('mine:${kind.wire}');
   @override
-  void openSentRequests() => calls.add('requests');
+  void openSentRequests({ItemKind? kind}) {
+    requestsKind = kind;
+    calls.add('requests');
+  }
   @override
   Future<bool> deleteItem(BuildContext context, String tripId, ItemKind kind) async {
     calls.add('delete:$tripId');

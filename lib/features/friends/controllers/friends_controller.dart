@@ -63,6 +63,11 @@ class FriendsController extends GetxController {
   void onQuery(String q) {
     query.value = q;
     _timer?.cancel();
+    // A cleared search reloads at once: the empty filtered result must not read as "no friends".
+    if (_q == null) {
+      load(reset: true);
+      return;
+    }
     _timer = Timer(debounce, () => load(reset: true));
   }
 

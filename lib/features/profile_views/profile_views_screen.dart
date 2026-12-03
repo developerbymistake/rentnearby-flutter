@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../design/design.dart';
+import '../../widgets/empty_section_line.dart';
+import '../../widgets/profile_avatar.dart';
 import '../buddy/shared/widgets/buddy_page.dart';
 import '../friends/friends_strings.dart';
 import '../friends/widgets/friend_list_parts.dart';
@@ -89,7 +91,13 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
 
   Widget _locked(int i, ProfileViewRow row) {
     final ago = _ago(row.viewedAt);
-    return LockedPersonCard(key: ProfileViewsScreen.cardKey(i), seed: 'view_$i', bottomLine: ago, label: '${ProfileViewsStrings.lockedCard}, $ago');
+    return LockedPersonCard(
+      key: ProfileViewsScreen.cardKey(i),
+      seed: 'view_$i',
+      bottomLine: ago,
+      label: '${ProfileViewsStrings.lockedCard}, $ago',
+      onTap: () => PlusGate.show(context, PlusFeatures.profileViews),
+    );
   }
 
   Widget _bar(int n, bool plus) => Container(
@@ -131,7 +139,9 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
         if (ready) SliverToBoxAdapter(child: _count(n)),
         if (!ready)
           SliverToBoxAdapter(child: _states(s))
-        else if (!empty) ...[
+        else if (empty)
+          SliverToBoxAdapter(child: EmptySectionLine(ProfileViewsStrings.noViews, padding: DS.gapInsets(l: 20, r: 20, b: 8)))
+        else ...[
           _grid(rows, plus),
           if (c.loadingMore.value) SliverToBoxAdapter(child: Padding(padding: DS.gapInsets(b: 16), child: const LoadMoreFooter(loading: true))),
         ],
@@ -163,6 +173,8 @@ class _PersonCard extends StatelessWidget {
     final p = row.person!;
     final ago = _ago(row.viewedAt);
     final name = p.firstName;
+    final bright = ProfileAvatar.usable(p.photoUrl) == null;
+    final shadows = bright ? BrightCard.nameShadow : null;
     return Tap3D(
       onTap: () => SocialNav.openTraveller(p.userId),
       label: '$name, $ago',
@@ -172,8 +184,12 @@ class _PersonCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            PersonPhoto(seed: p.userId, initial: p.initial, photoUrl: p.photoUrl, initialSize: 80),
-            const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade)),
+            if (bright)
+              BrightPersonFill(seed: p.userId, initial: p.initial)
+            else ...[
+              PersonPhoto(seed: p.userId, initial: p.initial, photoUrl: p.photoUrl, initialSize: 80),
+              const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade)),
+            ],
             Positioned(
               left: DS.s(14),
               right: DS.s(14),
@@ -182,8 +198,8 @@ class _PersonCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
-                  Text(ago, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, DesignColors.onPrimary, letterSpacing: 0)),
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0).copyWith(shadows: shadows)),
+                  Text(ago, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, DesignColors.onPrimary, letterSpacing: 0).copyWith(shadows: shadows)),
                 ],
               ),
             ),

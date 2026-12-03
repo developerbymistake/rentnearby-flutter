@@ -1,18 +1,33 @@
+import 'dart:math' as math;
+
 import 'package:bakhli/design/design.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../explore/widgets/rail_chevron.dart';
+import '../../outings/feed/feed_card.dart';
 import '../models/trip_city_model.dart';
 import '../trip_strings_tab.dart';
 import 'trip_city_art.dart';
 
 class TripCityTile extends StatelessWidget {
-  const TripCityTile({super.key, required this.city, required this.onTap, this.index = 0, this.width = 160, this.hub = false, this.activePlans});
+  const TripCityTile({super.key, required this.city, required this.onTap, this.index = 0, this.width = 160, this.hub = false, this.activePlans, this.scenic = false});
 
   final TripCityModel city;
   final VoidCallback onTap;
   final int index;
   final double width;
   final bool hub;
+
+  /// Home destinations: tall card (real photo, else a drawn mountain scene) with a glass name panel.
+  final bool scenic;
+
+  static const double scenicWidthRatio = 168 / 378;
+
+  static double scenicHeightOf(BuildContext context, double width) {
+    final t = MediaQuery.textScalerOf(context);
+    final panel = t.scale(DS.f(16.5)) * 1.6 + t.scale(DS.f(12.5)) * 1.6 + DS.s(36);
+    return math.max(width * 224 / 168, panel + DS.s(80));
+  }
 
   /// Explore destinations (hub card only): the green dot line "N active plans" replaces the state line and the spot count.
   final int? activePlans;
@@ -70,6 +85,7 @@ class TripCityTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (scenic) return _ScenicCityCard(tile: this);
     if (hub) return _HubCityCard(tile: this);
     final spots = city.spotCount;
     final scaler = MediaQuery.textScalerOf(context);
@@ -102,6 +118,86 @@ class TripCityTile extends StatelessWidget {
         minCardHeight: 194,
         cellBottom: 18,
         descriptionLines: lines.length < 2 ? 2 : lines.length,
+      ),
+    );
+  }
+}
+
+class _ScenicCityCard extends StatelessWidget {
+  const _ScenicCityCard({required this.tile});
+
+  final TripCityTile tile;
+
+  @override
+  Widget build(BuildContext context) {
+    final city = tile.city;
+    final plans = tile.activePlans;
+    final palette = MountainPalette.at(tile.index);
+    final radius = DS.circular(26);
+    final cover = city.cover;
+    final scene = MountainScene(palette: palette);
+    final line = plans != null ? TripCityTile.activePlansLabel(plans) : city.stateName;
+    return RepaintBoundary(
+      child: Semantics(
+        label: line.isEmpty ? city.name : '${city.name}, $line',
+        button: true,
+        container: true,
+        excludeSemantics: true,
+        child: PressScale(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: tile.onTap,
+            child: DecoratedBox(
+              decoration: BoxDecoration(borderRadius: radius, boxShadow: ApprovedShadows.coloured(palette.near)),
+              child: ClipRRect(
+                borderRadius: radius,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (cover == null)
+                      scene
+                    else
+                      CachedNetworkImage(
+                        imageUrl: cover,
+                        fit: BoxFit.cover,
+                        memCacheWidth: (tile.width * MediaQuery.devicePixelRatioOf(context)).round(),
+                        placeholder: (_, _) => scene,
+                        errorWidget: (_, _, _) => scene,
+                      ),
+                    Positioned(
+                      left: DS.s(9),
+                      right: DS.s(9),
+                      bottom: DS.s(9),
+                      child: Container(
+                        padding: DS.sym(h: 12, v: 9),
+                        decoration: BoxDecoration(color: ExploreLook.glass, borderRadius: DS.circular(18)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(city.name, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: FeedCardFrame.titleStyle),
+                            if (line.isNotEmpty)
+                              Row(
+                                children: [
+                                  if (plans != null) ...[
+                                    Container(width: DS.s(7), height: DS.s(7), decoration: const BoxDecoration(color: ExploreLook.activeDot, shape: BoxShape.circle)),
+                                    Gap.h(5),
+                                  ],
+                                  Flexible(
+                                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(line, maxLines: 1, style: FeedCardFrame.lineStyle)),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

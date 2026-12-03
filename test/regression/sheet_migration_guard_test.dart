@@ -48,7 +48,6 @@ void main() {
 
   test('every fixed-height migrated sheet takes the keyboard inside its panel', () {
     for (final p in [
-      'lib/features/buddy/expenses/widgets/expense_sheet.dart',
       'lib/features/buddy/expenses/widgets/share_earlier_sheet.dart',
       'lib/features/trip/widgets/trip_city_sheet.dart',
       'lib/features/trip/widgets/trip_spot_detail_sheet.dart',

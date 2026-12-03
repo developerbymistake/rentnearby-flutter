@@ -183,6 +183,6 @@ class TaxiVehicleIcon {
     if (v.contains('bus') || v.contains('tempo') || v.contains('traveller') || v.contains('traveler')) {
       return 'assets/images/design/travel3d/bus.png';
     }
-    return 'assets/images/design/travel3d/taxi.png';
+    return 'assets/images/design/hub/yellow_taxi.png';
   }
 }

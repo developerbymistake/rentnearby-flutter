@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../buddy/shared/widgets/buddy_page.dart';
 import '../../explore/models/explore_models.dart';
 import '../../friends/widgets/friend_list_parts.dart';
@@ -29,6 +30,7 @@ class PeopleNearScreen extends StatefulWidget {
   static const Key gridKey = ValueKey('people_near_grid');
   static const Key loadingKey = ValueKey('people_near_loading');
   static const Key errorKey = ValueKey('people_near_error');
+  static const Key emptyKey = ValueKey('people_near_empty');
   static Key cardKey(String userId) => ValueKey('people_near_card_$userId');
 
   @override
@@ -143,7 +145,7 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
           ),
         );
       case PeopleLoad.ready:
-        return const SizedBox.shrink();
+        return Padding(key: PeopleNearScreen.emptyKey, padding: DS.gapInsets(t: 16), child: const EmptySectionLine(PeopleStrings.noneNear));
       case PeopleLoad.idle || PeopleLoad.loading:
         final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid);
         return Padding(

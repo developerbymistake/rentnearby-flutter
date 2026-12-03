@@ -105,17 +105,11 @@ class _PlaceSearchPageState extends State<PlaceSearchPage> {
                 tapKey: PlaceSearchPage.backKey,
                 onTap: _back,
                 label: MaterialLocalizations.of(context).backButtonTooltip,
-                child: SizedBox(
-                  width: DS.s(46),
-                  height: DS.s(46),
-                  child: Center(
-                    child: Container(
-                      width: DS.s(40),
-                      height: DS.s(40),
-                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow)),
-                      child: Icon(Icons.chevron_left_rounded, size: DS.s(26), color: _tone.text),
-                    ),
-                  ),
+                child: Container(
+                  width: HeaderButton3D.size,
+                  height: HeaderButton3D.size,
+                  decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
+                  child: Icon(Icons.chevron_left_rounded, size: HeaderButton3D.art, color: _tone.text),
                 ),
               ),
             ),

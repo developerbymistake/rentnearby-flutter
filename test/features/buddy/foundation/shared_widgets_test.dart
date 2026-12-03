@@ -118,7 +118,7 @@ Widget _moneyPage() => BuddyPage(
         ],
       ),
       bottomBar: BuddyBottomBar(line: 'This trip is full', children: [
-        GradientPillButton(tone: BuddyLook.rose, label: '+ Add expense', onTap: () {}),
+        GradientPillButton(tone: BuddyLook.indigo, label: '+ Add expense', onTap: () {}),
       ]),
     );
 

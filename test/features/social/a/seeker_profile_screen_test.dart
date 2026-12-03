@@ -4,9 +4,9 @@ import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/design/extra/ext_buddy.dart';
 import 'package:bakhli/features/buddy/buddy_strings.dart';
 import 'package:bakhli/features/friends/controllers/friend_quota_controller.dart';
-import 'package:bakhli/features/friends/models/friend_models.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
+import 'package:bakhli/features/outings/models/outing_models.dart' show OutingKind;
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/features/profile_views/profile_views_pill.dart';
@@ -34,7 +34,7 @@ final _pages = [
   GetPage(name: AppRoutes.editProfile, page: () => const Scaffold(body: Text('EDIT'))),
   GetPage(name: AppRoutes.myFiledReports, page: () => const Scaffold(body: Text('REPORTS'))),
   GetPage(name: AppRoutes.plansBilling, page: () => const Scaffold(body: Text('PLANS'))),
-  GetPage(name: OutingRouteNames.myOutings, page: () => const Scaffold(body: Text('MY OUTINGS'))),
+  GetPage(name: OutingRouteNames.myOutings, page: () => Scaffold(body: Text('MY OUTINGS ${(Get.arguments as Map?)?[OutingRouteArgs.chip]}'))),
   GetPage(name: OutingRouteNames.friends, page: () => const Scaffold(body: Text('FRIENDS'))),
   GetPage(name: OutingRouteNames.friendRequests, page: () => Scaffold(body: Text('REQUESTS ${(Get.arguments as Map?)?[OutingRouteArgs.tab]}'))),
   GetPage(name: OutingRouteNames.profileViews, page: () => const Scaffold(body: Text('VIEWS'))),
@@ -56,32 +56,43 @@ void main() {
     expect(SeekerProfileScreen.ageOf(0, 0), isNull);
   });
 
-  testWidgets('P1: eye pill and gear, ring with %, name and age, level chip, Edit profile, 3 tiles, Plus banner; no LevelPanelCard', (t) async {
+  testWidgets('P1: cover with eye pill and gear, name and age, level chip, stats card, completion card, Plus banner; no LevelPanelCard', (t) async {
     await putMe(installServer());
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.byKey(SeekerProfileScreen.coverKey), findsOneWidget);
     expect(find.byType(ProfileViewsPill), findsOneWidget);
     expect(find.byKey(SeekerProfileScreen.settingsKey), findsOneWidget);
-    expect(find.byType(CompletionRing), findsOneWidget);
     expect(find.textContaining('Neha Bisht, '), findsOneWidget);
     expect(find.byType(LevelChip), findsOneWidget);
-    expect(find.byKey(ProfileHeroCard.editKey), findsOneWidget);
+    expect(find.byKey(SeekerProfileScreen.editKey), findsOneWidget);
+    expect(find.byKey(ProfileProgressCard.barKey), findsOneWidget);
     expect(find.byType(ProfileTile), findsNWidgets(3));
     expect(find.text(ProfileStrings.plusTitle), findsOneWidget);
+    expect(find.text(ProfileStrings.getPlus), findsOneWidget);
     expect(find.byType(LevelPanelCard), findsNothing, reason: 'RC-10');
     expect(find.text('Followers'), findsNothing);
     expect(find.text('Following'), findsNothing);
+    final stats = t.getRect(find.byKey(ProfileTiles.tilesKey));
+    expect(stats.top, lessThan(t.getRect(find.byKey(SeekerProfileScreen.coverKey)).bottom), reason: 'the stats card overlaps the cover');
     final pill = find.byKey(ProfileViewsPill.pillKey);
     expect(find.descendant(of: pill, matching: find.text('2')), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('P1: tiles show the numbers and open My Trips, Friends and Friend requests', (t) async {
+  testWidgets('P1: stats show the numbers and open My Trips (plans), Friends and Friend requests', (t) async {
     await putMe(installServer(), me: meJson(friends: 12, friendRequests: 2, plansUsed: 3, eventsUsed: 1));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
-    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('4')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('3')), findsOneWidget);
     expect(find.descendant(of: find.byKey(ProfileTiles.friendsKey), matching: find.text('12')), findsOneWidget);
     expect(find.descendant(of: find.byKey(ProfileTiles.requestsKey), matching: find.text('2')), findsOneWidget);
-    for (final (key, page) in [(ProfileTiles.tripsKey, 'MY OUTINGS'), (ProfileTiles.friendsKey, 'FRIENDS'), (ProfileTiles.requestsKey, 'REQUESTS null')]) {
+    expect(find.descendant(of: find.byKey(ProfileTiles.requestsKey), matching: find.byKey(ProfileTile.dotKey)), findsOneWidget);
+    for (final (key, page) in [
+      (ProfileTiles.tripsKey, 'MY OUTINGS ${OutingKind.plan.wire}'),
+      (ProfileTiles.friendsKey, 'FRIENDS'),
+      (ProfileTiles.requestsKey, 'REQUESTS null'),
+      (SeekerProfileScreen.myTripsKey, 'MY OUTINGS ${OutingKind.plan.wire}'),
+      (SeekerProfileScreen.myEventsKey, 'MY OUTINGS ${OutingKind.event.wire}'),
+    ]) {
       await t.tap(find.byKey(key));
       await settle(t);
       expect(find.text(page), findsOneWidget);
@@ -94,19 +105,35 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('G7: Trips tile and My Trips row count created AND joined (joined 3 plans, made 0 -> 3)', (t) async {
-    await putMe(installServer(), me: meJson(plansUsed: 0, eventsUsed: 0, joinedPlans: 3));
+  testWidgets('no red dot without requests; Edit profile and a tap on the cover open Edit profile', (t) async {
+    await putMe(installServer(), me: meJson(friendRequests: 0));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
-    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('3')), findsOneWidget);
-    expect(find.text(ProfileStrings.tripsLine(3, 0)), findsOneWidget);
+    expect(find.byKey(ProfileTile.dotKey), findsNothing);
+    for (final target in [find.byKey(SeekerProfileScreen.editKey), find.byKey(SeekerProfileScreen.coverKey)]) {
+      await t.tap(target);
+      await settle(t);
+      expect(find.text('EDIT'), findsOneWidget);
+      Get.back();
+      await settle(t);
+    }
     await drain(t);
   });
 
-  testWidgets('G7: created and joined of both kinds add up on the tile and the row', (t) async {
+  testWidgets('G7: Trips stat and My Trips tile count plans created AND joined (joined 3, made 0 -> 3)', (t) async {
+    await putMe(installServer(), me: meJson(plansUsed: 0, eventsUsed: 0, joinedPlans: 3));
+    await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
+    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('3')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myTripsKey), matching: find.text(ProfileStrings.plans(3))), findsOneWidget);
+    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myEventsKey), matching: find.text(ProfileStrings.events(0))), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('G7: Trips is plans only; events are counted on the My Events tile', (t) async {
     await putMe(installServer(), me: meJson(plansUsed: 2, eventsUsed: 1, joinedPlans: 3, joinedEvents: 2));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
-    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('8')), findsOneWidget);
-    expect(find.text(ProfileStrings.tripsLine(5, 3)), findsOneWidget);
+    expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('5')), findsOneWidget);
+    expect(find.text(ProfileStrings.plans(5)), findsOneWidget);
+    expect(find.text(ProfileStrings.events(3)), findsOneWidget);
     await drain(t);
   });
 
@@ -117,13 +144,15 @@ void main() {
     expect(MeCounts.fromJson(const {}).joinedEvents, 0);
     expect(c.withFriendRequests(3).joinedPlans, 4);
     expect(c.withChatUnread(ChatUnread.zero).joinedEvents, 2);
-    expect(SeekerProfileScreen.tripsCount(SeekerItemLimits.unknown, c), 6, reason: 'unknown limits: joined still counts');
+    expect(SeekerProfileScreen.tripsCount(SeekerItemLimits.unknown, c), 4, reason: 'unknown limits: joined still counts');
+    expect(SeekerProfileScreen.eventsCount(SeekerItemLimits.unknown, c), 2);
+    expect((ProfileStrings.plans(1), ProfileStrings.events(1)), ('1 plan', '1 event'));
   });
 
   testWidgets('completion % comes from the real fields (photo, About, Interests, Skills, Places, home city)', (t) async {
     await putMe(installServer(), me: meJson(about: '', skills: const [], homeCity: null));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
-    expect(find.descendant(of: find.byKey(CompletionRing.badgeKey), matching: find.text('45%')), findsOneWidget);
+    expect(find.text(ProfileStrings.completeLabel(45)), findsOneWidget);
     await drain(t);
   });
 
@@ -140,9 +169,9 @@ void main() {
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
     expect(find.byKey(RequestLimitBanner.bannerKey), findsOneWidget);
     expect(find.text(ProfileStrings.limitTitle), findsOneWidget);
-    // The keyed Semantics box holds the 12 gap margin: measure the drawn card, it sits under the Plus banner with a gap.
+    // The keyed Semantics box holds the 12 gap margin: measure the drawn card, it sits under the completion card with a gap.
     final card = find.descendant(of: find.byKey(RequestLimitBanner.bannerKey), matching: find.byType(DecoratedBox)).first;
-    expect(t.getRect(card).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).bottom));
+    expect(t.getRect(card).top, greaterThan(t.getRect(find.byKey(ProfileProgressCard.cardKey)).bottom));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 3500)));
     await t.pump(const Duration(seconds: 5));
     await t.pump();
@@ -150,34 +179,33 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('P2 / P2+: Activity (My Trips, Sent requests, Jobs as today, My Journeys, My Reports), More (Travel levels, Chats), kept username row', (t) async {
-    final tr = await putMe(installServer());
-    tr.when('GET', OutingPaths.friendQuota, (_) => OutingWire(status: 200, body: envelope({...sample('friend_quota.json'), 'used': 0, 'availableAt': null, 'waiting': 4})));
+  testWidgets('P2 / P2+: username row, the two tiles, MORE (Travel levels, Jobs as today, My Reports); Sent, Journeys and Chats are gone', (t) async {
+    await putMe(installServer());
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
-    expect(find.text(ProfileStrings.activity), findsOneWidget);
-    expect(find.text(ProfileStrings.tripsLine(3, 1)), findsOneWidget);
-    expect(find.text(ProfileStrings.waiting(4)), findsOneWidget);
+    expect(find.text(ProfileStrings.myTrips), findsOneWidget);
+    expect(find.text(ProfileStrings.myEvents), findsOneWidget);
+    expect(find.text(ProfileStrings.plans(3)), findsOneWidget);
+    expect(find.text(ProfileStrings.events(1)), findsOneWidget);
     expect(find.text(ProfileStrings.myReports), findsOneWidget);
     expect(find.text(ProfileStrings.more), findsOneWidget);
+    for (final gone in ['ACTIVITY', 'Sent requests', 'My Journeys', 'Chats']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
     expect(find.byKey(SeekerProfileScreen.levelsKey), findsOneWidget);
-    expect(find.byKey(SeekerProfileScreen.chatsKey), findsOneWidget);
     final row = find.byKey(SeekerProfileScreen.usernameKey);
     expect(find.descendant(of: row, matching: find.byKey(SeekerProfileScreen.myQrKey)), findsOneWidget);
     expect(find.descendant(of: row, matching: find.text(BuddyStrings.myUsername)), findsOneWidget);
     expect(t.widget<BuddyRoundButton>(find.byKey(SeekerProfileScreen.copyKey)).onTap, isNotNull);
-    expect(t.getRect(row).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).bottom));
-    await t.tap(find.byKey(SeekerProfileScreen.sentKey));
-    await settle(t);
-    expect(find.text('REQUESTS ${FriendRequestBox.sent.wire}'), findsOneWidget);
-    Get.back();
-    await settle(t);
+    expect(t.getRect(row).top, greaterThan(t.getRect(find.byKey(ProfileProgressCard.cardKey)).bottom));
+    expect(t.getRect(find.byKey(SeekerProfileScreen.myTripsKey)).top, greaterThan(t.getRect(row).bottom));
+    expect(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.myTripsKey)).bottom));
     await t.tap(find.byKey(SeekerProfileScreen.levelsKey));
     await settle(t);
     expect(find.text('LEVELS'), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('P1 (UIC-7, UIC-14): name and tile numbers keep the old hero styles (22 / 18 w700); no header subtitle', (t) async {
+  testWidgets('P1 (UIC-7, UIC-14): name and stat numbers keep the old hero styles (22 / 18 w700); no header subtitle', (t) async {
     await putMe(installServer(), me: meJson(friends: 12, friendRequests: 2, plansUsed: 3, eventsUsed: 1));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
     final name = t.widget<Text>(find.byKey(ProfileHeroCard.nameKey)).style!;
@@ -221,7 +249,7 @@ void main() {
 
   for (final size in sevenSizes) {
     for (final scale in textScales) {
-      testWidgets('P1 / P2 fit at ${sizeLabel(size)} @$scale (right column, tiles, banners)', (t) async {
+      testWidgets('P1 / P2 fit at ${sizeLabel(size)} @$scale (cover, cards, tiles, banners)', (t) async {
         await putMe(installServer());
         await pumpAtSize(t, const SeekerProfileScreen(), size, textScale: scale);
         await settle(t);

@@ -14,21 +14,21 @@ abstract final class LateJoinerSheet {
   static const Key chooseKey = ValueKey('late_choose');
 
   static Widget box(LatePrompt p, {VoidCallback? onKeep, VoidCallback? onChoose}) => Dialog3D(
-        tone: BuddyLook.rose,
+        tone: BuddyLook.indigo,
         art: ExpenseLook.panda,
         title: ExpenseStrings.lateTitle(p.name),
         body: ExpenseStrings.lateBody(p.name),
         tight: true,
         content: Container(
           padding: DS.sym(h: 14, v: 10),
-          decoration: BoxDecoration(color: ExpenseLook.roseTint, borderRadius: ExpenseShape.corner(24)),
+          decoration: BoxDecoration(color: ExpenseLook.accentTint, borderRadius: ExpenseShape.corner(24)),
           alignment: Alignment.center,
           child: Text(ExpenseStrings.lateLine(p.count, p.total),
               textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
         ),
         actions: [
-          GradientPillButton(key: keepKey, tone: BuddyLook.rose, label: ExpenseStrings.keepThem, onTap: onKeep),
-          WhitePillButton(key: chooseKey, tone: BuddyLook.rose, label: ExpenseStrings.chooseExpenses, onTap: onChoose),
+          GradientPillButton(key: keepKey, tone: BuddyLook.indigo, label: ExpenseStrings.keepThem, onTap: onKeep),
+          WhitePillButton(key: chooseKey, tone: BuddyLook.indigo, label: ExpenseStrings.chooseExpenses, onTap: onChoose),
         ],
       );
 

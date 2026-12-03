@@ -25,10 +25,11 @@ void main() {
     expect(AppRoutes.tabKeyForRoute(AppRoutes.tripExpenses), isNull);
   });
 
-  test('a deleted trip push opens the outing page, which shows the gone state', () {
+  test('a deleted trip push opens My Trips, never the deleted page', () {
     final t = AppRoutes.liveTarget('/my-trips', {'deletedTripId': trip});
-    expect(t!.route, OutingRouteNames.page);
-    expect(t.args, {OutingRouteArgs.tripId: trip});
+    expect(t!.route, OutingRouteNames.myOutings);
+    expect(t.args, isNull);
+    expect(AppRoutes.liveTarget('/my-trips', {'deletedTripId': trip, 'kind': 'event'})!.args, {'kind': 'event'});
     expect(AppRoutes.liveTarget('/my-trips')!.route, OutingRouteNames.myOutings);
     expect(AppRoutes.liveTarget(AppRoutes.tripExpenses, {'tripId': trip})!.args, {'tripId': trip});
   });

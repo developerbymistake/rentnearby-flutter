@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:bakhli/config/module_palette.dart';
+import '../tokens/home_tokens.dart';
 import '../tokens/alpha_tokens.dart';
 import '../tokens/card_tokens.dart';
 import '../tokens/design_colors.dart';
@@ -173,7 +174,7 @@ class _OptionListState extends State<_OptionList> with TickerProviderStateMixin 
 }
 
 class JobsCircleButton extends StatelessWidget {
-  const JobsCircleButton({super.key, required this.icon, required this.onTap, this.size = 34});
+  const JobsCircleButton({super.key, required this.icon, required this.onTap, this.size = HeaderButton3D.size});
 
   final IconData icon;
   final VoidCallback? onTap;
@@ -184,12 +185,12 @@ class JobsCircleButton extends StatelessWidget {
     return PressScale(
       enabled: onTap != null,
       child: SizedBox(
-        width: DS.s(KitMetrics.touch),
-        height: DS.s(KitMetrics.touch),
+        width: size,
+        height: size,
         child: Center(
           child: Container(
-            width: DS.s(size),
-            height: DS.s(size),
+            width: size,
+            height: size,
             decoration: BoxDecoration(
               color: DesignColors.surface,
               shape: BoxShape.circle,
@@ -203,7 +204,7 @@ class JobsCircleButton extends StatelessWidget {
                 onTap: onTap,
                 splashColor: DesignColors.tint(JobsKit.accent, Alpha.soft),
                 highlightColor: Colors.transparent,
-                child: Icon(icon, size: DS.s(16), color: DesignColors.textStrong),
+                child: Icon(icon, size: size * 16 / 34, color: DesignColors.textStrong),
               ),
             ),
           ),

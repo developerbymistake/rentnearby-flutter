@@ -6,6 +6,7 @@ import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_strings.dart';
 import '../page/page_seams.dart';
+import 'my_outing_card.dart';
 import 'outing_delete_flow.dart';
 import 'outing_format.dart';
 
@@ -15,11 +16,14 @@ enum OutingCardLook { trip, event, plain, past }
 /// One card of My Trips (frames 15, E14, 15b) and of the Trips tab (0b, `compact`). Grows with the text; locked owner
 /// cards carry the APP-6 locked line under the card.
 class OutingListCard extends StatelessWidget {
-  const OutingListCard({super.key, required this.outing, required this.onTap, this.compact = false});
+  const OutingListCard({super.key, required this.outing, required this.onTap, this.compact = false, this.photo = false});
 
   final Outing outing;
   final VoidCallback onTap;
   final bool compact;
+
+  /// The photo card of My Trips / My Events.
+  final bool photo;
 
   static OutingCardLook lookOf(Outing o) {
     if (o.isCompleted) return OutingCardLook.past;
@@ -35,6 +39,7 @@ class OutingListCard extends StatelessWidget {
         OutingStrings.requestPending
       else if (o.when is! OutingRough)
         OutingStrings.visibilityTag(o.visibility),
+      if (o.joinGender != JoinGender.anyone) OutingStrings.whoLine(o.joinGender),
       OutingStrings.going(o.goingCount),
     ];
   }
@@ -51,7 +56,13 @@ class OutingListCard extends StatelessWidget {
     final line = OutingFormat.cardLine(outing);
     void delete() => OutingDeleteFlow.run(context, outing);
     if (_lockedFull) return RepaintBoundary(child: PageSeams.lockedCard(outing, OutingFormat.when(outing.when), onDelete: delete, onTap: onTap));
-    final card = compact ? _Compact(outing: outing, look: look, line: line) : _Full(outing: outing, look: look, line: line);
+    final Widget card;
+    if (photo) {
+      final full = MyOutingCard(outing: outing);
+      card = look == OutingCardLook.past ? Opacity(opacity: 0.85, child: full) : full;
+    } else {
+      card = compact ? _Compact(outing: outing, look: look, line: line) : _Full(outing: outing, look: look, line: line);
+    }
     final body = Semantics(
       button: true,
       label: '${outing.title}. $line',
@@ -110,6 +121,7 @@ class _ArtCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.only(top: DS.s(28)),
         child: Stack(
+          fit: StackFit.passthrough,
           clipBehavior: Clip.none,
           children: [
             Container(

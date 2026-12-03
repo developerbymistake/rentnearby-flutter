@@ -8,6 +8,7 @@ import 'taxi_ways_strings.dart';
 import 'widgets/destination_stay_card.dart';
 import 'widgets/local_taxi_rail_card.dart';
 import 'widgets/reach_by_train_card.dart';
+import '../../../widgets/empty_section_line.dart';
 
 class AtDestinationSection extends StatefulWidget {
   final String cityName;
@@ -70,21 +71,35 @@ class _AtDestinationSectionState extends State<AtDestinationSection> with Ticker
           title: widget.citiesUnavailable ? TripStringsCity.citiesLoadingTitle : TripStringsCity.noTaxisTitle(widget.cityName),
           subtitle: widget.citiesUnavailable ? TripStringsCity.citiesLoadingBody : TripStringsCity.noSupplyBody,
         ),
+        if (!widget.citiesUnavailable) ...[
+          _subHeading(TaxiWaysStrings.stayIn(widget.cityName)),
+          _emptyLine(TaxiWaysStrings.noStays(widget.cityName)),
+        ],
       ]);
     }
     final blocks = <Widget>[
       _title(),
-      if (widget.localTaxis.isNotEmpty)
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (widget.localTaxis.isNotEmpty || !widget.citiesUnavailable)
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (widget.localTaxis.isEmpty) ...[
+          _subHeading(TaxiWaysStrings.localTaxisTitle),
+          _emptyLine(TaxiWaysStrings.noLocalTaxis(widget.cityName)),
+        ] else ...[
           _subHeading(TaxiWaysStrings.localTaxis(widget.localTaxis.length)),
           _taxiRail(context),
-        ]),
-      if (widget.stays.isNotEmpty)
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ],
+      ]),
+      if (widget.stays.isNotEmpty || !widget.citiesUnavailable)
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (widget.stays.isEmpty) ...[
+          _subHeading(TaxiWaysStrings.stayIn(widget.cityName)),
+          _emptyLine(TaxiWaysStrings.noStays(widget.cityName)),
+        ] else ...[
           _subHeading(TaxiWaysStrings.stayIn(widget.cityName),
               caption: TaxiWaysStrings.staysCount(widget.stays.length, widget.date)),
           _stays(),
-        ]),
+        ],
+      ]),
       if (reach != null) ReachByTrainCard(placeName: reach.name),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -112,6 +127,8 @@ class _AtDestinationSectionState extends State<AtDestinationSection> with Ticker
         ]),
       );
 
+  Widget _emptyLine(String text) => EmptySectionLine(text, padding: DS.gapInsets(l: 20, t: 6, r: 20, b: 4));
+
   Widget _taxiRail(BuildContext context) => SizedBox(
         height: LocalTaxiRailCard.heightFor(context),
         child: _HRail(
@@ -121,7 +138,7 @@ class _AtDestinationSectionState extends State<AtDestinationSection> with Ticker
       );
 
   Widget _stays() {
-    DestinationStayCard card(StayNearbyModel s, int i, double w) => DestinationStayCard(
+    DestinationStayCard card(StayNearbyModel s, int i, double? w) => DestinationStayCard(
         key: ValueKey(s.id), stay: s, cityName: widget.cityName, width: w, index: i);
     return LayoutBuilder(builder: (context, c) {
       if (c.maxWidth >= _tablet) {
@@ -133,7 +150,7 @@ class _AtDestinationSectionState extends State<AtDestinationSection> with Ticker
       }
       return SizedBox(
         height: DestinationStayCard.heightFor(context),
-        child: _HRail(count: widget.stays.length, builder: (i) => card(widget.stays[i], i, DS.s(160))),
+        child: _HRail(count: widget.stays.length, builder: (i) => card(widget.stays[i], i, null)),
       );
     });
   }

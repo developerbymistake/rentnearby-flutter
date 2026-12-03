@@ -52,8 +52,8 @@ class OutingFab extends StatelessWidget {
               ],
             ),
           );
-    return Align(
-      alignment: round ? Alignment.bottomRight : Alignment.bottomCenter,
+    return FabMorph(
+      round: round,
       child: Semantics(
         key: fabKey,
         button: true,
@@ -61,6 +61,29 @@ class OutingFab extends StatelessWidget {
         excludeSemantics: true,
         child: Tap3D(onTap: onTap, child: body),
       ),
+    );
+  }
+}
+
+/// Pill at the bottom centre <-> round button at the bottom right, sliding and resizing instead of jumping.
+class FabMorph extends StatelessWidget {
+  const FabMorph({super.key, required this.round, required this.child});
+
+  final bool round;
+  final Widget child;
+
+  static const Duration duration = Duration(milliseconds: 220);
+
+  @override
+  Widget build(BuildContext context) {
+    final at = round ? Alignment.bottomRight : Alignment.bottomCenter;
+    if (KitMotion.reduce(context)) return Align(alignment: at, heightFactor: 1, child: child);
+    return AnimatedAlign(
+      alignment: at,
+      heightFactor: 1,
+      duration: duration,
+      curve: Curves.easeOut,
+      child: AnimatedSize(duration: duration, curve: Curves.easeOut, alignment: at, clipBehavior: Clip.none, child: child),
     );
   }
 }

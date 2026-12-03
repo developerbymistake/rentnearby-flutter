@@ -25,9 +25,9 @@ class MoneyHero extends StatelessWidget {
       margin: margin ?? DS.insets(l: 18, t: 20, r: 18),
       padding: DS.sym(h: 20, v: 18),
       decoration: BoxDecoration(
-        gradient: BuddyLook.rose.gradient,
+        gradient: BuddyLook.indigo.gradient,
         borderRadius: radius,
-        boxShadow: [BoxShadow(color: BuddyLook.roseGlow.withValues(alpha: Alpha.v45), offset: DS.shadowOffset(const Offset(1.1, 6)), blurRadius: DS.shadowBlur(14))],
+        boxShadow: [BoxShadow(color: DesignColors.brandRoyal45, offset: DS.shadowOffset(const Offset(1.1, 6)), blurRadius: DS.shadowBlur(14))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -53,7 +53,7 @@ class MoneyHero extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(cells[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+                          Text(cells[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
                           Text(cells[i].$2, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w600, BuddyLook.subText, letterSpacing: 0)),
                         ],
                       ),

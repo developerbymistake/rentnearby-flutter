@@ -48,7 +48,7 @@ class WhoPaysRowFrame extends StatelessWidget {
               fromAvatar,
               Padding(
                 padding: DS.sym(h: 4),
-                child: Text(arrow, style: Ink3D.text(18, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+                child: Text(arrow, style: Ink3D.text(18, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
               ),
               toAvatar,
               Gap.h(12),

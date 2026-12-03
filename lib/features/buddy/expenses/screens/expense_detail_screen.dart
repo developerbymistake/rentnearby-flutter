@@ -111,7 +111,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
       case DeleteEnd.deleted:
         _back();
         ExpenseDeps.snack(null, ExpenseStrings.deleted);
-      case DeleteEnd.queued || DeleteEnd.gone:
+      case DeleteEnd.queued:
+        BuddyLive.expenses(widget.tripId).value++;
+        _back();
+      case DeleteEnd.gone:
         _back();
       case DeleteEnd.frozen:
         ExpenseDeps.toast(ExpenseStrings.frozenToast);
@@ -153,7 +156,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                   padding: DS.insets(l: 22, t: 10, r: 22),
                   child: Text(ExpenseStrings.deletedLine, style: Ink3D.text(13, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
                 ),
-              if (page.history.isNotEmpty) ExpenseHistoryList(history: page.history, nameOf: (id) => c.person(id)?.name ?? BuddySharedStrings.someone),
+              ExpenseHistoryList(history: page.history, nameOf: (id) => c.person(id)?.name ?? BuddySharedStrings.someone),
             ],
           ),
         );
@@ -205,7 +208,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
               spacing: DS.s(8),
               runSpacing: DS.s(8),
               children: [
-                BuddyBadge(e.category, tone: BuddyBadgeTone.owner),
+                BuddyBadge(e.category, tone: BuddyBadgeTone.view),
                 BuddyBadge(
                   link == null
                       ? ExpenseStrings.dayChip(e.dayNumber)

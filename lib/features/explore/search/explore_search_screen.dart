@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
+import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/create/create_strings.dart';
 import '../../outings/list/outing_format.dart';
 import '../../outings/outing_look.dart';
@@ -145,14 +146,28 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
         );
       });
 
+  static void _openCity(TripCityModel c) => ExploreNav.openCityPlans(cityKey: c.cityKey, cityName: c.name);
+
+  /// No destination with plans: the catalog's popular cities, without a plan count.
   Widget _rail() => Obx(() {
         final items = _store.items.toList();
-        if (items.isEmpty) return const SizedBox.shrink();
-        return TripPopularRail(
+        final st = _store.state.value;
+        if (items.isEmpty && (st == FeedLoad.idle || st == FeedLoad.loading)) return const SizedBox.shrink();
+        return KeyedSubtree(
           key: ExploreSearchScreen.railKey,
-          title: SearchStrings.popularDestinations,
-          cities: [for (final d in items) (city: d.toTileCity(), activePlans: d.activePlans)],
-          onTileTap: (c) => ExploreNav.openCityPlans(cityKey: c.cityKey, cityName: c.name),
+          child: items.isEmpty
+              ? const TripPopularRail(
+                  key: ValueKey('search_catalog_rail'),
+                  title: SearchStrings.popularDestinations,
+                  trailing: SizedBox.shrink(),
+                  onTileTap: _openCity,
+                )
+              : TripPopularRail(
+                  key: const ValueKey('search_plan_rail'),
+                  title: SearchStrings.popularDestinations,
+                  cities: [for (final d in items) (city: d.toTileCity(), activePlans: d.activePlans)],
+                  onTileTap: _openCity,
+                ),
         );
       });
 
@@ -191,7 +206,10 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
                       ),
                     ),
                     PinnedFooter(
-                      child: GradientPillButton(key: ExploreSearchScreen.searchKey, tone: OutingLook.plan, label: SearchStrings.search, onTap: _search),
+                      child: Padding(
+                        padding: DS.gapInsets(l: 20, t: 8, r: 20, b: 14),
+                        child: GradientPillButton(key: ExploreSearchScreen.searchKey, tone: OutingLook.plan, label: SearchStrings.search, onTap: _search),
+                      ),
                     ),
                   ],
                 ),

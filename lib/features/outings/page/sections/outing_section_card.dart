@@ -27,14 +27,19 @@ class OutingSectionCard extends StatelessWidget {
           if (t != null) ...[
             Row(
               children: [
-                Flexible(
-                  child: Semantics(
-                    header: true,
-                    child: Text(t, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Semantics(
+                          header: true,
+                          child: Text(t, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                        ),
+                      ),
+                      ?titleTrailing,
+                    ],
                   ),
                 ),
-                ?titleTrailing,
-                const Spacer(),
                 if (action != null) ...[Gap.h(8), action!],
               ],
             ),
@@ -64,7 +69,7 @@ class OutingPill extends StatelessWidget {
     final off = onTap == null;
     final ink = filled ? Colors.white : (off ? Ink3D.hint : t.text);
     final pill = Container(
-      constraints: BoxConstraints(minHeight: DS.s(32)),
+      constraints: BoxConstraints(minHeight: DS.s(ControlSizes.smallPill)),
       padding: DS.sym(h: 16, v: 7),
       decoration: BoxDecoration(
         gradient: filled && !off ? t.gradient : null,

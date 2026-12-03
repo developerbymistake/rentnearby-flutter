@@ -6,6 +6,7 @@ import '../../../utils/input_formatters.dart';
 import '../../buddy/shared/buddy_look.dart';
 import '../../buddy/shared/widgets/buddy_page.dart';
 import '../../social/c/chat/chats_strings.dart';
+import '../../social/c/widgets/icon_title_header.dart';
 import '../../social/shared/social_nav.dart';
 import '../controllers/friends_controller.dart';
 import '../friends_strings.dart';
@@ -48,10 +49,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
 
   bool _showSearch() {
     final s = c.friends.state.value;
-    final empty = c.friends.items.isEmpty;
     if (c.searching) return true;
-    if (s == ListLoad.offline || s == ListLoad.failed) return false;
-    return !(s == ListLoad.ready && empty);
+    return s != ListLoad.offline && s != ListLoad.failed;
   }
 
   void _open(FriendItem f) => SocialNav.openDirectChat(userId: f.person.userId, name: f.person.name, photoUrl: f.person.photoUrl);
@@ -66,6 +65,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
           list.state.value,
           empty: items.isEmpty,
           emptyTitle: null,
+          emptyLine: searching ? FriendsStrings.noMatch : FriendsStrings.noFriends,
+          heading: searching ? null : FriendsStrings.friends,
           onRetry: c.refreshList,
         );
         final more = list.loadingMore.value;
@@ -102,6 +103,13 @@ class _NewChatScreenState extends State<NewChatScreen> {
   Widget build(BuildContext context) {
     return BuddyPage(
       title: ChatsStrings.newChat,
+      header: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: DS.gapInsets(b: 4),
+          child: IconTitleHeader(tone: ListingTone.indigo, title: ChatsStrings.newChat, onBack: () => Navigator.of(context).maybePop()),
+        ),
+      ),
       scroll: false,
       top: Obx(() => _showSearch()
           ? SheetSearchField(

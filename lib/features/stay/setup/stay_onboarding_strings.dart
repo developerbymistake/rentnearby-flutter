@@ -18,6 +18,9 @@ abstract final class StayOnboardingStrings {
   static const district = 'District';
   static const city = 'City / Area (optional)';
   static const address = 'Address';
+  static const photos = 'Photos';
+  static const addStayPhotos = 'Add Stay Photos';
+  static const cameraOrGallery = 'Camera or Gallery';
   static const skip = 'Skip';
   static const detecting = 'Detecting…';
   static const noValue = '—';

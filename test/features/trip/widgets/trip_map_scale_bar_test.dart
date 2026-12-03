@@ -99,7 +99,7 @@ void main() {
     }
   });
 
-  testWidgets('widget: label and bar width; null shows nothing; approved scale: height 11.2 and width cap 76.8', (t) async {
+  testWidgets('widget: label and bar width; null shows nothing; approved scale: height 12.6 and width cap 86.4', (t) async {
     DS.debugReset();
     await _pump(t, const Center(child: TripMapScaleBar(metersPerDp: 12)));
     expect(find.text('1 km'), findsOneWidget);
@@ -108,11 +108,15 @@ void main() {
     expect(t.getSize(bar).height, 14);
     await _pump(t, const Center(child: TripMapScaleBar(metersPerDp: null)));
     expect(find.byKey(const ValueKey('disc-scale')), findsNothing);
+    // 11 m/dp: 1 km fits under the 96 cap but not under the approved 86.4 cap.
+    await _pump(t, const Center(child: TripMapScaleBar(metersPerDp: 11)));
+    expect(find.text('1 km'), findsOneWidget);
     DS.applyApproved();
-    await _pump(t, const Center(child: TripMapScaleBar(metersPerDp: 12)));
+    await _pump(t, const Center(child: TripMapScaleBar(metersPerDp: 11)));
+    expect(TripMapScaleBar.maxWidth, closeTo(86.4, 0.001));
     expect(find.text('500 m'), findsOneWidget);
-    expect(t.getSize(bar).height, closeTo(11.2, 0.001));
-    expect(t.getSize(bar).width, closeTo(500 / 12, 0.01));
+    expect(t.getSize(bar).height, closeTo(12.6, 0.001));
+    expect(t.getSize(bar).width, closeTo(500 / 11, 0.01));
     final style = t.widget<Text>(find.text('500 m')).style!;
     final role = Ink3D.text(10, FontWeight.w500, FitnessAppTheme.darkText);
     expect((style.fontFamily, style.fontSize, style.fontWeight), (role.fontFamily, role.fontSize, role.fontWeight));

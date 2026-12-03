@@ -4,6 +4,7 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/models/city_model.dart';
 import 'package:bakhli/models/role_model.dart';
@@ -154,25 +155,20 @@ void main() {
       await drain(t);
     });
 
-    testWidgets('O8 O8b O8c O8d O10 O10k O10e $tag', (t) async {
+    testWidgets('O8 O8b O8d O10 O10k O10e $tag', (t) async {
       final server = installServer();
       server.refuse('PUT', '/social/me/onboarding', status: 400, type: 'Under18', message: 'Bakhli is for people who are 18 or over.');
       _base();
       await pumpSocial(t, const OnboardingScreen(), size: size, pages: _pages);
       await _shot(t, 'O8', size);
-      await t.tap(find.byKey(const ValueKey('ob_month')));
+      await t.tap(find.byKey(OnboardingStepYou.birthKey));
       await settle(t);
       await _shot(t, 'O8b', size);
-      await t.tap(find.text('October').last);
-      await settle(t);
-      await t.tap(find.byKey(const ValueKey('ob_year')));
-      await settle(t);
-      await _shot(t, 'O8c', size);
-      await t.tap(find.text('${DateTime.now().year - 18}').last);
+      await t.tap(find.byKey(BirthSheet.doneKey));
       await settle(t);
       await t.tap(find.byKey(const ValueKey('ob_gender_Male')));
       await _shot(t, 'O8d', size);
-      await t.tap(find.byKey(OnboardingBottom.buttonKey));
+      await t.tap(find.byKey(OnbBottom.buttonKey));
       await settle(t);
       OnboardingWalk.controllerOf(t).about.value = 'Weekend trekker. Happy to share a cab.';
       await _shot(t, 'O10', size);
@@ -182,7 +178,7 @@ void main() {
       await setKeyboardInset(t, 0);
       FocusManager.instance.primaryFocus?.unfocus();
       await settle(t);
-      await t.tap(find.byKey(OnboardingBottom.buttonKey));
+      await t.tap(find.byKey(OnbBottom.buttonKey));
       await t.pump(const Duration(milliseconds: 400));
       await _shot(t, 'O10e', size);
       await drain(t);

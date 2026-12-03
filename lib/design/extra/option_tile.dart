@@ -1,3 +1,4 @@
+import '../tokens/home_tokens.dart';
 import 'package:bakhli/design/tokens/design_scale.dart';
 import 'dart:ui' as ui;
 
@@ -159,7 +160,7 @@ class ChoicePill extends StatelessWidget {
     required this.onTap,
     this.check = false,
     this.outlined = false,
-    this.height = 36,
+    this.height = ControlSizes.chip,
     this.topLabel,
     this.enabled = true,
     this.leadingArt,

@@ -20,6 +20,7 @@ import 'package:bakhli/features/outings/feed/feed_card.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/seeker_home/seeker_home_parts.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/utils/trip_clock.dart';
 import 'package:bakhli/features/trip/widgets/trip_city_tile.dart';
 import 'package:bakhli/screens/home_screen.dart';
@@ -47,9 +48,9 @@ class _Home extends HomeController {
 
 const _sections = [
   ExploreStrings.recommendedTitle,
+  ExploreStrings.destinationsTitle,
   ExploreStrings.trendingTitle,
   ExploreStrings.upcomingTitle,
-  ExploreStrings.destinationsTitle,
   ExploreStrings.followTitle,
 ];
 
@@ -79,6 +80,7 @@ Map<String, dynamic> _homeJson({bool travellers = true, bool trending = true, bo
 Future<void> _pumpHome(WidgetTester t, GoldenSize s) async {
   putSeeker();
   Get.put<HomeController>(_Home());
+  TripCityCatalog.to.seedForTest(const []);
   Get.put<ExploreHomeController>(ExploreHomeController(repository: kit.repo, clock: () => kit.now, userIdOf: () => kit.user));
   await pumpPhone(t, const Scaffold(extendBody: true, body: HomeScreen()), size: s.size, textScale: s.text, toastHost: true, pages: exploreStubPages(_stubRoutes));
   await settle(t);
@@ -174,21 +176,17 @@ void main() {
     }
   });
 
-  group('E-N1 some sections empty (hide rule)', () {
+  group('E-N1 some sections empty (heading + one line)', () {
     for (final s in scrollSizes) {
       testWidgets('E-N1 at $s', (t) async {
         kit.transport.when('GET', OutingPaths.explore, (_) => envelope(_homeJson(travellers: false, upcoming: false)));
         await _pumpHome(t, s);
         expectPinnedPill(ExploreSearchPill.pillKey);
-        if (s == phone392) {
-          _expectSections({ExploreStrings.trendingTitle, ExploreStrings.destinationsTitle, ExploreStrings.followTitle});
-        } else {
-          expect(find.text(ExploreStrings.recommendedTitle), findsNothing);
-          expect(find.text(ExploreStrings.upcomingTitle), findsNothing);
-        }
+        _expectSections(_sections.toSet());
         expect(find.byType(PersonPortraitCard), findsNothing);
-        expect(find.textContaining('No '), findsNothing, reason: 'no empty message');
-        expect(find.text('0'), findsNothing);
+        expect(find.text(ExploreStrings.travellersEmpty), findsOneWidget);
+        expect(find.text(ExploreStrings.upcomingEmpty), findsOneWidget);
+        expect(find.text(ExploreStrings.trendingEmpty), findsNothing);
         expectNoSeeAll();
         await frameShot(t, 'E-N1', s);
         await drain(t);
@@ -202,11 +200,13 @@ void main() {
         kit.transport.when('GET', OutingPaths.explore, (_) => envelope(clean(exploreSample('explore_home_empty.json'))));
         await _pumpHome(t, s);
         expectPinnedPill(ExploreSearchPill.pillKey);
-        _expectSections(const {});
+        _expectSections(_sections.toSet());
+        for (final line in const [ExploreStrings.travellersEmpty, ExploreStrings.destinationsEmpty, ExploreStrings.trendingEmpty, ExploreStrings.upcomingEmpty]) {
+          expect(find.text(line), findsOneWidget, reason: line);
+        }
         expect(find.byType(SeekerHomeSkeleton), findsNothing);
         expect(find.byType(StateCard), findsNothing);
         expect(find.byType(SeekerRailsErrorCard), findsNothing);
-        expect(find.textContaining('No '), findsNothing);
         await frameShot(t, 'E-N2', s);
         await drain(t);
       });
@@ -312,7 +312,7 @@ void main() {
         expect(find.text(ExploreStrings.destinationsTitle), findsOneWidget);
         expect(find.byKey(ExploreDestinationsScreen.gridKey), findsOneWidget);
         expect(find.byType(TripCityTile), findsWidgets);
-        expect(find.byType(TextField), findsNothing, reason: 'no search bar on the grid');
+        expect(find.byKey(ExploreDestinationsScreen.searchKey), findsOneWidget);
         expectNoSeeAll();
         await frameShot(t, 'E-D1', s);
         await drain(t);

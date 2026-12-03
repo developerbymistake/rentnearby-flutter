@@ -46,11 +46,12 @@ void main() {
   for (final kind in ['sheet', 'frame']) {
     for (final size in [SheetSize.hug, SheetSize.list]) {
       for (final scale in [1.0, 1.6]) {
-        testWidgets('dock $kind $size x$scale', (t) async {
+        testWidgets('over the dock $kind $size x$scale', (t) async {
           await _pump(t, kind: kind, size: size, scale: scale);
-          final barTop = t.getTopLeft(find.byKey(_bar)).dy;
-          expect(t.getBottomLeft(find.byKey(_btn)).dy, lessThanOrEqualTo(barTop));
-          expect(t.getBottomLeft(find.byType(Material).last).dy, lessThanOrEqualTo(barTop + 0.5));
+          expect(find.byKey(_bar).hitTestable(), findsNothing);
+          expect(t.getBottomLeft(find.byKey(Sheet3D.panelKey)).dy, moreOrLessEquals(800, epsilon: 0.5));
+          expect(t.getBottomLeft(find.byKey(_btn)).dy, lessThanOrEqualTo(800));
+          expect(t.getBottomLeft(find.byKey(_btn)).dy, greaterThan(800 - 40));
           expect(t.getTopLeft(find.byKey(_btn2)).dy, greaterThan(0));
           expect(find.byKey(_btn).hitTestable(), findsOneWidget);
           expect(find.byKey(_btn2).hitTestable(), findsOneWidget);
@@ -59,11 +60,11 @@ void main() {
     }
   }
 
-  testWidgets('dock with system inset: no double gap, no short gap', (t) async {
+  testWidgets('system inset: the footer clears the system bar, no tab-bar sized gap', (t) async {
     await _pump(t, sys: 24, size: SheetSize.list);
-    final barTop = t.getTopLeft(find.byKey(_bar)).dy;
-    expect(t.getBottomLeft(find.byKey(_btn)).dy, lessThanOrEqualTo(barTop));
-    expect(t.getBottomLeft(find.byKey(_btn)).dy, greaterThan(barTop - 40));
+    expect(t.getBottomLeft(find.byKey(Sheet3D.panelKey)).dy, moreOrLessEquals(800, epsilon: 0.5));
+    expect(t.getBottomLeft(find.byKey(_btn)).dy, lessThanOrEqualTo(800 - 24));
+    expect(t.getBottomLeft(find.byKey(_btn)).dy, greaterThan(800 - 24 - 40));
   });
 
   testWidgets('keyboard 300', (t) async {
@@ -73,9 +74,9 @@ void main() {
     expect(find.byKey(_btn).hitTestable(), findsOneWidget);
   });
 
-  testWidgets('keyboard smaller than dock does not drop below bar', (t) async {
+  testWidgets('a short keyboard still lifts the sheet above it', (t) async {
     await _pump(t, kb: 40, size: SheetSize.list);
-    expect(t.getBottomLeft(find.byKey(_btn)).dy, lessThanOrEqualTo(t.getTopLeft(find.byKey(_bar)).dy));
+    expect(t.getBottomLeft(find.byKey(_btn)).dy, lessThanOrEqualTo(800 - 40));
   });
 
   testWidgets('root route without dock adds no extra gap', (t) async {

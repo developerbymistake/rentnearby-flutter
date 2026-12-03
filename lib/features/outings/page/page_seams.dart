@@ -10,6 +10,7 @@ import '../../plan_limits/plus_gate.dart';
 import '../../trip/trip_navigation.dart';
 import '../models/outing_models.dart';
 import '../requests/join_cta.dart';
+import '../requests/outing_members_sheet.dart';
 import '../requests/pending_requests_sheet.dart';
 import 'outing_page_menu.dart';
 
@@ -24,6 +25,12 @@ abstract final class PageSeams {
 
   static Future<void> Function(BuildContext context, OutingPage page, {VoidCallback? onChanged, VoidCallback? onGone}) pageMenu =
       (c, p, {onChanged, onGone}) => OutingPageMenu.show(c, p.card, page: p, onChanged: onChanged, onDeleted: onGone, onLeft: onGone, onBlocked: onGone);
+
+  static Future<void> Function(BuildContext context, Outing outing) members =
+      (c, o) => OutingMembersSheet.show(c, o.tripId, outing: o);
+
+  static Future<void> Function(BuildContext context, String tripId, OutingKind kind, {VoidCallback? onBlocked}) report =
+      (c, id, k, {onBlocked}) => OutingPageMenu.report(c, id, k, onBlocked: onBlocked);
 
   static Future<void> Function(BuildContext context, Outing outing) taxi = (c, o) async => TripNavigation.openTaxiFlow(c, o);
 

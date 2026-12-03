@@ -4,20 +4,21 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/tone_segment_control.dart';
-import '../../trip/widgets/hub/hub_header.dart';
+import '../../../widgets/empty_section_line.dart';
+import '../../trip/widgets/hub/hub_art.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import '../controllers/my_outings_controller.dart';
 import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_nav.dart';
+import '../outing_route_names.dart';
 import '../outing_strings.dart';
-import '../page/outing_page_strings.dart';
+import 'my_outing_card.dart';
+import 'my_outings_header.dart';
 import 'outing_cards.dart';
-import 'outing_filter_chips.dart';
 
-/// `/my-outings` (frames 15, E14, 15b, X4): ONE layout. Tabs My Trips / Joined / Past, chips All / Plans / Events;
-/// on My Trips the cards sit in "Dates set" and "Dates open"; Joined lists the open requests first; Past is muted and
-/// has no groups.
+/// `/my-outings`: "My Trips" (plans) or "My Events" (events) by the route's kind, plans without one. Tabs own / Joined /
+/// Past; the own tab groups "Dates set" and "Dates open"; Joined lists the open requests first; Past is muted.
 class MyOutingsScreen extends StatefulWidget {
   const MyOutingsScreen({super.key, this.initialTab, this.initialKind, this.controller});
 
@@ -26,7 +27,6 @@ class MyOutingsScreen extends StatefulWidget {
   final MyOutingsController? controller;
 
   static const Key tabsKey = ValueKey('my_outings_tabs');
-  static const Key chipsKey = ValueKey('my_outings_chips');
   static const Key datesSetKey = ValueKey('my_outings_dates_set');
   static const Key datesOpenKey = ValueKey('my_outings_dates_open');
   static const Key emptyKey = ValueKey('my_outings_empty');
@@ -44,18 +44,16 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
   late final MyOutingsController _c = widget.controller ?? MyOutingsController.to;
   final _scroll = ScrollController();
   late MyOutingsTab _tab;
-  OutingKind? _kind;
+  late final OutingKind _kind;
 
   static const _tabs = [MyOutingsTab.mine, MyOutingsTab.joined, MyOutingsTab.past];
-  static const _chips = <OutingKind?>[null, OutingKind.plan, OutingKind.event];
 
   @override
   void initState() {
     super.initState();
     final a = OutingNav.args();
     _tab = widget.initialTab ?? MyOutingsTab.parse(a['tab']);
-    final chip = a['chip'];
-    _kind = widget.initialKind ?? (chip == null ? null : OutingKind.parse(chip));
+    _kind = widget.initialKind ?? OutingKind.parse(a[OutingRouteArgs.kind] ?? a[OutingRouteArgs.chip]);
     _scroll.addListener(_onScroll);
     _c.ensure(_tab, _kind);
   }
@@ -71,14 +69,15 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
     if (p.maxScrollExtent > 0 && p.pixels >= p.maxScrollExtent - DS.s(300)) _c.loadMore(_tab, _kind);
   }
 
-  void _select(MyOutingsTab tab, OutingKind? kind) {
-    if (tab == _tab && kind == _kind) return;
-    setState(() {
-      _tab = tab;
-      _kind = kind;
-    });
+  bool get _event => _kind == OutingKind.event;
+
+  String get _title => _event ? OutingStrings.myEvents : OutingStrings.tabMyTrips;
+
+  void _select(MyOutingsTab tab) {
+    if (tab == _tab) return;
+    setState(() => _tab = tab);
     if (_scroll.hasClients) _scroll.jumpTo(0);
-    _c.ensure(tab, kind);
+    _c.ensure(tab, _kind);
   }
 
   Future<void> _open(Outing o) async {
@@ -106,35 +105,16 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverToBoxAdapter(
-                    child: SafeArea(
-                      bottom: false,
-                      child: HubHeader(title: OutingPageStrings.myTrips, lead: OutingStrings.tripsHeaderKicker, back: true, minHeight: 96, titleTop: 20, onBack: () => Navigator.of(context).maybePop()),
-                    ),
+                    child: MyOutingsHeader(title: _title, onBack: () => Navigator.of(context).maybePop()),
                   ),
                   SliverToBoxAdapter(
                     child: ToneSegmentControl(
                       key: MyOutingsScreen.tabsKey,
-                      labels: const [OutingStrings.tabMyTrips, OutingStrings.tabJoined, OutingStrings.tabPast],
+                      labels: [_title, OutingStrings.tabJoined, OutingStrings.tabPast],
                       selected: _tabs.indexOf(_tab),
                       tone: OutingLook.plan,
-                      margin: DS.gapInsets(l: 20, t: 4, r: 20),
-                      onTap: (i) => _select(_tabs[i], _kind),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: DS.gapInsets(l: 20, t: 12, r: 20, b: 2),
-                      child: OutingFilterChips(
-                        key: MyOutingsScreen.chipsKey,
-                        tone: OutingLook.plan,
-                        picks: const [
-                          QuickPick(id: 'all', label: OutingStrings.chipAll),
-                          QuickPick(id: 'plan', label: OutingStrings.chipPlans),
-                          QuickPick(id: 'event', label: OutingStrings.chipEvents),
-                        ],
-                        selectedId: _kind?.wire ?? 'all',
-                        onPick: (p) => _select(_tab, _chips[['all', 'plan', 'event'].indexOf(p.id)]),
-                      ),
+                      margin: DS.gapInsets(l: 20, t: 12, r: 20),
+                      onTap: (i) => _select(_tabs[i]),
                     ),
                   ),
                   ..._body(all),
@@ -165,13 +145,27 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
         Obx(() {
           final seen = <String>{};
           final items = [for (final l in all) ...l.items.where((o) => seen.add(o.tripId))];
-          if (items.isEmpty) return SliverToBoxAdapter(child: _state(all));
-          if (_tab != MyOutingsTab.mine) return _cards(items);
+          if (items.isEmpty) {
+            final busy = _state(all);
+            if (busy != null) return SliverToBoxAdapter(child: busy);
+          }
+          if (_tab != MyOutingsTab.mine) {
+            if (items.isNotEmpty) return _cards(items);
+            return SliverToBoxAdapter(
+              key: MyOutingsScreen.emptyKey,
+              child: _emptyArt(_tab == MyOutingsTab.joined ? OutingStrings.joinedEmpty(_kind) : OutingStrings.pastEmpty(_kind)),
+            );
+          }
           final set = [for (final o in items) if (o.when is! OutingRough) o];
           final open = [for (final o in items) if (o.when is OutingRough) o];
-          return SliverMainAxisGroup(slivers: [
-            if (set.isNotEmpty) ...[_label(OutingStrings.datesSet, MyOutingsScreen.datesSetKey), _cards(set)],
-            if (open.isNotEmpty) ...[_label(OutingStrings.datesOpen, MyOutingsScreen.datesOpenKey), _cards(open)],
+          return SliverMainAxisGroup(key: items.isEmpty ? MyOutingsScreen.emptyKey : null, slivers: [
+            _label(OutingStrings.datesSet, MyOutingsScreen.datesSetKey),
+            if (set.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noDatedOnes)) else _cards(set),
+            // An event always has a time, so it has no open-dates group.
+            if (_kind != OutingKind.event || open.isNotEmpty) ...[
+              _label(OutingStrings.datesOpen, MyOutingsScreen.datesOpenKey),
+              if (open.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noOpenOnes)) else _cards(open),
+            ],
           ]);
         }),
       ];
@@ -194,20 +188,35 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
             final own = OutingListCard.ownsMargin(o);
             return Padding(
               key: MyOutingsScreen.cardKey(o.tripId),
-              padding: own ? EdgeInsets.zero : DS.gapInsets(l: 20, t: 14, r: 20),
-              child: OutingListCard(outing: o, onTap: () => _open(o)),
+              padding: own ? EdgeInsets.zero : DS.gapInsets(l: 20, t: 12, r: 20),
+              child: OutingListCard(outing: o, photo: true, onTap: () => _open(o)),
             );
           },
         ),
       );
 
-  Widget _state(List<OutingListState> all) {
+  Widget _emptyLine(String text) => EmptySectionLine(text, padding: DS.gapInsets(l: 22, t: 12, r: 22, b: 4));
+
+  Widget _emptyArt(String text) => Padding(
+        padding: DS.gapInsets(l: 30, t: 72, r: 30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Art3D(asset: _event ? ListingArt.ferrisWheel : HubArt.travelingCouple, size: 150)),
+            Gap.v(14),
+            Text(text, textAlign: TextAlign.center, style: EmptySectionLine.style),
+          ],
+        ),
+      );
+
+  /// Loading or failed; null once the lists are loaded and simply empty.
+  Widget? _state(List<OutingListState> all) {
     if (all.any((s) => s.loading.value || !s.loaded.value && !s.failed.value)) {
       return Padding(
         key: MyOutingsScreen.loadingKey,
         padding: DS.gapInsets(l: 20, t: 18, r: 20),
         child: Column(children: [
-          for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(16), SkeletonBox(height: DS.s(112), borderRadius: OutingLook.cardRadius())],
+          for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(12), SkeletonBox(height: DS.s(MyOutingCard.skeletonHeight), borderRadius: DS.circular(MyOutingCard.radius))],
         ]),
       );
     }
@@ -218,6 +227,6 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
         child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => _c.load(_tab, _kind, force: true)),
       );
     }
-    return const SizedBox.shrink(key: MyOutingsScreen.emptyKey);
+    return null;
   }
 }

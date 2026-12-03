@@ -29,7 +29,7 @@ class UsageMeters extends StatelessWidget {
       key: const ValueKey('usage_meters'),
       margin: DS.insets(l: 20, t: 12, r: 20),
       padding: DS.insets(l: 16, t: 12, r: 16, b: 12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(20), boxShadow: PlanLimitLook.softCard),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: PlanLimitLook.softCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

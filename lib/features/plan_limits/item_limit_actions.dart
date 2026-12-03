@@ -24,7 +24,7 @@ abstract class ItemLimitActions {
 
   void openMyItems(ItemKind kind);
 
-  void openSentRequests();
+  void openSentRequests({ItemKind? kind});
 
   Future<bool> deleteItem(BuildContext context, String tripId, ItemKind kind);
 }
@@ -44,7 +44,7 @@ class DefaultItemLimitActions extends ItemLimitActions {
   void openMyItems(ItemKind kind) => OutingNav.openMyOutings(tab: MyOutingsTab.mine, kind: kind);
 
   @override
-  void openSentRequests() => OutingNav.openMyOutings(tab: MyOutingsTab.joined);
+  void openSentRequests({ItemKind? kind}) => OutingNav.openMyOutings(tab: MyOutingsTab.joined, kind: kind);
 
   @override
   Future<bool> deleteItem(BuildContext context, String tripId, ItemKind kind) async {

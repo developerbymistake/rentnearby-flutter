@@ -80,7 +80,8 @@ class JourneyListCard extends StatelessWidget {
       subtitle: [JourneyFormat.line(j).split(' · ').map((e) => e.replaceAll(' ', _nbsp)).join(' · ')],
       pill: JourneyPill3D(label: JourneyFormat.statusText(j), ink: inkOf(j)),
       note: [?note],
-      cells: _cells(),
+      noteLines: note == null ? 0 : 1,
+      cells: _cells().nonNulls.toList(),
       onTap: onOpen,
       semanticsLabel: route,
     );

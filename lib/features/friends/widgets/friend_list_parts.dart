@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../social/shared/social_strings.dart';
 
 enum ListLoad { idle, loading, ready, offline, failed }
@@ -41,11 +42,12 @@ class PeopleLabel extends StatelessWidget {
       );
 }
 
-/// Loading, offline, failed and empty states of a list. A null [emptyTitle] is the hide rule: an empty list stays blank.
+/// Loading, offline, failed and empty states of a list. [emptyLine] without a title = the heading and one line.
 abstract final class PeopleStates {
   static const Key blankKey = ValueKey('people_list_blank');
+  static const Key emptyLineKey = ValueKey('people_list_empty_line');
 
-  static Widget? of(ListLoad state, {required bool empty, required String? emptyTitle, String? emptyLine, required VoidCallback onRetry, String? emptyArt}) {
+  static Widget? of(ListLoad state, {required bool empty, required String? emptyTitle, String? emptyLine, String? heading, required VoidCallback onRetry, String? emptyArt}) {
     switch (state) {
       case ListLoad.idle:
       case ListLoad.loading:
@@ -61,7 +63,17 @@ abstract final class PeopleStates {
         return Padding(padding: DS.gapInsets(t: 30), child: StateCard.error(title: SocialStrings.failed, actionLabel: SocialStrings.retry, onAction: onRetry));
       case ListLoad.ready:
         if (!empty) return null;
-        if (emptyTitle == null) return const SizedBox.shrink(key: blankKey);
+        if (emptyTitle == null) {
+          if (emptyLine == null) return const SizedBox.shrink(key: blankKey);
+          return Column(
+            key: emptyLineKey,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (heading != null) PeopleLabel(heading) else Gap.v(16),
+              EmptySectionLine(emptyLine, padding: DS.gapInsets(l: 22, r: 22, b: 8)),
+            ],
+          );
+        }
         return Padding(padding: DS.gapInsets(t: 30), child: StateCard(title: emptyTitle, message: emptyLine, asset: emptyArt ?? ListingArt.panda));
     }
   }

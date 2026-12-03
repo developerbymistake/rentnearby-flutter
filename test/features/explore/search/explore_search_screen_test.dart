@@ -8,6 +8,7 @@ import 'package:bakhli/features/explore/search/explore_search_controller.dart';
 import 'package:bakhli/features/explore/search/explore_search_screen.dart';
 import 'package:bakhli/features/explore/search/search_strings.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -150,11 +151,18 @@ void main() {
     expect(ExploreNav.fromOf(args), isNull);
   });
 
-  testWidgets('no destination: the rail is absent (hide rule)', (tester) async {
+  testWidgets('no destination with plans: the heading stays with the catalog popular cities, no plan count', (tester) async {
+    Get.put<TripCityCatalog>(TripCityCatalog()..seedForTest(cities));
     t.when('GET', OutingPaths.destinations, (_) => envelope({'items': <Object>[]}));
     await _pump(tester);
-    expect(find.text(SearchStrings.popularDestinations), findsNothing);
-    expect(find.byKey(ExploreSearchScreen.railKey), findsNothing);
+    await tester.pump();
+    expect(find.text(SearchStrings.popularDestinations), findsOneWidget);
+    expect(find.byKey(ExploreSearchScreen.railKey), findsOneWidget);
+    expect(find.textContaining('active plan'), findsNothing);
+    expect(find.text('See all'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('popular-210000002')));
+    await tester.pumpAndSettle();
+    expect(ArgsProbe.pushed.single.$1, ExploreRouteNames.cityPlans);
   });
 
   for (final (size, scale) in [(const Size(320, 640), 1.3), (const Size(392, 800), 1.0), (const Size(800, 1280), 1.0)]) {

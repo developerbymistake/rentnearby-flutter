@@ -158,7 +158,7 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                   children: [
                     GradientPillButton(
                       key: ShareEarlierSheet.submitKey,
-                      tone: BuddyLook.rose,
+                      tone: BuddyLook.indigo,
                       label: ExpenseStrings.shareCount(ticked.isEmpty ? 1 : ticked.length),
                       enabled: ticked.isNotEmpty,
                       loading: c.busy.value,
@@ -174,7 +174,7 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                         constraints: BoxConstraints(minHeight: DS.s(40)),
                         margin: DS.insets(t: 6),
                         alignment: Alignment.center,
-                        child: Text(ExpenseStrings.cancel, style: Ink3D.text(13, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+                        child: Text(ExpenseStrings.cancel, style: Ink3D.text(13, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
                       ),
                     ),
                   ],
@@ -191,13 +191,13 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
   Widget _preview(LateCandidate item) => Container(
         margin: DS.insets(t: 12),
         padding: DS.sym(h: 14, v: 10),
-        decoration: BoxDecoration(color: ExpenseLook.roseTint, borderRadius: ExpenseShape.corner(24)),
+        decoration: BoxDecoration(color: ExpenseLook.accentTint, borderRadius: ExpenseShape.corner(24)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: DS.insets(b: 2),
-              child: Text(ExpenseStrings.newShares(item.title.split(',').first), style: Ink3D.text(13, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+              child: Text(ExpenseStrings.newShares(item.title.split(',').first), style: Ink3D.text(13, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
             ),
             for (final r in c.previewOf(item))
               Padding(
@@ -211,7 +211,7 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                         style: Ink3D.text(13.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0).copyWith(decoration: TextDecoration.lineThrough)),
                     SizedBox(
                       width: DS.s(76),
-                      child: Text(BuddyFormat.rupees(r.after), textAlign: TextAlign.right, style: Ink3D.text(13.5, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+                      child: Text(BuddyFormat.rupees(r.after), textAlign: TextAlign.right, style: Ink3D.text(13.5, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
                     ),
                   ],
                 ),

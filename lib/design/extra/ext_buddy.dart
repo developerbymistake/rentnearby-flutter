@@ -167,7 +167,12 @@ class UsernameLockedPill extends StatelessWidget {
 }
 
 class UsernameQrCard extends StatelessWidget {
-  const UsernameQrCard({super.key, required this.username, required this.initial, required this.semanticsLabel});
+  const UsernameQrCard({super.key, required this.username, required this.initial, required this.semanticsLabel, this.side = 176, this.badge = true});
+
+  final double side;
+
+  /// The initial in the middle of the QR.
+  final bool badge;
 
   final String username;
   final String initial;
@@ -181,8 +186,8 @@ class UsernameQrCard extends StatelessWidget {
       label: semanticsLabel,
       excludeSemantics: true,
       child: Container(
-        width: DS.s(176),
-        height: DS.s(176),
+        width: DS.s(side),
+        height: DS.s(side),
         padding: DS.all(14),
         decoration: BoxDecoration(
           color: DesignColors.surface,
@@ -201,6 +206,7 @@ class UsernameQrCard extends StatelessWidget {
               eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: DesignColors.textStrong),
               dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: DesignColors.textStrong),
             ),
+            if (badge)
             Container(
               width: avatar,
               height: avatar,

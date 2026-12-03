@@ -375,7 +375,8 @@ void main() {
       _setup();
       await _stay(t, answer: () async => StayDetailModel.fromJson(_stayJson(min: true)));
       expect(find.text('On request'), findsOneWidget);
-      expect(find.text('Rooms'), findsNothing);
+      expect(find.text('Rooms'), findsOneWidget);
+      expect(find.text('No rooms added yet'), findsOneWidget);
       await shot(t, 's_min');
     });
 
@@ -625,7 +626,8 @@ void main() {
       _setup(api: api(_taxiJson(bus: true)));
       await _taxi(t, args: 't2');
       expect(find.text('On request'), findsOneWidget);
-      expect(find.text('Routes and fares'), findsNothing);
+      await _scrollTo(t, find.text('Routes and fares'));
+      expect(find.text('No routes added yet'), findsOneWidget);
       await shot(t, 't_bus');
     });
 

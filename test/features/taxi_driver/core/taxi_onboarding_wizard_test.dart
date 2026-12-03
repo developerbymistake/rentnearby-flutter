@@ -328,7 +328,8 @@ void main() {
     expect(find.byType(SummaryRow3D), findsNothing, reason: 'mock TD7: text only rows');
     expect(find.text(TaxiReviewStrings.edit), findsNWidgets(6));
     expect(find.text('No photos yet'), findsOneWidget);
-    expect(find.text('Maruti Ertiga · 6 seats · UK 04 TA 2231'), findsOneWidget);
+    expect(find.text('Maruti Ertiga'), findsNWidgets(2), reason: 'review head and Vehicle row');
+    expect(find.text('6 seats · UK 04 TA 2231'), findsOneWidget);
     expect(find.text('Pradeep Kumar · licence added'), findsOneWidget);
     expect(find.text(TaxiReviewStrings.sub), findsOneWidget);
     expect(find.text('Haldwani, Nainital'), findsOneWidget);
@@ -522,13 +523,30 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
     await pumpPhone(t, const TaxiVehicleScreen(onboarding: true), size: pageProbeSize, textScale: pageProbeTextScale, toastHost: true);
     await _settle(t);
-    final cta = find.byKey(FlowCta.nextKey);
+    final cta = find.byKey(OnbBottom.buttonKey);
     final field = find.byType(TextField).first;
     await t.ensureVisible(field);
     await t.pump();
-    await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.menu), stepBar: find.byType(FlowStepBar), cta: cta, field: field);
+    await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.menu), stepBar: find.byType(OnbProgressBar), cta: cta, field: field);
     await _close(t);
   });
+
+  for (final probe in [('Route fare', false, 0), ('Day rate', true, 0), ('Km per day', true, 1)]) {
+    testWidgets('keyboard per frame on ${probe.$1} (320x568 @1.3): bar fixed, caret visible above the button', (t) async {
+      DS.applyApproved();
+      addTearDown(DS.debugReset);
+      _setUp(probe.$2 ? _ready() : setupTaxi(step1: true, identity: true));
+      await t.pumpWidget(const SizedBox.shrink());
+      await pumpPhone(t, const TaxiVehicleScreen(onboarding: true), size: pageProbeSize, textScale: pageProbeTextScale, toastHost: true);
+      await _settle(t);
+      final field = find.byType(TextField).at(probe.$3);
+      await t.ensureVisible(field);
+      await t.pump();
+      await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.back), stepBar: find.byType(OnbProgressBar), cta: find.byKey(OnbBottom.buttonKey), field: field);
+      expect(t.takeException(), isNull);
+      await _close(t);
+    });
+  }
 
   group('ON-X taxi wizard frames (onboarding mock TD2..TD7)', () {
     const photo1 = TaxiPhotoItem(id: 'p1', url: 'https://res.cloudinary.com/x/p1.jpg');
@@ -540,14 +558,14 @@ void main() {
       _setUp(vehicleDone());
       await _open(t);
       expect(find.text(TaxiSetupStrings.vehicleHeading), findsOneWidget);
-      final bar = t.widget<FlowStepBar>(find.byType(FlowStepBar));
+      final bar = t.widget<OnbProgressBar>(find.byType(OnbProgressBar));
       expect(bar.count, 7);
       expect(bar.index, 0);
       expect(find.text(TaxiPhotoStrings.displayTitle), findsNothing);
       expect(find.byKey(TaxiWizardKeys.menu), findsOneWidget);
       await _next(t);
       expect(find.text(TaxiPhotoStrings.photosTitle), findsOneWidget);
-      expect(t.widget<FlowStepBar>(find.byType(FlowStepBar)).index, 1);
+      expect(t.widget<OnbProgressBar>(find.byType(OnbProgressBar)).index, 1);
       await _close(t);
     });
 
@@ -555,9 +573,10 @@ void main() {
       _setUp(vehicleDone());
       await _open(t);
       await _next(t);
-      for (final s in [TaxiPhotoStrings.photosTitle, TaxiPhotoStrings.photosSub, TaxiPhotoStrings.photosLabel, TaxiSetupStrings.skip, TaxiPhotoStrings.addTaxiPhotos, TaxiPhotoStrings.cameraOrGallery]) {
+      for (final s in [TaxiPhotoStrings.photosTitle, TaxiPhotoStrings.photosSub, TaxiPhotoStrings.photosLabel, TaxiSetupStrings.skip, TaxiPhotoStrings.cover, TaxiPhotoStrings.cameraOrGallery]) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
+      expect(find.bySemanticsLabel(RegExp('${TaxiPhotoStrings.addTaxiPhotos}, ${TaxiPhotoStrings.cameraOrGallery}')), findsWidgets);
       expect(TaxiOptionSets.maxPhotos, 4);
       expect(find.text('0 of 4'), findsOneWidget);
       expect(find.byKey(TaxiWizardKeys.photosDrop), findsOneWidget);
@@ -608,8 +627,11 @@ void main() {
       await _next(t);
       await t.tap(find.byKey(TaxiWizardKeys.photosSkip));
       await _settle(t);
-      for (final s in [TaxiSetupStrings.driverHeading, TaxiSetupStrings.driverSub, TaxiSetupStrings.licenceNumber, TaxiSetupStrings.dlShortHelp, TaxiSetupStrings.dateOfBirth, TaxiSetupStrings.keptShort, 'WhatsApp Number', 'Same as my login number', TaxiSetupStrings.contactNote]) {
+      for (final s in [TaxiSetupStrings.driverHeading, TaxiSetupStrings.driverSub, TaxiSetupStrings.dlShortHelp, TaxiSetupStrings.keptShort, 'Same as my login number', TaxiSetupStrings.contactNote]) {
         expect(find.text(s), findsWidgets, reason: s);
+      }
+      for (final s in [TaxiSetupStrings.licenceNumber, TaxiSetupStrings.dateOfBirth, TaxiSetupStrings.phone, 'WhatsApp Number']) {
+        expect(find.text('$s *'), findsOneWidget, reason: '$s is required');
       }
       expect(find.byType(FormSectionCard), findsNothing);
       await _next(t);
@@ -630,8 +652,8 @@ void main() {
       expect(find.text(TaxiSetupStrings.confirmLocation), findsOneWidget);
       expect(find.text('Search city'), findsOneWidget);
       expect(find.textContaining('500 m'), findsNothing);
-      expect(find.byType(FlowStepBar), findsOneWidget);
-      expect(t.widget<FlowStepBar>(find.byType(FlowStepBar)).index, 3);
+      expect(find.byType(OnbProgressBar), findsOneWidget);
+      expect(t.widget<OnbProgressBar>(find.byType(OnbProgressBar)).index, 3);
       await _close(t);
     });
 
@@ -688,6 +710,26 @@ void main() {
       });
     }
 
+    for (final frame in ['TD4g', 'TD5', 'TD6', 'TD7']) {
+      testWidgets('$frame at 320x568 text 1.3: no overflow', (t) async {
+        DS.applyApproved();
+        addTearDown(DS.debugReset);
+        _setUp(_ready());
+        if (frame == 'TD4g') Get.find<LocationController>().userLocation.value = null;
+        await t.pumpWidget(const SizedBox.shrink());
+        await pumpPhone(t, const TaxiVehicleScreen(onboarding: true), size: pageProbeSize, textScale: pageProbeTextScale, toastHost: true);
+        await _settle(t);
+        if (frame == 'TD5') await _tapBack(t);
+        if (frame == 'TD7' || frame == 'TD4g') await _next(t);
+        if (frame == 'TD4g') await _editCard(t, 3);
+        await _settle(t);
+        final key = {'TD4g': TaxiSetupStrings.baseHeading, 'TD5': _routeHeading, 'TD6': _rateHeading, 'TD7': TaxiReviewStrings.sub}[frame]!;
+        expect(find.text(key), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await _close(t);
+      });
+    }
+
     testWidgets('keyboard per frame on Driver details (320x568 @1.3): bar fixed, only the CTA rides, caret visible', (t) async {
       DS.applyApproved();
       addTearDown(DS.debugReset);
@@ -701,7 +743,7 @@ void main() {
       final field = find.byType(TextField).first;
       await t.ensureVisible(field);
       await t.pump();
-      await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.back), stepBar: find.byType(FlowStepBar), cta: find.byKey(FlowCta.nextKey), field: field);
+      await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.back), stepBar: find.byType(OnbProgressBar), cta: find.byKey(OnbBottom.buttonKey), field: field);
       await _close(t);
     });
   });

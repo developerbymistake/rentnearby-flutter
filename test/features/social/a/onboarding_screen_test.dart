@@ -37,17 +37,13 @@ Future<void> _tap(WidgetTester t, Finder f) async {
   await settle(t);
 }
 
-Future<void> _pick(WidgetTester t, Key pill, String value) async {
-  await _tap(t, find.byKey(pill));
-  // The 12 months scroll inside the capped sheet at 320x568 @1.3: bring the row into view like a user would.
-  final row = find.text(value).last;
-  await t.ensureVisible(row);
-  await t.pump();
-  await t.tap(row);
+Future<void> _spin(WidgetTester t, Key wheel, int items) async {
+  final c = t.widget<ListWheelScrollView>(find.byKey(wheel)).controller! as FixedExtentScrollController;
+  c.jumpToItem(items);
   await settle(t);
 }
 
-FlowStepBar _bar(WidgetTester t) => t.widget<FlowStepBar>(find.byType(FlowStepBar));
+OnbProgressBar _bar(WidgetTester t) => t.widget<OnbProgressBar>(find.byType(OnbProgressBar));
 
 void main() {
   useBuddyRenderScale();
@@ -67,29 +63,55 @@ void main() {
     expect(_bar(t).index, ObLook.segYou);
     expect(find.textContaining('Step '), findsNothing);
     expect(find.textContaining(' of '), findsNothing);
-    expect(find.byKey(OnboardingTopBar.backKey), findsNothing, reason: 'login gate: no back on step 1');
-    expect(find.byKey(OnboardingTopBar.menuKey), findsOneWidget);
+    expect(find.byKey(OnbHeader.backKey), findsNothing, reason: 'login gate: no back on step 1');
+    expect(find.byKey(OnbHeader.menuKey), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsNothing, reason: 'no gender picked');
     expect(find.text('Pick your gender and birth month and year'), findsOneWidget);
     expect(find.text(SocialStringsA.birthHelp), findsOneWidget);
     expect(find.byKey(const ValueKey('ob_name')), findsNothing, reason: 'name is asked once on Fill basic details');
-    expect(find.byType(OnboardingPhotoRow), findsNothing);
-    final cta = t.widget<GradientPillButton>(find.byKey(OnboardingBottom.buttonKey));
+    expect(find.byType(OnboardingPhotoAvatar), findsNothing);
+    final cta = t.widget<OnbPrimaryButton>(find.byKey(OnbBottom.buttonKey));
     expect(cta.enabled, isFalse);
     expect(t.takeException(), isNull);
     await drain(t);
   });
 
-  testWidgets('O8b/O8c: month and year sheets pick and close; O8d: under 18 keeps Next active', (t) async {
+  testWidgets('O8b/O8c: one sheet with two wheels, Done fills the one field; O8d: under 18 keeps Next active', (t) async {
     installServer();
     await _open(t);
     await _tap(t, find.byKey(const ValueKey('ob_gender_Female')));
-    await _pick(t, const ValueKey('ob_month'), 'December');
-    await _pick(t, const ValueKey('ob_year'), '${DateTime.now().year - 18}');
-    expect(find.text('December'), findsOneWidget, reason: 'month sheet closed, the pill shows the pick');
-    expect(find.text('${DateTime.now().year - 18}'), findsOneWidget, reason: 'year sheet closed, the pill shows the pick');
-    expect(find.byKey(OnboardingBottom.hintKey), findsNothing);
-    expect(t.widget<GradientPillButton>(find.byKey(OnboardingBottom.buttonKey)).enabled, isTrue);
+    await _tap(t, find.byKey(OnboardingStepYou.birthKey));
+    expect(find.byType(BirthSheet), findsOneWidget);
+    expect(find.byType(ListWheelScrollView), findsNWidgets(2));
+    await _tap(t, find.text('February'));
+    expect(t.widget<ListWheelScrollView>(find.byKey(BirthSheet.monthWheelKey)).controller, isA<FixedExtentScrollController>().having((c) => c.selectedItem, 'tapped row', 1));
+    await _spin(t, BirthSheet.monthWheelKey, 11);
+    await _tap(t, find.byKey(BirthSheet.doneKey));
+    expect(find.byType(BirthSheet), findsNothing);
+    expect(find.text('December ${DateTime.now().year - 18}'), findsOneWidget);
+    final c = OnboardingWalk.controllerOf(t);
+    expect((c.birthMonth.value, c.birthYear.value), (12, DateTime.now().year - 18));
+    expect(find.byKey(OnbBottom.hintKey), findsNothing);
+    expect(t.widget<OnbPrimaryButton>(find.byKey(OnbBottom.buttonKey)).enabled, isTrue);
+    expect(t.takeException(), isNull);
+    await drain(t);
+  });
+
+  testWidgets('the birth sheet closed without Done changes nothing; it opens again on the saved value', (t) async {
+    installServer();
+    await _open(t);
+    await _tap(t, find.byKey(OnboardingStepYou.birthKey));
+    await _spin(t, BirthSheet.monthWheelKey, 4);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    final c = OnboardingWalk.controllerOf(t);
+    expect((c.birthMonth.value, c.birthYear.value), (null, null));
+    c.birthMonth.value = 3;
+    c.birthYear.value = 1995;
+    await settle(t);
+    await _tap(t, find.byKey(OnboardingStepYou.birthKey));
+    await _tap(t, find.byKey(BirthSheet.doneKey));
+    expect((c.birthMonth.value, c.birthYear.value), (3, 1995));
     expect(t.takeException(), isNull);
     await drain(t);
   });
@@ -102,8 +124,8 @@ void main() {
     expect(find.text(SocialStringsA.obProfileTitle), findsOneWidget);
     expect(find.text(SocialStringsA.obProfileSub), findsOneWidget);
     expect(_bar(t).index, ObLook.segProfile);
-    expect(find.byKey(OnboardingTopBar.backKey), findsOneWidget);
-    expect(find.byKey(OnboardingTopBar.menuKey), findsOneWidget);
+    expect(find.byKey(OnbHeader.backKey), findsOneWidget);
+    expect(find.byKey(OnbHeader.menuKey), findsOneWidget);
     expect(find.text(SocialStringsA.finish), findsOneWidget);
     expect(find.text(SocialStringsA.howOthersSee), findsNothing, reason: 'taste pass: preview removed');
     expect(find.textContaining('Places'), findsNothing);
@@ -125,7 +147,7 @@ void main() {
     await settle(t);
     expect(find.text(SocialStringsA.needed), findsOneWidget);
     expect(find.text(SocialStringsA.writeAbout), findsOneWidget);
-    await _tap(t, find.byKey(OnboardingTopBar.backKey));
+    await _tap(t, find.byKey(OnbHeader.backKey));
     expect(find.text(SocialStringsA.obYouSub), findsOneWidget);
     expect(c.gender.value, SocialStringsA.male);
     await drain(t);
@@ -138,9 +160,11 @@ void main() {
     loc.gpsCity.value = CityModel(id: 'c1', districtId: 'd1', name: 'Haldwani');
     await _open(t);
     await OnboardingWalk.toFinish(t);
-    expect(find.text('Haldwani, Uttarakhand'), findsOneWidget);
+    expect(find.text('Haldwani'), findsOneWidget);
+    expect(find.text('Uttarakhand'), findsOneWidget);
     await _tap(t, find.byKey(OnboardingStepAbout.homeSkipKey));
-    expect(find.text('Haldwani, Uttarakhand'), findsNothing);
+    expect(find.text('Haldwani'), findsNothing);
+    expect(find.text('Uttarakhand'), findsNothing);
     expect(find.text(SocialStringsA.addHomeCity), findsOneWidget);
     expect(find.byKey(OnboardingStepAbout.homeSkipKey), findsNothing);
     await drain(t);
@@ -163,9 +187,9 @@ void main() {
     await OnboardingWalk.toFinish(t);
     await probePageKeyboardFrames(
       t,
-      header: find.byType(OnboardingTopBar),
-      stepBar: find.byType(FlowStepBar),
-      cta: find.byKey(OnboardingBottom.buttonKey),
+      header: find.byKey(OnbHeader.menuKey),
+      stepBar: find.byType(OnbProgressBar),
+      cta: find.byKey(OnbBottom.buttonKey),
       field: find.byKey(const ValueKey('ob_about')),
     );
     await drain(t);
@@ -176,9 +200,9 @@ void main() {
     await _open(t);
     await probePageKeyboardFrames(
       t,
-      header: find.byType(OnboardingTopBar),
-      stepBar: find.byType(FlowStepBar),
-      cta: find.byKey(OnboardingBottom.buttonKey),
+      header: find.byKey(OnbHeader.menuKey),
+      stepBar: find.byType(OnbProgressBar),
+      cta: find.byKey(OnbBottom.buttonKey),
     );
     await drain(t);
   });

@@ -53,7 +53,7 @@ class _DaySpentChipState extends State<DaySpentChip> {
           decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(10)),
           child: Center(
             widthFactor: 1,
-            child: Text(label, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+            child: Text(label, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
           ),
         ),
       );

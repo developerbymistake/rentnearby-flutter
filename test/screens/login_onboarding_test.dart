@@ -2,7 +2,6 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
-import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,16 +83,17 @@ void main() {
   });
   tearDown(Get.reset);
 
-  testWidgets('O2: question, +91 box, consent above Send OTP, no bar and no back', (t) async {
+  testWidgets('O2: question, +91 box, consent under the number, no bar and no back', (t) async {
     await _open(t);
     expect(find.text("What's your number?"), findsOneWidget);
     expect(find.text("We'll send a code on WhatsApp to this number"), findsOneWidget);
     expect(find.text('+91'), findsOneWidget);
-    expect(find.byType(FlowStepBar), findsNothing);
-    expect(find.byKey(OnboardingTopBar.backKey), findsNothing);
-    expect(t.widget<GradientPillButton>(find.byKey(OnboardingBottom.buttonKey)).enabled, isFalse, reason: 'grey until the box is ticked');
+    expect(find.byType(OnbProgressBar), findsNothing);
+    expect(find.byKey(OnbHeader.backKey), findsNothing);
+    expect(t.widget<OnbPrimaryButton>(find.byKey(OnbBottom.buttonKey)).enabled, isFalse, reason: 'grey until the box is ticked');
     final agree = t.getRect(find.byType(AuthAgreeRow));
-    expect(agree.bottom, lessThanOrEqualTo(t.getRect(find.byKey(OnboardingBottom.buttonKey)).top));
+    expect(agree.top, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('login_phone'))).bottom));
+    expect(agree.bottom, lessThanOrEqualTo(t.getRect(find.byKey(OnbBottom.buttonKey)).top));
     expect(t.takeException(), isNull);
   });
 
@@ -124,7 +124,7 @@ void main() {
     expect(find.text('Resend OTP'), findsNothing);
     await t.pump(const Duration(seconds: 18));
     expect(_timer(t), 'Resend code in 0:42');
-    expect(find.byKey(OnboardingTopBar.backKey), findsOneWidget);
+    expect(find.byKey(OnbHeader.backKey), findsOneWidget);
     await drain(t);
   });
 
@@ -174,13 +174,13 @@ void main() {
 
   testWidgets('O2 keyboard, every frame: top fixed, only Send OTP rides, caret visible (320x568, 1.3)', (t) async {
     await _open(t);
-    await probePageKeyboardFrames(t, header: find.byType(OnboardingTopBar), cta: find.byKey(OnboardingBottom.buttonKey), field: find.byKey(const ValueKey('login_phone')));
+    await probePageKeyboardFrames(t, cta: find.byKey(OnbBottom.buttonKey), field: find.byKey(const ValueKey('login_phone')));
   });
 
   testWidgets('O3 keyboard, every frame: top fixed, only Verify rides (320x568, 1.3)', (t) async {
     await _open(t);
     await _toOtp(t);
-    await probePageKeyboardFrames(t, header: find.byType(OnboardingTopBar), cta: find.byKey(OnboardingBottom.buttonKey));
+    await probePageKeyboardFrames(t, header: find.byKey(OnbHeader.backKey), cta: find.byKey(OnbBottom.buttonKey));
     await t.pump(const Duration(seconds: 61));
   });
 

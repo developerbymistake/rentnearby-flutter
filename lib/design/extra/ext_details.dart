@@ -2,6 +2,7 @@ import 'package:bakhli/design/tokens/design_scale.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../tokens/home_tokens.dart';
 import '../../utils/photo_url.dart';
 import '../tokens/alpha_tokens.dart';
 import '../tokens/card_tokens.dart';
@@ -113,8 +114,8 @@ class DetailGlassButton extends StatelessWidget {
         label: 'Back',
         exclude: true,
         child: Container(
-          width: DS.s(44),
-          height: DS.s(44),
+          width: HeaderButton3D.size,
+          height: HeaderButton3D.size,
           decoration: BoxDecoration(shape: BoxShape.circle, color: fill, boxShadow: dark ? null : (solid ? DetailLook.backShadow : DetailLook.glassShadow)),
           child: Icon(Icons.chevron_left_rounded, size: DS.s(30), color: dark ? Colors.white : Ink3D.title),
         ),
@@ -278,8 +279,8 @@ class DetailTopBar extends StatelessWidget {
               label: 'Back',
               exclude: true,
               child: Container(
-                width: DS.s(44),
-                height: DS.s(44),
+                width: HeaderButton3D.size,
+                height: HeaderButton3D.size,
                 decoration: const BoxDecoration(shape: BoxShape.circle, color: DetailLook.backFill),
                 child: Icon(Icons.chevron_left_rounded, size: DS.s(30), color: Ink3D.title),
               ),
@@ -295,7 +296,7 @@ class DetailTopBar extends StatelessWidget {
                 onTap: onShare,
                 label: 'Share',
                 exclude: true,
-                child: SizedBox(width: DS.s(44), height: DS.s(44), child: Icon(Icons.ios_share_rounded, size: DS.s(20), color: tone.text)),
+                child: SizedBox(width: HeaderButton3D.size, height: HeaderButton3D.size, child: Icon(Icons.ios_share_rounded, size: DS.s(20), color: tone.text)),
               ),
             );
     }

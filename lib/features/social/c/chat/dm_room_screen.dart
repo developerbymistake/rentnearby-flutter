@@ -68,6 +68,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   late final String _tag = 'dm_room_${_seq++}';
   late final RoomController _c;
   final _input = TextEditingController();
+  final _inputFocus = FocusNode();
   final _scroll = ScrollController();
   final List<Worker> _workers = [];
   String? _trackedRoom;
@@ -152,6 +153,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     final tracked = _trackedRoom;
     if (tracked != null) OpenRoomTracker.close(tracked);
     _input.dispose();
+    _inputFocus.dispose();
     _scroll
       ..removeListener(_onScroll)
       ..dispose();
@@ -252,6 +254,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         subtitleLead: (trip != null && (trip.photoUrls.isNotEmpty || trip.initials.isNotEmpty)) ? SocialAvatarStack(key: const ValueKey('dm_trip_members'), photoUrls: trip.photoUrls, initials: trip.initials, size: 22) : null,
         leading: ChatRoomHeader.tripArt(key: const ValueKey('dm_trip_art'), art: art, gradient: tone.gradient),
         onBack: () => Get.back(),
+        onTitleTap: trip == null ? null : () => OutingMembersSheet.show(context, trip.tripId),
         onMore: r == null ? null : _tripMenu,
         moreKey: const ValueKey('dm_room_more'),
       );
@@ -266,6 +269,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       avatarGradient: BuddyLook.avatarGradient(_peer?.userId ?? widget.userId ?? _peerName),
       subtitle: subtitle,
       onBack: () => Get.back(),
+      onTitleTap: _peer == null ? null : () => SocialNav.openTraveller(_peer!.userId),
       onMore: _peer == null ? null : _directMenu,
       moreKey: const ValueKey('dm_room_more'),
       photoUrl: _peer?.photoUrl ?? widget.photoUrl,
@@ -385,7 +389,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   Widget _bubble(ChatMessageModel m, {required bool trip, required int peerRead}) {
     if (m.isSystem) return ChatSystemNote(m.text, colors: BuddyLook.note[NoteToneColor.teal]);
     final mine = _c.isMine(m) || m.isLocal;
-    final ticks = !mine || m.isLocal ? ChatTicks.none : (!trip && peerRead >= m.seq ? ChatTicks.read : ChatTicks.sent);
+    final ticks = !mine || m.isLocal ? ChatTicks.none : (peerRead >= m.seq ? ChatTicks.read : ChatTicks.sent);
     final sender = trip && !mine && (m.senderName ?? '').isNotEmpty ? SocialFormats.shortName(m.senderName!) : null;
     Widget bubble = ChatBubble3D(
       tone: _tone,
@@ -396,6 +400,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       time: m.isLocal ? null : _timeOf(m.createdAt),
       sender: sender,
       senderColor: sender == null ? null : _senderInk(m.senderId ?? sender),
+      onSenderTap: sender == null || (m.senderId ?? '').isEmpty ? null : () => SocialNav.openTraveller(m.senderId!),
       maxWidth: MediaQuery.sizeOf(context).width * 0.72,
       maskToken: m.masked ? ChatStrings.maskToken : null,
     );
@@ -700,80 +705,94 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
 
   Widget _composer({required String hint}) {
     final canSend = _c.canSend;
-    return Container(
-      padding: DS.insets(l: 16, t: 10, r: 16, b: 12) + EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(24))), boxShadow: ChatLook3D.panel),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _input,
-            builder: (_, v, _) {
-              final n = v.text.length;
-              final live = canSend && v.text.trim().isNotEmpty;
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (n >= RoomController.maxLength - RoomController.counterFrom)
-                    Padding(
-                      padding: DS.insets(r: 70, b: 4),
-                      child: Text('$n/${RoomController.maxLength}',
-                          key: const ValueKey('dm_counter'), style: Ink3D.text(12, FontWeight.w600, n >= RoomController.maxLength - RoomController.counterWarn ? BuddyLook.amberText : BuddyLook.greyText, letterSpacing: 0)),
-                    ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Container(
-                          constraints: BoxConstraints(minHeight: DS.s(50)),
-                          padding: DS.sym(h: 18, v: 12),
-                          decoration: BoxDecoration(color: BuddyLook.closeBg, borderRadius: DS.circular(25)),
-                          child: TextField(
-                            key: const ValueKey('dm_composer'),
-                            controller: _input,
-                            enabled: canSend,
-                            minLines: 1,
-                            maxLines: 5,
-                            textCapitalization: TextCapitalization.sentences,
-                            inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(RoomController.maxLength)],
-                            style: Ink3D.text(14.5, FontWeight.w400, Ink3D.title, letterSpacing: 0),
-                            decoration: InputDecoration(
-                              isCollapsed: true,
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              disabledBorder: InputBorder.none,
-                              hintText: hint,
-                              hintStyle: Ink3D.text(14.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0),
+    return Padding(
+      padding: DS.insets(l: 13, t: 9, r: 13, b: 18) + EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_input, _inputFocus]),
+        builder: (_, _) {
+          final text = _input.text;
+          final n = text.length;
+          final live = canSend && text.trim().isNotEmpty;
+          final outlined = canSend && (_inputFocus.hasFocus || text.isNotEmpty);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (n >= RoomController.maxLength - RoomController.counterFrom)
+                Padding(
+                  padding: DS.insets(r: 18, b: 4),
+                  child: Text('$n/${RoomController.maxLength}',
+                      key: const ValueKey('dm_counter'), style: Ink3D.text(12, FontWeight.w600, n >= RoomController.maxLength - RoomController.counterWarn ? BuddyLook.amberText : BuddyLook.greyText, letterSpacing: 0)),
+                ),
+              Container(
+                key: const ValueKey('dm_capsule'),
+                constraints: BoxConstraints(minHeight: DS.s(64)),
+                padding: DS.insets(l: 22, t: 6, r: 6, b: 6),
+                decoration: BoxDecoration(
+                  color: DesignColors.surface,
+                  borderRadius: DS.circular(32),
+                  border: Border.all(color: outlined ? _tone.g2 : _tone.g2.withValues(alpha: 0), width: 1.5),
+                  boxShadow: ChatBarLook.capsule,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: DS.s(49)),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          heightFactor: 1,
+                          child: Padding(
+                            padding: DS.sym(v: 6),
+                            child: TextField(
+                              key: const ValueKey('dm_composer'),
+                              controller: _input,
+                              focusNode: _inputFocus,
+                              enabled: canSend,
+                              minLines: 1,
+                              maxLines: 5,
+                              textCapitalization: TextCapitalization.sentences,
+                              inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(RoomController.maxLength)],
+                              style: Ink3D.text(14.5, FontWeight.w400, Ink3D.title, letterSpacing: 0),
+                              decoration: InputDecoration(
+                                isCollapsed: true,
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                disabledBorder: InputBorder.none,
+                                hintText: hint,
+                                hintMaxLines: 1,
+                                hintStyle: Ink3D.text(14.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                      Gap.h(10),
-                      Tap3D(
-                        key: const ValueKey('dm_send'),
-                        onTap: live ? _send : null,
-                        label: ChatStrings.send,
-                        exclude: true,
-                        child: Opacity(
-                          opacity: live ? Alpha.full : Alpha.v45,
-                          child: Container(
-                            width: DS.s(50),
-                            height: DS.s(50),
-                            decoration: BoxDecoration(shape: BoxShape.circle, gradient: _tone.gradient, boxShadow: live ? _tone.glow() : null),
-                            child: Icon(Icons.send_rounded, size: DS.s(22), color: DesignColors.onPrimary),
-                          ),
+                    ),
+                    Gap.h(10),
+                    Tap3D(
+                      key: const ValueKey('dm_send'),
+                      onTap: live ? _send : null,
+                      label: ChatStrings.send,
+                      exclude: true,
+                      child: Opacity(
+                        opacity: live ? Alpha.full : Alpha.v45,
+                        child: Container(
+                          width: DS.s(49),
+                          height: DS.s(49),
+                          decoration: BoxDecoration(shape: BoxShape.circle, gradient: _tone.gradient, boxShadow: live ? _tone.glow() : null),
+                          child: Icon(Icons.send_rounded, size: DS.s(22), color: DesignColors.onPrimary),
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -783,4 +802,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
 abstract final class ChatBarLook {
   static const Color fill = Color(0xFFEEF0F8);
   static const Color ink = Color(0xFF4A5A61);
+
+  /// The soft blue shadow of the floating composer capsule.
+  static List<BoxShadow> get capsule => DS.shadows(const [BoxShadow(color: Color(0x2E1E3A8A), offset: Offset(1.2, 3.3), blurRadius: 16)]);
 }

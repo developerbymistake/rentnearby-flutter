@@ -2,6 +2,7 @@ import '../../outings/data/outing_errors.dart';
 import '../../outings/data/outing_paths.dart';
 import '../../outings/data/outing_repository.dart';
 import '../../outings/models/outing_models.dart';
+import '../explore/friends_explore_model.dart';
 import '../models/friend_models.dart';
 
 /// Friend relationship calls (find, list, remove, requests, quota); block and report stay in `buddies_api.dart`.
@@ -47,6 +48,8 @@ class FriendsApi {
   Future<OutingResult<void>> cancel(String requestId) => _changed(_reads.write(() => _t.delete(OutingPaths.cancelFriend(requestId)), _none));
 
   Future<OutingResult<FriendQuota>> quota({bool force = true}) => _reads.read(OutingPaths.friendQuota, FriendQuota.fromJson, force: force);
+
+  Future<OutingResult<FriendsExplore>> explore({bool force = false}) => _reads.read(OutingPaths.friendsExplore, FriendsExplore.fromJson, force: force);
 
   /// Username or QR lookup; null value = nobody found.
   Future<OutingResult<FoundPerson?>> find(String query, {required FriendRequestSource source}) =>

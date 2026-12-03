@@ -391,7 +391,7 @@ class StayEntryFormState extends State<StayEntryForm> {
       return;
     }
     final discard = await OwnerConfirm.discard(context);
-    if (discard && nav.mounted) nav.pop();
+    if (discard && mounted) nav.pop();
   }
 
   String get _title {

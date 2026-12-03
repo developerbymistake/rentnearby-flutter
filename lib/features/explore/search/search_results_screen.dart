@@ -6,8 +6,10 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/tone_segment_control.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../outings/outing_look.dart';
 import '../../people/going/people_filters.dart';
+import '../../people/going/people_going_controller.dart';
 import '../../people/going/people_going_tab.dart';
 import '../../people/going/refine_people_sheet.dart';
 import '../../people/people_strings.dart';
@@ -19,20 +21,22 @@ import 'plans_results_tab.dart';
 import 'refine_plans_sheet.dart';
 import 'search_strings.dart';
 
-/// S8 / S9 search results: "Plans for `<City>`" / "People going to `<City>`", Plans | People, the outlined filter icon (S11 on
+/// S8 / S9 search results: "Plans for `<City>`" / "People going to `<City>`", Plans | People, the filter icon (S11 on
 /// Plans, S10 on People). Both tabs keep the same place and dates; a change in either sheet reaches both.
 class SearchResultsScreen extends StatefulWidget {
-  const SearchResultsScreen({super.key, this.city, this.range, this.plans, this.peopleTab});
+  const SearchResultsScreen({super.key, this.city, this.range, this.plans, this.peopleTab, this.going});
 
-  /// Tests pass the query, the plans controller and a stand-in People tab; the route reads `ExploreNav`.
+  /// Tests pass the query, the controllers and a stand-in People tab; the route reads `ExploreNav`.
   final ExploreCityArg? city;
   final DateTimeRange? range;
   final CityPlansController? plans;
   final Widget Function(ExploreCityArg city, DateTimeRange? range, PeopleFilters filters)? peopleTab;
+  final PeopleGoingController? going;
 
   static const Key headerKey = ValueKey('results_header');
   static const Key segmentKey = ValueKey('results_segment');
   static const Key filterKey = ValueKey('results_filter');
+  static const Key peopleEmptyKey = ValueKey('results_people_empty');
 
   @override
   State<SearchResultsScreen> createState() => _SearchResultsScreenState();
@@ -43,6 +47,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   CityPlansController? _plans;
   PeopleFilters _peopleFilters = PeopleFilters.none;
   bool _peopleBuilt = false;
+  PeopleGoingController? _going;
+  late final String _goingTag = 'search-going-${identityHashCode(this)}';
 
   @override
   void initState() {
@@ -62,6 +68,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     final plans = widget.plans ?? CityPlansController(cityKey: city.cityKey, from: c.from, to: c.to);
     _plans = plans;
     unawaited(plans.open());
+  }
+
+  @override
+  void dispose() {
+    if (_going != null && widget.going == null) Get.delete<PeopleGoingController>(tag: _goingTag);
+    super.dispose();
   }
 
   ListingTone get _tone => OutingLook.plan;
@@ -112,17 +124,11 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         tapKey: SearchResultsScreen.filterKey,
         onTap: _filter,
         label: SearchStrings.filters,
-        child: SizedBox(
-          width: DS.s(46),
-          height: DS.s(46),
-          child: Center(
-            child: Container(
-              width: DS.s(40),
-              height: DS.s(40),
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Ink3D.line, width: DS.s(1.5))),
-              child: Icon(Icons.tune_rounded, size: DS.s(20), color: Ink3D.title),
-            ),
-          ),
+        child: Container(
+          width: HeaderButton3D.size,
+          height: HeaderButton3D.size,
+          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
+          child: const Icon(Icons.tune_rounded, size: HeaderButton3D.art, color: Ink3D.title),
         ),
       );
 
@@ -143,7 +149,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                   child: ToneSegmentControl(
                     key: SearchResultsScreen.segmentKey,
                     tone: _tone,
-                    cellHeight: 36,
+                    cellHeight: ControlSizes.chip,
                     labels: const [SearchStrings.plans, SearchStrings.people],
                     selected: c.tab.value.index,
                     onTap: _tab,
@@ -160,14 +166,29 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   Widget _people(ExploreCityArg city, DateTimeRange? range) {
     final given = widget.peopleTab;
     if (given != null) return given(city, range, _peopleFilters);
-    return PeopleGoingTab(
-      cityKey: city.cityKey,
-      cityName: city.name,
-      range: range,
-      filters: _peopleFilters,
-      onFiltersReset: () {
-        if (mounted) setState(() => _peopleFilters = PeopleFilters.none);
-      },
+    final PeopleGoingController going = _going ??= widget.going ?? Get.put<PeopleGoingController>(PeopleGoingController(), tag: _goingTag);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PeopleGoingTab(
+          cityKey: city.cityKey,
+          cityName: city.name,
+          range: range,
+          filters: _peopleFilters,
+          controller: going,
+          onFiltersReset: () {
+            if (mounted) setState(() => _peopleFilters = PeopleFilters.none);
+          },
+        ),
+        Obx(() => going.isEmpty
+            ? Align(
+                alignment: Alignment.topCenter,
+                child: IgnorePointer(
+                  child: EmptySectionLine(SearchStrings.noPeople, key: SearchResultsScreen.peopleEmptyKey, padding: DS.gapInsets(l: 20, t: 16, r: 20)),
+                ),
+              )
+            : const SizedBox.shrink()),
+      ],
     );
   }
 

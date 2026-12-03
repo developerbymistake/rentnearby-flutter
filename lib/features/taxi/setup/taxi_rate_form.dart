@@ -4,6 +4,7 @@ import '../../../design/design.dart';
 import '../../trip/trip_strings_a3.dart';
 import '../guest/v2/taxi_rate_strings.dart';
 import '../models/taxi_owner_model.dart';
+import 'taxi_onboarding_look.dart';
 import 'taxi_rate_rules.dart';
 
 enum TaxiRateRing { rate, km }
@@ -73,18 +74,50 @@ class TaxiLocalRateCard extends StatelessWidget {
   final ListingTone tone;
   final bool flat;
 
+  // Onboarding page of the approved mock: label above each control.
+  Widget _onboardingFields(TaxiRateFormController c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const OnbLabel(TripStringsA3.driverRateLabel, required: true, top: false),
+        TaxiObField(
+          bad: c.ring == TaxiRateRing.rate,
+          input: TaxiObInput(
+            controller: c.rateCtrl,
+            hint: 'e.g. 2500',
+            prefix: '₹',
+            readOnly: !c.editable,
+            keyboardType: TextInputType.number,
+            formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
+            onChanged: (_) => c.clearRing(TaxiRateRing.rate),
+          ),
+        ),
+        const OnbLabel(TaxiRateStrings.kmLabel, required: true),
+        TaxiObField(
+          bad: c.ring == TaxiRateRing.km,
+          input: TaxiObInput(
+            controller: c.kmCtrl,
+            hint: 'e.g. 120',
+            suffix: 'km',
+            readOnly: !c.editable,
+            keyboardType: TextInputType.number,
+            formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+            onChanged: (_) => c.clearRing(TaxiRateRing.km),
+          ),
+        ),
+        const TaxiObHint('Travellers see this rate.'),
+      ]);
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
           final c = controller;
           final editable = c.editable;
+          if (flat) return KeyedSubtree(key: c.cardKey, child: _onboardingFields(c));
           final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (!flat) Text(TaxiRateStrings.neededToList, style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12.5))),
+              Text(TaxiRateStrings.neededToList, style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12.5))),
               PillField(
                 tone: tone,
                 label: TripStringsA3.driverRateLabel,
-                firstLabel: flat,
+                firstLabel: false,
                 controller: c.rateCtrl,
                 readOnly: !editable,
                 keyboardType: TextInputType.number,
@@ -109,11 +142,10 @@ class TaxiLocalRateCard extends StatelessWidget {
               ),
               Padding(
                 padding: EdgeInsets.only(top: DS.gv(12)),
-                child: Text(flat ? 'Travellers see this rate.' : 'Travellers see this rate. You can quote a different fare for a trip after you read the itinerary.',
+                child: Text('Travellers see this rate. You can quote a different fare for a trip after you read the itinerary.',
                     style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12))),
               ),
             ]);
-          if (flat) return KeyedSubtree(key: c.cardKey, child: fields);
           return FormSectionCard(
             key: c.cardKey,
             tone: tone,

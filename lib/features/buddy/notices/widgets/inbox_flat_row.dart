@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
 import '../../shared/buddy_look.dart';
-import '../../shared/widgets/buddy_avatar.dart';
 
 abstract final class InboxGlyphs {
   static IconData of(String? tag) => switch ((tag ?? '').toUpperCase()) {
@@ -31,13 +30,13 @@ class InboxGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = DS.s(BuddyAvatarSize.md.box);
+    final box = DS.s(InboxFlatRow.faceSize);
     return Container(
       width: box,
       height: box,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: DesignColors.tint(tone.g2, Alpha.tint), shape: BoxShape.circle),
-      child: Icon(icon, size: DS.s(20), color: tone.g2),
+      child: Icon(icon, size: DS.s(24), color: tone.g2),
     );
   }
 }
@@ -65,6 +64,12 @@ class InboxFlatRow extends StatelessWidget {
   final String? tag;
   final ListingTone? tagTone;
   final VoidCallback? onTap;
+
+  /// One card corner and one face size for every row of the chat and notification lists.
+  static const double radius = 22;
+  static const double faceSize = 52;
+
+  static Widget face(Widget avatar) => SizedBox.square(dimension: DS.s(faceSize), child: FittedBox(child: avatar));
 
   static const Color unreadFill = Color(0xFFF5F6FF);
   static const Key dotKey = ValueKey('social_notice_dot');
@@ -103,10 +108,10 @@ class InboxFlatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tg = tag;
     final row = Container(
-      padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
+      padding: DS.insets(l: 14, t: 14, r: 14, b: 14),
       decoration: BoxDecoration(
         color: isRead ? DesignColors.surface : unreadFill,
-        borderRadius: DS.circular(18),
+        borderRadius: DS.circular(radius),
         boxShadow: DS.shadows(Form3D.cardShadow),
       ),
       child: Row(
@@ -130,7 +135,7 @@ class InboxFlatRow extends StatelessWidget {
                 if (body.isNotEmpty)
                   Padding(
                     padding: DS.insets(t: 2),
-                    child: Text(body, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                    child: Text(body, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
                   ),
               ],
             ),

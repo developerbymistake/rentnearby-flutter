@@ -4,6 +4,7 @@ import '../tokens/alpha_tokens.dart';
 import '../tokens/card_tokens.dart';
 import '../tokens/design_colors.dart';
 import '../tokens/design_scale.dart';
+import '../tokens/home_tokens.dart';
 import '../tokens/shadow_tokens.dart';
 import '../tokens/template_tokens.dart';
 import '../tokens/type_tokens.dart';
@@ -481,9 +482,9 @@ class KitChoiceChip extends StatelessWidget {
             curve: Curves.fastOutSlowIn,
             decoration: BoxDecoration(
               gradient: selected ? tone.gradient : null,
-              color: selected ? null : DesignColors.chipBackground,
+              color: selected ? null : DesignColors.surface,
               borderRadius: CardRadius.pill,
-              boxShadow: selected ? DS.shadows(ShadowTokens.glow(tone.glow), scaled: scaled) : const [],
+              boxShadow: selected ? DS.shadows(ShadowTokens.glow(tone.glow), scaled: scaled) : ApprovedShadows.white,
             ),
             child: Material(
               color: Colors.transparent,

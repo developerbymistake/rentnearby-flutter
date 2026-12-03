@@ -1,6 +1,14 @@
 // Copy of the friends frames P4-P7 (COPY_FOR_OWNER.md section 8, empty states section 10). Numbers come from the server.
 abstract final class FriendsStrings {
   static const String friends = 'Friends';
+  static const String travelConnections = 'Travel connections';
+  static const String tabRequests = 'Requests';
+  static const String tabFriends = 'Friends';
+  static const String tabSent = 'Sent';
+  static const String tabExplore = 'Explore';
+  static const String noReceivedLine = 'When someone sends you a request, it shows here.';
+  static const String noFriendsLine = 'Find fellow travellers in Explore.';
+  static const String exploreTravellers = 'Explore travellers';
   static const String searchFriends = 'Search friends';
   static const String message = 'Message';
   static const String removeFriend = 'Remove friend';
@@ -9,8 +17,11 @@ abstract final class FriendsStrings {
   static const String remove = 'Remove';
   static const String removed = 'Removed';
   static String friendsCount(int n) => n == 1 ? '1 FRIEND' : '$n FRIENDS';
+  static const String noFriends = 'No friends yet.';
+  static const String noMatch = 'No friends match your search.';
+  static const String noReceived = 'No friend requests yet.';
+  static const String noSent = 'No sent requests.';
 
-  static const String friendRequests = 'Friend requests';
   static const String accept = 'Accept';
   static const String decline = 'Decline';
   static String nowFriends(String first) => 'You are now friends with $first';

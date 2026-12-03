@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/features/buddy/buddy_live.dart';
 import 'package:bakhli/features/buddy/expenses/controllers/trip_expenses_controller.dart';
 import 'package:bakhli/features/outings/controllers/outing_page_controller.dart';
 import 'package:bakhli/features/outings/controllers/outing_places_controller.dart';
@@ -13,6 +14,7 @@ import 'package:bakhli/features/outings/page/outing_page_strings.dart';
 import 'package:bakhli/features/outings/page/sections/add_to_trip_card.dart';
 import 'package:bakhli/features/outings/page/sections/created_by_card.dart';
 import 'package:bakhli/features/outings/page/sections/going_with_card.dart';
+import 'package:bakhli/features/outings/page/sections/outing_cover.dart';
 import 'package:bakhli/features/outings/page/sections/outing_fab.dart';
 import 'package:bakhli/features/outings/page/sections/outing_places_card.dart';
 import 'package:bakhli/features/outings/page/states/outing_page_states.dart';
@@ -306,6 +308,45 @@ void main() {
       expect(find.byKey(OutingFab.fabKey), findsOneWidget);
     });
 
+    testWidgets('a member opens Who is going from the cover faces and the going line; no report for the owner', (tester) async {
+      _serve(pageJson('outing_page_member.json'));
+      await _pump(tester);
+      await tester.tap(find.byKey(CoverFaces.facesKey));
+      await tester.pump();
+      expect(log, contains('members $tripId'));
+      log.clear();
+      await _scrollTo(tester, find.byKey(GoingWithCard.membersKey));
+      await Scrollable.ensureVisible(tester.element(find.byKey(GoingWithCard.membersKey)), alignment: 0.5);
+      await tester.pump();
+      await tester.tap(find.byKey(GoingWithCard.membersKey));
+      await tester.pump();
+      expect(log, contains('members $tripId'));
+    });
+
+    testWidgets('a visitor gets no member list tap, but the creator photo and Report on the cover', (tester) async {
+      _serve(pageJson('outing_page_visitor.json'));
+      await _pump(tester);
+      expect(find.byKey(CreatorBadge.badgeKey), findsOneWidget);
+      await tester.tap(find.byKey(OutingPageScreen.reportKey));
+      await tester.pump();
+      expect(log, contains('report $tripId'));
+      expect(find.byKey(GoingWithCard.membersKey), findsNothing);
+    });
+
+    testWidgets('the owner has no cover Report and no tap on his own photo', (tester) async {
+      _serve(pageJson('outing_page_owner.json'));
+      await _pump(tester);
+      expect(find.byKey(OutingPageScreen.reportKey), findsNothing);
+      expect(find.byKey(CreatorBadge.badgeKey), findsNothing);
+    });
+
+    testWidgets('an empty About keeps Details with one line', (tester) async {
+      _serve(pageJson('outing_page_owner.json', {'about': ''}));
+      await _pump(tester);
+      expect(find.text(OutingStrings.details), findsOneWidget);
+      expect(find.text(OutingStrings.noDetails), findsOneWidget);
+    });
+
     testWidgets('requests icon opens the pending requests seam', (tester) async {
       _serve(pageJson('outing_page_owner.json'));
       await _pump(tester);
@@ -335,6 +376,25 @@ void main() {
       expect(t.calls.where((x) => x.path == OutingPaths.trip(tripId)).length, before + 2);
       c.onClose();
       expect(hub.invoked.last, 'UnwatchOuting $tripId');
+    });
+
+    test('an expense write reloads the page, once, also when it happened while covered', () async {
+      _serve(pageJson('outing_page_owner.json'));
+      final c = OutingPageController(tripId: tripId, repository: OutingRepository.instance, hub: hub);
+      c.onInit();
+      await c.load();
+      int reads() => t.calls.where((x) => x.path == OutingPaths.trip(tripId)).length;
+      final before = reads();
+      BuddyLive.expenses(tripId).value++;
+      await Future<void>.delayed(Duration.zero);
+      expect(reads(), before + 1);
+      c.setVisible(false);
+      BuddyLive.expenses(tripId).value++;
+      c.changed();
+      c.setVisible(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(reads(), before + 2);
+      c.onClose();
     });
 
     test('the places controller saves on reorder end and reloads on a version conflict', () async {

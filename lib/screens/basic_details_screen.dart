@@ -13,6 +13,7 @@ import '../features/buddy/username_actions.dart';
 import '../features/owner_core/onboarding/onboarding_exit.dart';
 import '../features/social/a/onboarding/onboarding_controller.dart' show ProfileRules;
 import '../features/social/a/onboarding/onboarding_steps.dart';
+import '../features/social/a/settings/settings_strings.dart';
 import '../features/social/a/social_strings_a.dart';
 import '../utils/app_toast.dart';
 import '../utils/input_formatters.dart';
@@ -20,6 +21,8 @@ import '../utils/input_formatters.dart';
 // New user after OTP: the account is made here (name only), then postLoginRoute.
 class BasicDetailsScreen extends StatefulWidget {
   const BasicDetailsScreen({super.key});
+
+  static const Key usernameRowKey = ValueKey('bd_username');
   @override
   State<BasicDetailsScreen> createState() => _BasicDetailsScreenState();
 }
@@ -132,46 +135,49 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
     }
   }
 
-  Widget _verifiedRow() => Container(
-        constraints: BoxConstraints(minHeight: DS.s(56)),
-        padding: DS.sym(h: 16, v: 12),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ObLook.radius), boxShadow: ObLook.row()),
-        child: Row(
-          children: [
-            Expanded(child: FitLine3D(text: '+91 $_phone', style: Ink3D.text(15, FontWeight.w600, AuthInk.input, letterSpacing: 0))),
-            Gap.h(8),
-            Container(
-              padding: DS.sym(h: 10, v: 3),
-              decoration: BoxDecoration(gradient: ListingTone.forest.gradient, borderRadius: DS.circular(10)),
-              child: Text(AuthVerifiedRow.verifiedLabel, maxLines: 1, style: AuthVerifiedRow.compactPillStyle),
-            ),
-          ],
-        ),
+  Widget _verifiedPill() => Container(
+        padding: DS.sym(h: 10, v: 3),
+        decoration: BoxDecoration(color: ListingTone.forest.g2, borderRadius: DS.circular(12)),
+        child: Text(AuthVerifiedRow.verifiedLabel, maxLines: 1, style: AuthVerifiedRow.compactPillStyle),
       );
+
+  Widget _usernameRow() => Obx(() {
+        final username = _auth.signupUsername.value ?? _auth.user.value?.username;
+        return OnbGroupRow(
+          key: BasicDetailsScreen.usernameRowKey,
+          label: BuddyStrings.usernameLabel,
+          trailing: Tap3D(
+            onTap: username == null ? null : () => UsernameActions.copy(username),
+            label: BuddyStrings.copyUsername,
+            exclude: true,
+            child: SizedBox.square(
+              dimension: DS.s(44),
+              child: Icon(Icons.copy_rounded, size: DS.s(20), color: username == null ? OnbLook.faint : OnbLook.navy),
+            ),
+          ),
+          child: username == null
+              ? Semantics(
+                  label: BuddyStrings.usernameLoading,
+                  child: Padding(padding: EdgeInsets.only(top: DS.s(4)), child: const BuddySkeletonBar(width: 140, height: 14)),
+                )
+              : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(username, maxLines: 1, style: OnbLook.valueStyle)),
+        );
+      });
 
   Widget _body() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OnboardingPhotoRow(controller: _photo, onTap: _pickPhoto, onSkip: _created ? null : _skipPickedPhoto),
-          Gap.v(18),
-          _verifiedRow(),
-          const OnboardingFieldLabel(BuddyStrings.usernameLabel),
-          Obx(() {
-            final username = _auth.signupUsername.value ?? _auth.user.value?.username;
-            return UsernameLockedPill(
-              username: username,
-              art: ListingArt.key,
-              copyLabel: BuddyStrings.copyUsername,
-              loadingLabel: BuddyStrings.usernameLoading,
-              onCopy: () => UsernameActions.copy(username!),
-            );
-          }),
+          OnbGroupCard(children: [
+            OnbGroupRow(label: SettingsStrings.phone, value: '+91 $_phone', trailing: _verifiedPill()),
+            _usernameRow(),
+          ]),
           Padding(
-            padding: DS.insets(l: 2, t: 10),
-            child: Text(BuddyStrings.usernameHelper, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+            padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(7), DS.s(6), DS.s(14)),
+            child: Text(BuddyStrings.usernameHelper, style: OnbLook.captionStyle),
           ),
-          const OnboardingFieldLabel(BasicDetailsStrings.fullName),
-          OnboardingBox(
+          OnbInputBox(
+            label: BasicDetailsStrings.fullName,
+            required: true,
             focusNode: _nameFocus,
             bad: _nameBad,
             locked: _created,
@@ -183,10 +189,10 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
               textCapitalization: TextCapitalization.words,
               maxLength: ProfileRules.nameMax,
               inputFormatters: noEmojiInputFormatters,
-              scrollPadding: EdgeInsets.all(DS.s(FlowLook.scrollPad + 40)),
-              style: _created ? AuthPillInput.nameStyle.copyWith(color: Ink3D.sub) : AuthPillInput.nameStyle,
+              scrollPadding: OnbInputBox.fieldScrollPadding,
+              style: _created ? OnbLook.valueStyle.copyWith(color: Ink3D.sub) : OnbLook.valueStyle,
               cursorColor: _tone.g2,
-              decoration: AuthPillInput.decoration(BasicDetailsStrings.fullNameHint),
+              decoration: OnbInputBox.decoration(BasicDetailsStrings.fullNameHint),
               onChanged: (_) {
                 if (_nameBad) setState(() => _nameBad = false);
               },
@@ -202,7 +208,7 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
           final name = v.text.trim();
           return Obx(() {
             final busy = _photo.busy.value;
-            return OnboardingBottom(
+            return OnbBottom(
               label: _uploadFailed ? ProfilePhotoStrings.tryAgain : BasicDetailsStrings.button,
               enabled: _created || (name.isNotEmpty && name.length <= ProfileRules.nameMax),
               loading: _auth.isLoading.value || busy,
@@ -220,7 +226,9 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
-      child: OnboardingShell(
+      child: OnbShell.avatar(
+        avatar: OnboardingPhotoAvatar(controller: _photo, onTap: _pickPhoto),
+        lead: OnboardingPhotoLead(controller: _photo, onTap: _pickPhoto, onSkip: _created ? null : _skipPickedPhoto),
         scroll: _scroll,
         segments: ObLook.travellerSegments,
         segment: ObLook.segBasic,

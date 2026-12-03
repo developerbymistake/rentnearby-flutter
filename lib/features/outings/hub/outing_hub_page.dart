@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/tone_segment_control.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../plan_limits/locked_items_banner.dart';
 import '../../trip/trip_strings_hub.dart';
 import '../../trip/widgets/hub/hub_art.dart';
@@ -44,8 +45,8 @@ class OutingHubPage extends StatefulWidget {
 class _OutingHubPageState extends State<OutingHubPage> {
   late final MyOutingsController _c = widget.controller ?? MyOutingsController.to;
   final _scroll = ScrollController();
-  MyOutingsTab _tab = MyOutingsTab.mine;
-  MyOutingsTab? _shown;
+  MyOutingsTab? _picked;
+  MyOutingsTab _shown = MyOutingsTab.mine;
   bool _opening = false;
 
   static const _tabs = [MyOutingsTab.mine, MyOutingsTab.joined, MyOutingsTab.past];
@@ -71,8 +72,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
 
   void _onScroll() {
     final p = _scroll.position;
-    final tab = _shown;
-    if (tab != null && p.maxScrollExtent > 0 && p.pixels >= p.maxScrollExtent - DS.s(300)) _c.loadMore(tab, _kind);
+    if (p.maxScrollExtent > 0 && p.pixels >= p.maxScrollExtent - DS.s(300)) _c.loadMore(_shown, _kind);
   }
 
   Future<void> _refresh() => Future.wait([for (final t in _tabs) _c.load(t, _kind, force: true)]);
@@ -100,8 +100,8 @@ class _OutingHubPageState extends State<OutingHubPage> {
   }
 
   void _select(MyOutingsTab tab) {
-    if (tab == _tab) return;
-    setState(() => _tab = tab);
+    if (tab == _picked) return;
+    setState(() => _picked = tab);
   }
 
   @override
@@ -195,23 +195,14 @@ class _OutingHubPageState extends State<OutingHubPage> {
 
   Widget _block() => Obx(() {
         final lists = {for (final t in _tabs) t: _items(t)};
-        final visible = [for (final t in _tabs) if (lists[t]!.isNotEmpty) t];
+        final filled = [for (final t in _tabs) if (lists[t]!.isNotEmpty) t];
         final all = _all;
-        if (visible.isEmpty) {
-          _shown = null;
+        if (filled.isEmpty) {
           if (all.any((s) => s.loading.value || !s.loaded.value && !s.failed.value)) return SliverToBoxAdapter(child: _loading());
-          if (all.any((s) => s.failed.value)) {
-            return SliverToBoxAdapter(
-              child: Padding(
-                key: OutingHubPage.errorKey,
-                padding: DS.gapInsets(l: 20, t: 22, r: 20),
-                child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _refresh, padding: EdgeInsets.zero),
-              ),
-            );
-          }
-          return const SliverToBoxAdapter(child: SizedBox.shrink());
+          if (all.any((s) => s.failed.value)) return SliverToBoxAdapter(child: _error());
         }
-        final tab = visible.contains(_tab) ? _tab : visible.first;
+        // Until the user picks one, the first tab with something in it.
+        final tab = _picked ?? (filled.isEmpty ? MyOutingsTab.mine : filled.first);
         _shown = tab;
         final items = lists[tab]!;
         return SliverMainAxisGroup(
@@ -225,14 +216,23 @@ class _OutingHubPageState extends State<OutingHubPage> {
             SliverToBoxAdapter(
               child: ToneSegmentControl(
                 key: OutingHubPage.tabsKey,
-                labels: [for (final t in visible) _label(t)],
-                selected: visible.indexOf(tab),
+                labels: [for (final t in _tabs) _label(t)],
+                selected: _tabs.indexOf(tab),
                 tone: OutingLook.tone(_kind),
                 margin: DS.gapInsets(l: 20, r: 20),
-                onTap: (i) => _select(visible[i]),
+                onTap: (i) => _select(_tabs[i]),
               ),
             ),
-            if (tab == MyOutingsTab.mine) ..._grouped(items) else _cards(items, tab),
+            if (items.isEmpty && _c.sources(tab, _kind).any((s) => s.loading.value || !s.loaded.value && !s.failed.value))
+              SliverToBoxAdapter(child: _loading())
+            else if (items.isEmpty && _c.sources(tab, _kind).any((s) => s.failed.value))
+              SliverToBoxAdapter(child: _error())
+            else if (tab == MyOutingsTab.mine)
+              ..._grouped(items)
+            else if (items.isEmpty)
+              SliverToBoxAdapter(child: _emptyLine(tab == MyOutingsTab.joined ? OutingStrings.joinedEmpty(_kind) : OutingStrings.pastEmpty(_kind)))
+            else
+              _cards(items, tab),
           ],
         );
       });
@@ -256,6 +256,14 @@ class _OutingHubPageState extends State<OutingHubPage> {
         ),
       );
 
+  Widget _error() => Padding(
+        key: OutingHubPage.errorKey,
+        padding: DS.gapInsets(l: 20, t: 22, r: 20),
+        child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _refresh, padding: EdgeInsets.zero),
+      );
+
+  Widget _emptyLine(String text) => EmptySectionLine(text, padding: DS.gapInsets(l: 22, t: 8, r: 22, b: 4));
+
   Widget _loading() => Padding(
         key: OutingHubPage.loadingKey,
         padding: DS.gapInsets(l: 20, t: 22, r: 20),
@@ -268,8 +276,13 @@ class _OutingHubPageState extends State<OutingHubPage> {
     final set = [for (final o in items) if (o.when is! OutingRough) o];
     final open = [for (final o in items) if (o.when is OutingRough) o];
     return [
-      if (set.isNotEmpty) ...[_groupLabel(OutingStrings.datesSet, OutingHubPage.datesSetKey), _cards(set, MyOutingsTab.mine)],
-      if (open.isNotEmpty) ...[_groupLabel(OutingStrings.datesOpen, OutingHubPage.datesOpenKey), _cards(open, MyOutingsTab.mine)],
+      _groupLabel(OutingStrings.datesSet, OutingHubPage.datesSetKey),
+      if (set.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noDatedOnes)) else _cards(set, MyOutingsTab.mine),
+      // An event always has a time, so it has no open-dates group.
+      if (!_event || open.isNotEmpty) ...[
+        _groupLabel(OutingStrings.datesOpen, OutingHubPage.datesOpenKey),
+        if (open.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noOpenOnes)) else _cards(open, MyOutingsTab.mine),
+      ],
     ];
   }
 

@@ -282,7 +282,8 @@ void main() {
     testWidgets('empty $tag', (t) async {
       await _open(t, _Repo(const []), size: size, scale: s);
       expect(find.byKey(const ValueKey('notifications_blank')), findsOneWidget);
-      expect(find.byType(StateCard3D), findsNothing, reason: 'hide rule: blank under the header');
+      expect(find.text('No notifications yet.'), findsOneWidget);
+      expect(find.byType(StateCard3D), findsNothing, reason: 'one line only');
       await _snap(t, 'empty_$tag');
     });
 

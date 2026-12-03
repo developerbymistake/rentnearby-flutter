@@ -12,7 +12,7 @@ import '../taxi_ways_strings.dart';
 class DestinationStayCard extends StatelessWidget {
   final StayNearbyModel stay;
   final String cityName;
-  final double? width;
+  final double? width; // real px; null = rail width
   final int index;
 
   const DestinationStayCard({
@@ -48,7 +48,7 @@ class DestinationStayCard extends StatelessWidget {
       number: price == null ? null : BrowseItem.inr(price),
       unit: price == null ? '' : ' /night',
       buttonLabel: TaxiWaysStrings.call,
-      width: width ?? DS.s(160),
+      width: width == null ? 190 : width! / DS.s(1),
       onTap: _open,
       onButtonTap: () => _call(context),
     );

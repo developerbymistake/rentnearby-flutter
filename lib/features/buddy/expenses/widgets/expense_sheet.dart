@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
+import '../../../../design/extra/ext_chat.dart';
 import '../../../../utils/input_formatters.dart';
 import '../../buddy_limits.dart';
 import '../../shared/buddy_look.dart';
 import '../../shared/widgets/buddy_avatar.dart';
 import '../../shared/widgets/buddy_bottom_bar.dart';
 import '../../shared/widgets/buddy_confirm_box.dart';
+import '../../shared/widgets/buddy_page.dart';
 import '../../shared/widgets/buddy_sheet.dart';
 import '../../shared/widgets/check_line.dart';
 import '../../shared/widgets/money_name.dart';
@@ -37,6 +40,8 @@ class ExpenseSheet extends StatefulWidget {
   static Key categoryKey(String c) => ValueKey('expense_cat_$c');
   static Key dayKey(int d) => ValueKey('expense_day_$d');
   static Key linkKey(String id) => ValueKey('expense_link_$id');
+  static const Key dayRowKey = ValueKey('expense_day_row');
+  static Key stepKey(int n, {required bool done}) => ValueKey('expense_step_${n}_${done ? 'done' : 'todo'}');
 
   final ExpenseSheetSetup setup;
   final ExpensesApi? api;
@@ -46,13 +51,12 @@ class ExpenseSheet extends StatefulWidget {
   static ExpenseSheetController? debugLast;
 
   static Future<SheetSaveEnd?> show(BuildContext context, ExpenseSheetSetup setup, {ExpensesApi? api, ExpenseWriteGateway? gateway}) =>
-      AppSheet.show<SheetSaveEnd>(
-        context,
-        useRootNavigator: true,
-        enableDrag: false,
-        backgroundColor: Colors.transparent,
-        barrierColor: DesignColors.scrim,
-        builder: (_) => ExpenseSheet(setup: setup, api: api, gateway: gateway),
+      Navigator.of(context, rootNavigator: true).push<SheetSaveEnd>(
+        MaterialPageRoute(
+          // Keeps Get.currentRoute and Get.arguments of the page underneath, which the trip-gone hook reads.
+          settings: RouteSettings(name: Get.currentRoute, arguments: Get.arguments),
+          builder: (_) => ExpenseSheet(setup: setup, api: api, gateway: gateway),
+        ),
       );
 
   @override
@@ -63,6 +67,7 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
   late final String _tag = 'expense_sheet_${identityHashCode(this)}';
   late final ExpenseSheetController c;
   final GlobalKey _selectedChip = GlobalKey();
+  final GlobalKey _focusedRow = GlobalKey();
 
   @override
   void initState() {
@@ -70,7 +75,17 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     c = Get.put(ExpenseSheetController(widget.setup, api: widget.api, gateway: widget.gateway), tag: _tag);
     ExpenseSheet.debugLast = c;
     _scroll();
-    _workers = [ever(c.link, (_) => _scroll()), ever(c.padOpen, (_) => _scroll()), ever(c.typed, (_) => _scroll())];
+    _workers = [
+      ever(c.link, (_) => _scroll()),
+      ever(c.day, (_) => _scroll()),
+      ever(c.typed, (_) => _scroll()),
+      ever(c.focus, (_) => _scrollRow()),
+      ever<bool>(c.padOpen, (open) {
+        if (open) FocusManager.instance.primaryFocus?.unfocus();
+        _scroll();
+        _scrollRow();
+      }),
+    ];
   }
 
   late final List<Worker> _workers;
@@ -90,10 +105,20 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     final ctx = _selectedChip.currentContext;
     if (ctx == null || !mounted) return;
     final ro = ctx.findRenderObject();
-    if (ro != null) Scrollable.maybeOf(ctx)?.position.ensureVisible(ro);
+    final position = Scrollable.maybeOf(ctx)?.position;
+    if (ro == null || position == null) return;
+    position.ensureVisible(ro, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+    position.ensureVisible(ro, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
   }
 
+  void _scrollRow() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _focusedRow.currentContext;
+        if (ctx == null || !mounted || !c.padOpen.value) return;
+        Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      });
+
   Future<void> _close() async {
+    if (c.saving.value) return;
     if (!c.isEdit && c.hasTyped) {
       final discard = await BuddyConfirmBox.ask(
         context,
@@ -128,7 +153,7 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     final picked = await BuddySheet.show<String>(
       context,
       title: ExpenseStrings.choosePayer,
-      tone: BuddyLook.rose,
+      tone: BuddyLook.indigo,
       builder: (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -140,6 +165,7 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
               titleWidget: MoneyName(person: p, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
               checked: p.userId == c.payer.value,
               round: true,
+              tone: BuddyLook.indigo,
               onTap: () => Navigator.of(ctx).pop(p.userId),
             ),
         ],
@@ -148,93 +174,98 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     if (picked != null) c.pickPayer(picked);
   }
 
+  void _saveOff() {
+    if (c.focus.value == ExpenseSheetController.amountFocus) c.blurPad();
+    c.attemptOnOff();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height - MediaQuery.viewPaddingOf(context).top - DS.s(56),
-      child: Material(
-        color: DesignColors.surface,
-        clipBehavior: Clip.antiAlias,
-        borderRadius: DS.br(const BorderRadius.only(topLeft: Radius.circular(32), topRight: Radius.circular(32))),
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
         child: Obx(() {
           final padUp = c.padOpen.value;
           final amountPad = padUp && c.focus.value == ExpenseSheetController.amountFocus;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _header(),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: padUp ? c.blurPad : null,
-                  child: SingleChildScrollView(
-                    padding: DS.insets(l: 20, r: 20, b: 16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _body(hideLower: amountPad)),
-                  ),
-                ),
+          return BuddyPage(
+            title: _title,
+            header: _header(),
+            scroll: false,
+            body: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: padUp ? c.blurPad : null,
+              child: SingleChildScrollView(
+                padding: DS.insets(l: 16, t: 12, r: 16, b: 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _body(amountOnly: amountPad)),
               ),
-              _bar(withInset: !padUp),
-              if (padUp) AmountPad(onKey: c.key),
-              const AppSheetSpacer(),
-            ],
+            ),
+            bottomBar: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [_bar(withInset: !padUp), if (padUp) AmountPad(onKey: c.key)],
+            ),
           );
         }),
       ),
     );
   }
 
-  Widget _header() => Padding(
-        padding: DS.insets(l: 20, t: 18, r: 12, b: 2),
+  String get _title => c.isEdit ? ExpenseStrings.editTitle : ExpenseStrings.addTitle;
+
+  Widget _fitLine(String text, TextStyle style) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(text, maxLines: 1, softWrap: false, style: style),
+      );
+
+  Widget _header() {
+    final narrow = MediaQuery.sizeOf(context).width < 340;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(10), DS.s(18), 0),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ChatRoundButton3D(
+              tapKey: ExpenseSheet.closeKey,
+              icon: Icons.chevron_left_rounded,
+              onTap: _close,
+              tooltip: ExpenseStrings.back,
+              tone: ListingTone.indigo,
+              size: HeaderButton3D.size,
+              scaled: false,
+            ),
+            Gap.h(12),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(c.isEdit ? ExpenseStrings.editTitle : ExpenseStrings.addTitle,
-                        style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0)),
-                  ),
-                  Obx(() => Text(c.subtitle, style: Ink3D.text(12.5, FontWeight.w400, ExpenseLook.copy, height: 1.5, letterSpacing: 0))),
+                  Semantics(header: true, child: _fitLine(_title, Ink3D.text(narrow ? 24 : 28, FontWeight.w700, Ink3D.title, height: 1.2))),
+                  Obx(() => _fitLine(c.subtitle, Ink3D.text(12.5, FontWeight.w400, ExpenseLook.copy, height: 1.5, letterSpacing: 0))),
                 ],
-              ),
-            ),
-            Tap3D(
-              tapKey: ExpenseSheet.closeKey,
-              onTap: _close,
-              label: ExpenseStrings.close,
-              exclude: true,
-              child: SizedBox(
-                width: DS.s(44),
-                height: DS.s(44),
-                child: Center(
-                  child: Container(
-                    width: DS.s(30),
-                    height: DS.s(30),
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: BuddyLook.closeBg, shape: BoxShape.circle),
-                    child: Icon(Icons.close_rounded, size: DS.s(18), color: BuddyLook.closeX),
-                  ),
-                ),
               ),
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 
-  List<Widget> _body({required bool hideLower}) {
+  List<Widget> _body({required bool amountOnly}) {
     final amountErr = c.errorOf(ExpenseField.amount);
     final titleErr = c.errorOf(ExpenseField.title);
     final catErr = c.errorOf(ExpenseField.category);
-    final focus = c.focus.value;
     final top = c.topError.value;
     final typed = c.typed.value;
     return [
       if (c.conflict.value)
         ExpenseStrip(
-          action: SmallPill(key: ExpenseSheet.refreshKey, label: ExpenseStrings.refresh, onTap: c.refreshAfterConflict, kind: SmallPillKind.rose, busy: c.refreshing.value),
+          action: SmallPill(key: ExpenseSheet.refreshKey, label: ExpenseStrings.refresh, onTap: c.refreshAfterConflict, kind: SmallPillKind.indigo, busy: c.refreshing.value),
           child: Text(ExpenseStrings.conflict, style: Ink3D.text(13, FontWeight.w700, BuddyLook.dangerText, height: 1.35, letterSpacing: 0)),
         ),
       if (typed != null)
@@ -249,58 +280,128 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
           ),
         ),
       if (top != null) ExpenseStrip(child: Text(top, style: Ink3D.text(13, FontWeight.w700, BuddyLook.dangerText, height: 1.35, letterSpacing: 0))),
-      const ExpenseFieldLabel(ExpenseStrings.amount, hint: ExpenseStrings.wholeRupees),
-      ExpenseFieldBox(
-        tapKey: ExpenseSheet.amountKey,
-        tall: true,
-        label: ExpenseStrings.amount,
-        tone: amountErr != null ? FieldTone.bad : (focus == ExpenseSheetController.amountFocus ? FieldTone.on : FieldTone.normal),
-        onTap: c.tapAmount,
-        child: Text(ExpenseStrings.amountBox(c.amount), style: Ink3D.text(24, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-      ),
+      if (c.conflict.value || typed != null || top != null) Gap.v(10),
+      _amountCard(bad: amountErr != null),
       if (amountErr != null) ExpenseLine(amountErr),
-      const ExpenseFieldLabel(ExpenseStrings.whatFor),
-      ExpenseFieldBox(
-        tone: titleErr != null ? FieldTone.bad : FieldTone.normal,
-        child: TextField(
-          key: ExpenseSheet.titleKey,
-          controller: c.titleCtl,
-          onChanged: c.onTitle,
-          onTap: c.titleFocused,
-          maxLength: BuddyLimits.titleMax,
-          inputFormatters: noEmojiInputFormatters,
-          textCapitalization: TextCapitalization.sentences,
-          style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0),
-          decoration: _input(ExpenseStrings.titleHint),
+      if (amountOnly)
+        Padding(
+          padding: DS.insets(t: 18),
+          child: Text(ExpenseStrings.nextWhatFor, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w400, ExpenseLook.copy, letterSpacing: 0)),
+        )
+      else ...[
+        _card(
+          1,
+          done: c.title.value.trim().isNotEmpty && c.category.value != null,
+          title: ExpenseStrings.whatFor,
+          children: [
+            ExpenseFieldBox(
+              tone: titleErr != null ? FieldTone.bad : FieldTone.normal,
+              child: TextField(
+                key: ExpenseSheet.titleKey,
+                controller: c.titleCtl,
+                onChanged: c.onTitle,
+                onTap: c.titleFocused,
+                maxLength: BuddyLimits.titleMax,
+                inputFormatters: noEmojiInputFormatters,
+                textCapitalization: TextCapitalization.sentences,
+                style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0),
+                decoration: _input(ExpenseStrings.titleHint),
+              ),
+            ),
+            if (titleErr != null) ExpenseLine(titleErr),
+            Gap.v(10),
+            _categories(),
+            if (catErr != null) ExpenseLine(catErr),
+          ],
         ),
-      ),
-      if (titleErr != null) ExpenseLine(titleErr),
-      const ExpenseFieldLabel(ExpenseStrings.category),
-      _categories(),
-      if (catErr != null) ExpenseLine(catErr),
-      if (!hideLower) ...[
-        const ExpenseFieldLabel(ExpenseStrings.linkedTo),
-        _links(),
-        const ExpenseFieldLabel(ExpenseStrings.paidByLabel),
-        _payer(),
-        const ExpenseFieldLabel(ExpenseStrings.splitAmong),
-        SplitEditor(c: c),
-        Gap.v(12),
-        ExpenseFieldBox(
-          child: TextField(
-            key: ExpenseSheet.noteKey,
-            controller: c.noteCtl,
-            onTap: c.titleFocused,
-            maxLength: BuddyLimits.noteMax,
-            inputFormatters: noEmojiInputFormatters,
-            textCapitalization: TextCapitalization.sentences,
-            style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0),
-            decoration: _input(ExpenseStrings.note),
-          ),
-        ),
+        _card(2, done: true, title: ExpenseStrings.whichDay, children: [_links()]),
+        _card(3, done: c.person(c.payer.value) != null, title: ExpenseStrings.paidByLabel, children: [_payer()]),
+        _card(4, done: _splitDone, title: ExpenseStrings.splitAmong, children: [SplitEditor(c: c, focusedKey: _focusedRow)]),
+        _note(),
       ],
     ];
   }
+
+  bool get _splitDone {
+    final n = c.sharers.length;
+    if (ExpenseRules.amountError(c.amount) != null || n < 1 || n > BuddyLimits.maxSharers) return false;
+    return c.mode.value != SplitMode.custom || c.custom.isValid;
+  }
+
+  Widget _amountCard({required bool bad}) {
+    final zero = (c.amount ?? 0) == 0;
+    return Tap3D(
+      tapKey: ExpenseSheet.amountKey,
+      onTap: c.tapAmount,
+      label: ExpenseStrings.amount,
+      exclude: true,
+      child: Container(
+        padding: DS.sym(h: 20, v: 16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [DesignColors.brandRoyal, DesignColors.brandNavy], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: DS.br(CardRadius.hero),
+          border: bad ? Border.all(color: ExpenseLook.fieldBad, width: DS.s(2)) : null,
+          boxShadow: [BoxShadow(color: DesignColors.brandRoyal45, offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(10))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ExpenseStrings.amountWhole, textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w600, DesignColors.onPrimary, letterSpacing: 0)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(ExpenseStrings.amountBox(c.amount),
+                  maxLines: 1, style: Ink3D.text(34, FontWeight.w700, DesignColors.tint(DesignColors.onPrimary, zero ? Alpha.v55 : Alpha.full), height: 1.2, letterSpacing: 0)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(int number, {required bool done, required String title, required List<Widget> children}) => Container(
+        margin: DS.insets(t: 12),
+        padding: DS.all(14),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: ExpenseShape.corner(24), boxShadow: ExpenseShape.card()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  key: ExpenseSheet.stepKey(number, done: done),
+                  width: DS.s(26),
+                  height: DS.s(26),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: done ? ExpenseLook.okBorder : DesignColors.brandTint, shape: BoxShape.circle),
+                  child: done
+                      ? Icon(Icons.check_rounded, size: DS.s(17), color: DesignColors.onPrimary)
+                      : Text('$number', textScaler: TextScaler.noScaling, style: Ink3D.text(12, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
+                ),
+                Gap.h(9),
+                Expanded(child: Semantics(header: true, child: Text(title, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)))),
+              ],
+            ),
+            Gap.v(10),
+            ...children,
+          ],
+        ),
+      );
+
+  Widget _note() => Container(
+        margin: DS.insets(t: 12),
+        padding: DS.sym(h: 16, v: 4),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: ExpenseShape.corner(24), boxShadow: ExpenseShape.card()),
+        child: TextField(
+          key: ExpenseSheet.noteKey,
+          controller: c.noteCtl,
+          onTap: c.titleFocused,
+          maxLength: BuddyLimits.noteMax,
+          inputFormatters: noEmojiInputFormatters,
+          textCapitalization: TextCapitalization.sentences,
+          style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0),
+          decoration: _input(ExpenseStrings.note),
+        ),
+      );
 
   InputDecoration _input(String hint) => InputDecoration(
         isDense: true,
@@ -327,27 +428,18 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
         label: cat,
         exclude: true,
         child: Container(
-          constraints: BoxConstraints(minHeight: DS.s(38)),
-          padding: DS.sym(h: 10),
+          constraints: BoxConstraints(minHeight: DS.s(46)),
+          alignment: Alignment.center,
+          padding: DS.sym(h: 6),
           decoration: BoxDecoration(
-            color: on ? null : DesignColors.surface,
-            gradient: on ? BuddyLook.rose.gradient : null,
+            color: on ? null : DesignColors.scaffold,
+            gradient: on ? ListingTone.indigo.gradient : null,
             borderRadius: ExpenseShape.corner(20),
-            boxShadow: [
-              on
-                  ? BoxShadow(color: BuddyLook.roseGlow.withValues(alpha: Alpha.v40), offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(8))
-                  : BoxShadow(color: DesignColors.textStrong.withValues(alpha: Alpha.tint), offset: DS.shadowOffset(const Offset(0, 2)), blurRadius: DS.shadowBlur(6)),
-            ],
+            boxShadow: on ? [BoxShadow(color: DesignColors.brandRoyal40, offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(8))] : null,
           ),
-          child: Row(
-            children: [
-              Image.asset(ExpenseLook.categoryArt(cat), width: DS.s(24), height: DS.s(24)),
-              Gap.h(6),
-              Flexible(
-                child: Text(cat,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : BuddyLook.subText, letterSpacing: 0)),
-              ),
-            ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(cat, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : BuddyLook.subText, letterSpacing: 0)),
           ),
         ),
       );
@@ -365,25 +457,25 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     );
   }
 
-  Widget _chip({required String label, String? art, required bool on, required VoidCallback onTap, required Key tapKey, bool anchor = false}) {
+  Widget _chip({required String label, String? art, required bool on, required VoidCallback onTap, required Key tapKey}) {
     final chip = Container(
       constraints: BoxConstraints(minHeight: DS.s(40)),
       padding: DS.sym(h: 14),
       decoration: BoxDecoration(
-        color: on ? ExpenseLook.roseTint : DesignColors.surface,
+        color: on ? DesignColors.brandTint : DesignColors.surface,
         borderRadius: DS.circular(20),
-        border: Border.all(color: on ? ExpenseLook.roseDot : ExpenseLook.fieldBorder, width: DS.s(1.5)),
+        border: Border.all(color: on ? DesignColors.brandRoyal : ExpenseLook.fieldBorder, width: DS.s(1.5)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (art != null) ...[Image.asset(art, width: DS.s(22), height: DS.s(22)), Gap.h(6)],
-          Text(label, style: Ink3D.text(12.5, FontWeight.w700, on ? BuddyLook.roseEnd : BuddyLook.subText, letterSpacing: 0)),
+          Text(label, maxLines: 1, softWrap: false, style: Ink3D.text(12.5, FontWeight.w700, on ? DesignColors.brandNavy : BuddyLook.subText, letterSpacing: 0)),
         ],
       ),
     );
     return Padding(
-      key: anchor ? _selectedChip : null,
+      key: on ? _selectedChip : null,
       padding: DS.insets(r: 8),
       child: Tap3D(tapKey: tapKey, onTap: onTap, selected: on, label: label, exclude: true, child: chip),
     );
@@ -395,33 +487,31 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     final links = [for (final l in setup.links) if (!l.cancelled || l.id == selected?.id) l]
       ..sort((a, b) => a.kind == b.kind ? 0 : (a.kind == ExpenseLinkKind.taxi ? -1 : 1));
     final stays = links.where((l) => l.kind == ExpenseLinkKind.stay).length;
-    final linkChips = <Widget>[
-      for (final l in links)
-        _chip(
-          tapKey: ExpenseSheet.linkKey(l.id),
-          label: l.kind == ExpenseLinkKind.taxi
-              ? ExpenseStrings.bookedTaxi
-              : (stays > 1 ? ExpenseStrings.bookedStayNamed(l.label) : ExpenseStrings.bookedStay),
-          art: ExpenseLook.linkArt(l.kind),
-          on: selected?.id == l.id,
-          onTap: () => c.pickLink(l),
-        ),
-    ];
-    final dayChips = <Widget>[
-      for (var d = 1; d <= setup.dayCount; d++)
-        _chip(
-          tapKey: ExpenseSheet.dayKey(d),
-          label: _dayLabel(d, on: selected == null && c.day.value == d),
-          on: selected == null && c.day.value == d,
-          onTap: () => c.pickDay(d),
-          anchor: c.day.value == d,
-        ),
-    ];
-    final days = SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: dayChips));
-    if (linkChips.length > 2) {
-      return SingleChildScrollView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, child: Row(children: [...linkChips, ...dayChips]));
-    }
-    return Row(children: [...linkChips, Expanded(child: days)]);
+    return SingleChildScrollView(
+      key: ExpenseSheet.dayRowKey,
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var d = 1; d <= setup.dayCount; d++)
+            _chip(
+              tapKey: ExpenseSheet.dayKey(d),
+              label: _dayLabel(d, on: selected == null && c.day.value == d),
+              on: selected == null && c.day.value == d,
+              onTap: () => c.pickDay(d),
+            ),
+          for (final l in links)
+            _chip(
+              tapKey: ExpenseSheet.linkKey(l.id),
+              label: l.kind == ExpenseLinkKind.taxi
+                  ? ExpenseStrings.bookedTaxi
+                  : (stays > 1 ? ExpenseStrings.bookedStayNamed(l.label) : ExpenseStrings.bookedStay),
+              art: ExpenseLook.linkArt(l.kind),
+              on: selected?.id == l.id,
+              onTap: () => c.pickLink(l),
+            ),
+        ],
+      ),
+    );
   }
 
   String _dayLabel(int d, {required bool on}) {
@@ -433,19 +523,25 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
 
   Widget _payer() {
     final p = c.person(c.payer.value);
-    return ExpenseFieldBox(
+    return Tap3D(
       tapKey: ExpenseSheet.payerKey,
       label: ExpenseStrings.paidByLabel,
+      exclude: true,
       onTap: _pickPayer,
-      child: Row(
-        children: [
-          if (p != null) ...[BuddyAvatar(initial: p.initial, seed: p.userId, size: BuddyAvatarSize.sm, photoUrl: p.photoUrl), Gap.h(10)],
-          Expanded(
-            child: Text(p == null ? '' : (p.isMe ? ExpenseStrings.you(p.name) : p.name),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-          ),
-          Icon(Icons.arrow_drop_down_rounded, size: DS.s(22), color: ExpenseLook.fieldOn),
-        ],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: DS.s(44)),
+        child: Row(
+          children: [
+            if (p != null) ...[BuddyAvatar(initial: p.initial, seed: p.userId, size: BuddyAvatarSize.sm, photoUrl: p.photoUrl), Gap.h(10)],
+            Expanded(
+              child: Text(p == null ? '' : (p.isMe ? ExpenseStrings.you(p.name) : p.name),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+            ),
+            Gap.h(8),
+            Text(ExpenseStrings.change, style: Ink3D.text(13, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
+            Icon(Icons.chevron_right_rounded, size: DS.s(20), color: DesignColors.brandNavy),
+          ],
+        ),
       ),
     );
   }
@@ -454,14 +550,14 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     final valid = c.valid;
     final pill = GradientPillButton(
       key: ExpenseSheet.saveKey,
-      tone: BuddyLook.rose,
+      tone: BuddyLook.indigo,
       label: c.isEdit ? ExpenseStrings.saveChanges : ExpenseStrings.saveExpense,
       enabled: valid,
       loading: c.saving.value,
       offColor: ExpenseLook.pillDisabled,
       onTap: _save,
     );
-    final child = valid ? pill : GestureDetector(behavior: HitTestBehavior.opaque, onTap: c.attemptOnOff, child: pill);
+    final child = valid ? pill : GestureDetector(behavior: HitTestBehavior.opaque, onTap: _saveOff, child: pill);
     final bar = BuddyBottomBar(children: [child]);
     if (withInset) return bar;
     return MediaQuery.removePadding(context: context, removeBottom: true, child: bar);

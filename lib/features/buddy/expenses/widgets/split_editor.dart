@@ -7,7 +7,6 @@ import '../../shared/buddy_look.dart';
 import '../../shared/models/person_models.dart';
 import '../../shared/widgets/buddy_avatar.dart';
 import '../../shared/widgets/money_name.dart';
-import '../../shared/widgets/segment_tabs.dart';
 import '../controllers/expense_sheet_controller.dart';
 import '../expense_look.dart';
 import '../expense_rules.dart';
@@ -16,13 +15,19 @@ import '../models/expense_models.dart';
 import 'expense_form_parts.dart';
 
 class SplitEditor extends StatelessWidget {
-  const SplitEditor({super.key, required this.c});
+  const SplitEditor({super.key, required this.c, this.focusedKey});
 
   static Key rowKey(String userId) => ValueKey('split_row_$userId');
   static Key boxKey(String userId) => ValueKey('split_box_$userId');
+  static Key modeKey(String mode) => ValueKey('split_mode_$mode');
+  static const Key trackKey = ValueKey('split_track');
   static const List<String> modes = [SplitMode.all, SplitMode.chosen, SplitMode.custom];
+  static const List<String> modeLabels = [ExpenseStrings.splitAll, ExpenseStrings.splitChosen, ExpenseStrings.splitCustom];
 
   final ExpenseSheetController c;
+  final Key? focusedKey;
+
+  bool get _noAmount => (c.amount ?? 0) < 1;
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -37,27 +42,74 @@ class SplitEditor extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentTabs(
-              labels: const [ExpenseStrings.splitAll, ExpenseStrings.splitChosen, ExpenseStrings.splitCustom],
-              selected: modes.indexOf(mode),
-              onTap: (i) => c.pickMode(modes[i]),
-              tone: BuddyLook.rose,
-              margin: EdgeInsets.zero,
-            ),
-            if (mode == SplitMode.all) _allBox(),
+            _track(mode),
+            Gap.v(6),
+            if (mode == SplitMode.all) ...[
+              if (!_noAmount) ..._allRows(),
+              if (_noAmount) _hint() else ?_summary(),
+            ],
             if (mode == SplitMode.chosen) ...[
-              Gap.v(12),
               ..._chosenRows(),
-              if (err != null) ExpenseLine(err) else ?_summary(),
+              if (err != null) _strip(err, FieldLineTone.bad) else if (_noAmount) _hint() else ?_summary(),
             ],
             if (mode == SplitMode.custom) ...[
-              Gap.v(12),
               ..._customRows(),
               _customLine(),
             ],
           ],
         );
       });
+
+  Widget _track(String mode) => Container(
+        key: trackKey,
+        padding: DS.all(5),
+        decoration: BoxDecoration(
+          color: DesignColors.brandTint,
+          borderRadius: DS.circular(26),
+          border: Border.all(color: DesignColors.brandLine, width: DS.s(1)),
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < modes.length; i++) Expanded(child: _segment(modes[i], modeLabels[i], on: modes[i] == mode)),
+          ],
+        ),
+      );
+
+  Widget _segment(String mode, String label, {required bool on}) => Tap3D(
+        tapKey: modeKey(mode),
+        onTap: () => c.pickMode(mode),
+        selected: on,
+        label: label,
+        exclude: true,
+        child: Container(
+          constraints: BoxConstraints(minHeight: DS.s(40)),
+          alignment: Alignment.center,
+          padding: DS.sym(h: 4),
+          decoration: on
+              ? BoxDecoration(
+                  gradient: ListingTone.indigo.gradient,
+                  borderRadius: DS.circular(20),
+                  boxShadow: [BoxShadow(color: DesignColors.brandRoyal40, offset: DS.shadowOffset(const Offset(1.1, 3)), blurRadius: DS.shadowBlur(8))],
+                )
+              : null,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : BuddyLook.subText, letterSpacing: 0)),
+          ),
+        ),
+      );
+
+  Widget _strip(String text, FieldLineTone tone) => Container(
+        margin: DS.insets(t: 8),
+        padding: DS.insets(l: 8, r: 8, b: 8),
+        decoration: BoxDecoration(
+          color: tone == FieldLineTone.bad ? ExpenseLook.dangerBg : ListingPalette.forest.tint,
+          borderRadius: ExpenseShape.corner(16),
+        ),
+        child: ExpenseLine(text, tone: tone, center: true),
+      );
+
+  Widget _hint() => _strip(ExpenseStrings.enterAmountForShares, FieldLineTone.ok);
 
   String _name(MoneyPerson p) => c.isEdit ? BuddyFormat.moneyName(p) : p.name;
 
@@ -76,66 +128,33 @@ class SplitEditor extends StatelessWidget {
         : c.mode.value == SplitMode.chosen
             ? ExpenseStrings.sharedBy(n)
             : ExpenseStrings.leftover(e.leftover, c.person(e.leftoverUserId ?? '')?.name ?? '');
-    return ExpenseLine(text, tone: FieldLineTone.rose);
+    return _strip(text, FieldLineTone.ok);
   }
 
-  Widget _allBox() {
+  BoxDecoration _line(bool first) => BoxDecoration(border: first ? null : Border(top: BorderSide(color: BuddyLook.hairline, width: DS.s(1))));
+
+  Widget _amountText(int share) => Text(BuddyFormat.rupees(share), maxLines: 1, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0));
+
+  List<Widget> _allRows() {
     final people = c.currentPeople;
-    final e = c.equal;
-    final cells = [
-      for (final p in people) _cell(p, c.shareOf(p.userId)),
-    ];
-    final rows = <Widget>[];
-    for (var i = 0; i < cells.length; i += 3) {
-      final chunk = cells.sublist(i, i + 3 > cells.length ? cells.length : i + 3);
-      rows.add(Padding(
-        padding: DS.insets(t: i == 0 ? 0 : 8),
-        child: Row(children: [
-          for (var j = 0; j < 3; j++) ...[if (j > 0) Gap.h(8), Expanded(child: j < chunk.length ? chunk[j] : const SizedBox.shrink())],
-        ]),
-      ));
-    }
-    String? line;
-    if (e != null) {
-      line = e.leftover == 0 ? ExpenseStrings.each(e.each, e.shares.length) : ExpenseStrings.leftover(e.leftover, c.person(e.leftoverUserId ?? '')?.name ?? '');
-    }
-    return Container(
-      margin: DS.insets(t: 10),
-      padding: DS.sym(h: 12, v: 10),
-      decoration: BoxDecoration(color: ExpenseLook.roseTint, borderRadius: ExpenseShape.corner(24)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ...rows,
-          if (line != null)
-            Padding(
-              padding: DS.insets(t: 8),
-              child: Text(line, style: Ink3D.text(12, FontWeight.w600, BuddyLook.roseEnd, letterSpacing: 0)),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cell(MoneyPerson p, int share) => Container(
-        padding: DS.sym(h: 8, v: 6),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: ExpenseShape.corner(16)),
-        child: Row(
-          children: [
-            BuddyAvatar(initial: p.initial, seed: p.userId, size: BuddyAvatarSize.sm, photoUrl: p.photoUrl),
-            Gap.h(8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11, FontWeight.w400, Ink3D.grey, height: 1.2, letterSpacing: 0)),
-                  Text(BuddyFormat.rupees(share), maxLines: 1, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0)),
-                ],
-              ),
-            ),
-          ],
+    return [
+      for (var i = 0; i < people.length; i++)
+        Container(
+          constraints: BoxConstraints(minHeight: DS.s(46)),
+          padding: DS.sym(v: 5),
+          decoration: _line(i == 0),
+          child: Row(
+            children: [
+              BuddyAvatar(initial: people[i].initial, seed: people[i].userId, size: BuddyAvatarSize.sm, photoUrl: people[i].photoUrl),
+              Gap.h(10),
+              Expanded(child: _nameText(people[i])),
+              Gap.h(10),
+              _amountText(c.shareOf(people[i].userId)),
+            ],
+          ),
         ),
-      );
+    ];
+  }
 
   List<Widget> _chosenRows() {
     final rows = c.rows;
@@ -148,14 +167,15 @@ class SplitEditor extends StatelessWidget {
   Widget _chosenRow(SplitRow r, {required bool first, required bool anyTicked}) {
     final p = r.person;
     Widget? sub;
+    Widget? trailing;
     if (r.locked) {
       sub = Text(ExpenseStrings.leftCannotAdd, style: Ink3D.text(12, FontWeight.w600, ExpenseLook.leftText, letterSpacing: 0));
     } else if (r.ticked && r.former) {
       sub = Text(ExpenseStrings.leftTrip(r.share), style: Ink3D.text(12, FontWeight.w600, ExpenseLook.leftText, letterSpacing: 0));
     } else if (r.ticked) {
-      sub = Text(BuddyFormat.rupees(r.share), style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0));
+      if (!_noAmount) trailing = _amountText(r.share);
     } else if (anyTicked) {
-      sub = Text(ExpenseStrings.notInThis, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0));
+      trailing = Text(ExpenseStrings.notInThis, textAlign: TextAlign.end, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0));
     }
     final box = Container(
       width: DS.s(26),
@@ -163,7 +183,7 @@ class SplitEditor extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: DS.circular(8),
-        gradient: r.ticked ? BuddyLook.rose.gradient : null,
+        gradient: r.ticked ? ListingTone.indigo.gradient : null,
         color: r.locked ? ExpenseLook.offFill : null,
         border: r.ticked ? null : Border.all(color: r.locked ? ExpenseLook.offEdge : BuddyLook.checkOff, width: DS.s(2)),
       ),
@@ -173,14 +193,15 @@ class SplitEditor extends StatelessWidget {
     final row = Container(
       constraints: BoxConstraints(minHeight: DS.s(50)),
       padding: DS.sym(v: 6),
-      decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: BuddyLook.hairline, width: DS.s(1)))),
+      decoration: _line(first),
       child: Row(
         children: [
-          BuddyAvatar(initial: p.initial, seed: p.userId, size: BuddyAvatarSize.sm, photoUrl: p.photoUrl),
-          Gap.h(12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_nameText(p), ?sub])),
-          Gap.h(12),
           box,
+          Gap.h(10),
+          BuddyAvatar(initial: p.initial, seed: p.userId, size: BuddyAvatarSize.sm, photoUrl: p.photoUrl),
+          Gap.h(10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_nameText(p), ?sub])),
+          if (trailing != null) ...[Gap.h(8), ConstrainedBox(constraints: BoxConstraints(maxWidth: DS.s(120)), child: trailing)],
         ],
       ),
     );
@@ -194,7 +215,7 @@ class SplitEditor extends StatelessWidget {
     final people = [for (final p in c.listPeople) if (!c.lockedOut(p)) p];
     final check = c.custom;
     return [
-      for (var i = 0; i < people.length; i++) _customRow(people[i], first: i == 0, difference: check.difference, amountOk: (c.amount ?? 0) > 0),
+      for (var i = 0; i < people.length; i++) _customRow(people[i], first: i == 0, difference: check.difference, amountOk: !_noAmount),
     ];
   }
 
@@ -220,29 +241,34 @@ class SplitEditor extends StatelessWidget {
         padding: DS.sym(h: 12),
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(borderRadius: ExpenseShape.corner(18), border: Border.all(color: ExpenseShape.border(tone), width: DS.s(2))),
-        child: Text(ExpenseStrings.amountBox(value),
-            style: Ink3D.text(15, FontWeight.w700, tone == FieldTone.bad ? BuddyLook.dangerText : (tone == FieldTone.ok ? ExpenseLook.okText : Ink3D.title), letterSpacing: 0)),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(ExpenseStrings.amountBox(value),
+              maxLines: 1,
+              style: Ink3D.text(15, FontWeight.w700, tone == FieldTone.bad ? BuddyLook.dangerText : (tone == FieldTone.ok ? ExpenseLook.okText : Ink3D.title), letterSpacing: 0)),
+        ),
       ),
     );
     return Container(
+      key: focused ? focusedKey : null,
       constraints: BoxConstraints(minHeight: DS.s(50)),
       padding: DS.sym(v: 6),
-      decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: BuddyLook.hairline, width: DS.s(1)))),
+      decoration: _line(first),
       child: Row(children: [
         BuddyAvatar(initial: p.initial, seed: p.userId, size: BuddyAvatarSize.sm, photoUrl: p.photoUrl),
-        Gap.h(12),
+        Gap.h(10),
         Expanded(child: _nameText(p)),
-        Gap.h(12),
+        Gap.h(10),
         box,
       ]),
     );
   }
 
   Widget _customLine() {
+    if (_noAmount) return _hint();
     final check = c.custom;
-    if ((c.amount ?? 0) < 1) return const SizedBox.shrink();
-    if (check.difference > 0) return ExpenseLine(ExpenseStrings.leftToAssign(check.difference));
-    if (check.difference < 0) return ExpenseLine(ExpenseStrings.moreThanAmount(-check.difference));
-    return const ExpenseLine(ExpenseStrings.allAssigned, tone: FieldLineTone.ok);
+    if (check.difference > 0) return _strip(ExpenseStrings.leftToAssign(check.difference), FieldLineTone.bad);
+    if (check.difference < 0) return _strip(ExpenseStrings.moreThanAmount(-check.difference), FieldLineTone.bad);
+    return _strip(ExpenseStrings.allAssigned, FieldLineTone.ok);
   }
 }

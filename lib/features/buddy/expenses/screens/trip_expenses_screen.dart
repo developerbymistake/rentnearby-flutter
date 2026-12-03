@@ -8,6 +8,7 @@ import '../../ledger/widgets/expense_state_banner.dart';
 import '../../ledger/widgets/viewer_money_card.dart';
 import '../../offline/queue_rules.dart';
 import '../../offline/widgets/expense_sync_banner.dart';
+import '../../buddy_live.dart';
 import '../../offline/widgets/pending_row_extras.dart';
 import '../../shared/buddy_look.dart';
 import '../../shared/strings_shared.dart';
@@ -99,8 +100,11 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
       default:
         break;
     }
-    await c.reload();
+    _changed();
   }
+
+  // Every money view of the trip (list, balances, summary) reloads after a write.
+  void _changed() => BuddyLive.expenses(widget.tripId).value++;
 
   Future<void> _late(LatePrompt p) async {
     final choice = await LateJoinerSheet.show(context, p);
@@ -113,7 +117,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
     if (!mounted || end == null) return;
     if (end == ShareEnd.shared) _snack(ExpenseStrings.sharedWithSnack(p.name));
     if (end == ShareEnd.frozen) ExpenseDeps.toast(ExpenseStrings.frozenToast);
-    await c.reload();
+    _changed();
   }
 
   Future<void> _openRow(ExpenseItem item) async {
@@ -201,7 +205,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
           labels: const [ExpenseStrings.tabByDay, ExpenseStrings.tabBalances],
           selected: tab,
           onTap: (i) => c.tab.value = i,
-          tone: BuddyLook.rose,
+          tone: BuddyLook.indigo,
         ),
       if (tab == 1 && !empty)
         BalancesView(tripId: widget.tripId)
@@ -268,7 +272,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
   Widget _bar(ExpenseList l) {
     final pill = GradientPillButton(
       key: TripExpensesScreen.addKey,
-      tone: BuddyLook.rose,
+      tone: BuddyLook.indigo,
       label: ExpenseStrings.addExpense,
       enabled: !l.limitReached,
       offColor: ExpenseLook.pillDisabled,

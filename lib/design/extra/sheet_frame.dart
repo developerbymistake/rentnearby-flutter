@@ -41,11 +41,13 @@ class SheetFrame extends StatelessWidget {
     bool isScrollControlled = true,
     bool isDismissible = true,
     BoxConstraints? constraints = const BoxConstraints(maxWidth: 560),
+    bool useRootNavigator = true,
   }) =>
       AppSheet.show<T>(
         context,
         isScrollControlled: isScrollControlled,
         isDismissible: isDismissible,
+        useRootNavigator: useRootNavigator,
         backgroundColor: Colors.transparent,
         barrierColor: DesignColors.scrim,
         elevation: 0,

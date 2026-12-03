@@ -68,19 +68,20 @@ class ExpenseFieldBox extends StatelessWidget {
 }
 
 class ExpenseLine extends StatelessWidget {
-  const ExpenseLine(this.text, {super.key, this.tone = FieldLineTone.bad});
+  const ExpenseLine(this.text, {super.key, this.tone = FieldLineTone.bad, this.center = false});
 
   static const String tick = '✔';
 
   final String text;
   final FieldLineTone tone;
+  final bool center;
 
   @override
   Widget build(BuildContext context) {
     final color = switch (tone) {
       FieldLineTone.bad => BuddyLook.dangerText,
       FieldLineTone.ok => ExpenseLook.okText,
-      FieldLineTone.rose => BuddyLook.roseEnd,
+      FieldLineTone.rose => DesignColors.brandNavy,
     };
     return Padding(
       padding: DS.insets(l: 4, t: 8, r: 4),
@@ -89,12 +90,15 @@ class ExpenseLine extends StatelessWidget {
         label: text,
         excludeSemantics: true,
         child: text.startsWith(tick)
-            ? Row(children: [
+            ? Row(mainAxisAlignment: center ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
                 Icon(Icons.check_rounded, size: DS.s(15), color: color),
                 Gap.h(4),
                 Flexible(child: Text(text.substring(tick.length).trimLeft(), style: Ink3D.text(12.5, FontWeight.w700, color, letterSpacing: 0))),
               ])
-            : Text(text, style: Ink3D.text(12.5, FontWeight.w700, color, letterSpacing: 0)),
+            : SizedBox(
+                width: center ? double.infinity : null,
+                child: Text(text, textAlign: center ? TextAlign.center : null, style: Ink3D.text(12.5, FontWeight.w700, color, letterSpacing: 0)),
+              ),
       ),
     );
   }
@@ -132,7 +136,7 @@ class ExpenseArtTile extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: ExpenseLook.roseTint, borderRadius: DS.circular(14)))),
+            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: ExpenseLook.accentTint, borderRadius: DS.circular(14)))),
             Positioned(
               left: DS.s(4),
               top: -DS.s(2),

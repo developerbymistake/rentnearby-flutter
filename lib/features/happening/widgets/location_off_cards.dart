@@ -50,7 +50,7 @@ class LocationOffCards extends StatelessWidget {
         Container(
           margin: DS.insets(l: 18, r: 18),
           padding: DS.insets(l: 20, t: 34, r: 20, b: 26),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(26), boxShadow: DS.shadows(Ink3D.softShadow)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(26), boxShadow: ApprovedShadows.white),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

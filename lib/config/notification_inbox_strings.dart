@@ -9,6 +9,9 @@ abstract final class NotificationInboxStrings {
   static const String clearAllBody = 'This removes every notification in this list. You cannot undo this.';
   static const String cleared = 'Notifications cleared';
   static const String cancel = 'Cancel';
+  static const String empty = 'No notifications yet.';
+  static const String emptyUnread = 'No unread notifications.';
+  static const String emptyRequests = 'No requests right now.';
 
   static String unread(int n) => n > 0 ? 'Unread $n' : 'Unread';
 }

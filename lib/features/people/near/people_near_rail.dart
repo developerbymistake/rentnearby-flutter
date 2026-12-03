@@ -4,19 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../explore/models/explore_models.dart';
 import '../../explore/widgets/rail_chevron.dart';
 import '../people_strings.dart';
 import '../widgets/person_portrait_card.dart';
 
-/// Shared measures of the People Near You rails (mock `.rail3`: padding 2 18 8, gap 13; card 0.389 of the width).
+/// Shared measures of the People Near You rails (mock `.rail3`: padding 6 18 16 for the card shadow, gap 13; card 0.389 of the width).
 abstract final class PeopleRail {
   static const double cardShare = 0.389;
 
   static double get side => DS.gh(18);
   static double get gap => DS.gh(13);
-  static double get top => DS.gv(2);
-  static double get bottom => DS.gv(8);
+  static double get top => DS.gv(6);
+  static double get bottom => DS.gv(16);
 
   static double cardWidthOf(double maxWidth) => math.min(maxWidth, AppFrame.tabletMaxWidth) * cardShare;
 
@@ -47,13 +48,13 @@ class PeopleNearRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (people.isEmpty) return const SizedBox.shrink();
+    final empty = people.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TitleRow3D(title: PeopleStrings.nearTitle, trailing: RailChevron(title: PeopleStrings.nearTitle, onTap: onMore)),
-        LayoutBuilder(builder: (context, box) {
+        TitleRow3D(title: PeopleStrings.nearTitle, trailing: empty ? null : RailChevron(title: PeopleStrings.nearTitle, onTap: onMore)),
+        if (empty) const EmptySectionLine(PeopleStrings.noneNear) else LayoutBuilder(builder: (context, box) {
           final w = PeopleRail.cardWidthOf(box.maxWidth);
           return PeopleRail.list(
             key: railKey,

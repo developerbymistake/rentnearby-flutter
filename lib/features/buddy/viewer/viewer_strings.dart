@@ -157,6 +157,8 @@ abstract final class ViewerStrings {
   static const String yourShare = 'Your share';
   static const String youPaid = 'You paid';
   static const String yourPayment = 'YOUR PAYMENT';
+  static const String noPaymentForYou = 'No payment for you yet';
+  static const String noSharedExpenses = 'No shared expenses yet';
   static String youPay(String name) => 'You pay $name';
   static String paysYou(String name) => '$name pays you';
   static const String notPaidYet = 'Not paid yet';

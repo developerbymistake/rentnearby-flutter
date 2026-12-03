@@ -26,7 +26,13 @@ class FeedCard extends StatelessWidget {
 
   static String placeOf(Outing o) => o.isEvent ? ((o.placeName ?? '').isEmpty ? o.city.name : o.placeName!) : o.city.name;
 
-  static List<String> chipsOf(Outing o) => [OutingFormat.when(o.when), OutingFormat.goingLine(o)];
+  static List<String> chipsOf(Outing o) => [OutingFormat.when(o.when), OutingFormat.goingLine(o), ...tagsOf(o)];
+
+  /// Audience and visibility, only when the outing is limited.
+  static List<String> tagsOf(Outing o) => [
+        if (o.joinGender != JoinGender.anyone) OutingStrings.whoLine(o.joinGender),
+        if (o.visibility != OutingVisibility.public) OutingStrings.visibilityTag(o.visibility),
+      ];
 
   /// Height of the card of [o] at [width] and the current text scale, for fixed-height rails.
   static double heightOf(BuildContext context, Outing o, {required double width, double? coverHeight}) =>
@@ -38,10 +44,11 @@ class FeedCard extends StatelessWidget {
     final place = placeOf(o);
     final when = OutingFormat.when(o.when);
     final going = OutingFormat.goingLine(o);
+    final tags = tagsOf(o).map((t) => '. $t').join();
     final card = RepaintBoundary(
       child: Semantics(
         button: true,
-        label: '${OutingStrings.wordCap(o.kind)}. ${o.title}. $place. $when. $going',
+        label: '${OutingStrings.wordCap(o.kind)}. ${o.title}. $place. $when. $going$tags',
         excludeSemantics: true,
         child: Tap3D(
           onTap: onTap,
@@ -51,7 +58,7 @@ class FeedCard extends StatelessWidget {
             art: o.isEvent ? ListingArt.ferrisWheel : ListingArt.mountain,
             title: o.title,
             line: place,
-            chips: [when, going],
+            chips: chipsOf(o),
             coverHeight: coverHeight,
           ),
         ),

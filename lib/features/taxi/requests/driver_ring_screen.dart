@@ -70,7 +70,7 @@ class DriverRingScreen extends StatefulWidget {
 
 class _DriverRingScreenState extends State<DriverRingScreen> {
   static const Color _onDark = RingCallLook.onDark;
-  static const String _art = 'assets/images/design/travel3d/taxi.png';
+  static const String _art = 'assets/images/design/hub/yellow_taxi.png';
   static const Duration _ringWindow = Duration(minutes: 5);
 
   late final DriverRequestsController _c = widget.controller ?? DriverRequestsController.to;

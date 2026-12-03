@@ -26,7 +26,7 @@ class ExploreSearchPill extends StatelessWidget {
           compact: true,
           hint: ExploreStrings.searchHint,
           art: TravelIcon.search,
-          margin: EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.gv(8)),
+          margin: EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.gv(20)),
           onTap: onTap ?? () => ExploreNav.openSearch(),
         ),
       ),

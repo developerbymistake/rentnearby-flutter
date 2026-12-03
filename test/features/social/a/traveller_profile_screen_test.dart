@@ -114,6 +114,16 @@ void main() {
     expect(server.calls('GET', _path), hasLength(2));
   });
 
+  testWidgets('empty About, Interests and Skills keep their heading with one line', (t) async {
+    await _open(t, {...traveller(), 'about': '', 'homeCity': null, 'interests': const <String>[], 'skills': const <String>[]});
+    expect(find.byKey(ProfileChipsSection.aboutKey), findsOneWidget);
+    expect(find.byKey(ProfileChipsSection.interestsKey), findsOneWidget);
+    expect(find.byKey(ProfileChipsSection.skillsKey), findsOneWidget);
+    expect(find.text(ProfileStrings.noAbout), findsOneWidget);
+    expect(find.text(ProfileStrings.noInterests), findsOneWidget);
+    expect(find.text(ProfileStrings.noSkills), findsOneWidget);
+  });
+
   testWidgets('the crown shows only when the person shows the Plus badge', (t) async {
     await _open(t, traveller(plus: true));
     expect(find.byKey(PlusCrown.crownKey), findsOneWidget);

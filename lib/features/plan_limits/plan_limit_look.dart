@@ -52,7 +52,7 @@ abstract final class PlanLimitLook {
 
   static Color stripAction(PlanNoteTone t) => t == PlanNoteTone.red ? redInk : link;
 
-  static List<BoxShadow> get softCard => DS.shadows(const [BoxShadow(color: Color(0x1A3C4696), offset: Offset(0, 5), blurRadius: 14)]);
+  static List<BoxShadow> get softCard => DS.shadows(const [BoxShadow(color: Color(0x2E3A5160), offset: Offset(1.1, 1.1), blurRadius: 10)]);
   static List<BoxShadow> get lockedShadow => DS.shadows(const [BoxShadow(color: Color(0x4D505682), offset: Offset(0, 8), blurRadius: 16)]);
   static List<BoxShadow> glow(ListingTone t) => DS.shadows([BoxShadow(color: t.shadow, offset: const Offset(0, 12), blurRadius: 24)]);
 

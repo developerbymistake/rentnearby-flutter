@@ -223,7 +223,7 @@ class ReasonChips extends StatelessWidget {
               label: r.name,
               exclude: true,
               child: Container(
-                constraints: BoxConstraints(minHeight: DS.s(40)),
+                constraints: BoxConstraints(minHeight: DS.s(ControlSizes.chip)),
                 padding: DS.sym(h: 14),
                 decoration: BoxDecoration(
                   color: r.id == selectedId ? null : DesignColors.surface,

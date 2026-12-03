@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../config/notification_inbox_strings.dart';
 import '../../design/design.dart';
 import '../../utils/app_toast.dart';
+import '../../widgets/empty_section_line.dart';
 import '../buddy/notices/notice_strings.dart';
+import '../buddy/notices/widgets/inbox_flat_row.dart';
+import '../buddy/shared/widgets/buddy_avatar.dart';
 import '../outings/data/outing_errors.dart';
 import '../outings/models/outing_inbox_models.dart';
 import '../outings/models/outing_models.dart';
@@ -103,21 +107,42 @@ class _RequestsInboxViewState extends State<RequestsInboxView> {
       child: leaving
           ? const SizedBox(width: double.infinity)
           : Padding(
-              padding: DS.gapInsets(l: 20, r: 20, b: 10),
-              child: OutingPersonRow(
-                look: PersonRowLook.card,
-                initial: p.initial,
-                seed: p.userId,
-                photoUrl: p.photoUrl,
-                title: p.name.trim(),
-                sub: RequestsInboxView.lineOf(r),
-                onTap: () => _open(r),
-                trailing: Row(
+              padding: DS.gapInsets(l: 14, r: 14, b: 12),
+              child: Container(
+                padding: DS.all(14),
+                decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(InboxFlatRow.radius), boxShadow: OutingRowLook.cardShadow),
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    OutingRowPill(key: RequestsInboxView.declineKey(r.id), label: OutingStrings.decline, kind: RowPillKind.light, onTap: () => _answer(r, false)),
-                    Gap.h(8),
-                    OutingRowPill(key: RequestsInboxView.acceptKey(r.id), label: OutingStrings.accept, onTap: () => _answer(r, true)),
+                    Tap3D(
+                      onTap: () => _open(r),
+                      label: '${p.name.trim()}, ${RequestsInboxView.lineOf(r)}',
+                      exclude: true,
+                      child: Row(
+                        children: [
+                          InboxFlatRow.face(BuddyAvatar(initial: p.initial, seed: p.userId, photoUrl: p.photoUrl)),
+                          Gap.h(12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(p.name.trim(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                                Text(RequestsInboxView.lineOf(r), maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Gap.v(12),
+                    Row(
+                      children: [
+                        Expanded(child: _AnswerButton(key: RequestsInboxView.declineKey(r.id), label: OutingStrings.decline, primary: false, onTap: () => _answer(r, false))),
+                        Gap.h(10),
+                        Expanded(child: _AnswerButton(key: RequestsInboxView.acceptKey(r.id), label: OutingStrings.accept, primary: true, onTap: () => _answer(r, true))),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -130,7 +155,7 @@ class _RequestsInboxViewState extends State<RequestsInboxView> {
         child: ListView(
           key: RequestsInboxView.emptyKey,
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [],
+          children: const [EmptySectionLine(NotificationInboxStrings.emptyRequests)],
         ),
       );
 
@@ -142,8 +167,8 @@ class _RequestsInboxViewState extends State<RequestsInboxView> {
           case InboxLoad.loading:
             return ListView(
               physics: const NeverScrollableScrollPhysics(),
-              padding: DS.insets(l: 20, t: 8, r: 20),
-              children: [for (var i = 0; i < 4; i++) Padding(padding: DS.gapInsets(b: 10), child: SkeletonBox(height: DS.s(74), borderRadius: DS.circular(20)))],
+              padding: DS.insets(l: 14, t: 8, r: 14),
+              children: [for (var i = 0; i < 4; i++) Padding(padding: DS.gapInsets(b: 10), child: SkeletonBox(height: DS.s(136), borderRadius: DS.circular(InboxFlatRow.radius)))],
             );
           case InboxLoad.offline:
           case InboxLoad.failed:
@@ -169,4 +194,33 @@ class _RequestsInboxViewState extends State<RequestsInboxView> {
             );
         }
       });
+}
+
+class _AnswerButton extends StatelessWidget {
+  const _AnswerButton({super.key, required this.label, required this.primary, required this.onTap});
+
+  final String label;
+  final bool primary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = ListingTone.indigo;
+    return Tap3D(
+      onTap: onTap,
+      label: label,
+      exclude: true,
+      child: Container(
+        height: DS.s(44),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: primary ? null : OutingRowLook.lightFill,
+          gradient: primary ? tone.gradient : null,
+          borderRadius: DS.circular(22),
+          boxShadow: primary ? OutingRowLook.pillGlow(tone) : null,
+        ),
+        child: Text(label, maxLines: 1, style: Ink3D.text(13, FontWeight.w700, primary ? DesignColors.onPrimary : OutingRowLook.lightInk, letterSpacing: 0)),
+      ),
+    );
+  }
 }

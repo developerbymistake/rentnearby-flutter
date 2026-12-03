@@ -31,6 +31,7 @@ import 'package:get/get.dart';
 import '../e2e_journeys/nearby/nearby_support.dart';
 import '../features/buddy/expenses/expenses_fixtures.dart';
 import '../support/keyboard_probe.dart';
+import '../support/page_keyboard_probe.dart';
 import '../support/real_phone.dart';
 
 // FIX-4b: every sheet that had its own keyboard height math now opens through the AppSheet host with a fixed panel:
@@ -126,18 +127,19 @@ void main() {
   for (final size in _sizes) {
     final at = _label(size);
 
-    testWidgets('expense sheet (root navigator): fixed panel, Save above the keyboard in every frame at $at', (t) async {
+    testWidgets('expense page: header still, Save rides the keyboard, title above it at $at', (t) async {
       registerFakes();
       await _open(t, size, (c) => ExpenseSheet.show(c, ExpenseSheetSetup.fromList(sheetList())));
+      ExpenseSheet.debugLast!.blurPad();
+      await t.pump(const Duration(milliseconds: 300));
       await t.tap(find.byKey(ExpenseSheet.titleKey));
       await t.pump();
-      await probeKeyboardFrames(
+      await probePageKeyboardFrames(
         t,
-        panel: find.byType(ExpenseSheet),
+        header: find.text(ExpenseStrings.addTitle),
         cta: find.byKey(ExpenseSheet.saveKey),
         field: find.byKey(ExpenseSheet.titleKey),
-        header: find.text(ExpenseStrings.addTitle),
-        pinnedTop: true,
+        inset: probeInset,
       );
       await t.pump(const Duration(seconds: 6));
     });

@@ -6,7 +6,7 @@ import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
-import 'package:bakhli/design/extra/ext_buddy.dart';
+import 'package:bakhli/screens/basic_details_screen.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
@@ -189,7 +189,7 @@ void main() {
       expect(find.text(SocialStringsA.obYouSub), findsOneWidget);
       expect(find.byType(OnboardingStepYou), findsOneWidget);
       expect(find.byType(AuthVerifiedRow), findsNothing);
-      expect(find.byType(UsernameLockedPill), findsNothing);
+      expect(find.byKey(BasicDetailsScreen.usernameRowKey), findsNothing);
       expect(find.textContaining('+91 '), findsNothing);
       expect(find.text('Bakhli#48291736'), findsNothing);
       expect(find.byKey(const ValueKey('ob_name')), findsNothing);

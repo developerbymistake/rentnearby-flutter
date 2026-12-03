@@ -17,8 +17,8 @@ H = `test/features/happening/goldens/happening_frames_golden_test.dart`, P = `te
 | L2 | XA-HAP | `happening_screen.dart` (`StateCard` + `LocationGateActions`) | H | `L2_392x800` | whats_happening_mock.html L2 | verify round |
 | H-409 | XA-HAP | `happening_screen.dart` (location block, look of `outing_feed_screen.dart:234-243`) | H | `H-409_392x800` | no mock frame (Z25), signed against the events-feed location block | verify round |
 | S1 | XA-HAP | `widgets/happening_skeleton.dart` | H | `S1_392x800` | whats_happening_mock.html S1 | verify round |
-| N1 | XA-HAP | `happening_screen.dart` (hide rule) | H | `N1_392x800`, `N1_320x640`, `N1_320x640_t13` | whats_happening_mock.html N1 | verify round |
-| N2 | XA-HAP | `happening_screen.dart` (banner only) | H | `N2_392x800` | whats_happening_mock.html N2 | verify round |
+| N1 | XA-HAP | `happening_screen.dart` (no people: heading + line) | H | `N1_392x800`, `N1_320x640`, `N1_320x640_t13` | whats_happening_mock.html N1 | verify round |
+| N2 | XA-HAP | `happening_screen.dart` (nothing: both headings + line) | H | `N2_392x800` | whats_happening_mock.html N2 | verify round |
 | S3 | XA-HAP + XA-SHELL | `happening_screen.dart` (`JourneyBanner3D` over the saved copy) | H | `S3_392x800`, `S3_320x640`, `S3_320x640_t13` | whats_happening_mock.html S3 | verify round |
 | S4 | XA-HAP | `happening_screen.dart` (`StateCard.error`) | H | `S4_392x800` | whats_happening_mock.html S4 | verify round |
 | G1 | XA-PEOPLE | `features/people/near/people_near_screen.dart` | P | `G1_392x800`, `G1_320x640`, `G1_320x640_t13` | whats_happening_mock.html G1 | verify round |

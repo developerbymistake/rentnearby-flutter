@@ -20,8 +20,8 @@ import 'explore_strings.dart';
 import 'plans_rail.dart';
 import 'recommended_rail.dart';
 
-/// E-B1 body under the pinned search pill: Recommended, Trending, Upcoming, Popular Destinations, Follow us.
-/// A section without data is absent; with no data section at all Follow us is absent too (E-N2).
+/// E-B1 body under the pinned search pill: Recommended, Popular Destinations, Trending, Upcoming, Follow us.
+/// A section without data keeps its heading; Follow us is always there.
 class ExploreHomeBody extends StatefulWidget {
   const ExploreHomeBody({super.key, required this.controller});
 
@@ -40,6 +40,7 @@ class ExploreHomeBody extends StatefulWidget {
 class _ExploreHomeBodyState extends State<ExploreHomeBody> {
   final ScrollController _scroll = ScrollController();
   final ValueNotifier<int> _replay = ValueNotifier<int>(0);
+  int _revision = 0;
 
   ExploreHomeController get _c => widget.controller;
 
@@ -58,7 +59,9 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
 
   Future<void> _refresh() async {
     await _c.reload();
-    if (mounted) _replay.value++;
+    if (!mounted) return;
+    setState(() => _revision++);
+    _replay.value++;
   }
 
   @override
@@ -97,18 +100,17 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
       return const SizedBox.shrink();
     }
     final sections = <Widget>[
-      if (home.travellers.isNotEmpty) RecommendedRail(people: home.travellers),
-      if (home.trending.isNotEmpty) PlansRail(title: ExploreStrings.trendingTitle, mode: ExplorePlansMode.trending, items: home.trending),
-      if (home.upcoming.isNotEmpty) PlansRail(title: ExploreStrings.upcomingTitle, mode: ExplorePlansMode.upcoming, items: home.upcoming),
-      if (home.destinations.isNotEmpty) _DestinationsRail(key: ExploreHomeBody.destinationsKey, destinations: home.destinations),
+      RecommendedRail(people: home.travellers),
+      _DestinationsRail(key: ExploreHomeBody.destinationsKey, destinations: home.destinations, revision: _revision),
+      PlansRail(title: ExploreStrings.trendingTitle, mode: ExplorePlansMode.trending, items: home.trending),
+      PlansRail(title: ExploreStrings.upcomingTitle, mode: ExplorePlansMode.upcoming, items: home.upcoming),
+      const FollowUsCard(),
     ];
-    if (sections.isEmpty) return const SizedBox.shrink();
-    sections.add(const FollowUsCard());
     return StaggerHost(
       count: sections.length,
       replay: _replay,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [for (var i = 0; i < sections.length; i++) StaggerItem(index: i, child: sections[i])],
       ),
     );
@@ -116,14 +118,18 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
 }
 
 class _DestinationsRail extends StatelessWidget {
-  const _DestinationsRail({super.key, required this.destinations});
+  const _DestinationsRail({super.key, required this.destinations, required this.revision});
 
   final List<Destination> destinations;
+  final int revision;
 
   @override
   Widget build(BuildContext context) => TripPopularRail(
+        key: ValueKey(destinations.isEmpty),
+        revision: revision,
+        scenic: true,
         title: ExploreStrings.destinationsTitle,
-        cities: [for (final d in destinations) (city: d.toTileCity(), activePlans: d.activePlans)],
+        cities: destinations.isEmpty ? null : [for (final d in destinations) (city: d.toTileCity(), activePlans: d.activePlans)],
         onTileTap: (c) => ExploreNav.openCityPlans(cityKey: c.cityKey, cityName: c.name),
         trailing: RailChevron(title: ExploreStrings.destinationsTitle, onTap: () => ExploreNav.openDestinations()),
       );

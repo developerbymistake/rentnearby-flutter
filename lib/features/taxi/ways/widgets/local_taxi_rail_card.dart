@@ -12,7 +12,7 @@ class LocalTaxiRailCard extends StatelessWidget {
   static const double baseHeight = 300;
 
   final TaxiBrowseItem item;
-  final double? width;
+  final double? width; // real px; null = rail width
   final int index;
 
   const LocalTaxiRailCard({super.key, required this.item, this.width, this.index = 0});
@@ -35,7 +35,7 @@ class LocalTaxiRailCard extends StatelessWidget {
       number: rate == null ? null : BrowseItem.inr(rate),
       unit: rate == null ? '' : ' /day',
       buttonLabel: TaxiWaysStrings.viewAndCall,
-      width: width ?? DS.s(160),
+      width: width == null ? 190 : width! / DS.s(1),
       onTap: () => TaxiNavigation.openDetail(item.id),
     );
   }

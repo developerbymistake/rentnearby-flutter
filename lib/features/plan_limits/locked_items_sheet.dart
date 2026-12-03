@@ -163,7 +163,7 @@ class _LockedItemsSheetBodyState extends State<LockedItemsSheetBody> {
             label: '${ItemLimitStrings.delete} ${i.title}',
             exclude: true,
             child: Container(
-              constraints: BoxConstraints(minHeight: DS.s(36), minWidth: DS.s(64)),
+              constraints: BoxConstraints(minHeight: DS.s(ControlSizes.smallPill), minWidth: DS.s(64)),
               padding: DS.sym(h: 12, v: 6),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: PlanLimitLook.redFill, borderRadius: DS.circular(14)),

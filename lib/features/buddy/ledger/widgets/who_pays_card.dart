@@ -47,16 +47,16 @@ class WhoPaysCard extends StatelessWidget {
     final to = LedgerRules.personOr(b, row.toUserId);
     final paysMe = to.isMe && !b.isOwner;
     final changed = c?.changed.contains(LedgerRules.rowKey(row)) ?? false;
-    final titleStyle = Ink3D.text(14.5, FontWeight.w700, Ink3D.title, letterSpacing: 0);
+    final titleStyle = Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0);
     final title = paysMe
-        ? Text(LedgerStrings.paysYou(LedgerRules.plainName(from), row.amount), maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle)
+        ? Text(LedgerStrings.paysYou(LedgerRules.plainName(from), row.amount), maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle)
         : Text.rich(
             TextSpan(children: [
-              ...MoneyName.spans(from, titleStyle, showYou: false),
+              ..._glued(from, titleStyle),
               TextSpan(text: ' ${LedgerStrings.pays} ', style: titleStyle),
-              ...MoneyName.spans(to, titleStyle, showYou: false),
+              ..._glued(to, titleStyle),
             ]),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           );
     final waitLine = paysMe && row.isSaidPaid ? LedgerStrings.saysPaidWait(LedgerRules.plainName(from), b.ownerName) : null;
@@ -73,7 +73,7 @@ class WhoPaysCard extends StatelessWidget {
             children: [
               BuddyAvatar(initial: from.initial, seed: from.userId, size: BuddyAvatarSize.sm, photoUrl: from.photoUrl),
               Gap.h(10),
-              Text(WhoPaysRowFrame.arrow, style: Ink3D.text(18, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+              Text(WhoPaysRowFrame.arrow, style: Ink3D.text(18, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
               Gap.h(10),
               BuddyAvatar(initial: to.initial, seed: to.userId, size: BuddyAvatarSize.sm, photoUrl: to.photoUrl),
               Gap.h(10),
@@ -83,7 +83,7 @@ class WhoPaysCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     title,
-                    Text(LedgerRules.subtitle(row, b.reopened), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                    Text(LedgerRules.subtitle(row, b.reopened), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
                   ],
                 ),
               ),
@@ -105,6 +105,12 @@ class WhoPaysCard extends StatelessWidget {
       ),
     );
   }
+
+  // The last four digits stay on the same line as the name.
+  static List<InlineSpan> _glued(MoneyPerson p, TextStyle style) => [
+        for (final s in MoneyName.spans(p, style, showYou: false))
+          if (s is TextSpan && s.text == ' ${p.last4}') TextSpan(text: ' ${p.last4}', style: s.style) else s,
+      ];
 
   Widget _line(String text, Color color) => Padding(
         padding: EdgeInsets.only(top: DS.s(10)),
@@ -156,7 +162,7 @@ class WhoPaysCard extends StatelessWidget {
         buttons.add(SmallPill(
           key: ValueKey('say_paid_${LedgerRules.rowKey(row)}'),
           label: LedgerStrings.iHavePaid,
-          kind: SmallPillKind.rose,
+          kind: SmallPillKind.indigo,
           onTap: busy ? null : () => PaymentFlows.sayPaid(context, tripId, row, ownerName: b.ownerName, receiver: to, payerIsOwner: b.isOwner),
         ));
       }
@@ -213,8 +219,8 @@ class RemindPill extends StatelessWidget {
           boxShadow: [BoxShadow(color: DesignColors.textStrong.withValues(alpha: Alpha.v18), offset: DS.shadowOffset(const Offset(2, 4)), blurRadius: DS.shadowBlur(8))],
         ),
         child: busy
-            ? SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: BuddyLook.roseEnd))
-            : Text(LedgerStrings.sendReminder, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+            ? SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: BuddyLook.indigoText))
+            : Text(LedgerStrings.sendReminder, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
       ),
     );
   }

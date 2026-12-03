@@ -630,6 +630,8 @@ class RoomController extends GetxController {
       return;
     }
     _accept(m);
+    // A member who left no longer holds back the group ticks: re-read the head.
+    if (isTrip && m.system == ChatMessageModel.left) await fillGap();
   }
 
   void _accept(ChatMessageModel m) {

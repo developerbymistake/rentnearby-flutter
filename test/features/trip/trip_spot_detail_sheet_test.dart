@@ -135,9 +135,10 @@ void main() {
   });
 
   group('gallery', () {
-    testWidgets('count 0: section absent, zero requests', (t) async {
+    testWidgets('count 0: heading with the empty line, zero requests', (t) async {
       await _open(t, _spot(gallery: 0));
-      expect(_gallery, findsNothing);
+      expect(_gallery, findsOneWidget);
+      expect(find.text(TripStringsSpotsX.galleryEmpty), findsOneWidget);
       expect(_repo.calls, 0);
     });
 
@@ -181,11 +182,12 @@ void main() {
       expect(find.text('5 photos'), findsOneWidget);
     });
 
-    testWidgets('a 200 with an empty list: section absent', (t) async {
+    testWidgets('a 200 with an empty list: heading with the empty line', (t) async {
       _repo.answer = const SpotDetail(gallery: []);
       await _open(t, _spot(gallery: 4));
       await _settle(t);
-      expect(_gallery, findsNothing);
+      expect(_gallery, findsOneWidget);
+      expect(find.text(TripStringsSpotsX.galleryEmpty), findsOneWidget);
     });
 
     testWidgets('cached same version: zero requests, tiles at once', (t) async {

@@ -6,7 +6,8 @@ import 'package:bakhli/design/extra/ext_chat.dart';
 class IconTitleHeader extends StatelessWidget {
   const IconTitleHeader({super.key, required this.tone, required this.title, this.art, required this.onBack, this.trailing});
 
-  static const double button = 46;
+  /// Real dp: header buttons are never DS scaled.
+  static const double button = HeaderButton3D.size;
 
   final ListingTone tone;
   final String title;
@@ -14,7 +15,7 @@ class IconTitleHeader extends StatelessWidget {
   final VoidCallback onBack;
   final Widget? trailing;
 
-  static double heightFor(BuildContext context) => DS.s(10) + DS.s(button);
+  static double heightFor(BuildContext context) => DS.s(10) + button;
 
   @override
   Widget build(BuildContext context) {
@@ -22,10 +23,10 @@ class IconTitleHeader extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(10), DS.s(18), 0),
       child: SizedBox(
-        height: DS.s(button),
+        height: button,
         child: Row(
           children: [
-            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: button),
+            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: button, scaled: false),
             Gap.h(12),
             Expanded(
               child: Row(
@@ -42,7 +43,7 @@ class IconTitleHeader extends StatelessWidget {
                   ),
                   if (art != null) ...[
                     Gap.h(10),
-                    ExcludeSemantics(child: RoundIconButton3D(key: const ValueKey('icon_title_art'), asset: art!, size: button)),
+                    ExcludeSemantics(child: RoundIconButton3D(key: const ValueKey('icon_title_art'), asset: art!, size: button, scaled: false)),
                   ],
                 ],
               ),

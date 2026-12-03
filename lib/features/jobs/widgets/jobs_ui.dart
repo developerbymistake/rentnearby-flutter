@@ -166,7 +166,8 @@ class JobsDropdownChip extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               curve: Curves.fastOutSlowIn,
-              padding: DS.insets(l: 16, t: 8, r: 10, b: 8),
+              constraints: BoxConstraints(minHeight: DS.s(ControlSizes.chip)),
+              padding: DS.insets(l: 16, t: 4, r: 10, b: 4),
               decoration: BoxDecoration(
                 gradient: selected ? JobsUi.tone.gradient : null,
                 color: selected ? null : DesignColors.surface,

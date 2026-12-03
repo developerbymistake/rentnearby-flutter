@@ -54,7 +54,7 @@ class _BookingExpenseLineState extends State<BookingExpenseLine> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(LedgerStrings.inExpenses, style: Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-            Text(BuddyFormat.rupees(total), style: Ink3D.text(15, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+            Text(BuddyFormat.rupees(total), style: Ink3D.text(15, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
           ],
         ),
       );

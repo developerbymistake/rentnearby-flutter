@@ -12,7 +12,7 @@ import '../features/seeker_home/strings/seeker_home_strings.dart';
 import '../widgets/home_hero_carousel.dart';
 import '../widgets/tab_header.dart';
 
-/// Home tab root. A traveller gets Explore (pinned search pill + `ExploreHomeBody`); a seeker-shell non-traveller
+/// Home tab root. A traveller gets the blue header with the pinned search pill over `ExploreHomeBody`; a seeker-shell non-traveller
 /// keeps the owner carousel and the Instagram card, with no traveller call.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -33,30 +33,23 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Obx(() {
           final name = _auth.profileName.value.trim();
           final firstName = name.isNotEmpty ? name.split(' ').first : SeekerHomeStrings.greetingFallbackName;
-          final traveller = _auth.canUseTravellerFeatures;
+          final title = SeekerHomeStrings.greeting(firstName);
+          if (_auth.canUseTravellerFeatures) {
+            return BlueTabFrame(
+              title: title,
+              subtitle: SeekerHomeStrings.whereToNext,
+              headerBottom: const ExploreSearchPill(),
+              child: ExploreHomeBody(controller: ExploreHomeController.to),
+            );
+          }
           return TabHeaderFrame(
-            title: SeekerHomeStrings.greeting(firstName),
+            title: title,
             subtitle: SeekerHomeStrings.whereToNext,
             color: ListingPalette.sunrise.page,
-            child: traveller ? const _ExploreHome() : const _OwnerHome(),
+            child: const _OwnerHome(),
           );
         }),
       ),
-    );
-  }
-}
-
-class _ExploreHome extends StatelessWidget {
-  const _ExploreHome();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const ExploreSearchPill(),
-        Expanded(child: ExploreHomeBody(controller: ExploreHomeController.to)),
-      ],
     );
   }
 }

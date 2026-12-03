@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../widgets/profile_avatar.dart';
 import '../../../../design/design.dart';
 import '../../../buddy/buddies/models/buddy_models.dart';
 import '../../../buddy/shared/widgets/buddy_page.dart';
@@ -64,17 +65,11 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
         onTap: onTap,
         label: label,
         exclude: true,
-        child: SizedBox(
-          width: DS.s(KitMetrics.touch),
-          height: DS.s(KitMetrics.touch),
-          child: Center(
-            child: Container(
-              width: DS.s(40),
-              height: DS.s(40),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: ProfileLook.dark.withValues(alpha: Alpha.half)),
-              child: Icon(icon, size: DS.s(20), color: DesignColors.onPrimary),
-            ),
-          ),
+        child: Container(
+          width: HeaderButton3D.size,
+          height: HeaderButton3D.size,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: ProfileLook.dark.withValues(alpha: Alpha.half)),
+          child: Icon(icon, size: HeaderButton3D.art, color: DesignColors.onPrimary),
         ),
       );
 
@@ -101,7 +96,7 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
         fit: StackFit.expand,
         children: [
           PersonPhoto(seed: p.person.userId, initial: p.person.initial, photoUrl: p.person.photoUrl),
-          const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade)),
+          if (ProfileAvatar.usable(p.person.photoUrl) != null) const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade)),
           Positioned(
             left: DS.s(20),
             right: DS.s(20),
@@ -134,7 +129,7 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
   Widget _privateNote(TravellerProfile p) => Container(
         key: TravellerProfileScreen.privateKey,
         padding: DS.sym(h: 18, v: 16),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(24), boxShadow: ProfileLook.cardShadow),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ProfileLook.cardRadius), boxShadow: ProfileLook.cardShadow),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

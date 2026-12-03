@@ -69,6 +69,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Worker? _tabConfigWorker;
   final _packWarmup = MapPackWarmup();
   Worker? _shellWorker;
+  Worker? _logoutWorker;
   int _previousTabIndex = AppTabs.home;
   // The shell on screen: set only in initState and _onShellChanged, so a logout never builds the Seeker roots
   // behind its overlay (FX-30).
@@ -152,14 +153,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       SocialAreaSync.sync(_locationCtrl.selectedDistrict.value?.id);
     }
     _previousTabIndex = _auth.tabIndex.value;
-    // A tab's own screen never pushes further routes onto its local Navigator
-    // (all deep navigation goes through the global GetX navigator) — so any
-    // route still on a tab's stack when we leave it is a stray open bottom
-    // sheet (e.g. LocationSwitchSheet, a listing detail sheet). showDialog
-    // defaults to the root navigator, so dialogs aren't affected by (or a
-    // target of) this — only showModalBottomSheet-based UI is. IndexedStack
-    // never disposes inactive tabs, so without this the sheet silently
-    // reappears exactly as left when the user switches back. Reacting to
+    // Leaving a tab closes the sheets opened from it (they sit on the root
+    // navigator, over the whole shell) and pops anything left on the tab's own
+    // stack (the Stay map): IndexedStack never disposes inactive tabs, so it
+    // would silently reappear when the user switches back. Reacting to
     // tabIndex itself (rather than patching every call site that can change
     // it — bottom nav taps, back-press, push notifications, Home screen CTAs)
     // means this stays correct even if a new tab-switch entry point is added
@@ -167,6 +164,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _tabLeaveWorker = ever<int>(_auth.tabIndex, (newIndex) {
       if (newIndex != _previousTabIndex) {
         TabShell.slots(_shellKind)[_previousTabIndex].onLeave?.call();
+        AppSheet.dismissShellSheets();
         final navState = tabKeys[_previousTabIndex].currentState;
         if (navState != null && navState.canPop()) {
           navState.popUntil((route) => route.isFirst);
@@ -183,6 +181,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     });
     if (!TabShell.isActive(_shellKind, _auth.tabIndex.value)) _auth.switchToTab(AppTabs.home);
     _shellWorker = ever<ShellKind>(_auth.shellKind, _onShellChanged);
+    // The logout overlay is part of this page: a sheet would stay on top of it.
+    _logoutWorker = ever<bool>(_auth.isLoggingOut, (loggingOut) {
+      if (loggingOut) AppSheet.dismissShellSheets();
+    });
     _auth.refreshProfile();
     // Last, deliberately — needs every controller any tour could reference
     // (LocationController, AuthController) already registered above.
@@ -205,6 +207,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _tabLeaveWorker?.dispose();
     _tabConfigWorker?.dispose();
     _shellWorker?.dispose();
+    _logoutWorker?.dispose();
     _packWarmup.dispose();
     // Permanent for the session; the next login must not see these trips.
     if (Get.isRegistered<MyOutingsController>()) Get.delete<MyOutingsController>(force: true);
@@ -215,6 +218,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (next == _shellKind || !mounted || _auth.blocksShellSwitch) return;
     final old = _shellKind;
     _shown.value = next;
+    AppSheet.dismissShellSheets();
     for (final key in tabKeys) {
       final nav = key.currentState;
       if (nav != null && nav.canPop()) nav.popUntil((r) => r.isFirst);

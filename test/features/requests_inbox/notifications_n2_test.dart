@@ -4,6 +4,7 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/buddy/notices/notice_strings.dart';
+import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
 import 'package:bakhli/features/friends/data/friends_api.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/social/shared/social_strings.dart';
@@ -53,6 +54,13 @@ class _Repo extends NotificationRepository {
 }
 
 class _Auth extends GetxController implements AuthController {
+  _Auth({this.locked = false});
+
+  final bool locked;
+
+  @override
+  bool get roleChangeLocked => locked;
+
   @override
   bool get canUseTravellerFeatures => true;
 
@@ -92,12 +100,12 @@ void main() {
   });
   tearDown(Get.reset);
 
-  Future<_Repo> open(WidgetTester t, {_Repo? repo, Size size = const Size(392, 800), double scale = 1.0, bool emptyNotices = false}) async {
+  Future<_Repo> open(WidgetTester t, {_Repo? repo, Size size = const Size(392, 800), double scale = 1.0, bool emptyNotices = false, bool roleLocked = false}) async {
     Get.testMode = true;
     final r = repo ?? _Repo();
     Get.put<NotificationRepository>(r);
     Get.put(NotificationController());
-    Get.put<AuthController>(_Auth());
+    Get.put<AuthController>(_Auth(locked: roleLocked));
     Get.put<NotificationService>(_Svc());
     kit.t.when('GET', OutingPaths.notices, (c) => envelope({
           'items': emptyNotices ? const [] : [if (c.params?['tab'] == 'all') _planRow, if (c.params?['tab'] == 'plans') _plan2],
@@ -139,13 +147,13 @@ void main() {
       }
     });
 
-    testWidgets('N2: Clear All sits in the header beside the gear and the three dots while the list has rows', (t) async {
+    testWidgets('N2: Clear All sits at the right edge under the chips while the list has rows', (t) async {
       await open(t);
       expect(clear, findsOneWidget);
       expect(find.text(NotificationInboxStrings.clearAll), findsOneWidget);
       expect(find.byKey(const ValueKey('notifications_settings')), findsOneWidget);
       expect(find.byKey(const ValueKey('notifications_menu')), findsOneWidget);
-      expect(t.getRect(clear).right, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('notifications_settings'))).left));
+      expect(t.getRect(clear).top, greaterThanOrEqualTo(t.getRect(find.text(NoticeStrings.chipAll)).bottom));
     });
 
     testWidgets('N2b: Requests tab hides Clear All and Mark all read', (t) async {
@@ -155,13 +163,14 @@ void main() {
       expect(find.byKey(const ValueKey('notifications_menu')), findsNothing);
     });
 
-    testWidgets('N2g: nothing yet hides Clear All and leaves the list blank under the header', (t) async {
+    testWidgets('N2g: nothing yet hides Clear All and shows one short line under the header', (t) async {
       final r = _Repo(unread: 0)..rows = [];
       await open(t, repo: r, emptyNotices: true);
       expect(clear, findsNothing);
       expect(find.byKey(const ValueKey('notifications_menu')), findsNothing);
       expect(blank, findsOneWidget);
-      expect(find.byType(StateCard3D), findsNothing, reason: 'hide rule: no empty-state text block');
+      expect(find.text(NotificationInboxStrings.empty), findsOneWidget);
+      expect(find.byType(StateCard3D), findsNothing, reason: 'one line only, no art or button');
     });
 
     testWidgets('N2d: Mark all read stays in the three dots menu', (t) async {
@@ -171,7 +180,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       expect(find.text(NotificationInboxStrings.markAllRead), findsOneWidget);
-      expect(find.text(NotificationInboxStrings.clearAll), findsOneWidget, reason: 'Clear All is in the header, not in the menu');
+      expect(find.text(NotificationInboxStrings.clearAll), findsOneWidget, reason: 'Clear All is on the page, not in the menu');
       await t.tap(find.text(NotificationInboxStrings.markAllRead));
       await t.pump(const Duration(milliseconds: 400));
       expect(r.markedAll, 1);
@@ -182,6 +191,20 @@ void main() {
       expect(clear, findsOneWidget);
       expect(t.takeException(), isNull);
     });
+  });
+
+  group('rejected role request row', () {
+    for (final locked in [false, true]) {
+      testWidgets('read row has a tap only while the role can change (locked: $locked)', (t) async {
+        final r = _Repo(unread: 0)
+          ..rows = [
+            NotificationModel(id: 'r1', type: 'RoleRequestRejected', title: 'Role request rejected', body: 'Reason', actionRoute: AppRoutes.notifications, actionArguments: null, isRead: true, createdAt: _startOfToday()),
+          ];
+        await open(t, repo: r, emptyNotices: true, roleLocked: locked);
+        final row = t.widget<InboxFlatRow>(find.byType(InboxFlatRow));
+        expect(row.onTap, locked ? isNull : isNotNull);
+      });
+    }
   });
 
   group('N2h / N2i Clear All', () {
@@ -197,7 +220,7 @@ void main() {
       expect(find.text('Your plan ended'), findsOneWidget);
     });
 
-    testWidgets('N2i: All clears at once, toast, blank list, bell 0, Clear All and dots hide', (t) async {
+    testWidgets('N2i: All clears at once, toast, empty line, bell 0, Clear All and dots hide', (t) async {
       final r = await open(t);
       final c = Get.find<NotificationController>();
       expect(c.unreadCount.value, 2);
@@ -207,6 +230,7 @@ void main() {
       expect(r.cleared, [NoticeClearTab.all]);
       expect(find.text('Your plan ended'), findsNothing);
       expect(blank, findsOneWidget);
+      expect(find.text(NotificationInboxStrings.empty), findsOneWidget);
       expect(find.byType(StateCard3D), findsNothing);
       expect(find.text(NotificationInboxStrings.cleared), findsOneWidget);
       expect(c.unreadCount.value, 0);

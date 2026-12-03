@@ -46,6 +46,7 @@ abstract final class OutingPaths {
   static String cancelFriend(String requestId) => '/friends/requests/$requestId';
   static const String friendQuota = '/friends/quota';
   static const String findFriend = '/friends/find';
+  static const String friendsExplore = '/friends/explore';
 
   static const String inbox = '/requests/inbox';
   static const String notices = '/notifications/notices';

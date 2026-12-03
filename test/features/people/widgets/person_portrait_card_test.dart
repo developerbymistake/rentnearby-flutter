@@ -65,6 +65,13 @@ void main() {
     expect(find.text('TRAVELLER 11111111-1111-4111-8111-111111111111'), findsOneWidget);
   });
 
+  testWidgets('no photo = bright colour and initial', (t) async {
+    await pumpPhone(t, _rail(_card({'photoUrl': null, 'cardPhotoUrl': null})), pages: _pages);
+    expect(find.byType(BrightPersonFill), findsOneWidget);
+    expect(find.text('A'), findsOneWidget);
+    expect(find.text('Aman'), findsOneWidget);
+  });
+
   testWidgets('grid card with the dates line', (t) async {
     await pumpPhone(t, _rail(_card(), when: 'Dec 12 – Dec 15', size: PortraitSize.grid), pages: _pages);
     expect(find.text('Dec 12 – Dec 15'), findsOneWidget);

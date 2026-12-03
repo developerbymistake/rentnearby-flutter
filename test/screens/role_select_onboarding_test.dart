@@ -60,11 +60,11 @@ void main() {
       Get.put<LocationController>(_Loc(), permanent: true);
       final auth = Get.put<AuthController>(_Auth()) as _Auth;
       await pumpSocial(t, const RoleSelectScreen(), size: size, textScale: pageProbeTextScale);
-      final bar = t.widget<FlowStepBar>(find.byType(FlowStepBar));
+      final bar = t.widget<OnbProgressBar>(find.byType(OnbProgressBar));
       expect((bar.count, bar.index), (ObLook.travellerSegments, ObLook.segRole));
       expect(find.text('Select your role'), findsOneWidget);
       expect(find.text('A later change needs approval.'), findsOneWidget);
-      expect(find.byKey(OnboardingTopBar.backKey), findsNothing);
+      expect(find.byKey(OnbHeader.backKey), findsNothing);
       expect(find.byType(RoleOptionCard), findsNWidgets(3));
       expect(find.text('Traveller'), findsOneWidget);
       expect(find.text('Seeker'), findsNothing);
@@ -74,7 +74,7 @@ void main() {
       await t.tap(find.text('Taxi Driver'));
       await settle(t);
       expect(find.text('You can change this once, before you submit.'), findsOneWidget);
-      await t.tap(find.byKey(OnboardingBottom.buttonKey));
+      await t.tap(find.byKey(OnbBottom.buttonKey));
       await settle(t);
       expect(auth.chosen, 'TAXI_DRIVER');
       expect(t.takeException(), isNull);

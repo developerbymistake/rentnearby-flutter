@@ -19,12 +19,14 @@ import '../controllers/plan_controller.dart';
 import '../controllers/tab_config_controller.dart';
 import '../design/design.dart';
 import '../features/buddy/buddy_live.dart';
+import '../features/friends/screens/friends_screen.dart';
 import '../features/social/c/chat/open_room_tracker.dart';
 import '../features/social/shared/social_live.dart';
 import '../features/owner_core/session/owner_push_sync.dart';
 import '../features/stay/stay_status_sync.dart';
 import '../features/taxi/taxi_status_sync.dart';
 import '../features/outings/outing_route_names.dart';
+import '../features/plan_limits/item_limit_models.dart';
 import '../features/outings/social_routes.dart';
 import '../models/conversation_model.dart';
 import '../models/notification_model.dart';
@@ -689,6 +691,9 @@ class NotificationService extends GetxService {
   @visibleForTesting
   static void bumpSocialFor(String route, [Map<String, dynamic>? args]) => _bumpSocial(route, args);
 
+  @visibleForTesting
+  static bool isOpenScreen(String route, [Map<String, dynamic>? args]) => _isOpenScreen(route, args);
+
   static bool _mainIsBelow(String route) =>
       _routesOnTopOfMain.contains(route) &&
       (!_stayGateRoutes.contains(route) || Get.isRegistered<HomeController>());
@@ -852,7 +857,9 @@ class NotificationService extends GetxService {
       }
       return;
     }
-    Get.toNamed(route, arguments: args);
+    // My Trips and My Events share one route name: preventDuplicates would swallow the other page.
+    final otherOutingsPage = route == OutingRouteNames.myOutings && !_isOpenScreen(route, args);
+    Get.toNamed(route, arguments: args, preventDuplicates: !otherOutingsPage);
   }
 
   static void _bumpSocial(String route, Map<String, dynamic>? args) {
@@ -865,6 +872,7 @@ class NotificationService extends GetxService {
         if (requests) SocialLive.joinRequests.value++;
       case OutingRouteNames.friends || OutingRouteNames.friendRequests:
         SocialLive.friendRequests.value++;
+        if (args?[OutingRouteArgs.tab] == 'friends') SocialLive.friends.value++;
     }
   }
 
@@ -884,11 +892,17 @@ class NotificationService extends GetxService {
     return _isOpenChat(route, args) || _isOpenScreen(route, args);
   }
 
-  bool _isOpenScreen(String route, Map<String, dynamic>? args) {
+  static ItemKind _outingKindOf(Map<dynamic, dynamic>? args) => ItemKind.parse(args?[OutingRouteArgs.kind] ?? args?[OutingRouteArgs.chip]);
+
+  static bool _isOpenScreen(String route, Map<String, dynamic>? args) {
     if (Get.currentRoute != route || !_refreshInPlaceRoutes.contains(route)) return false;
     if (route == AppRoutes.myEnquiries) return true;
+    // The Friends page switches tabs by itself, so its route arguments do not say what is on screen.
+    final friendsTab = FriendsScreen.showsPushTarget(route, args?[OutingRouteArgs.tab]);
+    if (friendsTab != null) return friendsTab;
     final current = Get.arguments;
     final open = current is Map ? current : const <String, dynamic>{};
+    if (route == OutingRouteNames.myOutings && _outingKindOf(args) != _outingKindOf(open)) return false;
     for (final key in const ['tripId', 'day', 'journeyId', 'tab']) {
       final want = args?[key];
       if (want == null) continue;

@@ -40,9 +40,9 @@ class ExpenseRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14.5, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                    Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
                     Text(ExpenseStrings.paidShared(payerLabel, item.sharedBy),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
                     if (tags.isNotEmpty)
                       Padding(
                         padding: DS.insets(t: 3),
@@ -57,7 +57,7 @@ class ExpenseRow extends StatelessWidget {
                 children: [
                   Text(BuddyFormat.rupees(item.amount), style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
                   Text(ExpenseStrings.yourShare(item.myShare),
-                      style: Ink3D.text(11.5, mine ? FontWeight.w600 : FontWeight.w400, mine ? BuddyLook.roseEnd : Ink3D.grey, letterSpacing: 0)),
+                      style: Ink3D.text(11.5, mine ? FontWeight.w600 : FontWeight.w400, mine ? BuddyLook.indigoText : Ink3D.grey, letterSpacing: 0)),
                 ],
               ),
             ],

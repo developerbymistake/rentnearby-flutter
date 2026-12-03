@@ -135,6 +135,13 @@ void main() {
       await t.tap(find.text(ItemLimitStrings.seeMyRequests));
       await settle(t);
       expect(actions.calls, ['requests']);
+      expect(actions.requestsKind, ItemKind.plan);
+      actions.calls.clear();
+      await pumpAt(t, opener((c) => ItemLimitGate.handleRefusal(j['type'] as String, j['data'] as Map<String, dynamic>, context: c, kind: ItemKind.event)));
+      await openIt(t);
+      await t.tap(find.text(ItemLimitStrings.seeMyRequests));
+      await settle(t);
+      expect(actions.requestsKind, ItemKind.event, reason: 'a refused event join opens My Events');
       final n = sample('error_NewChatLimit.json');
       await pumpAt(t, opener((c) => ItemLimitGate.handleRefusal(n['type'] as String, n['data'] as Map<String, dynamic>, context: c)));
       await openIt(t);

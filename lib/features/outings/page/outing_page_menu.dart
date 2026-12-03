@@ -41,7 +41,7 @@ abstract final class OutingMenuRules {
       case OutingViewerRole.owner:
         return [if (!o.isCompleted) OutingMenuItem.edit, OutingMenuItem.members, if (o.visibility != OutingVisibility.public && !o.isCompleted) OutingMenuItem.inviteLink, OutingMenuItem.delete];
       case OutingViewerRole.member:
-        return [OutingMenuItem.leave, if (hasChat) OutingMenuItem.mute, OutingMenuItem.report];
+        return [OutingMenuItem.members, OutingMenuItem.leave, if (hasChat) OutingMenuItem.mute, OutingMenuItem.report];
       case OutingViewerRole.invitee:
       case OutingViewerRole.visitor:
         final requested = o.myState == OutingMyState.requested || (viewer?.canCancelRequest ?? false);
@@ -103,6 +103,16 @@ abstract final class OutingPageMenu {
     }
 
     await showMenu3D(context, anchor: anchor ?? _defaultAnchor(context), width: 222, items: [for (final i in items) row(i)]);
+  }
+
+  /// The same report path for the menu row and the cover button.
+  static Future<void> report(BuildContext context, String tripId, OutingKind kind, {VoidCallback? onBlocked}) async {
+    final outcome = await ReportOutingDialog.show(context, tripId: tripId, kind: kind);
+    if (outcome == ReportOutcome.reportedAndBlocked) {
+      onBlocked?.call();
+    } else if (outcome == ReportOutcome.reported) {
+      AppToast.success(OutingStrings.reportThanks);
+    }
   }
 
   static Rect _defaultAnchor(BuildContext context) {
@@ -249,12 +259,7 @@ class _Ctx {
 
   Future<void> report() async {
     if (!context.mounted) return;
-    final outcome = await ReportOutingDialog.show(context, tripId: outing.tripId, kind: k);
-    if (outcome == ReportOutcome.reportedAndBlocked) {
-      onBlocked?.call();
-    } else if (outcome == ReportOutcome.reported) {
-      AppToast.success(OutingStrings.reportThanks);
-    }
+    await OutingPageMenu.report(context, outing.tripId, k, onBlocked: onBlocked);
   }
 
   Future<void> cancelRequest() async {
@@ -318,7 +323,7 @@ class ReportOutingDialog extends StatefulWidget {
 }
 
 class _ReportOutingDialogState extends State<ReportOutingDialog> {
-  late String? _reasonId = widget.reasons.first.id;
+  String? _reasonId;
   bool _alsoBlock = false;
   bool _busy = false;
   String? _error;
@@ -365,7 +370,7 @@ class _ReportOutingDialogState extends State<ReportOutingDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(OutingStrings.reportLine, textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w400, BuddyLook.subText, height: 1.5, letterSpacing: 0)),
+            Text('${OutingStrings.reportLine} ${OutingStrings.reportNotTold}', textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w400, BuddyLook.subText, height: 1.5, letterSpacing: 0)),
             Gap.v(14),
             ReasonChips(reasons: widget.reasons, selectedId: _reasonId, onPick: _busy ? null : (id) => setState(() => _reasonId = id)),
             if (widget.reasons.any((r) => r.id == _reasonId && r.isOther)) ...[Gap.v(10), ReportNoteField(controller: _note)],

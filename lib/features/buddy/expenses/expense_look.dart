@@ -5,11 +5,14 @@ import '../shared/buddy_look.dart';
 import 'models/expense_models.dart';
 
 abstract final class ExpenseLook {
-  static const Color roseTint = Color(0xFFFFF0F5);
-  static const Color roseBorder = Color(0xFFFFD0DE);
-  static const Color roseDash = Color(0xFFF5B8CB);
-  static const Color roseFill = Color(0xFFFFF7FA);
-  static const Color roseDot = Color(0xFFFF5287);
+  static const Color accentTint = DesignColors.brandTint;
+  static const Color accentBorder = DesignColors.brandLine;
+  static const Color accentDash = DesignColors.brandRing;
+  static const Color accentFill = DesignColors.brandTint;
+  static const Color accentDot = DesignColors.brandRoyal;
+  // Old names, still read by the expense form files.
+  static const Color roseTint = accentTint;
+  static const Color roseDot = accentDot;
   static const Color fieldBorder = Color(0xFFE3E5EC);
   static const Color fieldOn = DesignColors.brandRoyal;
   static const Color fieldBad = Color(0xFFE5484D);
@@ -35,10 +38,10 @@ abstract final class ExpenseLook {
 
   static const String dir = BuddyArt.dir;
   static const String hotel = '${dir}hotel.png';
-  static const String taxi = '${dir}taxi.png';
+  static const String taxi = 'assets/images/design/hub/yellow_taxi.png';
   static const String food = '${dir}pot_of_food.png';
-  static const String fuel = '${dir}automobile.png';
-  static const String tickets = '${dir}camera.png';
+  static const String fuel = '${dir}fuel_pump.png';
+  static const String tickets = '${dir}ticket.png';
   static const String other = '${dir}backpack.png';
   static const String moneyBag = BuddyArt.moneyBag;
   static const String dividers = '${dir}card_index_dividers.png';

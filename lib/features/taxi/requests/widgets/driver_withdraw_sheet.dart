@@ -123,7 +123,12 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
             ),
           ),
         ],
-        Gap.v(14),
+      ],
+    );
+    final actions = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         GradientPillButton(
           key: const ValueKey('driver_withdraw_confirm'),
           tone: ListingTone.coral,
@@ -161,9 +166,13 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
             Flexible(
               child: SingleChildScrollView(
                 key: const ValueKey('driver_withdraw_scroll'),
-                padding: DS.insets(l: 16, t: 58, r: 16).copyWith(bottom: DS.s(18) + MediaQuery.paddingOf(context).bottom),
+                padding: DS.insets(l: 16, t: 58, r: 16),
                 child: content,
               ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(DS.s(16), DS.gv(14), DS.s(16), DS.s(18) + MediaQuery.paddingOf(context).bottom),
+              child: actions,
             ),
             const AppSheetSpacer(),
           ],

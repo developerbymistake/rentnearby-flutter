@@ -64,4 +64,12 @@ void main() {
       });
     }
   }
+
+  testWidgets('no city keeps the heading with one line; nothing while loading', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: RouteCitiesStripView(rows: []))));
+    expect(find.text('Cities on the way'), findsOneWidget);
+    expect(find.text('No cities on the way listed yet'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: RouteCitiesStripView(rows: [], loaded: false))));
+    expect(find.text('Cities on the way'), findsNothing);
+  });
 }

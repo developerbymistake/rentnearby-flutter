@@ -95,7 +95,7 @@ class _FriendButtonState extends State<FriendButton> {
   Widget _pill(FriendState s, bool busy) {
     final tone = ProfileLook.tone;
     final label = FriendButton.labelOf(s.state);
-    final height = widget.compact ? 36.0 : ProfileLook.fab;
+    final height = widget.compact ? ControlSizes.smallPill : ProfileLook.fab;
     final font = widget.compact ? 13.0 : 16.0;
     final key = switch (s.state) {
       FriendStateKind.requested => FriendButton.pendingKey,

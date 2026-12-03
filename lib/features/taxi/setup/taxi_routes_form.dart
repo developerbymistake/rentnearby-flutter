@@ -12,6 +12,7 @@ import '../../trip/data/trip_city_catalog.dart';
 import '../../trip/models/trip_city_model.dart';
 import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
+import 'taxi_onboarding_look.dart';
 import 'taxi_route_city_sheet.dart';
 import 'taxi_route_strings.dart';
 import 'taxi_setup_controller.dart';
@@ -425,11 +426,43 @@ class TaxiRouteFormCard extends StatelessWidget {
       hint: TaxiRouteStrings.chooseCity,
       helperText: place != null && place.cityKey == null ? TaxiRouteStrings.otherPlaceNote : null,
       errorRing: ring,
-      raised: flat,
-      trailing: flat ? null : Image.asset(ListingArt.pushpin, width: DS.s(26), height: DS.s(26)),
+      trailing: Image.asset(ListingArt.pushpin, width: DS.s(26), height: DS.s(26)),
       onTap: () => controller.pickPlace(context, isFrom),
     );
     return first ? field : Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: field);
+  }
+
+  // Onboarding page of the approved mock: label above each control.
+  Widget _onboardingFields(BuildContext context, TaxiRoutesFormController c) {
+    List<Widget> place(String label, TaxiRoutePlace? p, TaxiRouteRing ring, bool isFrom) => [
+          OnbLabel(label, required: true, top: !isFrom),
+          TaxiObPicker(value: p?.name, sub: p?.label, hint: TaxiRouteStrings.chooseCity, bad: c.ring == ring, onTap: () => c.pickPlace(context, isFrom)),
+          if (p != null && p.cityKey == null) const TaxiObHint(TaxiRouteStrings.otherPlaceNote),
+        ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ...place('From', c.from, TaxiRouteRing.from, true),
+      ...place('To', c.to, TaxiRouteRing.to, false),
+      const OnbLabel('Fare (₹)', required: true),
+      TaxiObField(
+        bad: c.ring == TaxiRouteRing.fare,
+        input: TaxiObInput(
+          controller: c.fareCtrl,
+          focusNode: c.fareFocusNode,
+          hint: 'e.g. 4500',
+          prefix: '₹',
+          keyboardType: TextInputType.number,
+          formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
+          onChanged: (_) => c.onFareChanged(),
+        ),
+      ),
+      const OnbLabel('Trip', required: true),
+      TaxiObChips(
+        labels: [for (final t in TaxiOptionSets.tripTypes) t.label],
+        selected: c.tripType == null ? null : TaxiOptionSets.tripTypes.indexWhere((t) => t.value == c.tripType),
+        error: c.ring == TaxiRouteRing.trip,
+        onTap: c.pickTrip,
+      ),
+    ]);
   }
 
   @override
@@ -444,6 +477,7 @@ class TaxiRouteFormCard extends StatelessWidget {
               : c.editingIndex != null
                   ? TaxiSetupStrings.editRoute
                   : TaxiSetupStrings.newRoute;
+          if (flat) return KeyedSubtree(key: c.formKey, child: _onboardingFields(context, c));
           final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _placeField(context, label: 'From *', first: true, place: c.from, ring: c.ring == TaxiRouteRing.from, isFrom: true),
               _placeField(context, label: 'To *', first: false, place: c.to, ring: c.ring == TaxiRouteRing.to, isFrom: false),
@@ -469,7 +503,6 @@ class TaxiRouteFormCard extends StatelessWidget {
                 onTap: c.pickTrip,
               ),
             ]);
-          if (flat) return KeyedSubtree(key: c.formKey, child: fields);
           return FormSectionCard(
             key: c.formKey,
             tone: tone,

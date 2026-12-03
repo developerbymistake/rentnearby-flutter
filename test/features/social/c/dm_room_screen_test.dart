@@ -3,6 +3,7 @@ import 'package:bakhli/design/extra/ext_chat.dart';
 import 'package:bakhli/features/buddy/shared/buddy_look.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/a/widgets/social_chips_a.dart';
+import 'package:bakhli/features/social/c/chat/dm_hub_bridge.dart';
 import 'package:bakhli/features/social/c/chat/dm_room_screen.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/room_controller.dart';
@@ -162,6 +163,25 @@ void main() {
     await disposeSocial(t);
   });
 
+  testWidgets('header avatar and name, and a group sender name, are tappable', (t) async {
+    final trip = roomOf(kind: 'T', trip: {'tripId': 't1', 'title': 'Manali', 'memberCount': 4, 'photoUrls': []});
+    final api = FakeChatApi()
+      ..roomResult = BuddyOk(trip)
+      ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: 'u-meera', senderName: 'Meera Joshi', text: 'Hi all!')], lastSeq: 1));
+    await pumpSocial(t, DmRoomScreen(controller: controller(api)));
+    expect(find.byKey(ChatRoomHeader.titleKey), findsOneWidget);
+    expect(t.widget<ChatBubble3D>(find.byType(ChatBubble3D)).onSenderTap, isNotNull);
+    await disposeSocial(t);
+
+    final direct = FakeChatApi()
+      ..roomResult = BuddyOk(roomOf())
+      ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, text: 'Hi')], lastSeq: 1));
+    await pumpSocial(t, DmRoomScreen(controller: controller(direct)));
+    expect(find.byKey(ChatRoomHeader.titleKey), findsOneWidget);
+    expect(t.widget<ChatBubble3D>(find.byType(ChatBubble3D)).onSenderTap, isNull);
+    await disposeSocial(t);
+  });
+
   void expectCompactRow(WidgetTester t, Finder avatar) {
     final header = find.byKey(const ValueKey('dm_room_header'));
     expect(header, findsOneWidget);
@@ -271,6 +291,43 @@ void main() {
     expect(t.takeException(), isNull);
     await disposeSocial(t);
   });
+
+  testWidgets('group ticks: one tick until every other member read, then two', (t) async {
+    final hub = FakeTransport();
+    final api = FakeChatApi()
+      ..roomResult = BuddyOk(roomOf(kind: 'T', trip: tripJson()))
+      ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: myId), msgOf(2, sender: myId)], lastSeq: 2, peerLastReadSeq: 1));
+    await pumpSocial(t, DmRoomScreen(controller: RoomController(roomId: 'r1', api: api, transport: hub, myId: () => myId)));
+    expect(find.byIcon(Icons.done_all_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.done_rounded), findsOneWidget);
+    hub.controller.add(const DmReadEvent(roomId: 'r1', userId: peerId, seq: 2));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byIcon(Icons.done_all_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.done_rounded), findsNothing);
+    await disposeSocial(t);
+  });
+
+  for (final w in socialWidths) {
+    for (final s in socialScales) {
+      testWidgets('the send button sits inside the composer capsule, long text grows it (${w.toInt()} x$s)', (t) async {
+        final api = FakeChatApi()..roomResult = BuddyOk(roomOf());
+        await pumpSocial(t, DmRoomScreen(controller: controller(api)), width: w, scale: s);
+        final capsule = find.byKey(const ValueKey('dm_capsule'));
+        final before = t.getRect(capsule);
+        expect(before.height, greaterThanOrEqualTo(DS.s(64) - 0.5));
+        final send = t.getRect(find.byKey(const ValueKey('dm_send')));
+        expect(before.contains(send.topLeft) && before.contains(send.bottomRight - const Offset(0.1, 0.1)), isTrue);
+        await t.enterText(find.byKey(const ValueKey('dm_composer')), 'See you at the lake at six in the morning. ' * 10);
+        await t.pump();
+        expect(t.getSize(capsule).height, greaterThan(before.height));
+        expect(find.byKey(const ValueKey('dm_counter')), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await disposeSocial(t);
+      });
+    }
+  }
 
   testWidgets('the send button is faded and has no glow while the text is empty', (t) async {
     final api = FakeChatApi()..roomResult = BuddyOk(roomOf());

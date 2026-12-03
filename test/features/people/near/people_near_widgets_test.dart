@@ -7,6 +7,7 @@ import 'package:bakhli/features/people/people_strings.dart';
 import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/plan_limits/item_limit_strings.dart';
+import 'package:bakhli/widgets/empty_section_line.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -47,17 +48,22 @@ void main() {
       expect(t.getSize(find.byKey(PeopleNearRail.cardKey('a'))).width, closeTo(392 * 0.389, 0.5));
     });
 
-    testWidgets('empty list draws nothing', (t) async {
+    testWidgets('empty list keeps the heading with one line, no chevron', (t) async {
       await pumpPhone(t, _host(PeopleNearRail(people: const [], onMore: () {})));
-      expect(find.text(PeopleStrings.nearTitle), findsNothing);
+      expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
+      expect(find.text(PeopleStrings.noneNear), findsOneWidget);
+      expect(find.byType(RailChevron), findsNothing);
+      expect(find.byKey(PeopleNearRail.railKey), findsNothing);
     });
   });
 
   group('LockedPeopleBlock (H1b)', () {
-    testWidgets('hidden at 0', (t) async {
+    testWidgets('at 0: heading and one line, no card, no button', (t) async {
       await pumpPhone(t, _host(const LockedPeopleBlock(count: 0)));
-      expect(find.byKey(LockedPeopleBlock.blockKey), findsNothing);
-      expect(find.text(PeopleStrings.nearTitle), findsNothing);
+      expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
+      expect(find.byType(EmptySectionLine), findsOneWidget);
+      expect(find.byType(LockedPersonCard), findsNothing);
+      expect(find.byKey(LockedPeopleBlock.getPlusKey), findsNothing);
     });
 
     for (final (count, cards) in [(1, 1), (2, 2), (3, 3), (9, 3)]) {
@@ -79,11 +85,11 @@ void main() {
       expect(find.text(ItemLimitStrings.featureLine('nearMe')), findsNothing);
     });
 
-    testWidgets('locked cards are not tappable', (t) async {
-      await pumpPhone(t, _host(const LockedPeopleBlock(count: 1)), pages: _pages);
+    testWidgets('a locked card opens the nearMe sheet, never a profile', (t) async {
+      await pumpPhone(t, _host(const LockedPeopleBlock(count: 1)), pages: _pages, toastHost: true);
       await t.tap(find.byKey(LockedPeopleBlock.cardKey(0)));
       await settle(t);
-      expect(find.byKey(const ValueKey('plus_sheet_nearMe')), findsNothing);
+      expect(find.byKey(const ValueKey('plus_sheet_nearMe')), findsOneWidget);
       expect(find.textContaining('TRAVELLER'), findsNothing);
     });
   });

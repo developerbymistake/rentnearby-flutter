@@ -2,6 +2,8 @@ import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../controllers/location_controller.dart';
+import '../../../widgets/empty_section_line.dart';
+import '../../explore/home/explore_strings.dart';
 import '../data/trip_city_catalog.dart';
 import '../models/trip_city_model.dart';
 import '../trip_navigation.dart';
@@ -12,7 +14,10 @@ import 'trip_city_tile.dart';
 typedef PopularRailCity = ({TripCityModel city, int activePlans});
 
 class TripPopularRail extends StatefulWidget {
-  const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title});
+  const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title, this.scenic = false});
+
+  /// Home only: tall photo or drawn-mountain cards with a glass name panel.
+  final bool scenic;
 
   /// Bumped by the host after it reloads the catalog, so the rail rebuilds without being recreated.
   final int revision;
@@ -35,13 +40,24 @@ class TripPopularRail extends StatefulWidget {
 
 class _TripPopularRailState extends State<TripPopularRail> {
   late final TripCityCatalog _catalog;
+  bool _loading = false;
 
   @override
   void initState() {
     super.initState();
     _catalog = TripCityCatalog.to;
-    if (widget.cities != null) return;
+    if (widget.cities == null) _open();
+  }
+
+  @override
+  void didUpdateWidget(TripPopularRail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.cities == null && (oldWidget.cities != null || oldWidget.revision != widget.revision)) _open();
+  }
+
+  void _open() {
     _catalog.warmFromDisk();
+    _loading = true;
     _load();
   }
 
@@ -49,7 +65,7 @@ class _TripPopularRailState extends State<TripPopularRail> {
     try {
       await _catalog.load();
     } catch (_) {}
-    if (mounted) setState(() {});
+    if (mounted) setState(() => _loading = false);
   }
 
   Object? _memoData;
@@ -95,7 +111,6 @@ class _TripPopularRailState extends State<TripPopularRail> {
   }
 
   Widget _list(List<TripCityModel> cities, List<int>? plans) {
-    if (cities.isEmpty) return const SizedBox.shrink();
     final trailing = widget.trailing;
     final oldAction = trailing == null && widget.cities == null;
     return Column(
@@ -110,33 +125,40 @@ class _TripPopularRailState extends State<TripPopularRail> {
             trailing: trailing,
           ),
         ),
-        LayoutBuilder(builder: (context, box) {
-          final width = (box.maxWidth - DS.s(28) - DS.gh(12)) / 2;
-          final pad = DS.insets(l: 14, t: 4, r: 14, b: 4);
-          return SizedBox(
-            height: TripCityTile.hubHeightOf(context) + pad.vertical,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              clipBehavior: Clip.none,
-              padding: pad,
-              itemCount: cities.length,
-              separatorBuilder: (_, _) => Gap.h(12),
-              itemBuilder: (_, i) => SizedBox(
-                width: width,
-                child: TripCityTile(
-                  key: ValueKey('popular-${cities[i].cityKey}'),
-                  city: cities[i],
-                  index: i,
+        if (cities.isEmpty)
+          _loading
+              ? Padding(padding: DS.insets(l: 18, r: 18), child: SkeletonBox(width: double.infinity, height: DS.s(96), borderRadius: DS.circular(22), tone: SkeletonTone.sunrise))
+              : const EmptySectionLine(ExploreStrings.destinationsEmpty)
+        else
+          LayoutBuilder(builder: (context, box) {
+            final scenic = widget.scenic;
+            final width = scenic ? box.maxWidth * TripCityTile.scenicWidthRatio : (box.maxWidth - DS.s(28) - DS.gh(12)) / 2;
+            final pad = scenic ? DS.insets(l: 18, t: 2, r: 18, b: 16) : DS.insets(l: 14, t: 4, r: 14, b: 4);
+            return SizedBox(
+              height: (scenic ? TripCityTile.scenicHeightOf(context, width) : TripCityTile.hubHeightOf(context)) + pad.vertical,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                clipBehavior: Clip.none,
+                padding: pad,
+                itemCount: cities.length,
+                separatorBuilder: (_, _) => Gap.h(12),
+                itemBuilder: (_, i) => SizedBox(
                   width: width,
-                  hub: true,
-                  activePlans: plans?[i],
-                  onTap: () => _tap(cities[i]),
+                  child: TripCityTile(
+                    key: ValueKey('popular-${cities[i].cityKey}'),
+                    city: cities[i],
+                    index: i,
+                    width: width,
+                    hub: true,
+                    scenic: scenic,
+                    activePlans: plans?[i],
+                    onTap: () => _tap(cities[i]),
+                  ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
       ],
     );
   }

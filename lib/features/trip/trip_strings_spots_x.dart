@@ -15,6 +15,7 @@ class TripStringsSpotsX {
   static const String remove = 'Remove';
   static const String more = 'more';
   static const String gallery = 'Gallery';
+  static const String galleryEmpty = 'No gallery photos yet.';
   static String photoCount(int n) => n == 1 ? '1 photo' : '$n photos';
   static String morePhotos(int n) => '+$n more';
   static const String galleryError = "Couldn't load photos";

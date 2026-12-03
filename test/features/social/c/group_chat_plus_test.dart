@@ -143,7 +143,7 @@ void main() {
     testWidgets('UC36 Plus lapses mid-chat: the PlusRequired send opens the Plus gate and the bar replaces the composer', (t) async {
       Get.put<SocialMeController>(FakeSocialMeController(_limits(groupChat: true)), permanent: true);
       final prompted = <Object>[];
-      OutingLimitPrompt.handler = (_, f) async => prompted.add(f);
+      OutingLimitPrompt.handler = (_, f, {kind}) async => prompted.add(f);
       addTearDown(OutingLimitPrompt.debugReset);
       final api = _tripApi()..sendResults.add(const BuddyRefused(type: 'PlusRequired', statusCode: 403));
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));

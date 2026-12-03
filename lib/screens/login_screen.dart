@@ -8,7 +8,7 @@ import '../config/app_routes.dart';
 import '../controllers/auth_controller.dart';
 import '../design/design.dart';
 import '../design/extra/ext_auth.dart';
-import '../features/social/a/onboarding/onboarding_steps.dart';
+import '../features/trip/widgets/hub/hub_art.dart';
 import '../utils/app_toast.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_of_service_screen.dart';
@@ -51,10 +51,21 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final boxSize = AuthPins.boxSize(context);
-    _defaultTheme = AuthPins.base(boxSize).copyWith(decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(18), boxShadow: FlowLook.input()));
-    _focusedTheme = AuthPins.focused(_tone, boxSize);
-    _submittedTheme = AuthPins.submitted(_tone, boxSize);
+    final w = AuthPins.boxSize(context);
+    final box = PinTheme(
+      width: w,
+      height: w * 62 / 60,
+      textStyle: Ink3D.text(24, FontWeight.w700, Ink3D.title),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(18), boxShadow: OnbLook.fieldShadow),
+    );
+    _defaultTheme = box;
+    _focusedTheme = box.copyWith(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(18), border: Border.all(color: OnbLook.royal, width: DS.s(2)), boxShadow: OnbLook.focusGlow),
+    );
+    _submittedTheme = box.copyWith(
+      textStyle: Ink3D.text(24, FontWeight.w700, Colors.white),
+      decoration: BoxDecoration(gradient: OnbLook.fill, borderRadius: DS.circular(18)),
+    );
   }
 
   @override
@@ -224,54 +235,65 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildPhone() {
-    return OnboardingShell(
+    return OnbShell.hero(
       key: const ValueKey('phone'),
+      art: HubArt.travelingCouple,
       title: "What's your number?",
       sub: "We'll send a code on WhatsApp to this number",
-      body: OnboardingBox(
-        focusNode: _phoneFocus,
-        bad: _phoneBad,
-        child: Row(
-          children: [
-            Container(
-              padding: EdgeInsets.only(right: DS.s(12)),
-              margin: EdgeInsets.only(right: DS.s(12)),
-              decoration: BoxDecoration(border: Border(right: BorderSide(color: Form3D.outline, width: DS.s(1.5)))),
-              child: Text('+91', style: AuthPillInput.textStyle),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OnbInputBox(
+            look: OnbBoxLook.raised,
+            focusNode: _phoneFocus,
+            bad: _phoneBad,
+            child: Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.only(right: DS.s(14)),
+                  margin: EdgeInsets.only(right: DS.s(14)),
+                  decoration: BoxDecoration(border: Border(right: BorderSide(color: OnbLook.tintLine, width: DS.s(1.5)))),
+                  child: Text('+91', style: OnbLook.valueStyle),
+                ),
+                Expanded(
+                  child: TextFormField(
+                    key: const ValueKey('login_phone'),
+                    controller: _phoneCtrl,
+                    focusNode: _phoneFocus,
+                    keyboardType: TextInputType.phone,
+                    maxLength: 10,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    scrollPadding: OnbInputBox.fieldScrollPadding,
+                    style: OnbLook.valueStyle,
+                    cursorColor: OnbLook.royal,
+                    decoration: OnbInputBox.decoration('Mobile number'),
+                    onChanged: (v) {
+                      if (_phoneBad) setState(() => _phoneBad = false);
+                      if (v.length == 10) FocusManager.instance.primaryFocus?.unfocus();
+                    },
+                    onFieldSubmitted: (_) => _sendOtp(),
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: TextFormField(
-                key: const ValueKey('login_phone'),
-                controller: _phoneCtrl,
-                focusNode: _phoneFocus,
-                keyboardType: TextInputType.phone,
-                maxLength: 10,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: AuthPillInput.textStyle,
-                cursorColor: _tone.g2,
-                decoration: AuthPillInput.decoration('Mobile number'),
-                onChanged: (v) {
-                  if (_phoneBad) setState(() => _phoneBad = false);
-                  if (v.length == 10) FocusManager.instance.primaryFocus?.unfocus();
-                },
-                onFieldSubmitted: (_) => _sendOtp(),
-              ),
-            ),
-          ],
-        ),
-      ),
-      footer: Obx(() => OnboardingBottom(
-            label: 'Send OTP',
-            enabled: !_auth.isLoading.value && _agreed,
-            loading: _auth.isLoading.value,
-            onTap: _sendOtp,
-            above: AuthAgreeRow(
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(DS.s(2), DS.s(16), DS.s(2), 0),
+            child: AuthAgreeRow(
               tone: _tone,
               value: _agreed,
               onChanged: (v) => setState(() => _agreed = v),
               onTerms: () => _openLegal(const TermsOfServiceScreen()),
               onPrivacy: () => _openLegal(const PrivacyPolicyScreen()),
             ),
+          ),
+        ],
+      ),
+      footer: Obx(() => OnbBottom(
+            label: 'Send OTP',
+            enabled: !_auth.isLoading.value && _agreed,
+            loading: _auth.isLoading.value,
+            onTap: _sendOtp,
           )),
     );
   }
@@ -309,8 +331,9 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
   Widget _buildOtp() {
-    return OnboardingShell(
+    return OnbShell.hero(
       key: const ValueKey('otp'),
+      art: HubArt.travelingCouple,
       title: 'Enter verification code',
       sub: 'Sent on WhatsApp to +91 $_phone',
       onBack: () {
@@ -324,20 +347,21 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _otpCtrl,
               focusNode: _otpFocus,
               length: 4,
-              separatorBuilder: (_) => Gap.h(14),
+              separatorBuilder: (_) => Gap.h(12),
               defaultPinTheme: _defaultTheme,
               focusedPinTheme: _focusedTheme,
               submittedPinTheme: _submittedTheme,
               cursor: AuthPins.cursor(_tone),
               hapticFeedbackType: HapticFeedbackType.lightImpact,
               autofillHints: const [AutofillHints.oneTimeCode],
+              scrollPadding: OnbInputBox.fieldScrollPadding,
               onCompleted: _verifyOtp,
             ),
           ),
           _resendLine(),
         ],
       ),
-      footer: Obx(() => OnboardingBottom(
+      footer: Obx(() => OnbBottom(
             label: 'Verify',
             enabled: !_auth.isLoading.value,
             loading: _auth.isLoading.value,

@@ -5,10 +5,10 @@ import 'package:flutter/widgets.dart';
 /// Single source of truth for the app-wide UI scale (identity = 1.0 until [applyApproved]).
 abstract final class DS {
   /// Approved size factor (height, width, art, icon, radius, shadow, inner padding).
-  static const double approvedSize = 0.80;
+  static const double approvedSize = 0.90;
 
   /// Approved font factor (keep <= size so text never clips).
-  static const double approvedFont = 0.80;
+  static const double approvedFont = 0.90;
 
   /// Approved gap factor relative to size (effective gap = size * gapRel).
   static const double approvedGapRel = 0.90;

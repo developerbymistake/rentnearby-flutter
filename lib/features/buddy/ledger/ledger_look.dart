@@ -10,7 +10,7 @@ abstract final class LedgerLook {
   static const Color square = Color(0xFF767676);
   static const Color line = Color(0xFFEEF0F4);
   static const Color barTrack = Color(0xFFECEDF2);
-  static const Color expenseTint = Color(0xFFFFF0F5);
+  static const Color expenseTint = DesignColors.brandTint;
   static const Color heroSub = Color(0xFF6B6B6B);
 
   static const List<Color> barOrange = [Color(0xFFFFC371), Color(0xFFFF8A3D)];

@@ -69,6 +69,7 @@ class TaxiListControllerV2 extends GetxController {
   final toError = RxnString();
   late final date = Rx<DateTime>(today);
   final popular = <TaxiPopularRoute>[].obs;
+  final popularLoaded = false.obs;
   final refreshTrigger = 0.obs;
 
   final _workers = <Worker>[];
@@ -196,6 +197,7 @@ class TaxiListControllerV2 extends GetxController {
       _popularJson = jsonEncode([for (final r in pop.routes) r.toJson()]);
       _popularDay = day;
       _popularAt = pop.savedAt;
+      popularLoaded.value = true;
     }
     if (from.value != null) return;
     final local = TaxiSeekerCache.readLocal(id);
@@ -449,12 +451,14 @@ class TaxiListControllerV2 extends GetxController {
         _popularJson = encoded;
         popular.assignAll(list);
       }
+      popularLoaded.value = true;
       if (id != null) TaxiSeekerCache.writePopular(id, date: day, routes: list, now: now);
     } catch (_) {
       if (isClosed) return;
       if (_popularDay != day) {
         _popularJson = null;
         popular.clear();
+        popularLoaded.value = false;
       }
     }
   }

@@ -8,10 +8,8 @@ import '../happening_strings.dart';
 abstract final class HappeningLook {
   static LinearGradient get teleport =>
       LinearGradient(colors: [ListingPalette.teal.g1, ListingPalette.teal.g2], begin: Alignment.topLeft, end: Alignment.bottomRight);
-  static Color get teleportShadow => ListingPalette.teal.shadow.withValues(alpha: Alpha.v30);
   static const Color scrimTop = Color(0x000A0E28);
-  static const Color scrimBottom = Color(0xC70A0E28);
-  static const Color tileShadow = Color(0x333C4696);
+  static const Color scrimBottom = Color(0x730A0E28);
   static const Color dateChip = Color(0x6B141932);
   static LinearGradient get pale =>
       LinearGradient(colors: [ListingPalette.forest.page, ListingPalette.forest.tint], begin: Alignment.topLeft, end: Alignment.bottomRight);
@@ -40,7 +38,7 @@ class TeleportBanner extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: HappeningLook.teleport,
           borderRadius: DS.circular(20),
-          boxShadow: DS.shadows([BoxShadow(color: HappeningLook.teleportShadow, offset: const Offset(0, 8), blurRadius: 16)]),
+          boxShadow: ApprovedShadows.coloured(ListingPalette.teal.g2),
         ),
         child: Stack(
           children: [

@@ -8,6 +8,11 @@ abstract final class ExploreStrings {
   static const String upcomingTitle = 'Upcoming Plans';
   static const String destinationsTitle = 'Popular Destinations';
 
+  static const String travellersEmpty = 'No travellers yet';
+  static const String trendingEmpty = 'No trending plans yet';
+  static const String upcomingEmpty = 'No upcoming plans yet';
+  static const String destinationsEmpty = 'No destinations yet';
+
   static const String followEyebrow = 'Instagram';
   static const String followTitle = 'Follow us';
   static const String followAction = 'Follow';

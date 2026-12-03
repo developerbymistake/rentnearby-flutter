@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/utils/spot_photo_url.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../trip_strings.dart';
 import '../trip_strings_spots_x.dart';
 import 'trip_spot_row.dart';
@@ -144,7 +145,7 @@ class SpotGallerySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ready = state == SpotGalleryState.ready;
-    if (ready && urls.isEmpty) return const SizedBox.shrink();
+    final empty = ready && urls.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -158,7 +159,7 @@ class SpotGallerySection extends StatelessWidget {
             style: Ink3D.text(18, FontWeight.w600, Ink3D.body, letterSpacing: 0.4, height: 1.3),
           ),
         ),
-        if (ready)
+        if (ready && !empty)
           Padding(
             padding: EdgeInsets.only(top: DS.s(4)),
             child: Text(
@@ -170,7 +171,9 @@ class SpotGallerySection extends StatelessWidget {
           ),
         Gap.v(10),
         switch (state) {
-          SpotGalleryState.ready => SpotGalleryCollage(urls: urls, fallbackAsset: fallbackAsset, onTap: onTap, title: title),
+          SpotGalleryState.ready => empty
+              ? const EmptySectionLine(TripStringsSpotsX.galleryEmpty, padding: EdgeInsets.zero)
+              : SpotGalleryCollage(urls: urls, fallbackAsset: fallbackAsset, onTap: onTap, title: title),
           SpotGalleryState.loading => const _Loading(),
           SpotGalleryState.error => StateCard.error(
               title: TripStringsSpotsX.galleryError,

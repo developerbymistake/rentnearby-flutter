@@ -143,7 +143,7 @@ Widget seekerBar() => TemplateBottomBar(
         TemplateNavItem(index: 0, image: 'assets/images/design/travel3d/compass.png', label: 'Home'),
         TemplateNavItem(index: 1, image: 'assets/images/design/travel3d/camping.png', label: 'Stays'),
         TemplateNavItem(index: 2, image: 'assets/images/design/travel3d/luggage.png', label: 'Trips', center: true),
-        TemplateNavItem(index: 3, image: 'assets/images/design/travel3d/taxi.png', label: 'Taxi'),
+        TemplateNavItem(index: 3, image: 'assets/images/design/hub/yellow_taxi.png', label: 'Taxi'),
         TemplateNavItem(index: 4, image: 'assets/images/design/travel3d/fox.png', label: 'Profile'),
       ],
     );

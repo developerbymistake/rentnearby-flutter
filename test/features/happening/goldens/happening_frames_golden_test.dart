@@ -25,7 +25,6 @@ import 'package:bakhli/features/outings/outing_nav.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/outings/page/outing_page_screen.dart';
-import 'package:bakhli/features/outings/page/outing_page_strings.dart';
 import 'package:bakhli/features/people/near/locked_people_block.dart';
 import 'package:bakhli/features/people/near/people_near_rail.dart';
 import 'package:bakhli/features/people/people_strings.dart';
@@ -36,6 +35,7 @@ import 'package:bakhli/features/social/shared/social_live.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
 import 'package:bakhli/features/trip/utils/trip_clock.dart';
 import 'package:bakhli/services/hub_link.dart';
+import 'package:bakhli/widgets/empty_section_line.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,20 +148,12 @@ void _oneLineEllipsis(WidgetTester tester, Finder text) {
   expect(p.overflow, TextOverflow.ellipsis);
 }
 
-/// Hide rule: no people section, no empty text, no "0".
-void _noPeopleSection() {
-  expect(find.byType(PeopleNearRail), findsNothing);
+/// No people: the heading stays with its one line, no rail and no locked block.
+void _emptyPeopleSection() {
+  expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
+  expect(find.text(PeopleStrings.noneNear), findsOneWidget);
+  expect(find.byKey(PeopleNearRail.railKey), findsNothing);
   expect(find.byType(LockedPeopleBlock), findsNothing);
-  expect(find.text(HappeningStrings.peopleTitle), findsNothing);
-  expect(find.text(PeopleStrings.nearTitle), findsNothing);
-  _noEmptyText();
-}
-
-void _noEmptyText() {
-  expect(find.textContaining('show up here'), findsNothing);
-  expect(find.textContaining('No events'), findsNothing);
-  expect(find.textContaining('No one'), findsNothing);
-  expect(find.text('0'), findsNothing);
 }
 
 /// The open rail: name only, no age, no button, no friend control.
@@ -218,7 +210,7 @@ void main() {
         expect(find.text('in Nainital'), findsOneWidget);
         _placeLineOneLine(tester);
         _railNameOnly();
-        _noEmptyText();
+        expect(find.byType(EmptySectionLine), findsNothing);
         await _shot(tester, 'H1', size, scale);
         await _end(tester);
       });
@@ -259,11 +251,11 @@ void main() {
         }
         expect(find.byKey(LockedPeopleBlock.cardKey(3)), findsNothing);
         expect(find.byType(FriendButton), findsNothing);
-        _noEmptyText();
+        expect(find.byType(EmptySectionLine), findsNothing);
         await _shot(tester, 'H1b', size, scale);
         await tester.tap(find.byKey(LockedPeopleBlock.cardKey(0)), warnIfMissed: false);
         await settlePhone(tester);
-        expect(find.byKey(const ValueKey('plus_sheet_nearMe')), findsNothing, reason: 'a locked card is not tappable');
+        expect(find.byKey(const ValueKey('plus_sheet_nearMe')), findsOneWidget, reason: 'a locked card opens the Plus sheet');
         await _end(tester);
       });
     }
@@ -404,14 +396,14 @@ void main() {
     await _end(tester);
   });
 
-  group('N1 (people absent, events shown)', () {
+  group('N1 (no people, events shown)', () {
     for (final (size, scale) in _scrolling) {
       testWidgets('N1 at ${_name('N1', size, scale)}', (tester) async {
         installLoc();
         installMe(nearMe: true);
         _serve(_noPeople());
         await _pump(tester, size: size, scale: scale);
-        _noPeopleSection();
+        _emptyPeopleSection();
         expect(find.byKey(HappeningScreen.eventsTitleKey), findsOneWidget);
         await _shot(tester, 'N1', size, scale);
         await _end(tester);
@@ -419,14 +411,15 @@ void main() {
     }
   });
 
-  testWidgets('N2 banner only', (tester) async {
+  testWidgets('N2 nothing at all: both headings with their line', (tester) async {
     installLoc();
     installMe();
     _serve(_bannerOnly());
     await _pump(tester);
-    _noPeopleSection();
+    _emptyPeopleSection();
     expect(find.byKey(TeleportBanner.tapKey), findsOneWidget);
-    expect(find.text(HappeningStrings.events), findsNothing);
+    expect(find.text(HappeningStrings.events), findsOneWidget);
+    expect(find.text(HappeningStrings.noEvents), findsOneWidget);
     expect(find.byType(EventPosterTile), findsNothing);
     expect(find.byType(StateCard), findsNothing);
     await _shot(tester, 'N2', _phone, 1.0);
@@ -504,7 +497,7 @@ void main() {
         expect(sheet, findsOneWidget);
         expect(find.descendant(of: sheet, matching: find.text(primary)), findsOneWidget);
         expect(find.descendant(of: sheet, matching: find.text(ItemLimitStrings.getPlus)), findsNothing);
-        expectBody(tester, sheet, OutingPageStrings.travelModeSub, reason);
+        expectBody(tester, sheet, HappeningStrings.travelModePlus, reason);
         if (secondary == null) {
           expect(find.descendant(of: sheet, matching: find.text(ItemLimitStrings.notNow)), findsNothing);
         } else {

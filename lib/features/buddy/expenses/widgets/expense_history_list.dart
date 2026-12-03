@@ -7,6 +7,7 @@ import '../expense_rules.dart';
 import '../expense_strings.dart';
 import '../models/expense_models.dart';
 import 'expense_form_parts.dart';
+import '../../../../widgets/empty_section_line.dart';
 
 class ExpenseHistoryList extends StatelessWidget {
   const ExpenseHistoryList({super.key, required this.history, required this.nameOf});
@@ -35,6 +36,7 @@ class ExpenseHistoryList extends StatelessWidget {
               ],
             ),
           ),
+          if (lines.isEmpty) const EmptySectionLine(ExpenseStrings.noHistory, padding: EdgeInsets.zero),
           for (var i = 0; i < lines.length; i++) _Line(text: lines[i], newest: i == 0, last: i == lines.length - 1),
         ],
       ),
@@ -62,13 +64,13 @@ class _Line extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (!last) Positioned(left: DS.s(6), top: DS.s(26), bottom: -DS.s(8), child: Container(width: DS.s(2), color: ExpenseLook.roseDash)),
+                if (!last) Positioned(left: DS.s(6), top: DS.s(26), bottom: -DS.s(8), child: Container(width: DS.s(2), color: ExpenseLook.accentDash)),
                 Positioned(
                   top: DS.s(16),
                   child: Container(
                     width: DS.s(14),
                     height: DS.s(14),
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: newest ? ExpenseLook.roseDot : ExpenseLook.greyDot),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: newest ? ExpenseLook.accentDot : ExpenseLook.greyDot),
                   ),
                 ),
               ],
@@ -87,7 +89,7 @@ class _Line extends StatelessWidget {
                     Text.rich(
                       TextSpan(children: [
                         TextSpan(text: detail),
-                        if (em != null) TextSpan(text: em, style: Ink3D.text(13, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+                        if (em != null) TextSpan(text: em, style: Ink3D.text(13, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
                       ]),
                       style: Ink3D.text(13, FontWeight.w400, BuddyLook.subText, letterSpacing: 0),
                     ),

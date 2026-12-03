@@ -7,6 +7,7 @@ import 'package:bakhli/features/outings/models/outing_inbox_models.dart';
 import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/profile_views/profile_views_screen.dart';
 import 'package:bakhli/features/profile_views/profile_views_strings.dart';
+import 'package:bakhli/widgets/empty_section_line.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -88,11 +89,22 @@ void main() {
     expect(src, isNot(contains('CircularProgressIndicator')));
   });
 
-  testWidgets('PVe: no views, no empty card and no bottom bar (hide-empty rule)', (t) async {
+  testWidgets('PVe: no views = the count row and one line, no card, no bottom bar', (t) async {
     await _open(t, {'count': 0, 'plus': false, 'items': [], 'nextCursor': null});
+    expect(find.byKey(ProfileViewsScreen.countKey), findsOneWidget);
+    expect(find.byType(EmptySectionLine), findsOneWidget);
+    expect(find.text(ProfileViewsStrings.noViews), findsOneWidget);
     expect(find.byType(StateCard), findsNothing);
     expect(find.byKey(ProfileViewsScreen.gridKey), findsNothing);
     expect(find.byKey(ProfileViewsScreen.barKey), findsNothing);
+  });
+
+  testWidgets('PV1 free: a locked card opens the Plus sheet', (t) async {
+    await _open(t, sample('profile_views_free.json'));
+    await t.tap(find.byKey(ProfileViewsScreen.cardKey(0)));
+    await settle(t);
+    expect(find.byKey(const ValueKey('plus_sheet_profileViews')), findsOneWidget);
+    expect(find.textContaining('TRAVELLER'), findsNothing);
   });
 
   testWidgets('a load error shows Retry', (t) async {

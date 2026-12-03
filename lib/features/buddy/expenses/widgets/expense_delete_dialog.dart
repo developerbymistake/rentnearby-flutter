@@ -72,7 +72,7 @@ class _ExpenseDeleteDialogState extends State<ExpenseDeleteDialog> {
             ),
           if (_conflict)
             ExpenseStrip(
-              action: SmallPill(key: ExpenseDeleteDialog.refreshKey, label: ExpenseStrings.refresh, onTap: _refresh, kind: SmallPillKind.rose, busy: _refreshing),
+              action: SmallPill(key: ExpenseDeleteDialog.refreshKey, label: ExpenseStrings.refresh, onTap: _refresh, kind: SmallPillKind.indigo, busy: _refreshing),
               child: Text(ExpenseStrings.conflict, style: Ink3D.text(13, FontWeight.w700, BuddyLook.dangerText, height: 1.35, letterSpacing: 0)),
             ),
         ];

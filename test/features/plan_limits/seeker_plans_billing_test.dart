@@ -6,6 +6,8 @@ import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/models/plan_purchase_result.dart';
 import 'package:bakhli/models/store_product.dart';
 import 'package:bakhli/screens/plans_billing_screen.dart';
+import 'package:bakhli/features/plan_limits/seeker_billing_parts.dart';
+import 'package:bakhli/screens/terms_of_service_screen.dart';
 import 'package:bakhli/widgets/plan_words.dart';
 import 'package:bakhli/widgets/purchase_status_sheet.dart';
 import 'package:flutter/material.dart';
@@ -115,6 +117,17 @@ void main() {
         expect((a.left + b.right) / 2, closeTo(size.width / 2, 1), reason: 'the row is centred');
       });
     }
+
+    testWidgets('Plans & Billing ends with the Privacy Policy and Terms of Service links', (t) async {
+      install(SeekerMe.free(), seekerLimits());
+      await pumpAt(t, const PlansBillingScreen());
+      await _scrollTo(t, find.byKey(PlanLegalLinks.termsKey));
+      expect(find.byKey(PlanLegalLinks.privacyKey), findsOneWidget);
+      await t.tap(find.byKey(PlanLegalLinks.termsKey));
+      await settle(t);
+      await settle(t);
+      expect(find.byType(TermsOfServiceScreen), findsOneWidget);
+    });
 
     testWidgets('Get Plus buys the one-month plan (cycle 1)', (t) async {
       install(SeekerMe.free(), seekerLimits());

@@ -18,6 +18,7 @@ import '../../../widgets/report_listing_sheet.dart';
 import '../data/jobs_repository.dart';
 import '../models/job_detail_model.dart';
 import '../widgets/jobs_ui.dart';
+import '../../../widgets/empty_section_line.dart';
 
 class JobDetailScreen extends StatefulWidget {
   const JobDetailScreen({super.key});
@@ -193,13 +194,15 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         ),
       Padding(padding: EdgeInsets.only(top: DS.gv(18)), child: _titleRow(j)),
       Padding(padding: EdgeInsets.only(top: DS.gv(18)), child: _infoCard(j)),
-      if (j.description.isNotEmpty)
-        Padding(
+      Padding(
           padding: EdgeInsets.only(top: DS.gv(24)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(header: true, child: Text('About this job', style: Ink3D.text(16, FontWeight.w700, Ink3D.title))),
             Gap.v(8),
-            Text(j.description, style: Ink3D.text(14, FontWeight.w400, JobsLook.about, letterSpacing: 0, height: 1.6)),
+            if (j.description.isEmpty)
+              const EmptySectionLine('No description yet', padding: EdgeInsets.zero)
+            else
+              Text(j.description, style: Ink3D.text(14, FontWeight.w400, JobsLook.about, letterSpacing: 0, height: 1.6)),
           ]),
         ),
       Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: JobsArtLine(art: ListingArt.calendar, text: j.postedAgoLong)),

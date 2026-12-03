@@ -33,7 +33,7 @@ class CheckLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = tone ?? BuddyLook.rose;
+    final t = tone ?? BuddyLook.indigo;
     final sub = subtitle;
     final box = Container(
       width: DS.s(26),

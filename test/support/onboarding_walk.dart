@@ -1,3 +1,4 @@
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_controller.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
@@ -20,7 +21,7 @@ abstract final class OnboardingWalk {
   }
 
   static Future<void> _next(WidgetTester t) async {
-    await t.tap(find.byKey(OnboardingBottom.buttonKey), warnIfMissed: false);
+    await t.tap(find.byKey(OnbBottom.buttonKey), warnIfMissed: false);
     await _pump(t);
   }
 
@@ -35,7 +36,7 @@ abstract final class OnboardingWalk {
     await _pump(t);
   }
 
-  static Finder get finish => find.byKey(OnboardingBottom.buttonKey);
+  static Finder get finish => find.byKey(OnbBottom.buttonKey);
 
   // BasicDetailsScreen: types the full name; Get Started is [finish] (shared bottom button key).
   static Future<void> basicName(WidgetTester t, String name) async {

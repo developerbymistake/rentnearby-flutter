@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../config/profile_photo_strings.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/profile_photo_controller.dart';
+import '../design/design.dart';
 import '../design/extra/ext_auth.dart';
 import '../features/owner_core/onboarding/onboarding_exit.dart';
 import '../features/social/a/onboarding/onboarding_controller.dart';
@@ -73,7 +74,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget? _bottomLink() {
     if (_created && _uploadFailed) {
-      return AuthTextLink(tone: ObLook.tone, label: SocialStringsA.skipForNow, onTap: _photo.busy.value ? null : _skipPhoto);
+      return AuthTextLink(tone: ListingTone.indigo, label: SocialStringsA.skipForNow, onTap: _photo.busy.value ? null : _skipPhoto);
     }
     return null;
   }
@@ -127,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: Obx(() {
         final step = _c.step.value;
         final last = step == OnboardingController.stepCount - 1;
-        return OnboardingShell(
+        return OnbShell(
           scroll: _scroll,
           segments: ObLook.travellerSegments,
           segment: last ? ObLook.segProfile : ObLook.segYou,
@@ -136,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           onBack: step > 0 || _canLeave ? _back : null,
           onMenu: !_canLeave ? (r) => OnboardingExit.openMenu(context, isDraft: true, hasDraft: false, anchor: r) : null,
           body: last ? OnboardingStepAbout(c: _c, aboutCtrl: _aboutCtrl, aboutFocus: _aboutFocus) : OnboardingStepYou(c: _c),
-          footer: Obx(() => OnboardingBottom(
+          footer: Obx(() => OnbBottom(
                 label: last ? (_uploadFailed ? ProfilePhotoStrings.tryAgain : SocialStringsA.finish) : SocialStringsA.next,
                 enabled: _created || _c.canNext,
                 loading: _c.submitting.value || _auth.isLoading.value || _photo.busy.value,

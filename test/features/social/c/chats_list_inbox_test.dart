@@ -7,6 +7,7 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
+import 'package:bakhli/features/buddy/notices/widgets/inbox_flat_row.dart';
 import 'package:bakhli/features/buddy/shared/buddy_look.dart';
 import 'package:bakhli/features/buddy/shared/widgets/buddy_avatar.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
@@ -228,14 +229,14 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('CH1g Groups chip with no group shows no text, only the chips and the New chat button', (t) async {
+  testWidgets('CH1g Groups chip with no group shows one short line, with the chips and the New chat button', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
     rooms(trips: const []);
     await pumpSocial(t, const ChatsListScreen());
     await tapChip(t, ChatFilter.groups);
-    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chats_empty')), findsOneWidget);
     expect(find.byType(ChatStateCard3D), findsNothing);
-    expect(find.textContaining('No '), findsNothing);
+    expect(find.text(ChatsStrings.noGroups), findsOneWidget);
     expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
     await disposeSocial(t);
   });
@@ -252,13 +253,14 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('CH1g Unread chip with nothing unread shows no empty text', (t) async {
+  testWidgets('CH1g Unread chip with nothing unread says so in one line', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
     final api = FakeChatApi();
     Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
     await pumpSocial(t, const ChatsListScreen());
     await tapChip(t, ChatFilter.unread);
-    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chats_empty')), findsOneWidget);
+    expect(find.text(ChatsStrings.noUnread), findsOneWidget);
     expect(find.byType(ChatStateCard3D), findsNothing);
     await disposeSocial(t);
   });
@@ -411,7 +413,7 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('CH1 chips are grey pills, the selected one darker, no colour gradient', (t) async {
+  testWidgets('CH1 chips are white pills, the selected one blue', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
     rooms();
     await pumpSocial(t, const ChatsListScreen());
@@ -420,31 +422,33 @@ void main() {
         .map((c) => c.decoration)
         .whereType<BoxDecoration>()
         .first;
-    expect(deco(ChatFilter.all).color, ChatFilterChip.onFill);
-    expect(deco(ChatFilter.all).gradient, isNull);
+    expect(deco(ChatFilter.all).gradient, ChatFilterChip.onTone.gradient);
     expect(deco(ChatFilter.friends).color, ChatFilterChip.offFill);
     await tapChip(t, ChatFilter.friends);
-    expect(deco(ChatFilter.friends).color, ChatFilterChip.onFill);
+    expect(deco(ChatFilter.friends).gradient, ChatFilterChip.onTone.gradient);
     expect(deco(ChatFilter.all).color, ChatFilterChip.offFill);
     await disposeSocial(t);
   });
 
   for (final w in socialWidths) {
     for (final s in socialScales) {
-      testWidgets('CH1 New chat is one round button at the bottom right (${w.toInt()} x$s)', (t) async {
+      testWidgets('CH1 New chat is the extended button at the bottom right (${w.toInt()} x$s)', (t) async {
         seeker(ShellKind.seeker, UserRoleKeys.seeker);
         rooms();
         await pumpSocial(t, const ChatsListScreen(), width: w, scale: s);
         final fab = find.byKey(NewChatFab.fabKey);
         expect(fab, findsOneWidget);
-        expect(find.descendant(of: fab, matching: find.text(ChatsStrings.newChat)), findsNothing, reason: 'never a pill');
-        final icon = find.descendant(of: fab, matching: find.byIcon(Icons.chat_rounded));
-        expect(icon, findsOneWidget);
+        expect(find.descendant(of: fab, matching: find.text(ChatsStrings.newChat)), findsOneWidget);
+        final art = find.descendant(of: fab, matching: find.byType(Image));
+        expect((t.widget<Image>(art).image as AssetImage).assetName, ListingArt.speechBalloon);
         expect(find.bySemanticsLabel(ChatsStrings.newChat), findsOneWidget);
-        final box = t.getRect(icon);
+        final box = t.getRect(fab);
         final screen = t.getRect(find.byType(ChatsListScreen));
         expect(box.center.dx, greaterThan(screen.center.dx));
         expect(box.center.dy, greaterThan(screen.center.dy));
+        expect(box.left, greaterThanOrEqualTo(screen.left));
+        expect(box.right, lessThanOrEqualTo(screen.right));
+        expect(box.height, greaterThanOrEqualTo(DS.s(NewChatFab.height) - 0.5));
         expect(t.takeException(), isNull);
         await disposeSocial(t);
       });
@@ -477,7 +481,7 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('CH1g no chats at all: no card, no title, no helper line; chips and New chat stay', (t) async {
+  testWidgets('CH1g no chats at all: one short line, no card; chips and New chat stay', (t) async {
     final auth = Get.put<AuthController>(_Auth());
     auth.shellKind.value = ShellKind.seeker;
     auth.roleKey.value = UserRoleKeys.seeker;
@@ -488,22 +492,22 @@ void main() {
       ..pages[RoomBucket.requests] = const BuddyOk(RoomsPage(items: []));
     Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
     await pumpSocial(t, const ChatsListScreen());
-    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
-    expect(find.text('No chats yet'), findsNothing);
+    expect(find.byKey(const ValueKey('chats_empty')), findsOneWidget);
+    expect(find.text(ChatsStrings.noChats), findsOneWidget);
     expect(find.byType(ChatStateCard3D), findsNothing);
     expect(find.byKey(const ValueKey('chat_filter_chips')), findsOneWidget);
     expect(find.byKey(NewChatFab.fabKey), findsOneWidget);
     await disposeSocial(t);
   });
 
-  testWidgets('CH1h owner with no enquiry chats sees no empty text', (t) async {
+  testWidgets('CH1h owner with no enquiry chats sees one short line', (t) async {
     final auth = Get.put<AuthController>(_Auth());
     auth.shellKind.value = ShellKind.stayOwner;
     auth.roleKey.value = UserRoleKeys.stayOwner;
     Get.put<ChatController>(_EmptyChat());
     await pumpSocial(t, const ChatsListScreen());
-    expect(find.byKey(const ValueKey('chats_empty_hidden')), findsOneWidget);
-    expect(find.text('No chats yet'), findsNothing);
+    expect(find.byKey(const ValueKey('chats_empty')), findsOneWidget);
+    expect(find.text(ChatsStrings.noChats), findsOneWidget);
     expect(find.byKey(NewChatFab.fabKey), findsNothing);
     await disposeSocial(t);
   });
@@ -530,7 +534,7 @@ void main() {
         .map((c) => c.decoration)
         .whereType<BoxDecoration>()
         .firstWhere((d) => d.boxShadow != null);
-    expect(card.borderRadius, DS.br(CardRadius.card));
+    expect(card.borderRadius, DS.circular(InboxFlatRow.radius));
     await disposeSocial(t);
   });
 
@@ -555,10 +559,10 @@ void main() {
       await disposeSocial(t);
     });
 
-    testWidgets('an empty page draws nothing under the header (hide-empty rule)', (t) async {
+    testWidgets('an empty page shows one short line under the header', (t) async {
       final c = rooms(requests: const []);
       await pumpSocial(t, ChatRequestsScreen(rooms: c));
-      expect(find.byKey(const ValueKey('chat_requests_empty')), findsNothing);
+      expect(find.text(ChatsStrings.noRequests), findsOneWidget);
       expect(find.byType(ChatStateCard3D), findsNothing);
       expect(find.textContaining('On Free'), findsNothing);
       expect(find.byKey(const ValueKey('chat_requests_count_line')), findsNothing);

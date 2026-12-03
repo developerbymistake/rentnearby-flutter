@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/feed/feed_card.dart';
 import '../../outings/outing_nav.dart';
@@ -14,7 +15,7 @@ import 'explore_plans_list_controller.dart';
 import 'explore_strings.dart';
 
 /// E-L0 Trending Plans / E-L1 Upcoming Plans: back + title, one column of `FeedCard` (cover 190), no chips, no filter.
-/// An empty answer shows only the header.
+/// An empty answer shows one line under the header.
 class ExplorePlansListScreen extends StatefulWidget {
   const ExplorePlansListScreen({super.key, required this.mode, this.controller});
 
@@ -146,7 +147,10 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
           ),
         );
       case FeedLoad.ready || FeedLoad.locationRequired:
-        return const SizedBox.shrink();
+        return EmptySectionLine(
+          widget.mode == ExplorePlansMode.trending ? ExploreStrings.trendingEmpty : ExploreStrings.upcomingEmpty,
+          padding: DS.gapInsets(l: 18, t: 8, r: 18),
+        );
     }
   }
 }

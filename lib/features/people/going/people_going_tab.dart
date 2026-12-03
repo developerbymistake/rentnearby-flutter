@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../explore/models/explore_models.dart';
 import '../../outings/list/outing_format.dart';
 import '../../outings/outing_strings.dart';
@@ -186,7 +187,7 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
           ),
         );
       case PeopleLoad.ready:
-        return const SizedBox.shrink(key: PeopleGoingTab.emptyKey);
+        return Padding(key: PeopleGoingTab.emptyKey, padding: DS.gapInsets(t: 16), child: const EmptySectionLine(PeopleStrings.noneFound));
     }
   }
 }

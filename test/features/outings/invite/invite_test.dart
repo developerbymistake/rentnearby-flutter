@@ -116,18 +116,18 @@ void main() {
         expect(t.state<EditableTextState>(field), same(state), reason: 'the same field stays mounted ($q)');
         expect(state.widget.focusNode.hasFocus, isTrue, reason: 'the field keeps focus ($q)');
         expect(find.byKey(InviteFriendsScreen.noResultKey), findsOneWidget, reason: q);
-        expect(find.text('No friend found'), findsNothing, reason: 'D2: an empty search result draws nothing ($q)');
+        expect(find.text(OutingStrings.noFriendFound), findsOneWidget, reason: 'one line, never a blank body ($q)');
         expect(find.byType(SkeletonBox), findsNothing, reason: 'a reload after the first load never swaps the body ($q)');
       }
       expect(kit.callsTo('GET', OutingPaths.inviteCandidates(tripId)).map((c) => c.params?['q']).toList(), [null, 'zz', 'zzz']);
       expect(t.testTextInput.isVisible, isTrue);
     });
 
-    testWidgets('V1b: no friends draws no empty text, only Share invite link; no Find travellers (RC-12)', (t) async {
+    testWidgets('V1b: no friends shows one line and Share invite link; no Find travellers (RC-12)', (t) async {
       friends(const []);
       await pumpRequests(t, friendsScreen());
       expect(find.byKey(InviteFriendsScreen.emptyKey), findsOneWidget);
-      expect(find.textContaining('No friends'), findsNothing);
+      expect(find.text(OutingStrings.noFriendsToInvite), findsOneWidget);
       expect(find.byType(Art3D), findsNothing);
       expect(find.text(OutingStrings.shareInviteLink), findsOneWidget);
       expect(find.textContaining('Find travellers'), findsNothing);
@@ -287,11 +287,12 @@ void main() {
       expect(kit.callsTo('POST', OutingPaths.redeemInviteLink), isEmpty);
     });
 
-    testWidgets('V3 with an empty about draws no Details card', (t) async {
+    testWidgets('V3 with an empty about keeps the Details card with one line', (t) async {
       kit.t.when('POST', OutingPaths.previewInviteLink, (_) => envelope({...pageJson('invite_preview.json'), 'about': '  '}));
       await pumpRequests(t, preview());
       expect(find.byType(OutingFactsCard), findsOneWidget);
-      expect(find.byType(OutingDetailsCard), findsNothing);
+      expect(find.byType(OutingDetailsCard), findsOneWidget);
+      expect(find.text(OutingStrings.noDetails), findsOneWidget);
     });
 
     testWidgets('a wrong, used-up or rotated code is the one not-available screen (X1): locked art and Back', (t) async {

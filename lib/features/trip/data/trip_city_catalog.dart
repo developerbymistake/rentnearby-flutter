@@ -92,6 +92,13 @@ class TripCityCatalog {
     return out;
   }
 
+  TripCityModel? byKey(int cityKey) {
+    for (final c in _mem ?? const <TripCityModel>[]) {
+      if (c.cityKey == cityKey) return c;
+    }
+    return null;
+  }
+
   bool get hasData => _mem != null;
 
   // Changes identity whenever the city list is replaced; callers memoise derived lists on it.

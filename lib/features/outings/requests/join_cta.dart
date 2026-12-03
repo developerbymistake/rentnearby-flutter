@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
@@ -13,6 +14,7 @@ import '../models/outing_join_models.dart';
 import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_rules.dart';
+import '../page/sections/outing_fab.dart';
 import '../outing_strings.dart';
 import 'outing_limit_prompt.dart';
 import 'requests_strings.dart';
@@ -77,6 +79,18 @@ abstract final class JoinCtaRules {
     final h = at.difference(now).inHours;
     return h <= 24 ? 1 : (h / 24).ceil();
   }
+}
+
+/// Set by the outing page: true once it scrolled, and the join button becomes round.
+class JoinCtaCollapse extends InheritedWidget {
+  const JoinCtaCollapse({super.key, required this.collapsed, required super.child});
+
+  final ValueListenable<bool> collapsed;
+
+  static ValueListenable<bool>? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<JoinCtaCollapse>()?.collapsed;
+
+  @override
+  bool updateShouldNotify(JoinCtaCollapse old) => !identical(old.collapsed, collapsed);
 }
 
 /// The floating join button of the outing page (seam of LANES 2.4). [viewer] is the page's `OutingPage.viewer`; without it the
@@ -149,7 +163,7 @@ class _JoinCtaState extends State<JoinCta> {
   }
 
   Future<void> _refused(OutingFailure f) async {
-    if (await OutingLimitPrompt.show(context, f)) return;
+    if (await OutingLimitPrompt.show(context, f, kind: _kind)) return;
     if (!mounted) return;
     final next = JoinCtaRules.fromFailure(f);
     if (next != null) {
@@ -296,6 +310,36 @@ class _JoinCtaState extends State<JoinCta> {
     );
   }
 
+  Widget _round(JoinCtaState s) {
+    final live = s == JoinCtaState.request || s == JoinCtaState.join;
+    final pending = s == JoinCtaState.pending;
+    final tone = OutingLook.tone(_kind);
+    final fg = live ? Colors.white : JoinCtaLook.offInk;
+    final circle = Container(
+      width: DS.s(OutingLook.fabRound),
+      height: DS.s(OutingLook.fabRound),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: live ? tone.gradient : null,
+        color: live ? null : JoinCtaLook.offFill,
+        boxShadow: live ? OutingLook.fabGlow(tone) : null,
+      ),
+      child: _busy
+          ? SizedBox(width: DS.s(20), height: DS.s(20), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: fg))
+          : Icon(live ? Icons.person_add_alt_1_rounded : (pending ? Icons.hourglass_top_rounded : Icons.lock_rounded), size: DS.s(24), color: fg),
+    );
+    return Builder(
+      builder: (anchor) => Tap3D(
+        key: JoinCta.buttonKey,
+        onTap: _busy ? null : (live ? _send : (pending ? () => _cancelMenu(anchor) : null)),
+        label: pending ? '${OutingStrings.requestPending}. ${OutingStrings.cancelRequest}' : _label(s),
+        exclude: true,
+        child: circle,
+      ),
+    );
+  }
+
   Widget _inviteBar() {
     final first = widget.outing.owner.firstName;
     final tone = OutingLook.tone(_kind);
@@ -333,14 +377,22 @@ class _JoinCtaState extends State<JoinCta> {
   @override
   Widget build(BuildContext context) {
     final me = SocialMeController.maybe;
-    if (me == null) return _body(null);
-    return Obx(() => _body(me.profile?.gender));
+    final collapsed = JoinCtaCollapse.of(context);
+    if (me == null) return _body(null, collapsed);
+    return Obx(() => _body(me.profile?.gender, collapsed));
   }
 
-  Widget _body(String? gender) {
+  Widget _body(String? gender, ValueListenable<bool>? collapsed) {
     final s = _state(gender);
     if (s == JoinCtaState.hidden) return const SizedBox.shrink();
     if (s == JoinCtaState.invited) return _inviteBar();
+    // The "add your gender" note carries the Edit profile link, so that state stays open.
+    if (collapsed == null || s == JoinCtaState.noGender) return _bar(s, false);
+    return ValueListenableBuilder<bool>(valueListenable: collapsed, builder: (_, round, _) => FabMorph(round: round, child: _bar(s, round)));
+  }
+
+  Widget _bar(JoinCtaState s, bool round) {
+    if (round) return _round(s);
     final note = _note(s);
     return Column(
       mainAxisSize: MainAxisSize.min,

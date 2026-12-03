@@ -11,6 +11,8 @@ import 'package:bakhli/features/outings/controllers/outing_feed_controller.dart'
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/feed/feed_card.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
+import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/features/trip/widgets/trip_city_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,10 +151,11 @@ void main() {
       await drain(t);
     });
 
-    testWidgets('empty answer shows only the header (no text)', (t) async {
+    testWidgets('empty answer: header and one line', (t) async {
       kit.transport.when('GET', OutingPaths.feed, (_) => envelope({'items': [], 'nextCursor': null}));
       await pumpList(t, ExplorePlansMode.upcoming);
       expect(find.text('Upcoming Plans'), findsOneWidget);
+      expect(find.text('No upcoming plans yet'), findsOneWidget);
       expect(find.byType(FeedCard), findsNothing);
       expect(find.byType(StateCard), findsNothing);
       expect(find.byType(SkeletonBox), findsNothing);
@@ -235,14 +238,14 @@ void main() {
   }
 
   group('E-D1 screen', () {
-    testWidgets('title, 2-column grid of hub tiles with active plans, no search bar; tap opens city plans', (t) async {
+    testWidgets('title, 2-column grid of hub tiles with active plans, one search bar; tap opens city plans', (t) async {
       kit.transport.when('GET', OutingPaths.destinations, (_) => envelope(destinationsJson()));
       await pumpGrid(t);
       expect(find.text('Popular Destinations'), findsOneWidget);
       expect(find.byKey(ExploreDestinationsScreen.gridKey), findsOneWidget);
       expect(find.text('12 active plans'), findsOneWidget);
       expect(find.text('3 active plans'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      expect(find.byKey(ExploreDestinationsScreen.searchKey), findsOneWidget);
       final a = t.getRect(find.byKey(ExploreDestinationsScreen.tileKey(210000001)));
       final b = t.getRect(find.byKey(ExploreDestinationsScreen.tileKey(210000042)));
       expect(a.top, moreOrLessEquals(b.top, epsilon: 0.5));
@@ -256,12 +259,24 @@ void main() {
       await drain(t);
     });
 
-    testWidgets('empty answer shows only the header', (t) async {
+    testWidgets('empty answer: header and one line', (t) async {
       kit.transport.when('GET', OutingPaths.destinations, (_) => envelope({'items': []}));
+      TripCityCatalog.to.seedForTest(const []);
       await pumpGrid(t);
       expect(find.text('Popular Destinations'), findsOneWidget);
       expect(find.byType(TripCityTile), findsNothing);
+      expect(find.text('No destinations yet'), findsOneWidget);
       expect(find.byType(StateCard), findsNothing);
+      await drain(t);
+    });
+
+    testWidgets('no active plans: the catalog popular cities, without a plan count', (t) async {
+      kit.transport.when('GET', OutingPaths.destinations, (_) => envelope({'items': []}));
+      TripCityCatalog.to.seedForTest(const [TripCityModel(cityKey: 7, name: 'Kedarnath', latitude: 30.7, longitude: 79.1, isPopularDestination: true)]);
+      await pumpGrid(t);
+      expect(find.byKey(ExploreDestinationsScreen.tileKey(7)), findsOneWidget);
+      expect(find.textContaining('active plan'), findsNothing);
+      expect(find.text('No destinations yet'), findsNothing);
       await drain(t);
     });
 

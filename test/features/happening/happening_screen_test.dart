@@ -9,17 +9,22 @@ import 'package:bakhli/features/happening/widgets/event_poster_tile.dart';
 import 'package:bakhli/features/happening/widgets/happening_skeleton.dart';
 import 'package:bakhli/features/happening/widgets/location_off_cards.dart';
 import 'package:bakhli/features/happening/widgets/teleport_banner.dart';
+import 'package:bakhli/features/explore/widgets/rail_chevron.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/outings/feed/travel_mode_city_sheet.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/people/near/locked_people_block.dart';
 import 'package:bakhli/features/people/near/people_near_rail.dart';
+import 'package:bakhli/features/people/people_strings.dart';
+import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/plan_limits/item_limit_strings.dart';
 import 'package:bakhli/features/plan_limits/plus_gate.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
+import 'package:bakhli/widgets/empty_section_line.dart';
 import 'package:bakhli/widgets/location_gate_actions.dart';
+import 'package:bakhli/widgets/tab_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,12 +45,6 @@ Future<HappeningController> _pump(WidgetTester tester, {Size size = const Size(3
   await tester.pump();
   await tester.pump();
   return c;
-}
-
-void _noEmptyText() {
-  expect(find.textContaining('show up here'), findsNothing);
-  expect(find.textContaining('No events'), findsNothing);
-  expect(find.text('0'), findsNothing);
 }
 
 void main() {
@@ -82,7 +81,9 @@ void main() {
     final events = tester.getRect(find.byKey(HappeningScreen.eventsTitleKey));
     expect(banner.top, lessThan(rail.top));
     expect(rail.top, lessThan(events.top));
-    _noEmptyText();
+    expect(find.byType(EmptySectionLine), findsNothing);
+    expect(find.byKey(BlueTabFrame.headerKey), findsOneWidget);
+    expect(find.byKey(BlueTabFrame.sheetKey), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -97,38 +98,43 @@ void main() {
     expect(find.byType(EventPosterTile), findsWidgets);
   });
 
-  testWidgets('N1 hide rule: no people = no People section at all; events show', (tester) async {
+  testWidgets('N1 no people: the People heading stays with one line, no chevron; events show', (tester) async {
     installLoc();
     installMe(nearMe: true);
     serveHappening(t, own: happeningJson(people: 0));
     await _pump(tester);
-    expect(find.byType(PeopleNearRail), findsNothing);
-    expect(find.byType(LockedPeopleBlock), findsNothing);
-    expect(find.text(HappeningStrings.peopleTitle), findsNothing);
+    expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
+    expect(find.text(PeopleStrings.noneNear), findsOneWidget);
+    expect(find.byType(RailChevron), findsNothing);
+    expect(find.byKey(PeopleNearRail.railKey), findsNothing);
+    expect(find.byType(EmptySectionLine), findsOneWidget);
     expect(find.byKey(HappeningScreen.eventsTitleKey), findsOneWidget);
-    _noEmptyText();
   });
 
-  testWidgets('N1 hide rule: locked with count 0 = absent', (tester) async {
+  testWidgets('N1 locked with count 0: heading and line, no card, no Get Plus', (tester) async {
     installLoc();
     installMe();
     serveHappening(t, own: happeningJson(state: 'locked', locked: 0));
     await _pump(tester);
-    expect(find.byType(LockedPeopleBlock), findsNothing);
+    expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
+    expect(find.text(PeopleStrings.noneNear), findsOneWidget);
+    expect(find.byType(LockedPersonCard), findsNothing);
+    expect(find.byKey(LockedPeopleBlock.getPlusKey), findsNothing);
   });
 
-  testWidgets('N2: header + Teleport banner only, no text, no state card', (tester) async {
+  testWidgets('N2 nothing at all: banner, both headings, one line each, no art or state card', (tester) async {
     installLoc();
     installMe();
     serveHappening(t, own: happeningJson(people: 0, events: 0));
     await _pump(tester);
     expect(find.byKey(TeleportBanner.tapKey), findsOneWidget);
-    expect(find.text(HappeningStrings.events), findsNothing);
+    expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
+    expect(find.text(HappeningStrings.events), findsOneWidget);
+    expect(find.text(HappeningStrings.noEvents), findsOneWidget);
+    expect(find.byType(EmptySectionLine), findsNWidgets(2));
     expect(find.byType(EventPosterTile), findsNothing);
-    expect(find.byType(PeopleNearRail), findsNothing);
     expect(find.byType(StateCard), findsNothing);
     expect(find.byType(HappeningSkeleton), findsNothing);
-    _noEmptyText();
   });
 
   testWidgets('L1 GPS off: panda card + white card + Enable Location, banner visible, no server call', (tester) async {
@@ -282,12 +288,34 @@ void main() {
     final c = await _pump(tester);
     await tester.tap(find.byKey(TeleportBanner.tapKey));
     await tester.pumpAndSettle();
-    expect(find.text(OutingStrings.eventsAnyCity), findsOneWidget);
+    expect(find.text(HappeningStrings.travelModeTitle), findsOneWidget);
     await tester.tap(find.byKey(TravelModeCitySheet.rowKey(5)));
     await tester.pumpAndSettle();
     expect(c.teleportCity.value?.key, 5);
     expect(t.calls.last.params?['cityKey'], 5);
-    expect(find.text('in District 5'), findsOneWidget);
+    expect(find.text('in Goa'), findsOneWidget);
+  });
+
+  testWidgets('teleport that fails: no banner, but Back to my city stays and returns to the own district', (tester) async {
+    installLoc();
+    installMe(travelMode: true);
+    t.when('GET', OutingPaths.happening, (call) {
+      if (call.params?['cityKey'] != null) throw refusal(OutingPaths.happening, 500, 'ServerError');
+      return envelope(happeningJson());
+    });
+    final c = await _pump(tester);
+    await c.teleport(goa);
+    await tester.pump();
+    expect(c.view, HappeningView.failed);
+    expect(find.byKey(TeleportBanner.tapKey), findsNothing);
+    expect(find.byKey(HappeningScreen.backKey), findsOneWidget);
+    await tester.tap(find.byKey(HappeningScreen.backKey));
+    await tester.pump();
+    await tester.pump();
+    expect(c.teleportCity.value, isNull);
+    expect(find.byKey(HappeningScreen.backKey), findsNothing);
+    expect(find.byKey(HappeningScreen.errorKey), findsNothing);
+    expect(find.text('in Nainital'), findsOneWidget);
   });
 
   testWidgets('teleport 403: back to the own district and the Plus sheet opens', (tester) async {

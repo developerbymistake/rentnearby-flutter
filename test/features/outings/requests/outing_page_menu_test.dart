@@ -33,9 +33,9 @@ void main() {
       expect(OutingMenuRules.of(priv.card, viewer: priv.viewer), [OutingMenuItem.edit, OutingMenuItem.members, OutingMenuItem.inviteLink, OutingMenuItem.delete]);
     });
 
-    test('member: Leave, Mute chat, Report', () {
+    test('member: Members, Leave, Mute chat, Report', () {
       final p = pageOf('outing_page_member.json');
-      expect(OutingMenuRules.of(p.card, viewer: p.viewer, hasChat: true), [OutingMenuItem.leave, OutingMenuItem.mute, OutingMenuItem.report]);
+      expect(OutingMenuRules.of(p.card, viewer: p.viewer, hasChat: true), [OutingMenuItem.members, OutingMenuItem.leave, OutingMenuItem.mute, OutingMenuItem.report]);
     });
 
     test('visitor who asked: Cancel request, Report, Block; without a request: Report, Block', () {

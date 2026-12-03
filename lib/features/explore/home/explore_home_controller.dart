@@ -39,7 +39,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   /// The last load failed with a connection error and nothing is shown (E-S3).
   final offline = false.obs;
 
-  final _flight = SingleFlight<void>();
+  SingleFlight<void> _flight = SingleFlight<void>();
   final _latest = LatestOnly();
   final _workers = <Worker>[];
   DateTime? _lastLoad;
@@ -90,6 +90,8 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
     if (id == _loadedFor) return;
     _loadedFor = id;
     _latest.cancel();
+    // The running request belongs to the old user: joining it would leave the skeleton up for ever.
+    _flight = SingleFlight<void>();
     home.value = null;
     _shownSig = null;
     _lastLoad = null;
@@ -113,7 +115,15 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   Future<void> _load(bool force) async {
     final ticket = _latest.next();
     if (home.value == null) firstLoading.value = true;
-    final r = await _repo.exploreHome(force: force);
+    final OutingResult<ExploreHome> r;
+    try {
+      r = await _repo.exploreHome(force: force);
+    } catch (_) {
+      if (isClosed || !_latest.isLatest(ticket)) return;
+      if (home.value == null) failed.value = true;
+      firstLoading.value = false;
+      return;
+    }
     if (isClosed || !_latest.isLatest(ticket)) return;
     switch (r) {
       case OutingOk<ExploreHome>(:final value):

@@ -6,6 +6,7 @@ import '../config/tour_registry.dart';
 import '../controllers/app_version_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/location_controller.dart';
+import '../design/extra/app_sheet.dart';
 import '../navigation/tab_keys.dart';
 import '../services/storage_service.dart';
 import '../utils/app_toast.dart';
@@ -258,9 +259,9 @@ class TourController extends GetxController {
       _teardown(markSeen: false);
       return;
     }
-    // A screen pushed on the tab's own Navigator is invisible to the route
+    // A sheet over the shell, or a screen on the tab's own Navigator, is invisible to the route
     // check above — the tab's targets stay mounted (stale) underneath it.
-    if (tabKeys[tour.tabIndex].currentState?.canPop() ?? false) {
+    if (AppSheet.hasShellSheet || (tabKeys[tour.tabIndex].currentState?.canPop() ?? false)) {
       _teardown(markSeen: false);
       return;
     }

@@ -217,7 +217,7 @@ void main() {
     await _open(tester);
     final paint = tester.widget<CustomPaint>(find.byKey(const ValueKey('ring_progress')));
     expect((paint.painter as dynamic).progress, closeTo(187 / 300, 0.01));
-    expect(find.byWidgetPredicate((w) => w is Art3D && w.asset.endsWith('travel3d/taxi.png')), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Art3D && w.asset.endsWith('hub/yellow_taxi.png')), findsOneWidget);
     expect(find.byKey(const ValueKey('ring_decline_x')), findsOneWidget);
     expect(find.byIcon(Icons.call), findsOneWidget);
     expect(find.byIcon(Icons.call_end_rounded), findsNothing);

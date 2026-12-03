@@ -90,6 +90,8 @@ abstract final class LedgerStrings {
   static String paymentsOpen(int n) => n == 1 ? '1 payment open' : '$n payments open';
   static const String totalSpent = 'Total spent';
   static const String byCategory = 'By category';
+  static const String noCategorySpend = 'No spending yet';
+  static const String noPaymentsNeeded = 'No payments needed yet';
   static const String planNext = 'Plan the next trip with the same travellers';
 
   static String spent(int amount) => 'Spent ${BuddyFormat.rupees(amount)} →';

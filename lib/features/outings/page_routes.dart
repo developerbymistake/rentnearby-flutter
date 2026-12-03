@@ -36,7 +36,7 @@ class _NoTrip extends StatelessWidget {
 final List<GetPage> outingPagePages = [
   _page(OutingRouteNames.page, () => _withTrip((id) => OutingPageScreen(tripId: id, openRequests: OutingNav.args()[OutingRouteArgs.openRequests] == true))),
   _page(OutingRouteNames.myOutings, () => const MyOutingsScreen()),
-  _page(OutingRouteNames.places, () => _withTrip((id) => OutingPlacesScreen(tripId: id))),
+  _page(OutingRouteNames.places, () => _withTrip((id) => OutingPlacesScreen(tripId: id, day: int.tryParse('${OutingNav.args()['day'] ?? ''}')))),
   _page(OutingRouteNames.days, () => _withTrip((id) => OutingDaysBoard(tripId: id))),
   _page(OutingRouteNames.edit, () => _withTrip((id) => OutingEditScreen(tripId: id))),
   _page(OutingRouteNames.feed, () => const OutingFeedScreen()),

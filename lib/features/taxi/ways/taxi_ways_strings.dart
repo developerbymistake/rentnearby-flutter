@@ -121,6 +121,9 @@ class TaxiWaysStrings {
 
   static String atPlace(String city) => 'At $city';
   static String localTaxis(int n) => 'Local taxis · $n';
+  static const localTaxisTitle = 'Local taxis';
+  static String noLocalTaxis(String city) => 'No local taxis listed in $city yet';
+  static String noStays(String city) => 'No stays listed in $city yet';
   static const String localTag = 'Local';
   static String perDay(int x) => '${BrowseItem.inr(x)} / day';
   static const String viewAndCall = 'View & call';

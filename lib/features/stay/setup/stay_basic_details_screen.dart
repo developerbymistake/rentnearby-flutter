@@ -2,6 +2,7 @@ import 'stay_page_header.dart';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:get/get.dart';
 import 'package:animations/animations.dart';
 import 'package:image_picker/image_picker.dart';
@@ -36,6 +37,7 @@ import '../../stay_owner/strings/stay_gate_strings.dart';
 import '../../stay_owner/strings/stay_setup_strings.dart';
 import '../../trip/models/trip_city_model.dart';
 import 'stay_onboarding_strings.dart';
+import 'stay_onboarding_widgets.dart';
 import 'stay_option_sets.dart';
 import '../../owner_core/onboarding/owner_city_search.dart';
 import 'stay_option_tiles.dart';
@@ -72,6 +74,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   final _nameCtrl = TextEditingController();
   final _nameFocusNode = FocusNode();
   final _descCtrl = TextEditingController();
+  final _descFocus = FocusNode();
   final _types = StayTypesController.ensure();
   final _regTypes = StayRegistrationTypesController.ensure();
   final _regNumCtrl = TextEditingController();
@@ -271,6 +274,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     _nameCtrl.dispose();
     _nameFocusNode.dispose();
     _descCtrl.dispose();
+    _descFocus.dispose();
     _regNumCtrl.dispose();
     _regNumFocus.dispose();
     _regOtherCtrl.dispose();
@@ -1134,7 +1138,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         _handleBack();
       },
       child: Stack(children: [
-        if (_onboarding) _onboardingScaffold(reverse) else Scaffold(
+        if (_onboarding) _onboardingScaffold() else Scaffold(
           resizeToAvoidBottomInset: false,
           backgroundColor: ListingPalette.forest.page,
           body: KeyboardShield(child: Column(children: [
@@ -1206,7 +1210,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     );
   }
 
-  // ── Onboarding look (mock SO2a..SO6): header arrow, thin 7-part bar, one question per page, pinned CTA ──
 
   String get _obLabel => switch (_page) {
         0 => StayOnboardingStrings.nextRegistration,
@@ -1234,10 +1237,11 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         builder: (context, _) => Obx(() {
           final saving = _ctrl.isSaving.value;
           final note = _step == _lastStep ? StaySetupStrings.dashboardOpens : null;
-          return FlowCta(
-            tone: _tone,
+          final disabled = _obDisabled;
+          return OnbBottom(
             label: _obLabel,
-            onNext: _obDisabled ? null : _handleNext,
+            onTap: disabled ? null : _handleNext,
+            enabled: !disabled,
             loading: saving || _isFinalizing || _submitting || (_isUploading && !_askingRetry),
             above: note == null
                 ? null
@@ -1246,87 +1250,30 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         }),
       );
 
-  Widget _roundButton({required IconData icon, required String label, VoidCallback? onTap}) {
-    final size = PageHeader3D.buttonSize;
-    return Tap3D(
-      onTap: onTap,
-      label: label,
-      exclude: true,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow)),
-        child: Icon(icon, size: DS.s(26), color: _tone.text),
-      ),
-    );
+  String get _backTooltip => MaterialLocalizations.of(context).backButtonTooltip;
+
+  void _headerBack() {
+    if (!_isUploading) _handleBack();
   }
 
-  Widget _backButton() => _roundButton(
-        icon: Icons.chevron_left_rounded,
-        label: MaterialLocalizations.of(context).backButtonTooltip,
-        onTap: _isUploading ? null : _handleBack,
-      );
-
-  Widget _obHeader() {
-    final size = PageHeader3D.buttonSize;
-    return Padding(
-      padding: DS.insets(l: 18, t: 8, r: 18),
-      child: SizedBox(
-        height: size,
-        child: Row(children: [
-          if (_gatedFirstPage) SizedBox(width: size) else _backButton(),
-          const Spacer(),
-          if (_gatedFirstPage) _roundButton(icon: Icons.more_vert_rounded, label: StaySetupStrings.menuLabel, onTap: _openMenu),
-        ]),
-      ),
-    );
-  }
-
-  Widget _obPage(int page, {required String title, required String sub, required List<Widget> children, List<Widget> top = const []}) =>
-      SingleChildScrollView(
-        key: ValueKey('ob-$page'),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-        padding: EdgeInsets.only(bottom: DS.s(24)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          ...top,
-          QuestionBlock(title: title, sub: sub, tone: _tone),
-          Padding(
-            padding: DS.gapInsets(l: 20, t: 24, r: 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-          ),
-        ]),
-      );
-
-  Widget _labelGap() => Gap.v(14);
-
-  // Quiet Skip on an optional field (mock .skp): shown while the field is empty, moves on like Next.
   Widget _skipLabel(String text, TextEditingController ctrl) => ValueListenableBuilder<TextEditingValue>(
         valueListenable: ctrl,
-        builder: (context, v, _) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: FieldLabel(text, first: true)),
-          if (v.text.trim().isEmpty)
-            Padding(
-              padding: EdgeInsets.only(right: DS.s(8), bottom: DS.s(7)),
-              child: Tap3D(
-                onTap: _busy ? null : _handleNext,
-                label: StayOnboardingStrings.skip,
-                child: Text(StayOnboardingStrings.skip, style: Ink3D.text(12.5, FontWeight.w600, Ink3D.hint, letterSpacing: 0)),
-              ),
-            ),
-        ]),
+        builder: (context, v, _) => OnbLabel(
+          text,
+          trailing: v.text.trim().isEmpty ? OnbTextAction(label: StayOnboardingStrings.skip, onTap: _busy ? null : _handleNext) : null,
+        ),
       );
 
-  Widget _stayTypeGrid({int columns = 3}) => Obx(() {
+  Widget _obStayTypes() => Obx(() {
         final types = _types.types;
         if (types.isEmpty) {
           if (_types.isLoading.value) return PillStatusBox.loading(tone: _tone);
           return PillStatusBox.retry(tone: _tone, text: "Couldn't load stay types. Tap to retry.", onTap: _types.load);
         }
-        return OptionTileGrid(
-          tone: _tone,
-          columns: columns,
-          items: StayOptionTiles.stayTypes([for (final t in types) t.name]),
-          isSelected: (i) => _stayTypeId == types[i].id,
+        return StayObChips(
+          columns: 2,
+          labels: [for (final t in types) t.name],
+          selected: types.indexWhere((t) => t.id == _stayTypeId),
           onTap: (i) => setState(() {
             _stayTypeId = types[i].id;
             _dirty = true;
@@ -1334,69 +1281,115 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         );
       });
 
-  Widget _nameField({String? label}) => PillField(
-        tone: _tone,
-        label: label,
-        controller: _nameCtrl,
-        focusNode: _nameFocusNode,
-        maxLength: 80,
-        inputFormatters: noEmojiInputFormatters,
-        textCapitalization: TextCapitalization.words,
-        hint: 'e.g. Himalayan Home',
-      );
-
-  Widget _descField({String? label}) => PillField(
-        tone: _tone,
-        label: label,
-        controller: _descCtrl,
-        maxLines: 3,
-        maxLength: 300,
-        inputFormatters: noEmojiInputFormatters,
-        hint: 'Describe amenities, nearby facilities, rules...',
-      );
-
   // SO2a. Facilities only in Edit stay.
-  Widget _aboutPage() => _obPage(
-        0,
-        title: StayOnboardingStrings.aboutHeading,
-        sub: StayOnboardingStrings.aboutSub,
-        top: [
-          if (_ctrl.stay.value?.isRejected ?? false)
-            StayStrip(
-              art: ListingArt.warning,
-              text: StaySetupStrings.notApproved(_ctrl.stay.value?.rejectedReason),
-              fill: StayLook.redSoft,
-              ink: StayLook.redText,
-              margin: DS.insets(l: 18, t: 14, r: 18),
+  List<Widget> _aboutBody() => [
+        const OnbLabel(StayOnboardingStrings.stayName, required: true, top: false),
+        StayObField(
+          controller: _nameCtrl,
+          focusNode: _nameFocusNode,
+          maxLength: 80,
+          inputFormatters: noEmojiInputFormatters,
+          textCapitalization: TextCapitalization.words,
+          hint: 'e.g. Himalayan Home',
+        ),
+        const OnbLabel(StayOnboardingStrings.stayType, required: true),
+        _obStayTypes(),
+        _skipLabel(StayOnboardingStrings.description, _descCtrl),
+        StayObField(
+          controller: _descCtrl,
+          focusNode: _descFocus,
+          look: OnbBoxLook.outline,
+          area: true,
+          maxLength: 300,
+          inputFormatters: noEmojiInputFormatters,
+          hint: 'Describe amenities, nearby facilities, rules...',
+        ),
+      ];
+
+  Widget _obRegistrationFields() => Obx(() {
+        final types = _regTypes.types;
+        if (types.isEmpty) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const OnbLabel('Registration type', required: true, top: false),
+            if (_regTypes.isLoading.value)
+              PillStatusBox.loading(tone: _tone)
+            else
+              PillStatusBox.retry(tone: _tone, text: "Couldn't load registration types. Tap to retry.", onTap: _regTypes.load),
+          ]);
+        }
+        final type = _selectedRegType;
+        final isUdyam = type?.code == StayRegistrationValidators.udyamCode;
+        final keep = _hasStoredNumber && _regNumCtrl.text.isEmpty;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const OnbLabel('Registration type', required: true, top: false),
+          StayObPicker(
+            label: 'Registration type',
+            value: type?.name,
+            hint: 'Select type',
+            errorText: _typeFieldError,
+            onTap: () => _pickRegType(types),
+          ),
+          if (type != null) ...[
+            if (type.requiresOtherName) ...[
+              const OnbLabel('Document name', required: true),
+              StayObField(
+                key: const ValueKey('stay-ob-document'),
+                controller: _regOtherCtrl,
+                focusNode: _regOtherFocus,
+                inputFormatters: StayRegistrationValidators.otherNameInputFormatters,
+                textCapitalization: TextCapitalization.words,
+                onChanged: (_) => setState(() => _serverOtherError = null),
+                hint: 'e.g. Gram Panchayat NOC',
+                errorText: _otherNameFieldError,
+              ),
+            ],
+            OnbLabel('Registration number', required: !_hasStoredNumber),
+            StayObField(
+              key: const ValueKey('stay-ob-number'),
+              controller: _regNumCtrl,
+              focusNode: _regNumFocus,
+              inputFormatters: StayRegistrationValidators.registrationInputFormatters,
+              textCapitalization: TextCapitalization.characters,
+              onChanged: (_) => setState(() => _serverNumberError = null),
+              hint: isUdyam ? 'UDYAM-UK-05-0001234' : 'Registration number',
+              errorText: _numberFieldError,
+              helperText: keep ? StayRegistrationValidators.savedHelp : type.helpText ?? StayRegistrationValidators.registrationHelp,
+              suffixText: keep ? 'Saved' : null,
             ),
-        ],
-        children: [
-          _nameField(label: StayOnboardingStrings.stayName),
-          _labelGap(),
-          const FieldLabel(StayOnboardingStrings.stayType, first: true),
-          _stayTypeGrid(columns: 2),
-          _labelGap(),
-          _skipLabel(StayOnboardingStrings.description, _descCtrl),
-          _descField(),
-        ],
-      );
+          ],
+        ]);
+      });
 
   // SO2b: type dropdown, number below it, document name only for Other, GSTIN optional on the same page.
-  Widget _registrationPage() => _obPage(
-        1,
-        title: StayOnboardingStrings.registrationHeading,
-        sub: StayOnboardingStrings.registrationSub,
-        children: [
-          _registrationFields(),
-          _labelGap(),
-          _skipLabel(StayOnboardingStrings.gstin, _gstinCtrl),
-          _gstinFields(),
-        ],
-      );
+  List<Widget> _registrationBody() => [
+        _obRegistrationFields(),
+        _skipLabel(StayOnboardingStrings.gstin, _gstinCtrl),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _gstinCtrl,
+          builder: (context, v, _) {
+            final hasSaved = (_ctrl.stay.value?.hasGstin ?? false) && v.text.isEmpty;
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              StayObField(
+                key: const ValueKey('stay-ob-gstin'),
+                controller: _gstinCtrl,
+                focusNode: _gstinFocus,
+                inputFormatters: StayRegistrationValidators.gstinInputFormatters,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (_) => setState(() => _serverGstinError = null),
+                hint: '05ABCDE1234F1Z6',
+                errorText: _gstinFieldError,
+                helperText: StayRegistrationValidators.gstinHelp,
+                suffixText: hasSaved && !_clearGstin ? 'Saved' : null,
+              ),
+              if (hasSaved) _gstinRemoveLink(),
+            ]);
+          },
+        ),
+      ];
 
   // SO3: full-screen map, city search on top, bottom confirm card; the pin is placed by a tap as before.
   Widget _pinPage() {
-    final pad = MediaQuery.viewPaddingOf(context);
+    final safeTop = MediaQuery.paddingOf(context).top;
     final hasGps = userLocation != null;
     final hint = hasGps
         ? (selectedLocation != null ? 'Pinned — tap inside your district to adjust' : 'Tap inside your district to pin your stay')
@@ -1411,18 +1404,32 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         ),
         Positioned(
           left: 0,
-          top: pad.top,
+          top: 0,
           right: 0,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            FlowStepBar(tone: _tone, count: _pageCount, index: _page),
-            Padding(
-              padding: DS.insets(l: 18, t: 10, r: 18),
-              child: Row(children: [
-                _backButton(),
-                Gap.h(10),
-                Expanded(child: mapOverlay ?? const SizedBox.shrink()),
-              ]),
+          height: safeTop + DS.s(150),
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [OnbLook.deep.withValues(alpha: Alpha.high), OnbLook.deep.withValues(alpha: Alpha.none)],
+                ),
+              ),
             ),
+          ),
+        ),
+        Positioned(
+          left: OnbLook.headerSide,
+          top: safeTop + OnbLook.headerGap,
+          right: OnbLook.headerSide,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(padding: DS.sym(h: 8, v: 6), child: OnbProgressBar(count: _pageCount, index: _page)),
+            Row(children: [
+              OnbHeaderButton(tapKey: OnbHeader.backKey, icon: Icons.chevron_left_rounded, label: _backTooltip, onTap: _headerBack),
+              Gap.h(10),
+              Expanded(child: mapOverlay ?? const SizedBox.shrink()),
+            ]),
           ]),
         ),
         Positioned(
@@ -1442,164 +1449,212 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                       onTap: recenterOnUser,
                       label: StayOnboardingStrings.myLocation,
                       child: Container(
-                        width: DS.s(44),
-                        height: DS.s(44),
+                        width: HeaderButton3D.size,
+                        height: HeaderButton3D.size,
                         padding: DS.all(7),
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: DS.shadows(StayOwnerInk.roundButton)),
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: Ink3D.whiteBtn),
                         child: Image.asset(ListingArt.compass, fit: BoxFit.contain),
                       ),
                     ),
                   ),
               ]),
             ),
-            _pinCard(hint, pad.bottom),
+            _pinCard(hint),
           ]),
         ),
       ],
     );
   }
 
-  Widget _pinCard(String hint, double safeBottom) {
+  Widget _pinCard(String hint) {
     final district = resolvedDistrictName;
     final place = trimmedAddress;
     final resolving = isResolvingDistrict;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(26))),
-        boxShadow: DS.shadows(Ink3D.topEdge),
+        borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(OnbLook.sheetRadius))),
+        boxShadow: OnbLook.sheetShadow,
       ),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: safeBottom),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: DS.gapInsets(l: 20, t: 18, r: 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Semantics(header: true, child: Text(StayOnboardingStrings.pinHeading, style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.2))),
-              Gap.v(6),
-              HintLine3D(tone: _tone, busy: isFetchingBoundary, text: hint),
-              if (resolving || district != null)
-                Container(
-                  padding: DS.sym(h: 14, v: 10),
-                  decoration: BoxDecoration(color: _tone.haloBase.withValues(alpha: Alpha.soft), borderRadius: DS.circular(16)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(
-                      resolving ? StayOnboardingStrings.detecting : (place.isEmpty ? StayOnboardingStrings.noValue : place),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: PillField.textStyle,
-                    ),
-                    if (!resolving && district != null)
-                      Text(StayOnboardingStrings.districtLine(district), style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                  ]),
-                ),
-            ]),
-          ),
-          _obCta(),
-        ]),
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Padding(
+          padding: DS.gapInsets(l: OnbLook.side, t: 20, r: OnbLook.side),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Semantics(header: true, child: Text(StayOnboardingStrings.pinHeading, style: OnbLook.titleStyle(21))),
+            Gap.v(6),
+            HintLine3D(tone: _tone, busy: isFetchingBoundary, text: hint),
+            if (resolving || district != null)
+              Container(
+                padding: DS.sym(h: 16, v: 13),
+                decoration: BoxDecoration(color: OnbLook.tint, borderRadius: DS.circular(20)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(
+                    resolving ? StayOnboardingStrings.detecting : (place.isEmpty ? StayOnboardingStrings.noValue : place),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: OnbLook.valueStyle,
+                  ),
+                  if (!resolving && district != null)
+                    Text(StayOnboardingStrings.districtLine(district), style: Ink3D.text(12.5, FontWeight.w400, OnbLook.copy, letterSpacing: 0)),
+                ]),
+              ),
+          ]),
+        ),
+        _obCta(),
+      ]),
     );
   }
 
-  Widget _readOnlyPlace(String label, String? value, {bool first = false}) => PillPickerField(
-        tone: _tone,
-        label: label,
-        firstLabel: first,
-        value: value ?? (isResolvingDistrict ? StayOnboardingStrings.detecting : StayOnboardingStrings.noValue),
-        trailing: const SizedBox.shrink(),
-        onTap: null,
-      );
+  String _placeText(String? value) => value ?? (isResolvingDistrict ? StayOnboardingStrings.detecting : StayOnboardingStrings.noValue);
 
   // SO3d: district and city read-only from the pin, address required (500 with counter).
-  Widget _addressPage() => _obPage(
-        3,
-        title: StayOnboardingStrings.addressHeading,
-        sub: StayOnboardingStrings.addressSub,
-        children: [
-          _readOnlyPlace(StayOnboardingStrings.district, resolvedDistrictName, first: true),
-          _labelGap(),
-          _readOnlyPlace(StayOnboardingStrings.city, resolvedCityName),
-          _labelGap(),
-          PillField(
-            tone: _tone,
-            label: StayOnboardingStrings.address,
-            firstLabel: false,
-            controller: addressController,
-            focusNode: addressFocusNode,
-            maxLength: addressMaxLength,
-            inputFormatters: noEmojiInputFormatters,
-            hint: 'Street, landmark, nearby place...',
-          ),
-        ],
-      );
-
-  Widget _obBody() => switch (_page) {
-        0 => _aboutPage(),
-        1 => _registrationPage(),
-        2 => _pinPage(),
-        3 => _addressPage(),
-        4 => Obx(key: const ValueKey('ob-4'), () => _photosStep()),
-        5 => _obPage(5,
-            title: StayOnboardingStrings.roomsHeading,
-            sub: StayRoomsFormController.onboardingHint,
-            children: [StayRoomsForm(controller: _rooms, tone: _tone, plain: true)]),
-        _ => _obPage(6,
-            title: StayOnboardingStrings.rulesHeading,
-            sub: StayOnboardingStrings.rulesSub,
-            children: [StayRulesForm(controller: _rules, tone: _tone, plain: true)]),
-      };
-
-  Widget _onboardingScaffold(bool reverse) {
-    final map = _onMapPage;
-    final pages = PageTransitionSwitcher(
-      duration: templateTransitionDuration,
-      reverse: reverse,
-      layoutBuilder: (entries) => Stack(alignment: Alignment.topCenter, children: entries),
-      transitionBuilder: (child, animation, secondaryAnimation) => SharedAxisTransition(
-        fillColor: Colors.transparent,
-        animation: animation,
-        secondaryAnimation: secondaryAnimation,
-        transitionType: SharedAxisTransitionType.horizontal,
-        child: child,
-      ),
-      child: _obBody(),
-    );
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      backgroundColor: DesignColors.scaffold,
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: FlowLook.pageGradient(_tone)),
-        child: KeyboardShield(
-          child: map
-              ? pages
-              : SafeArea(
-                  bottom: false,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        _obHeader(),
-                        FlowStepBar(tone: _tone, count: _pageCount, index: _page),
-                        Expanded(child: pages),
-                      ]),
-                    ),
-                  ),
-                ),
+  List<Widget> _addressBody() => [
+        const OnbLabel(StayOnboardingStrings.district, required: true, top: false),
+        StayObReadOnly(_placeText(resolvedDistrictName)),
+        const OnbLabel(StayOnboardingStrings.city),
+        StayObReadOnly(_placeText(resolvedCityName)),
+        const OnbLabel(StayOnboardingStrings.address, required: true),
+        StayObField(
+          key: const ValueKey('stay-ob-address'),
+          controller: addressController,
+          focusNode: addressFocusNode,
+          look: OnbBoxLook.outline,
+          area: true,
+          maxLength: addressMaxLength,
+          inputFormatters: noEmojiInputFormatters,
+          hint: 'Street, landmark, nearby place...',
         ),
+      ];
+
+  Widget _obPhotos() {
+    _ctrl.stay.value;
+    final max = _maxPhotos;
+    final slots = _photos.length > max ? _photos.length : max;
+    Widget slot(int i) => i < _photos.length
+        ? _photoTile(i, across: i == 0 || slots == 2 ? 1 : 3)
+        : StayObPhotoSlot(
+            key: ValueKey('stay-ob-slot-$i'),
+            label: i == 0 ? '${StayOnboardingStrings.addStayPhotos}, ${StayOnboardingStrings.cameraOrGallery}' : StaySetupStrings.addPhoto,
+            cover: i == 0 ? StaySetupStrings.cover : null,
+            onTap: _pickPhoto,
+          );
+    final rest = slots - 1;
+    final perRow = rest < 3 ? rest : 3;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const OnbLabel(StayOnboardingStrings.photos, required: true, top: false),
+      SizedBox(height: DS.s(196), child: slot(0)),
+      for (var from = 1; from < slots; from += perRow) ...[
+        Gap.v(10),
+        SizedBox(
+          height: DS.s(96),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var i = from; i < from + perRow; i++) ...[
+              if (i > from) Gap.h(10),
+              Expanded(child: i < slots ? slot(i) : const SizedBox.shrink()),
+            ],
+          ]),
+        ),
+      ],
+      Padding(
+        padding: DS.insets(t: 8, r: 4),
+        child: Text(StaySetupStrings.photoMeter(_photos.length, max), textAlign: TextAlign.end, style: Ink3D.text(12.5, FontWeight.w700, OnbLook.navy, letterSpacing: 0)),
       ),
-      bottomNavigationBar: map
-          ? null
-          : Align(
-              alignment: Alignment.bottomCenter,
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
-                child: KeyboardDock(child: _obCta()),
-              ),
-            ),
+      Text(StayOnboardingStrings.cameraOrGallery, textAlign: TextAlign.center, style: OnbLook.captionStyle),
+      if (_photoError != null) _photoErrorLine(),
+    ]);
+  }
+
+  Widget _obStepPage() {
+    final page = _page;
+    final (String title, String sub) = switch (page) {
+      0 => (StayOnboardingStrings.aboutHeading, StayOnboardingStrings.aboutSub),
+      1 => (StayOnboardingStrings.registrationHeading, StayOnboardingStrings.registrationSub),
+      3 => (StayOnboardingStrings.addressHeading, StayOnboardingStrings.addressSub),
+      4 => (StayOnboardingStrings.photosHeading, StayGateStrings.photoHint),
+      5 => (StayOnboardingStrings.roomsHeading, StayRoomsFormController.onboardingHint),
+      _ => (StayOnboardingStrings.rulesHeading, StayOnboardingStrings.rulesSub),
+    };
+    final Widget body = switch (page) {
+      0 => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _aboutBody()),
+      1 => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _registrationBody()),
+      3 => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _addressBody()),
+      4 => Obx(_obPhotos),
+      5 => StayRoomsForm(controller: _rooms, tone: _tone, plain: true),
+      _ => StayRulesForm(controller: _rules, tone: _tone, plain: true),
+    };
+    final rejected = page == 0 && (_ctrl.stay.value?.isRejected ?? false);
+    return OnbShell(
+      key: ValueKey('ob-$page'),
+      title: title,
+      sub: sub,
+      segments: _pageCount,
+      segment: page,
+      onBack: _gatedFirstPage ? null : _headerBack,
+      onMenu: _gatedFirstPage ? (_) => _openMenu() : null,
+      backLabel: _backTooltip,
+      menuLabel: StaySetupStrings.menuLabel,
+      lead: rejected
+          ? StayStrip(
+              art: ListingArt.warning,
+              text: StaySetupStrings.notApproved(_ctrl.stay.value?.rejectedReason),
+              fill: StayLook.redSoft,
+              ink: StayLook.redText,
+              margin: EdgeInsets.zero,
+            )
+          : null,
+      body: body,
+      footer: _obCta(),
     );
   }
+
+  Widget _onboardingScaffold() {
+    if (!_onMapPage) return _obStepPage();
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        backgroundColor: DesignColors.scaffold,
+        body: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: KeyboardShield(child: _pinPage())),
+      ),
+    );
+  }
+
+  Widget _stayTypeGrid() => Obx(() {
+        final types = _types.types;
+        if (types.isEmpty) {
+          if (_types.isLoading.value) return PillStatusBox.loading(tone: _tone);
+          return PillStatusBox.retry(tone: _tone, text: "Couldn't load stay types. Tap to retry.", onTap: _types.load);
+        }
+        return OptionTileGrid(
+          tone: _tone,
+          columns: 3,
+          items: StayOptionTiles.stayTypes([for (final t in types) t.name]),
+          isSelected: (i) => _stayTypeId == types[i].id,
+          onTap: (i) => setState(() {
+            _stayTypeId = types[i].id;
+            _dirty = true;
+          }),
+        );
+      });
+
+  Widget _nameField() => PillField(
+        tone: _tone,
+        controller: _nameCtrl,
+        focusNode: _nameFocusNode,
+        maxLength: 80,
+        inputFormatters: noEmojiInputFormatters,
+        textCapitalization: TextCapitalization.words,
+        hint: 'e.g. Himalayan Home',
+      );
+
+  Widget _descField() => PillField(
+        tone: _tone,
+        controller: _descCtrl,
+        maxLines: 3,
+        maxLength: 300,
+        inputFormatters: noEmojiInputFormatters,
+        hint: 'Describe amenities, nearby facilities, rules...',
+      );
 
   Widget _card({required String art, required String title, required Widget child, bool optional = false}) => FormSectionCard(
         tone: _tone,
@@ -1778,22 +1833,23 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           helperText: StayRegistrationValidators.gstinHelp,
           suffixText: hasSaved && !_clearGstin ? 'Saved' : null,
         ),
-        if (hasSaved)
-          LinkLine3D(
-            text: _clearGstin ? 'Will be removed · Undo' : 'Saved · Remove',
-            color: _clearGstin ? Form3D.errorText : _tone.text,
-            onTap: () => setState(() {
-              _clearGstin = !_clearGstin;
-              _serverGstinError = null;
-              _dirty = true;
-            }),
-          ),
+        if (hasSaved) _gstinRemoveLink(),
       ]);
   }
 
-  Widget _photoTile(int i) {
+  Widget _gstinRemoveLink() => LinkLine3D(
+        text: _clearGstin ? 'Will be removed · Undo' : 'Saved · Remove',
+        color: _clearGstin ? Form3D.errorText : _tone.text,
+        onTap: () => setState(() {
+          _clearGstin = !_clearGstin;
+          _serverGstinError = null;
+          _dirty = true;
+        }),
+      );
+
+  Widget _photoTile(int i, {int across = 3}) {
     final p = _photos[i];
-    final decode = (MediaQuery.sizeOf(context).width / 3 * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, KitPhoto.maxDecodePx);
+    final decode = (MediaQuery.sizeOf(context).width / across * MediaQuery.devicePixelRatioOf(context)).round().clamp(1, KitPhoto.maxDecodePx);
     final image = p.local != null
         ? Image.file(p.local!, fit: BoxFit.cover, width: double.infinity, height: double.infinity, cacheWidth: decode)
         : CachedNetworkImage(
@@ -1842,18 +1898,23 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     );
   }
 
+  Widget _photoErrorLine() => Padding(
+        padding: EdgeInsets.only(top: DS.gv(6)),
+        child: Semantics(liveRegion: true, child: Text(_photoError!, style: Ink3D.text(12, FontWeight.w600, DesignColors.error))),
+      );
+
   Widget _photosStep() {
     _ctrl.stay.value;
-    if (!_onboarding) _planTick();
-    final hidden = _onboarding ? const <StayPhotoModel>[] : (_ctrl.stay.value?.hiddenPhotos ?? const <StayPhotoModel>[]);
+    _planTick();
+    final hidden = _ctrl.stay.value?.hiddenPhotos ?? const <StayPhotoModel>[];
     final hiddenReason = hidden.isEmpty ? '' : StayGateStrings.photoInactive(PlanGate.limit(PlanKey.photos));
     final max = _maxPhotos;
     final left = max - _photos.length;
-    final upsell = !_onboarding && left <= 0 && PlanGate.loaded && PlanGate.canUpgrade;
+    final upsell = left <= 0 && PlanGate.loaded && PlanGate.canUpgrade;
     final add = PhotoAddTile3D(
       tone: _tone,
       label: StaySetupStrings.addPhoto,
-      onTap: _onboarding ? _pickPhoto : () => PlanGate.addTap(context, full: left <= 0, gate: StayGateStrings.photoGate, onAdd: _pickPhoto),
+      onTap: () => PlanGate.addTap(context, full: left <= 0, gate: StayGateStrings.photoGate, onAdd: _pickPhoto),
     );
     final tiles = <Widget>[
       for (var i = 0; i < _photos.length; i++) _photoTile(i),
@@ -1862,7 +1923,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         KeyedSubtree(key: GateKeys.softRow, child: add)
       else if (left > 0)
         add
-      else if (!_onboarding)
+      else
         Opacity(opacity: Alpha.v40, child: PhotoAddTile3D(tone: _tone, label: StaySetupStrings.addPhoto, onTap: null)),
     ];
     final content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1880,7 +1941,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                 itemCount: tiles.length,
                 itemBuilder: (_, i) => tiles[i],
               ),
-            if (!_onboarding && _photos.isNotEmpty && left <= 0 && !upsell)
+            if (_photos.isNotEmpty && left <= 0 && !upsell)
               Padding(
                 padding: EdgeInsets.only(top: DS.gv(8)),
                 child: Text('${_photos.length} of $max · limit reached', textAlign: TextAlign.center, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
@@ -1890,17 +1951,10 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                 padding: EdgeInsets.only(top: DS.gv(8)),
                 child: Text(hiddenReason, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.grey, height: 1.35, letterSpacing: 0)),
               ),
-            if (_photoError != null)
-              Padding(
-                padding: EdgeInsets.only(top: DS.gv(6)),
-                child: Semantics(liveRegion: true, child: Text(_photoError!, style: Ink3D.text(12, FontWeight.w600, DesignColors.error))),
-              ),
-            if (!_onboarding) ...[
-              Gap.v(8),
-              Text(StayGateStrings.photoHint, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey)),
-            ],
+            if (_photoError != null) _photoErrorLine(),
+            Gap.v(8),
+            Text(StayGateStrings.photoHint, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey)),
           ]);
-    if (_onboarding) return _obPage(4, title: StayOnboardingStrings.photosHeading, sub: StayGateStrings.photoHint, children: [content]);
     return SingleChildScrollView(
       padding: EdgeInsets.only(bottom: DS.s(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

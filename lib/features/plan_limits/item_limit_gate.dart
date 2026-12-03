@@ -46,7 +46,7 @@ abstract final class ItemLimitGate {
     }
   }
 
-  /// A server refusal by wire type; true when this lane showed something for it. [kind] words the toasts.
+  /// A server refusal by wire type; true when this lane showed something for it. [kind] words the toasts and picks the requests page.
   static Future<bool> handleRefusal(String type, Map<String, dynamic> data, {BuildContext? context, ItemKind kind = ItemKind.plan}) =>
       handleFailure(OutingFailure.fromRefusal(type: type, status: 0, data: data), context: context, kind: kind, data: data);
 
@@ -72,7 +72,7 @@ abstract final class ItemLimitGate {
         return true;
       case OutingJoinLimit():
         if (ctx == null || !ctx.mounted) return false;
-        await PlusGate.show(ctx, PlusFeatures.joinRequests, data: data.isEmpty ? _joinData(f) : data);
+        await PlusGate.show(ctx, PlusFeatures.joinRequests, data: data.isEmpty ? _joinData(f) : data, kind: kind);
         return true;
       case OutingNewChatLimit():
         if (ctx == null || !ctx.mounted) return false;

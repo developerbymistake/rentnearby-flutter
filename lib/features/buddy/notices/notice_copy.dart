@@ -126,6 +126,7 @@ abstract final class NoticeCopy {
           args: args,
         );
     final userArgs = <String, dynamic>{'userId': ?(a?.userId ?? actorId)};
+    final mine = <String, dynamic>{OutingRouteArgs.kind: ?n.tripKind};
     switch (n.kind) {
       case NoticeKinds.friendRequest:
         return person(NoticeStrings.friendRequestRow(first), NoticeStrings.friendRequestLine, OutingRouteNames.friendRequests, const {});
@@ -149,13 +150,13 @@ abstract final class NoticeCopy {
       case NoticeKinds.planUpdated:
         return plan(NoticeStrings.updatedRow(t), NoticeStrings.updatedLine, pageRoute, page);
       case NoticeKinds.planDeleted:
-        return plan(NoticeStrings.cancelledRow(t), NoticeStrings.cancelledLine, OutingRouteNames.myOutings, const {});
+        return plan(NoticeStrings.cancelledRow(t), NoticeStrings.cancelledLine, OutingRouteNames.myOutings, mine);
       case NoticeKinds.planHidden:
-        return plan(NoticeStrings.hiddenRow, NoticeStrings.hiddenLine, OutingRouteNames.myOutings, const {});
+        return plan(NoticeStrings.hiddenRow, NoticeStrings.hiddenLine, OutingRouteNames.myOutings, mine);
       case NoticeKinds.nearbyPosted:
         return person(NoticeStrings.nearbyRow(first), NoticeStrings.nearbyLine, pageRoute ?? OutingRouteNames.feed, page);
       case NoticeKinds.planLimitsChanged:
-        return plan(NoticeStrings.lockedRow, NoticeStrings.lockedLine, OutingRouteNames.myOutings, const {});
+        return plan(NoticeStrings.lockedRow, NoticeStrings.lockedLine, OutingRouteNames.myOutings, mine);
       case NoticeKinds.plansStarting:
         return plan(title == null ? NoticeStrings.startsRow : title, NoticeStrings.startsLine, pageRoute, page);
       case NoticeKinds.paymentSaidPaid:

@@ -65,6 +65,9 @@ void main() {
 
     testSevenSizes('frame R1 (months sheet)', () => frame('4').screen(), check: (tester, size, scale) async {
       await tester.pump(const Duration(milliseconds: 50));
+      // On the smallest size the row starts below the fold of the scrollable body.
+      await tester.ensureVisible(find.byKey(WhenStep.monthsKey));
+      await tester.pump();
       await tester.tap(find.byKey(WhenStep.monthsKey));
       await tester.pumpAndSettle();
       onScreen(tester, find.byKey(MonthsSheet.chipKey(4)), size);

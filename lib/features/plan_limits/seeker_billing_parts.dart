@@ -4,6 +4,7 @@ import '../../design/design.dart';
 import '../../models/my_plan_model.dart';
 import '../../widgets/plan_words.dart';
 import '../owner_core/plan/plan_card_state.dart';
+import '../social/a/settings/settings_strings.dart';
 import 'item_limit_strings.dart';
 import 'plan_limit_look.dart';
 import 'plan_limit_widgets.dart';
@@ -211,7 +212,7 @@ class PlusHaveList extends StatelessWidget {
     return Container(
       key: const ValueKey('plus_have'),
       margin: DS.insets(l: 20, t: 12, r: 20),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), boxShadow: PlanLimitLook.softCard),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: PlanLimitLook.softCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -234,6 +235,30 @@ class PlusHaveList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Privacy Policy and Terms of Service at the end of Plans & Billing.
+class PlanLegalLinks extends StatelessWidget {
+  const PlanLegalLinks({super.key, required this.onPrivacy, required this.onTerms});
+
+  final VoidCallback onPrivacy;
+  final VoidCallback onTerms;
+
+  static const Key privacyKey = ValueKey('plans_privacy_link');
+  static const Key termsKey = ValueKey('plans_terms_link');
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: DS.insets(l: 20, t: 8, r: 20),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: DS.s(22),
+          children: [
+            PlanTextAction(key: privacyKey, label: SettingsStrings.privacyPolicy, onTap: onPrivacy),
+            PlanTextAction(key: termsKey, label: SettingsStrings.terms, onTap: onTerms),
+          ],
+        ),
+      );
 }
 
 /// Coupon and Restore links, then the fine print (S1b).

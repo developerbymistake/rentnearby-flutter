@@ -27,7 +27,7 @@ abstract final class TaxiDriverTabs {
       TabSlot(
         index: AppTabs.hub,
         label: TaxiShellStrings.tabMyTaxi,
-        image: '${art}taxi.png',
+        image: 'assets/images/design/hub/yellow_taxi.png',
         activeColor: look.active,
         rootTag: 'taxi-hub',
         root: () => const TaxiHubScreen(root: true),

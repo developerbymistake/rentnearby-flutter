@@ -41,6 +41,19 @@ void main() {
     expect(frame.sublist(capStart, capEnd).where((l) => l.contains('MediaQuery.of(')), isEmpty);
   });
 
+  test('sheets open above the tab bar: root navigator by default and no caller opts out', () {
+    String file(String p) => lib[p]!.join('\n');
+    expect(file(_host), contains('bool useRootNavigator = true,'));
+    expect(file('lib/design/extra/sheet_frame.dart'), contains('bool useRootNavigator = true,'));
+    final optOut = RegExp(r'useRootNavigator:\s*false');
+    final offenders = <String>[
+      for (final e in lib.entries)
+        for (var i = 0; i < e.value.length; i++)
+          if (optOut.hasMatch(_code(e.value[i]))) '${e.key}:${i + 1}',
+    ];
+    expect(offenders, isEmpty);
+  });
+
   test('the sheet entry points forward to the host', () {
     String file(String p) => lib[p]!.join('\n');
     expect(file('lib/design/extra/sheet_3d.dart'), contains('AppSheet.show<T>('));

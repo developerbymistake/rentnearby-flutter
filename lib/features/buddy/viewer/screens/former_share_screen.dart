@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../../design/design.dart';
 import '../../../outings/outing_route_names.dart';
 import '../../expenses/data/expenses_api.dart';
+import '../../expenses/expense_look.dart';
 import '../../expenses/models/expense_models.dart';
 import '../../ledger/data/ledger_api.dart';
 import '../../ledger/models/ledger_models.dart';
@@ -22,6 +23,7 @@ import '../../shared/widgets/who_pays_row_frame.dart';
 import '../controllers/former_share_controller.dart';
 import '../viewer_look.dart';
 import '../viewer_strings.dart';
+import '../../../../widgets/empty_section_line.dart';
 
 class FormerShareScreen extends StatefulWidget {
   const FormerShareScreen({super.key, required this.tripId, this.expenses, this.ledger});
@@ -34,8 +36,8 @@ class FormerShareScreen extends StatefulWidget {
         ExpenseCategory.stay => ListingArt.hotelBuilding,
         ExpenseCategory.taxi => ListingArt.taxi,
         ExpenseCategory.food => ListingArt.potOfFood,
-        ExpenseCategory.fuel => ViewerLook.automobileArt,
-        ExpenseCategory.tickets => BuddyArt.camera,
+        ExpenseCategory.fuel => ExpenseLook.fuel,
+        ExpenseCategory.tickets => ExpenseLook.tickets,
         _ => ListingArt.backpack,
       };
 
@@ -80,7 +82,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
       body: ViewerStrings.havePaidBody(_name(row.toUserId)),
       cancelLabel: ViewerStrings.notYet,
       confirmLabel: ViewerStrings.yesPaid,
-      confirmKind: ConfirmKind.rose,
+      confirmKind: ConfirmKind.indigo,
     );
     if (ok) await _c.sayPaid(row);
   }
@@ -112,7 +114,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
             onBack: Get.back,
             body: s == FormerShareState.failed
                 ? StateCard3D(
-                    tone: BuddyLook.rose,
+                    tone: BuddyLook.indigo,
                     art: BuddyArt.antenna,
                     title: BuddySharedStrings.couldNotLoad,
                     message: BuddySharedStrings.couldNotLoadLine,
@@ -128,10 +130,13 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
         final children = <Widget>[
           const _GoneBanner(),
           _hero(bal, rows),
-          if (rows.isNotEmpty) SectionLabel(ViewerStrings.yourPayment, padding: DS.insets(l: 22, t: 20, r: 22)),
+          SectionLabel(ViewerStrings.yourPayment, padding: DS.insets(l: 22, t: 20, r: 22)),
+          if (rows.isEmpty) EmptySectionLine(ViewerStrings.noPaymentForYou, padding: DS.insets(l: 22, t: 8, r: 22)),
           for (final r in rows) ..._payment(r),
           SectionLabel(ViewerStrings.sharedExpenses(shared.length), padding: DS.insets(l: 22, t: 20, r: 22)),
-          if (shared.isNotEmpty)
+          if (shared.isEmpty)
+            EmptySectionLine(ViewerStrings.noSharedExpenses, padding: DS.insets(l: 22, t: 8, r: 22))
+          else
             Container(
               key: const ValueKey('former_expenses'),
               margin: DS.insets(l: 18, t: 16, r: 18),
@@ -149,7 +154,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
           onBack: Get.back,
           scroll: false,
           body: RefreshIndicator(
-            color: BuddyLook.roseEnd,
+            color: BuddyLook.indigoText,
             onRefresh: _c.load,
             child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: DS.s(28)), children: children),
           ),
@@ -202,8 +207,8 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
         fromAvatar: _avatar(from, r.fromUserId),
         toAvatar: _avatar(to, r.toUserId),
         title: Text(iPay ? ViewerStrings.youPay(other) : ViewerStrings.paysYou(other),
-            maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-        subtitle: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
+            maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+        subtitle: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
         amount: BuddyFormat.rupees(r.amount),
         footerLeft: BuddyBadge(badge, tone: tone),
         footerRight: [
@@ -216,7 +221,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
           padding: DS.insets(l: 18, t: 16, r: 18),
           child: GradientPillButton(
             key: ValueKey('former_say_paid_$key'),
-            tone: BuddyLook.rose,
+            tone: BuddyLook.indigo,
             label: ViewerStrings.iHavePaid,
             loading: _c.busy.contains(key),
             onTap: () => _sayPaid(r),
@@ -296,8 +301,8 @@ class _ExpenseLine extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14.5, FontWeight.w600, ViewerLook.ink, letterSpacing: 0)),
-                  Text(ViewerStrings.dayPaidBy(item.dayNumber, payer), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, ViewerLook.grey, letterSpacing: 0)),
+                  Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, ViewerLook.ink, letterSpacing: 0)),
+                  Text(ViewerStrings.dayPaidBy(item.dayNumber, payer), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, ViewerLook.grey, letterSpacing: 0)),
                 ],
               ),
             ),
@@ -306,7 +311,7 @@ class _ExpenseLine extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(BuddyFormat.rupees(item.amount), style: Ink3D.text(15, FontWeight.w700, ViewerLook.ink, letterSpacing: 0)),
-                Text(ViewerStrings.yourShareAmount(item.myShare), style: Ink3D.text(11.5, FontWeight.w600, ViewerLook.roseText, letterSpacing: 0)),
+                Text(ViewerStrings.yourShareAmount(item.myShare), style: Ink3D.text(11.5, FontWeight.w600, ViewerLook.shareText, letterSpacing: 0)),
               ],
             ),
           ],

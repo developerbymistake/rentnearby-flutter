@@ -10,7 +10,7 @@ class TravelIcon extends StatelessWidget {
   final bool scaled;
 
   static const String _dir = 'assets/images/design/travel3d/';
-  static const String taxi = '${_dir}taxi.png';
+  static const String taxi = 'assets/images/design/hub/yellow_taxi.png';
   static const String stay = '${_dir}camping.png';
   static const String search = '${_dir}magnifying_glass_tilted_left.png';
   static const String profile = '${_dir}fox.png';

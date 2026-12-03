@@ -1,3 +1,4 @@
+import '../tokens/home_tokens.dart';
 import 'package:flutter/material.dart';
 
 import 'art_3d.dart';
@@ -36,7 +37,7 @@ class PageHeader3D extends StatelessWidget {
   final Widget? bottom;
   final bool surface;
 
-  static double get buttonSize => DS.s(44);
+  static double get buttonSize => HeaderButton3D.size;
 
   Widget? _leading(BuildContext context) {
     final icon = leadingIcon;
@@ -52,8 +53,8 @@ class PageHeader3D extends StatelessWidget {
         child: Container(
           width: buttonSize,
           height: buttonSize,
-          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: surface ? null : DS.shadows(Ink3D.softShadow), border: surface ? Border.all(color: Ink3D.line) : null),
-          child: Icon(icon ?? Icons.chevron_left_rounded, size: DS.s(icon == null ? 28 : 24), color: tone.text),
+          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: surface ? null : DS.shadows(Ink3D.softShadow, scaled: false), border: surface ? Border.all(color: Ink3D.line) : null),
+          child: Icon(icon ?? Icons.chevron_left_rounded, size: icon == null ? HeaderButton3D.art : DS.s(24), color: tone.text),
         ),
       ),
     );

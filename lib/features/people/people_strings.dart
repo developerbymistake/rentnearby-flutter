@@ -3,6 +3,8 @@ abstract final class PeopleStrings {
   static const String recommendedTitle = 'Recommended Travellers';
   static const String nearTitle = 'People Near You';
   static const String nearLockedLine = 'Find people around you with Bakhli Plus.';
+  static const String noneNear = 'No travellers near you yet.';
+  static const String noneFound = 'No travellers found.';
   static String goingTo(String city) => 'People going to $city';
 
   static const String activeToday = 'Active today';

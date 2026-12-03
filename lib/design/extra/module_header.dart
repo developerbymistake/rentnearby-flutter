@@ -1,3 +1,4 @@
+import '../tokens/home_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../tokens/alpha_tokens.dart';
@@ -114,8 +115,8 @@ class ModuleHeader extends StatelessWidget {
                   if (onBack != null)
                     PressScale(
                       child: SizedBox(
-                        width: DS.s(KitMetrics.touch),
-                        height: DS.s(KitMetrics.touch),
+                        width: HeaderButton3D.size,
+                        height: HeaderButton3D.size,
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           splashColor: DesignColors.whiteSoft,
@@ -123,8 +124,8 @@ class ModuleHeader extends StatelessWidget {
                           onTap: onBack,
                           child: Center(
                             child: Container(
-                              width: DS.s(44),
-                              height: DS.s(44),
+                              width: HeaderButton3D.size,
+                              height: HeaderButton3D.size,
                               decoration: const BoxDecoration(
                                   color: DesignColors.whiteSoft, shape: BoxShape.circle),
                               child: Icon(Icons.arrow_back_ios_new_rounded,
@@ -140,8 +141,8 @@ class ModuleHeader extends StatelessWidget {
                   if (leading != null) ...[leading!, SizedBox(width: DS.s(10))],
                   if (leadingAsset != null) ...[
                     Container(
-                      width: DS.s(44),
-                      height: DS.s(44),
+                      width: HeaderButton3D.size,
+                      height: HeaderButton3D.size,
                       padding: DS.all(8),
                       decoration: BoxDecoration(
                         color: DesignColors.tint(DesignColors.surfaceAlt, Alpha.soft),

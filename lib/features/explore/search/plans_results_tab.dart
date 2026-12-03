@@ -4,15 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/feed/feed_card.dart';
 import '../../outings/outing_nav.dart';
 import '../../outings/outing_strings.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import 'city_plans_controller.dart';
+import 'search_strings.dart';
 
 /// One column of plan and event cards of a city (S7 list, S8 Plans tab): skeleton on the first load, error + Retry, keyset
-/// paging 600 dp before the end, pull to refresh. An empty answer draws nothing (hide-empty rule, owner D2).
+/// paging 600 dp before the end, pull to refresh. An empty answer says so in one line under the heading.
 class PlansResultsTab extends StatefulWidget {
   const PlansResultsTab({super.key, required this.controller});
 
@@ -117,7 +119,7 @@ class _PlansResultsTabState extends State<PlansResultsTab> {
           ),
         );
       case FeedLoad.ready:
-        return const SizedBox.shrink();
+        return EmptySectionLine(SearchStrings.noPlans, key: PlansResultsTab.emptyKey, padding: DS.gapInsets(l: 20, t: 16, r: 20));
     }
   }
 }

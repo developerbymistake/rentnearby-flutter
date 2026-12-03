@@ -14,6 +14,9 @@ abstract final class TaxiSearchStrings {
   static const today = 'Today';
   static const searchTaxis = 'Search taxis';
   static const popularRoutes = 'Popular routes';
+  static const noPopularRoutes = 'No popular routes yet';
+  static const citiesOnWay = 'Cities on the way';
+  static const noCitiesOnWay = 'No cities on the way listed yet';
   static const samePlace = 'From and To must be different places';
   static const dateSheetTitle = 'Date of journey';
   static const dateSheetBody = 'Today up to 90 days ahead';

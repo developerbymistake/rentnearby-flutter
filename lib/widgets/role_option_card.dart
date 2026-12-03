@@ -36,7 +36,7 @@ class RoleVisuals {
 
   static String iconAsset(String key) => switch (key) {
         UserRoleKeys.stayOwner => '${_dir}camping.png',
-        UserRoleKeys.taxiDriver => '${_dir}taxi.png',
+        UserRoleKeys.taxiDriver => 'assets/images/design/hub/yellow_taxi.png',
         _ => '${_dir}luggage.png',
       };
 
@@ -77,8 +77,11 @@ class RoleOptionCard extends StatelessWidget {
   final bool isCurrent;
   final VoidCallback? onTap;
 
+  final bool onboarding;
+
   const RoleOptionCard({
     super.key,
+    this.onboarding = false,
     required this.role,
     this.selected = false,
     this.isCurrent = false,
@@ -99,6 +102,7 @@ class RoleOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (onboarding) return _OnbRoleCard(role: role, selected: selected, onTap: onTap);
     return AuthRoleCard(
       tone: listingToneOf(role.key),
       art: RoleVisuals.iconAsset(role.key),
@@ -108,6 +112,80 @@ class RoleOptionCard extends StatelessWidget {
       badge: isCurrent && !selected ? 'CURRENT' : null,
       dimmed: isCurrent && !selected,
       onTap: onTap,
+    );
+  }
+}
+
+class _OnbRoleCard extends StatelessWidget {
+  const _OnbRoleCard({required this.role, required this.selected, required this.onTap});
+
+  final RoleModel role;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  static const Color _shadow = Color(0x593A5160);
+  static const Color _halo = Color(0x33FFFFFF);
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = RoleOptionCard.listingToneOf(role.key);
+    final seeker = identical(tone, ListingTone.indigo);
+    return Tap3D(
+      onTap: onTap,
+      label: '${role.name}. ${role.description}',
+      selected: selected,
+      exclude: true,
+      child: Container(
+        padding: DS.sym(h: 14, v: 14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: seeker ? [tone.g2, tone.g1] : [tone.g1, tone.g2],
+          ),
+          borderRadius: DS.circular(22),
+          boxShadow: DS.shadows(const [BoxShadow(color: _shadow, offset: Offset(1.1, 4), blurRadius: 8)]),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: -DS.s(6),
+              top: -DS.s(6),
+              child: Container(
+                width: DS.s(90),
+                height: DS.s(90),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: _halo),
+              ),
+            ),
+            Row(
+              children: [
+                ExcludeSemantics(child: Image.asset(RoleVisuals.iconAsset(role.key), width: DS.s(78), height: DS.s(78), fit: BoxFit.contain)),
+                Gap.h(14),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(role.name, style: Ink3D.text(16, FontWeight.w700, Colors.white, letterSpacing: 0)),
+                      Text(role.description, style: Ink3D.text(11.5, FontWeight.w500, Colors.white, height: 1.35, letterSpacing: 0)),
+                    ],
+                  ),
+                ),
+                if (selected) ...[
+                  Gap.h(10),
+                  Container(
+                    width: DS.s(26),
+                    height: DS.s(26),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: Icon(Icons.check_rounded, size: DS.s(18), color: OnbLook.navy),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

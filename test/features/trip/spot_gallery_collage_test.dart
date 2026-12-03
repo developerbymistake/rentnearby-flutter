@@ -116,6 +116,8 @@ void main() {
     await t.tap(find.text('Retry'));
     expect(retried, 1);
     await t.pumpWidget(host(SpotGalleryState.ready));
-    expect(find.text('Gallery'), findsNothing);
+    expect(find.text('Gallery'), findsOneWidget);
+    expect(find.text('No gallery photos yet.'), findsOneWidget);
+    expect(find.text('0 photos'), findsNothing);
   });
 }

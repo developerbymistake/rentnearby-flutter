@@ -71,16 +71,14 @@ the global `Get.toNamed` navigator on top of everything, unaffected by which tab
 
 **Home tab root**: Rooms and Plots were removed on 2026-11-06 (no Rooms/Plots tabs, explore screens, listing screens or Go Live). Home shows the Trip card, the Stays and Taxis rails and recently added stays; its banner is an auto-sliding Stay/Taxi owner carousel (`home_owner_carousel.dart`) whose slides and copy follow the role (see "Roles").
 
-Because `IndexedStack` never disposes inactive tabs, a `showModalBottomSheet` opened from a tab-root
-screen's own `context` (e.g. `LocationSwitchSheet`, `LocationSearchSheet`, the stay/taxi detail
-sheets) resolves to that tab's *local* Navigator and stays pushed on its stack in the background if
-the user switches tabs without dismissing it — reappearing exactly as left when they switch back
-(`showDialog` is unaffected; it defaults to the root navigator). `MainScreen` guards against this with
-an `ever(_auth.tabIndex, ...)` worker (`_tabLeaveWorker`) that pops any stray route off the tab being
-left via `tabKeys[...]`. This reacts to `tabIndex` itself rather than patching individual tab-switch
-call sites (bottom nav taps, back-press, push-notification routing, Home screen CTAs all mutate
-`tabIndex.value` directly), so it covers all of them by construction — keep it that way rather than
-adding one-off dismiss calls at new call sites.
+**Every bottom sheet opens above the bottom bar** (2026-12-03): `AppSheet.show` and `SheetFrame.show` default to the
+root navigator, so the scrim covers the whole screen and the tabs sit behind it. Never pass `useRootNavigator: false`
+(guarded by `test/regression/sheet_host_guard_test.dart`). A sheet opened from inside a tab is remembered as a shell
+sheet; because it is not on that tab's stack, `AppSheet.dismissShellSheets()` closes it on a tab switch
+(`MainScreen`'s `ever(_auth.tabIndex, ...)` worker `_tabLeaveWorker`), a shell change, explicit logout and a tab-local
+Stay map push; `AppSheet.hasShellSheet` keeps the tour off it. The same worker still pops pages left on the tab's own
+Navigator (the Stay map). React to `tabIndex` itself rather than adding dismiss calls at tab-switch call sites. Inside a
+sheet, use the sheet's own context to pop; after an `await`, check `mounted` (not a captured navigator) before popping.
 
 **Networking**: a single `Dio` instance wrapped in the static `ApiService`
 (`lib/services/api_service.dart`) — no repository-per-Dio-instance pattern. An `InterceptorsWrapper`
@@ -131,7 +129,7 @@ Business onboarding (Stay/Taxi only): `DistrictModel.businessOnboardingEnabled` 
 **Pin/radius mechanics** (client-side only; shared by Stay/Taxi/Jobs setup): pin placement is capped to 500m from the
 user's live GPS fix (`add_listing_location_mixin.dart`, kept as the shared pin mixin) against a client-computed
 distance. Radius is a fixed chip selector, `AppConstants.radiusOptions = [1.0, 6.0, 12.0, 20.0]`
-(km), not a slider; the default is `AppConstants.defaultRadiusKm = 20` (owner Change 17, 2026-11-24). The Stay map is distance based: `/stays/nearby?latitude&longitude&radius[&stayTypeId]` and `/stays/nearest` (100 km cap), no district, cityKey or Atlas. `PlaceSearchBar` (Photon, `ExploreLocationSearchMixin` + `NearbyCentreController`) replaces the city pill on the Stay map and Stay listing; `LocationSwitchSheet`/`LocationPill` are kept but unused there. Sheets lift above the dock via `DockLift` (`Sheet3D`, `SheetFrame`, `showDockSheet`). New icon constants in `ListingArt`: `stay` (house), `antenna`, `hotSprings`, `potOfFood`, `paw`, `pushpin` (travel3d Fluent 3D). `explore_location_search_mixin.dart` and `LocationSearchSheet` are shared by Stay, Taxi and Jobs search.
+(km), not a slider; the default is `AppConstants.defaultRadiusKm = 20` (owner Change 17, 2026-11-24). The Stay map is distance based: `/stays/nearby?latitude&longitude&radius[&stayTypeId]` and `/stays/nearest` (100 km cap), no district, cityKey or Atlas. `PlaceSearchBar` (Photon, `ExploreLocationSearchMixin` + `NearbyCentreController`) replaces the city pill on the Stay map and Stay listing; `LocationSwitchSheet`/`LocationPill` are kept but unused there. Sheets (`Sheet3D`, `SheetFrame`, `showDockSheet`) cover the dock and sit on the screen bottom or the keyboard through the `AppSheet` host. New icon constants in `ListingArt`: `stay` (house), `antenna`, `hotSprings`, `potOfFood`, `paw`, `pushpin` (travel3d Fluent 3D). `explore_location_search_mixin.dart` and `LocationSearchSheet` are shared by Stay, Taxi and Jobs search.
 
 **Maps**: `maplibre_gl` (not Google Maps) using a custom style at `assets/map_style.json`. Map-related
 tuning constants (clustering radius, max markers, last-resort fallback centre) live in

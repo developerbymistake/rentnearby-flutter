@@ -27,9 +27,11 @@ class FriendRow extends StatelessWidget {
     final sub = line ?? person.homeCity ?? '';
     return Container(
       margin: DS.gapInsets(l: 20, r: 20, b: 10),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(20), boxShadow: ProfileLook.cardShadow),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ProfileLook.cardRadius), boxShadow: ProfileLook.cardShadow),
       child: LayoutBuilder(builder: (context, box) {
-        final stack = actions.isNotEmpty && (box.maxWidth < DS.s(stackBelow) || scale > stackScale);
+        // Two buttons never share the line with the name: they would cut it.
+        final stack = actions.isNotEmpty && (actions.length > 1 || box.maxWidth < DS.s(stackBelow) || scale > stackScale);
+        final fill = actions.length > 1 && box.maxWidth >= DS.s(stackBelow) && scale <= stackScale;
         final text = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -46,7 +48,10 @@ class FriendRow extends StatelessWidget {
             if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
             if (stack) ...[
               Gap.v(10),
-              Wrap(spacing: DS.gh(8), runSpacing: DS.gv(8), children: actions),
+              if (fill)
+                Row(children: [for (var i = 0; i < actions.length; i++) ...[if (i > 0) Gap.h(10), Expanded(child: actions[i])]])
+              else
+                Wrap(spacing: DS.gh(8), runSpacing: DS.gv(8), children: actions),
             ],
           ],
         );
@@ -56,7 +61,10 @@ class FriendRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: stack ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
-              BuddyAvatar(initial: person.initial, seed: person.userId, photoUrl: person.photoUrl),
+              SizedBox.square(
+                dimension: DS.s(ProfileLook.avatarRow),
+                child: FittedBox(child: BuddyAvatar(initial: person.initial, seed: person.userId, photoUrl: person.photoUrl)),
+              ),
               Gap.h(12),
               Expanded(child: text),
               if (!stack && actions.isNotEmpty) ...[
@@ -85,7 +93,7 @@ class FriendRow extends StatelessWidget {
 
 enum RowPillLook { primary, neutral, outline }
 
-/// Small pill on a row (mock `.ab i`, `.mg`): Accept / Withdraw = gradient, Decline = grey, Message = outline.
+/// Small pill on a row (mock `.ab i`, `.mg`): Accept = gradient, Decline / Withdraw = grey, Message = outline.
 class RowPill extends StatelessWidget {
   const RowPill({super.key, required this.label, required this.onTap, this.look = RowPillLook.primary});
 
@@ -93,7 +101,7 @@ class RowPill extends StatelessWidget {
   final VoidCallback? onTap;
   final RowPillLook look;
 
-  static const double height = 36;
+  static const double height = ControlSizes.smallPill;
   static const double font = 13;
 
   @override

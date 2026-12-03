@@ -177,26 +177,31 @@ void main() {
       expect(find.text('Nainital trip'), findsNothing);
     });
 
-    testWidgets('an empty tab is not shown: no created plans -> only Joined and Past, Joined selected', (tester) async {
+    testWidgets('an empty tab stays: no created plans -> all three tabs, Joined selected first', (tester) async {
       _serve(mine: const []);
       await _pump(tester, _hub(OutingKind.plan));
       final seg = tester.widget<ToneSegmentControl>(find.byKey(OutingHubPage.tabsKey));
-      expect(seg.labels, [OutingStrings.tabJoined, OutingStrings.tabPast]);
-      expect(seg.selected, 0);
+      expect(seg.labels, [OutingStrings.tabMyTrips, OutingStrings.tabJoined, OutingStrings.tabPast]);
+      expect(seg.selected, 1);
       expect(find.text('Kasol plan'), findsOneWidget);
-      expect(find.textContaining('No trips'), findsNothing);
+      await _tapTab(tester, OutingStrings.tabMyTrips);
+      expect(find.text(OutingStrings.noDatedOnes), findsOneWidget);
+      expect(find.text(OutingStrings.noOpenOnes), findsOneWidget);
     });
 
-    testWidgets('all three empty: the block hides (no title, no tabs, no empty line); the long start line shows', (tester) async {
+    testWidgets('all three empty: title, tabs and both groups stay with one line each', (tester) async {
       _serveEmpty();
       await _pump(tester, _hub(OutingKind.plan));
-      expect(find.byKey(OutingHubPage.blockKey), findsNothing);
-      expect(find.byKey(OutingHubPage.tabsKey), findsNothing);
-      expect(find.text(OutingStrings.yourTrips), findsNothing);
-      expect(find.text(OutingStrings.noTripsYet), findsNothing);
+      expect(find.byKey(OutingHubPage.blockKey), findsOneWidget);
+      expect(find.byKey(OutingHubPage.tabsKey), findsOneWidget);
+      expect(find.text(OutingStrings.yourTrips), findsOneWidget);
+      expect(find.text(OutingStrings.noDatedOnes), findsOneWidget);
+      expect(find.text(OutingStrings.noOpenOnes), findsOneWidget);
       expect(find.byKey(OutingHubPage.loadingKey), findsNothing);
       expect(find.byKey(OutingHubPage.errorKey), findsNothing);
       expect(find.text(OutingStrings.planCardLine), findsOneWidget);
+      await _tapTab(tester, OutingStrings.tabPast);
+      expect(find.text(OutingStrings.pastEmpty(OutingKind.plan)), findsOneWidget);
     });
 
     testWidgets('loading: skeleton while the first page is on its way', (tester) async {
@@ -245,6 +250,8 @@ void main() {
         return c.params?['cursor'] == null ? _page(first, next: 'k2') : _page([cardJson('z9', title: 'Plan from page two')]);
       });
       await _pump(tester, _hub(OutingKind.plan));
+      // Rows are built lazily, so scroll down to the 4th card.
+      await tester.scrollUntilVisible(find.byKey(OutingHubPage.cardKey('a3')), 150, scrollable: find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first);
       expect(find.byKey(OutingHubPage.cardKey('a3')), findsOneWidget);
       for (var i = 0; i < 8 && find.text('Plan from page two').evaluate().isEmpty; i++) {
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
@@ -345,11 +352,13 @@ void main() {
       expect(find.text('create page'), findsOneWidget);
     });
 
-    testWidgets('no events at all: the block hides, the long start line shows', (tester) async {
+    testWidgets('no events at all: title and Dates set stay with one line, no open-dates group', (tester) async {
       _serveEmpty();
       await _pump(tester, _hub(OutingKind.event));
-      expect(find.byKey(OutingHubPage.blockKey), findsNothing);
-      expect(find.text(TripStringsHub.yourEvents), findsNothing);
+      expect(find.byKey(OutingHubPage.blockKey), findsOneWidget);
+      expect(find.text(TripStringsHub.yourEvents), findsOneWidget);
+      expect(find.text(OutingStrings.noDatedOnes), findsOneWidget);
+      expect(find.byKey(OutingHubPage.datesOpenKey), findsNothing);
       expect(find.text(OutingStrings.eventCardLine), findsOneWidget);
     });
   });

@@ -164,10 +164,10 @@ void main() {
     expect(find.byKey(const ValueKey('notifications_blank')), findsNothing);
   });
 
-  testWidgets('both lists empty: blank under the header, no empty text (hide-empty rule)', (t) async {
+  testWidgets('both lists empty: one short line under the header', (t) async {
     await _open(t);
     expect(find.byKey(const ValueKey('notifications_blank')), findsOneWidget);
-    expect(find.textContaining('No notifications'), findsNothing);
+    expect(find.text('No notifications yet.'), findsOneWidget);
   });
 
   testWidgets('buddy request row marks read and opens Requests', (t) async {

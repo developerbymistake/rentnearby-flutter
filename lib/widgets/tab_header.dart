@@ -7,18 +7,23 @@ import '../controllers/chat_controller.dart';
 import '../controllers/notification_controller.dart';
 import '../design/design.dart';
 import '../features/social/c/chat/rooms_controller.dart';
+import '../features/trip/widgets/hub/hub_tokens.dart';
 import '../features/trip/enquiries/my_enquiry_count_controller.dart';
 
 double _u(double v) => DS.s(v, scaled: false);
 
 class TabHeaderIcons extends StatelessWidget {
-  const TabHeaderIcons({super.key, this.onSettings, this.settingsOnly = false, this.eyePill});
+  const TabHeaderIcons({super.key, this.onSettings, this.settingsOnly = false, this.eyePill, this.onDark = false, this.bellOnly = false});
+
+  /// No Chats and no Enquiries button (the second traveller tab).
+  final bool bellOnly;
 
   static const Key settingsKey = ValueKey('tab_header_settings');
   static Color get gearTint => ListingPalette.coral.g1;
 
   final VoidCallback? onSettings;
   final bool settingsOnly;
+  final bool onDark;
 
   /// Optional pill left of the gear (own profile P1: the profile views count).
   final Widget? eyePill;
@@ -39,7 +44,7 @@ class TabHeaderIcons extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = onSettings;
     if (settingsOnly && settings != null) {
-      final gear = _TabHeaderIcon(key: settingsKey, asset: ListingArt.gear, label: 'Settings', unread: null, onTap: settings, tint: gearTint);
+      final gear = _TabHeaderIcon(key: settingsKey, asset: ListingArt.gear, label: 'Settings', unread: null, onTap: settings, tint: gearTint, onDark: onDark);
       final pill = eyePill;
       return Padding(
         padding: EdgeInsets.only(bottom: _u(2)),
@@ -52,25 +57,29 @@ class TabHeaderIcons extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _TabHeaderIcon(
+            onDark: onDark,
             asset: ListingArt.bell,
             label: 'Notifications',
             unread: _read(_count<NotificationController>((c) => c.unreadCount)),
             onTap: () => Get.toNamed(AppRoutes.notifications),
           ),
-          SizedBox(width: _u(10)),
+          if (!bellOnly) SizedBox(width: _u(10)),
+          if (!bellOnly)
           _TabHeaderIcon(
+            onDark: onDark,
             asset: ListingArt.speechBalloon,
             label: 'Chats',
             unread: _chatCount(),
             onTap: () => Get.toNamed(AppRoutes.chatsList),
           ),
-          if (Get.isRegistered<AuthController>())
+          if (!bellOnly && Get.isRegistered<AuthController>())
             Obx(() {
               final auth = Get.find<AuthController>();
               if (auth.shellKind.value != ShellKind.seeker || !auth.canUseTravellerFeatures) return const SizedBox.shrink();
               return Padding(
                 padding: EdgeInsets.only(left: _u(10)),
                 child: _TabHeaderIcon(
+                  onDark: onDark,
                   asset: ListingArt.clipboard,
                   label: 'Enquiries',
                   unread: _read(_count<MyEnquiryCountController>((c) => c.offers)),
@@ -81,7 +90,7 @@ class TabHeaderIcons extends StatelessWidget {
           if (onSettings != null)
             Padding(
               padding: EdgeInsets.only(left: _u(10)),
-              child: _TabHeaderIcon(key: settingsKey, asset: ListingArt.gear, label: 'Settings', unread: null, onTap: onSettings!, tint: gearTint),
+              child: _TabHeaderIcon(key: settingsKey, asset: ListingArt.gear, label: 'Settings', unread: null, onTap: onSettings!, tint: gearTint, onDark: onDark),
             ),
         ],
       ),
@@ -90,8 +99,9 @@ class TabHeaderIcons extends StatelessWidget {
 }
 
 class _TabHeaderIcon extends StatelessWidget {
-  const _TabHeaderIcon({super.key, required this.asset, required this.label, required this.unread, required this.onTap, this.tint});
+  const _TabHeaderIcon({super.key, required this.asset, required this.label, required this.unread, required this.onTap, this.tint, this.onDark = false});
 
+  final bool onDark;
   final String asset;
   final String label;
   final int Function()? unread;
@@ -106,6 +116,7 @@ class _TabHeaderIcon extends StatelessWidget {
       semanticsLabel: label,
       scaled: false,
       tint: tint,
+      onDark: onDark,
       onTap: onTap,
       badge: count == null
           ? null
@@ -129,11 +140,15 @@ class TabHeader extends StatelessWidget {
     this.onSettings,
     this.settingsOnly = false,
     this.eyePill,
+    this.bellOnly = false,
     this.subtitleChild,
+    this.onDark = false,
   }) : assert(subtitle == null || subtitleChild == null);
 
   final String title;
   final String? subtitle;
+
+  final bool onDark;
 
   /// A widget in the subtitle place (instead of the [subtitle] line).
   final Widget? subtitleChild;
@@ -141,11 +156,13 @@ class TabHeader extends StatelessWidget {
   final VoidCallback? onSettings;
   final bool settingsOnly;
   final Widget? eyePill;
+  final bool bellOnly;
 
   static TextStyle get subtitleStyle => Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0, scaled: false);
 
   @override
   Widget build(BuildContext context) {
+    final lineStyle = onDark ? subtitleStyle.copyWith(color: BlueHeaderLook.line) : subtitleStyle;
     return ColoredBox(
       color: color,
       child: Padding(
@@ -165,24 +182,24 @@ class TabHeader extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(title, maxLines: 1, style: Ink3D.text(28, FontWeight.w700, Ink3D.title, height: 1.25, scaled: false)),
+                        child: Text(title, maxLines: 1, style: Ink3D.text(28, FontWeight.w700, onDark ? Colors.white : Ink3D.title, height: 1.25, scaled: false)),
                       ),
                     ),
                     if (subtitle case final line?)
                       Padding(
                         padding: EdgeInsets.only(top: _u(3)),
-                        child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: subtitleStyle),
+                        child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: lineStyle),
                       )
                     else if (subtitleChild case final slot?)
                       Padding(
                         padding: EdgeInsets.only(top: _u(3)),
-                        child: DefaultTextStyle.merge(style: subtitleStyle, maxLines: 1, overflow: TextOverflow.ellipsis, child: slot),
+                        child: DefaultTextStyle.merge(style: lineStyle, maxLines: 1, overflow: TextOverflow.ellipsis, child: slot),
                       ),
                   ],
                 ),
               ),
               SizedBox(width: _u(10)),
-              TabHeaderIcons(onSettings: onSettings, settingsOnly: settingsOnly, eyePill: eyePill),
+              TabHeaderIcons(onSettings: onSettings, settingsOnly: settingsOnly, eyePill: eyePill, onDark: onDark, bellOnly: bellOnly),
             ],
           ),
         ),
@@ -229,6 +246,74 @@ class TabHeaderFrame extends StatelessWidget {
             eyePill: eyePill,
           ),
           Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: child)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Home and the 2nd tab ONLY: pinned deep blue header, page as a rounded sheet on the Trips-tab gradient.
+class BlueTabFrame extends StatelessWidget {
+  const BlueTabFrame(
+      {super.key, required this.title, required this.child, this.subtitle, this.subtitleChild, this.headerBottom, this.onSettings, this.bellOnly = false})
+      : assert(subtitle == null || subtitleChild == null);
+
+  static const Key headerKey = ValueKey('blue_header');
+  static const Key sheetKey = ValueKey('blue_sheet');
+
+  final String title;
+  final String? subtitle;
+  final Widget? subtitleChild;
+
+  final Widget? headerBottom;
+  final VoidCallback? onSettings;
+  final bool bellOnly;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = DS.s(BlueHeaderLook.sheetRadius);
+    return KitStatusBar(
+      lightIcons: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
+            key: headerKey,
+            clipBehavior: Clip.none,
+            fit: StackFit.passthrough,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: -radius,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(gradient: BlueHeaderLook.base),
+                  child: DecoratedBox(decoration: BoxDecoration(gradient: BlueHeaderLook.glow)),
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TabHeader(
+                      title: title, subtitle: subtitle, subtitleChild: subtitleChild, color: Colors.transparent, onSettings: onSettings, onDark: true, bellOnly: bellOnly),
+                  ?headerBottom,
+                ],
+              ),
+            ],
+          ),
+          Expanded(
+            child: ClipRRect(
+              key: sheetKey,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(gradient: HubTokens.pageGradient),
+                child: Material(type: MaterialType.transparency, child: MediaQuery.removePadding(context: context, removeTop: true, child: child)),
+              ),
+            ),
+          ),
         ],
       ),
     );

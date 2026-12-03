@@ -21,10 +21,10 @@ void main() {
       expect(live.args, {OutingRouteArgs.tripId: 't1', OutingRouteArgs.openRequests: true});
     });
 
-    test('a deleted trip push opens its page, which shows the gone state', () {
+    test('a deleted trip push opens My Trips, never the deleted page', () {
       final live = AppRoutes.liveTarget('/my-trips', {'deletedTripId': 't9'})!;
-      expect(live.route, OutingRouteNames.page);
-      expect(live.args, {OutingRouteArgs.tripId: 't9'});
+      expect(live.route, OutingRouteNames.myOutings);
+      expect(live.args, isNull);
     });
 
     test('no trip id: My Trips, and an old invite without a trip goes to the inbox', () {

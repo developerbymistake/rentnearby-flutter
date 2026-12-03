@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../../config/profile_photo_strings.dart';
@@ -7,7 +8,7 @@ import '../../../../controllers/profile_photo_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../utils/app_toast.dart';
 import '../../../../widgets/profile_photo_circle.dart';
-import '../../../buddy/shared/buddy_look.dart';
+import '../../../buddy/shared/widgets/buddy_bottom_bar.dart';
 import '../../../buddy/shared/widgets/buddy_page.dart';
 import '../../shared/social_formats.dart';
 import '../../shared/social_models.dart';
@@ -23,8 +24,8 @@ import 'edit_profile_sheets.dart';
 import 'home_city_sheet.dart';
 import 'place_picker_sheet.dart';
 
-/// P3: our real fields as row cards. A missing field shows a green Add and its +% pill, the ring grows as fields fill;
-/// Save (top right) stays grey until something changes and the existing Save rule passes.
+/// P3: deep blue top with the photo and completion bar, one card for the basics, one card per other field. A missing
+/// field shows a dashed add row with its +% pill; Save is pinned below and stays off until the existing rule passes.
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -39,6 +40,7 @@ class EditProfileScreen extends StatefulWidget {
   static const Key skillsKey = ValueKey('edit_row_skills');
   static const Key placesKey = ValueKey('edit_row_places');
   static const Key ringKey = ValueKey('edit_ring');
+  static const Key coverKey = ValueKey('edit_cover');
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -48,8 +50,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final String _tag = 'edit-profile-${identityHashCode(this)}';
   late final EditProfileController c = Get.put(EditProfileController(), tag: _tag);
 
+  final ValueNotifier<bool> _scrolled = ValueNotifier(false);
+
+  static const Color _progress = Color(0xFF34D399);
+
   @override
   void dispose() {
+    _scrolled.dispose();
     Get.delete<EditProfileController>(tag: _tag);
     super.dispose();
   }
@@ -81,185 +88,281 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     EditProfileSheets.name(context, c);
   }
 
-  Widget _saveButton() => Obx(() => Padding(
-        padding: DS.gapInsets(l: 8),
-        child: WhitePillButton(
-          key: EditProfileScreen.saveKey,
-          tone: ProfileLook.tone,
-          label: ProfileStrings.save,
-          onGradient: true,
-          enabled: c.canSave,
-          height: ProfileLook.headerPill,
-          fontSize: ProfileLook.headerPillFont,
-          expand: false,
-          onTap: _save,
-        ),
-      ));
+  Widget _saveBar() => BuddyBottomBar(
+        children: [
+          Obx(() => GradientPillButton(
+                key: EditProfileScreen.saveKey,
+                tone: ProfileLook.tone,
+                label: ProfileStrings.save,
+                enabled: c.canSave,
+                height: 52,
+                onTap: _save,
+              )),
+        ],
+      );
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) _scrolled.value = n.metrics.pixels > 0;
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
     return Obx(() {
       final p = c.original.value;
-      return BuddyPage(
-        title: ProfileStrings.editProfile,
-        trailing: [if (p != null) _saveButton()],
-        body: p == null
-            ? (c.loadFailed.value || !c.loading.value
-                ? Padding(
-                    padding: DS.gapInsets(t: 40),
-                    child: StateCard.error(title: SocialStringsA.profileLoadFailed, actionLabel: SocialStrings.retry, onAction: c.reload),
-                  )
-                : Padding(padding: DS.gapInsets(l: 20, t: 12, r: 20), child: SkeletonBox(height: DS.s(160), borderRadius: DS.circular(28))))
-            : _form(p),
-      );
-    });
-  }
-
-  Widget _photo() {
-    final photo = ProfilePhotoController.ensure();
-    final auth = Get.find<AuthController>();
-    final inner = DS.s(ProfileLook.ringEdit - 2 * (CompletionRing.stroke + CompletionRing.border));
-    return Obx(() {
-      final busy = photo.busy.value;
-      final failed = photo.failed.value && photo.localPath.value != null;
-      final hasPhoto = auth.user.value?.profilePhotoUrl != null;
-      final percent = ProfileCompletion.percent(ProfileCompletion.filled(
-        hasPhoto: hasPhoto,
-        about: c.about.value,
-        interests: c.interests.length,
-        skills: c.skills.length,
-        places: c.places.length,
-        homeCity: c.homeCity.value,
-      ));
-      final p = c.original.value;
-      return Column(
-        children: [
-          Gap.v(12),
-          Tap3D(
-            onTap: busy ? null : () => failed ? photo.retryChange() : photo.change(context),
-            label: ProfileStrings.changePhoto,
-            exclude: true,
-            child: CompletionRing(
-              key: EditProfileScreen.ringKey,
-              percent: percent,
-              size: ProfileLook.ringEdit,
-              child: ProfilePhotoCircle(
-                size: inner,
-                url: auth.user.value?.profilePhotoUrl,
-                localPath: busy ? photo.localPath.value : null,
-                placeholderPath: photo.placeholderPath,
-                busy: busy,
-                failed: failed,
-                ring: false,
-                failColor: ListingTone.coral.g1,
-                fallback: DecoratedBox(
-                  decoration: BoxDecoration(gradient: ProfileLook.tone.gradient),
-                  child: Center(child: Text(p?.initial ?? '', style: Ink3D.text(36, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0))),
-                ),
+      if (p == null) {
+        return BuddyPage(
+          title: ProfileStrings.editProfile,
+          body: c.loadFailed.value || !c.loading.value
+              ? Padding(
+                  padding: DS.gapInsets(t: 40),
+                  child: StateCard.error(title: SocialStringsA.profileLoadFailed, actionLabel: SocialStrings.retry, onAction: c.reload),
+                )
+              : Padding(padding: DS.gapInsets(l: 20, t: 12, r: 20), child: SkeletonBox(height: DS.s(160), borderRadius: DS.circular(28))),
+        );
+      }
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: ModuleHeader.lightIcons,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: BuddyPage(
+            title: ProfileStrings.editProfile,
+            header: const SizedBox.shrink(),
+            body: _form(p, top),
+            bottomBar: _saveBar(),
+            // The blue top scrolls away; the status bar keeps its dark band so its white icons stay readable.
+            overlay: Positioned(
+              left: 0,
+              top: 0,
+              right: 0,
+              height: top,
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _scrolled,
+                builder: (_, on, _) => on ? const ColoredBox(color: DesignColors.brandNavy) : const SizedBox.shrink(),
               ),
             ),
           ),
-          Gap.v(6),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: DS.gh(18),
-            children: [
-              _link(ProfileStrings.changePhoto, busy ? null : () => photo.change(context), ProfileLook.tagInk, key: EditProfileScreen.changePhotoKey),
-              if (hasPhoto)
-                _link(ProfilePhotoStrings.remove, busy ? null : photo.remove, BuddyLook.note[NoteToneColor.danger]!.$2, key: EditProfileScreen.removePhotoKey),
-            ],
-          ),
-          Gap.v(8),
-        ],
+        ),
       );
     });
   }
 
-  Widget _link(String label, VoidCallback? onTap, Color ink, {Key? key}) => Tap3D(
+  Widget _cover(MyProfile p, double top) {
+    final photo = ProfilePhotoController.ensure();
+    final auth = Get.find<AuthController>();
+    final size = DS.s(118);
+    final ring = DS.s(4);
+    return ClipRRect(
+      key: EditProfileScreen.coverKey,
+      borderRadius: DS.br(const BorderRadius.vertical(bottom: Radius.circular(32))),
+      child: OnbBlue(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(DS.s(16), top + OnbLook.headerGap, DS.s(16), DS.s(20)),
+          child: Obx(() {
+            final busy = photo.busy.value;
+            final failed = photo.failed.value && photo.localPath.value != null;
+            final hasPhoto = auth.user.value?.profilePhotoUrl != null;
+            final percent = ProfileCompletion.percent(ProfileCompletion.filled(
+              hasPhoto: hasPhoto,
+              about: c.about.value,
+              interests: c.interests.length,
+              skills: c.skills.length,
+              places: c.places.length,
+              homeCity: c.homeCity.value,
+            ));
+            final tapPhoto = busy ? null : () => failed ? photo.retryChange() : photo.change(context);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: DS.gv(18)),
+                      child: Tap3D(
+                        onTap: tapPhoto,
+                        label: ProfileStrings.changePhoto,
+                        exclude: true,
+                        child: SizedBox.square(
+                          dimension: size,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.all(ring),
+                                decoration: const BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle),
+                                child: ProfilePhotoCircle(
+                                  size: size - 2 * ring,
+                                  url: auth.user.value?.profilePhotoUrl,
+                                  localPath: busy ? photo.localPath.value : null,
+                                  placeholderPath: photo.placeholderPath,
+                                  busy: busy,
+                                  failed: failed,
+                                  ring: false,
+                                  failColor: ListingTone.coral.g1,
+                                  fallback: ColoredBox(
+                                    color: BrightCard.pairs[2].end,
+                                    child: Center(child: Text(p.initial, style: Ink3D.text(36, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0))),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 0,
+                                bottom: DS.s(2),
+                                child: Container(
+                                  width: DS.s(38),
+                                  height: DS.s(38),
+                                  decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.whiteBtn)),
+                                  child: const Center(child: Art3D(asset: ListingArt.camera, size: 24, shadowBlur: 2, shadowOffset: Offset(1, 2))),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: OnbHeaderButton(
+                        icon: Icons.chevron_left_rounded,
+                        label: MaterialLocalizations.of(context).backButtonTooltip,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                  ],
+                ),
+                Gap.v(4),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: DS.gh(18),
+                  children: [
+                    _link(ProfileStrings.changePhoto, busy ? null : () => photo.change(context), key: EditProfileScreen.changePhotoKey),
+                    if (hasPhoto) _link(ProfilePhotoStrings.remove, busy ? null : photo.remove, key: EditProfileScreen.removePhotoKey),
+                  ],
+                ),
+                Gap.v(6),
+                Column(
+                  key: EditProfileScreen.ringKey,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(ProfileStrings.completeLabel(percent), style: Ink3D.text(12, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+                    Gap.v(6),
+                    ClipRRect(
+                      borderRadius: DS.circular(4),
+                      child: LinearProgressIndicator(
+                        value: percent / 100,
+                        minHeight: DS.s(8),
+                        color: _progress,
+                        backgroundColor: DesignColors.onPrimary.withValues(alpha: 0.22),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _link(String label, VoidCallback? onTap, {Key? key}) => Tap3D(
         tapKey: key,
         onTap: onTap,
         label: label,
         exclude: true,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: DS.s(KitMetrics.touch)),
-          child: Center(widthFactor: 1, child: Text(label, style: Ink3D.text(14, FontWeight.w700, ink, letterSpacing: 0))),
+          child: Center(widthFactor: 1, child: Text(label, style: Ink3D.text(14, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0))),
         ),
       );
 
-  Widget _form(MyProfile p) {
+  Widget _card(Widget child) => Container(
+        margin: DS.gapInsets(l: 16, t: 12, r: 16),
+        padding: DS.sym(h: 16, v: 6),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ProfileLook.cardRadius), boxShadow: ProfileLook.cardShadow),
+        child: child,
+      );
+
+  Widget _form(MyProfile p, double top) {
     final age = SeekerProfileScreen.ageOf(p.birthMonth, p.birthYear);
     return Obx(() {
       final home = c.homeCity.value;
       final about = c.about.value.trim();
+      final line = Divider(height: 1, thickness: 1, color: Form3D.outline);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _photo(),
-          EditRow(
-            key: EditProfileScreen.nameKey,
-            icon: Icons.person_rounded,
-            label: ProfileStrings.name,
-            value: c.name.value.trim().isEmpty ? null : c.name.value.trim(),
-            placeholder: SocialStringsA.fullNameHint,
-            locked: c.nameLocked,
-            onTap: _openName,
-          ),
-          EditRow(
-            key: EditProfileScreen.genderKey,
-            icon: Icons.cake_rounded,
-            label: ProfileStrings.genderBirth,
-            value: age == null ? p.gender : '${p.gender}, $age',
-            locked: true,
-            onTap: () => AppToast.info(ProfileStrings.lockedNote),
-          ),
-          EditRow(
-            key: EditProfileScreen.homeKey,
-            icon: Icons.home_rounded,
-            label: ProfileStrings.homeCity,
-            value: home == null || home.isEmpty ? null : PickedHome(city: home, state: c.homeState.value ?? '').label,
-            placeholder: ProfileStrings.addHomeCity,
-            note: ProfileStrings.homeCityNote,
-            gain: ProfileCompletion.weight[ProfileField.homeCity]!,
-            onTap: _pickHome,
-          ),
-          EditRow(
+          _cover(p, top),
+          _card(Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              EditRow(
+                key: EditProfileScreen.nameKey,
+                label: ProfileStrings.name,
+                required: true,
+                value: c.name.value.trim().isEmpty ? null : c.name.value.trim(),
+                placeholder: SocialStringsA.fullNameHint,
+                locked: c.nameLocked,
+                onTap: _openName,
+              ),
+              line,
+              EditRow(
+                key: EditProfileScreen.genderKey,
+                label: ProfileStrings.genderBirth,
+                value: age == null ? p.gender : '${p.gender}, $age',
+                locked: true,
+                onTap: () => AppToast.info(ProfileStrings.lockedNote),
+              ),
+              line,
+              EditRow(
+                key: EditProfileScreen.homeKey,
+                label: ProfileStrings.homeCity,
+                value: home == null || home.isEmpty ? null : PickedHome(city: home, state: c.homeState.value ?? '').label,
+                placeholder: ProfileStrings.addHomeCity,
+                note: ProfileStrings.homeCityNote,
+                gain: ProfileCompletion.weight[ProfileField.homeCity]!,
+                onTap: _pickHome,
+              ),
+            ],
+          )),
+          _card(EditSection(
             key: EditProfileScreen.aboutKey,
-            icon: Icons.edit_note_rounded,
-            label: ProfileStrings.aboutYou,
+            title: ProfileStrings.aboutYou,
+            required: true,
             value: about.isEmpty ? null : about,
             placeholder: ProfileStrings.aboutHint,
             gain: ProfileCompletion.weight[ProfileField.about]!,
             onTap: () => EditProfileSheets.about(context, c),
-          ),
-          EditRow(
+          )),
+          _card(EditSection(
             key: EditProfileScreen.interestsKey,
-            icon: Icons.favorite_rounded,
-            label: ProfileStrings.interestsRow,
-            value: c.interests.isEmpty ? null : c.interests.join(', '),
+            title: ProfileStrings.interestsRow,
+            chips: c.interests.toList(),
             placeholder: ProfileStrings.addInterests,
             gain: ProfileCompletion.weight[ProfileField.interests]!,
             onTap: () => EditProfileSheets.picks(context, c, skills: false),
-          ),
-          EditRow(
+          )),
+          _card(EditSection(
             key: EditProfileScreen.skillsKey,
-            icon: Icons.build_rounded,
-            label: ProfileStrings.skillsRow,
-            value: c.skills.isEmpty ? null : c.skills.join(', '),
+            title: ProfileStrings.skillsRow,
+            chips: c.skills.toList(),
             placeholder: ProfileStrings.addSkills,
             gain: ProfileCompletion.weight[ProfileField.skills]!,
             onTap: () => EditProfileSheets.picks(context, c, skills: true),
-          ),
-          EditRow(
+          )),
+          _card(EditSection(
             key: EditProfileScreen.placesKey,
-            icon: Icons.place_rounded,
-            label: ProfileStrings.placesRow,
-            value: c.places.isEmpty ? null : c.places.join(', '),
+            title: ProfileStrings.placesRow,
+            chips: c.places.toList(),
             placeholder: ProfileStrings.addPlaces,
             gain: ProfileCompletion.weight[ProfileField.places]!,
             onTap: () => EditProfileSheets.places(context, c, pick: PlacePickerSheet.pick),
-          ),
+          )),
           Padding(
-            padding: DS.gapInsets(l: 30, t: 6, r: 30, b: 16),
+            padding: DS.gapInsets(l: 30, t: 14, r: 30),
             child: Text(ProfileStrings.suggested, textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
           ),
         ],
@@ -268,12 +371,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 }
 
-/// One P3 row card (mock `.edr`): icon tile, small label, value (or the grey prompt), and on the right the chevron,
-/// a lock, or for a missing field the green Add and the +% pill.
+Widget _gainPill(int gain) => Container(
+      key: EditRow.gainKey,
+      padding: DS.sym(h: 9, v: 2),
+      decoration: BoxDecoration(color: ProfileLook.addFill, borderRadius: DS.circular(12)),
+      child: Text(ProfileStrings.plusPct(gain), maxLines: 1, style: Ink3D.text(11, FontWeight.w700, ProfileLook.addInk, letterSpacing: 0)),
+    );
+
+Widget _mark({bool locked = false}) => Container(
+      width: DS.s(32),
+      height: DS.s(32),
+      decoration: BoxDecoration(color: locked ? Form3D.fill : ProfileLook.rowIconFill, shape: BoxShape.circle),
+      child: Icon(locked ? Icons.lock_rounded : Icons.edit_rounded, size: DS.s(16), color: locked ? Form3D.hint : ProfileLook.tagInk),
+    );
+
+/// One line of the first card: small label, value (or the grey prompt), then the pencil or lock; a missing field that
+/// counts also shows its +% pill.
 class EditRow extends StatelessWidget {
   const EditRow({
     super.key,
-    required this.icon,
     required this.label,
     required this.onTap,
     this.value,
@@ -281,15 +397,16 @@ class EditRow extends StatelessWidget {
     this.note,
     this.gain,
     this.locked = false,
+    this.required = false,
   });
 
-  final IconData icon;
   final String label;
   final String? value;
   final String? placeholder;
   final String? note;
   final int? gain;
   final bool locked;
+  final bool required;
   final VoidCallback onTap;
 
   static const Key addKey = ValueKey('edit_row_add');
@@ -297,67 +414,103 @@ class EditRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final missing = value == null;
     final g = gain;
-    final Widget trailing;
-    if (locked) {
-      trailing = Icon(Icons.lock_rounded, size: DS.s(16), color: Form3D.hint);
-    } else if (missing && g != null) {
-      trailing = Wrap(
-        spacing: DS.gh(6),
-        runSpacing: DS.gv(4),
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Container(
-            key: addKey,
-            padding: DS.sym(h: 10, v: 3),
-            decoration: BoxDecoration(color: ProfileLook.addFill, borderRadius: DS.circular(12)),
-            child: Text(ProfileStrings.add, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, ProfileLook.addInk, letterSpacing: 0)),
-          ),
-          Container(
-            key: gainKey,
-            padding: DS.sym(h: 8, v: 2),
-            decoration: BoxDecoration(color: ProfileLook.pctFill, borderRadius: DS.circular(11)),
-            child: Text(ProfileStrings.plusPct(g), maxLines: 1, style: Ink3D.text(11, FontWeight.w700, ProfileLook.pctInk, letterSpacing: 0)),
-          ),
-        ],
-      );
-    } else {
-      trailing = Icon(Icons.chevron_right_rounded, size: DS.s(22), color: DesignColors.textDisabled);
-    }
-    return Padding(
-      padding: DS.gapInsets(l: 20, r: 20, b: 10),
-      child: Tap3D(
-        onTap: onTap,
-        label: '$label, ${value ?? placeholder ?? ''}',
-        exclude: true,
-        child: Container(
-          padding: DS.sym(h: 14, v: 13),
-          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(18), boxShadow: ProfileLook.cardShadow),
-          child: Row(
-            children: [
-              Container(
-                width: DS.s(40),
-                height: DS.s(40),
-                decoration: BoxDecoration(color: ProfileLook.rowIconFill, borderRadius: DS.circular(12)),
-                child: Icon(icon, size: DS.s(20), color: ProfileLook.tagInk),
+    return Tap3D(
+      onTap: onTap,
+      label: '$label, ${value ?? placeholder ?? ''}',
+      exclude: true,
+      child: Padding(
+        padding: DS.sym(v: 9),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(OnbLook.labelSpan(label, Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0), required: required), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(value ?? placeholder ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                  if (note != null) Text(note!, style: Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, height: 1.35, letterSpacing: 0)),
+                ],
               ),
-              Gap.h(12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                    Text(value ?? placeholder ?? '',
-                        maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                    if (note != null) Text(note!, style: Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, height: 1.35, letterSpacing: 0)),
-                  ],
+            ),
+            if (!locked && value == null && g != null) ...[Gap.h(8), _gainPill(g)],
+            Gap.h(8),
+            _mark(locked: locked),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A card body of its own: title, then the text or chips with a pencil, or the dashed add row with the +% pill.
+class EditSection extends StatelessWidget {
+  const EditSection({
+    super.key,
+    required this.title,
+    required this.placeholder,
+    required this.gain,
+    required this.onTap,
+    this.value,
+    this.chips = const [],
+    this.required = false,
+  });
+
+  final String title;
+  final String placeholder;
+  final int gain;
+  final String? value;
+  final List<String> chips;
+  final bool required;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = value;
+    final missing = text == null && chips.isEmpty;
+    return Tap3D(
+      onTap: onTap,
+      label: '$title, ${text ?? (chips.isEmpty ? placeholder : chips.join(', '))}',
+      exclude: true,
+      child: Padding(
+        padding: DS.sym(v: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text.rich(OnbLook.labelSpan(title, Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0), required: required))),
+                if (!missing) ...[Gap.h(8), _mark()],
+              ],
+            ),
+            Gap.v(9),
+            if (missing)
+              CustomPaint(
+                key: EditRow.addKey,
+                painter: DashedRRectPainter(
+                  line: Form3D.wash(ProfileLook.tone, 0.45),
+                  fill: DesignColors.surface,
+                  radius: DS.circular(18),
+                  stroke: DS.s(2),
+                  dash: DS.s(7),
+                  gap: DS.s(5),
                 ),
-              ),
-              Gap.h(8),
-              trailing,
-            ],
-          ),
+                child: Padding(
+                  padding: DS.sym(h: 14, v: 12),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('+ $placeholder', style: Ink3D.text(13, FontWeight.w700, ProfileLook.tagInk, letterSpacing: 0))),
+                      Gap.h(8),
+                      _gainPill(gain),
+                    ],
+                  ),
+                ),
+              )
+            else if (text != null)
+              Text(text, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.sub, height: 1.5, letterSpacing: 0))
+            else
+              ProfileChipsSection.chips(chips),
+          ],
         ),
       ),
     );

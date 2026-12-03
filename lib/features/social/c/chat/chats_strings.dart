@@ -10,4 +10,9 @@ abstract final class ChatsStrings {
   static const String more = 'More';
   static const String blockedPeople = 'Blocked people';
   static const String searchHint = 'Search by name or address';
+  static const String noChats = 'No chats yet.';
+  static const String noUnread = 'No unread chats.';
+  static const String noGroups = 'No group chats yet.';
+  static const String noFriendChats = 'No chats with friends yet.';
+  static const String noRequests = 'No chat requests right now.';
 }

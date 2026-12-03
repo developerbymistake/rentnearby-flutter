@@ -331,6 +331,7 @@ abstract final class OutingStrings {
 
   // 6. My Trips, feed, Travel mode.
   static const String tabMyTrips = 'My Trips';
+  static const String myEvents = 'My Events';
   static const String tabJoined = 'Joined';
   static const String tabPast = 'Past';
   static const String chipAll = 'All';
@@ -348,10 +349,11 @@ abstract final class OutingStrings {
   static const String tagReadOnly = 'Read-only';
   static String lockedCard(String when) => 'Locked · $when';
   static const String deleteToUnlock = 'Delete a plan to unlock this one';
-  static const String feedTitle = 'Find friends to travel with';
-  static const String explore = 'Explore';
+  static const String feedTitle = 'Join a Plan';
+  static const String feedSubtitle = 'Plans & events';
+  static const String eventsIn = 'Events in ';
+  static const String changeCity = 'Change';
   static String goingSpots(int going, int left) => '$going going · $left spots';
-  static const String eventsNearYou = 'Events near you';
   static const String otherCities = 'OTHER CITIES';
   static const String travelModeLine = 'Travel mode: Browse events in any city with Plus';
   static const String getPlus = 'Get Plus';
@@ -395,6 +397,19 @@ abstract final class OutingStrings {
   static const String noStaysLine = 'Try again later, or ask your group about a stay.';
   static const String noPickupTitle = 'No pickup point here yet';
   static const String noPickupLine = 'Type where the driver should meet you.';
+
+  // 11. Empty sections: the heading stays, one line under it.
+  static String _things(OutingKind? k) => k == null ? 'plans or events' : '${word(k)}s';
+  static String joinedEmpty(OutingKind? k) => 'You have not joined any ${_things(k)} yet.';
+  static String pastEmpty(OutingKind? k) => 'No past ${_things(k)} yet.';
+  static String feedEmpty(OutingKind? k) => 'No ${_things(k)} here yet.';
+  static const String noDatedOnes = 'Nothing with set dates yet.';
+  static const String noOpenOnes = 'Nothing with open dates yet.';
+  static const String noDetails = 'No details added yet.';
+  static const String noRequests = 'No requests waiting.';
+  static const String noFriendsToInvite = 'No friends to invite yet.';
+  static const String noFriendFound = 'No friend found.';
+  static const String reportNotTold = 'The owner is not told who reported.';
 
   // 12. Common toasts.
   static const String saved = 'Saved';

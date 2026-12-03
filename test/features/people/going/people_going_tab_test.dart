@@ -4,6 +4,8 @@ import 'package:bakhli/features/people/going/people_going_tab.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
+import 'package:bakhli/features/people/people_strings.dart';
+import 'package:bakhli/widgets/empty_section_line.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -74,15 +76,14 @@ void main() {
     expect(find.byType(PersonPortraitCard), findsNWidgets(6));
   });
 
-  testWidgets('D2 empty answer: nothing drawn (hide-empty rule)', (tester) async {
+  testWidgets('empty answer: one line, no art', (tester) async {
     t.when('GET', OutingPaths.people, (_) => envelope(goingPage(0)));
     await pump(tester);
-    final empty = find.byKey(PeopleGoingTab.emptyKey, skipOffstage: false);
-    expect(empty, findsOneWidget);
-    expect(tester.getSize(empty).height, 0);
+    expect(find.byKey(PeopleGoingTab.emptyKey), findsOneWidget);
+    expect(find.byType(EmptySectionLine), findsOneWidget);
+    expect(find.text(PeopleStrings.noneFound), findsOneWidget);
     expect(find.byType(PersonPortraitCard), findsNothing);
     expect(find.byType(LockedPersonCard), findsNothing);
-    expect(find.textContaining('No one'), findsNothing);
     expect(find.byType(Art3D), findsNothing);
   });
 

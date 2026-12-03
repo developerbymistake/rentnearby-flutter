@@ -22,6 +22,7 @@ class ChatRoomHeader extends StatelessWidget {
     this.leading,
     this.nameTrailing,
     this.subtitleLead,
+    this.onTitleTap,
   });
 
   static const double avatar = 46;
@@ -39,6 +40,9 @@ class ChatRoomHeader extends StatelessWidget {
   final Widget? leading;
   final Widget? nameTrailing;
   final Widget? subtitleLead;
+  final VoidCallback? onTitleTap;
+
+  static const Key titleKey = ValueKey('chat_room_header_title');
 
   static Widget tripArt({Key? key, required String art, required Gradient gradient}) => Container(
         key: key,
@@ -66,6 +70,43 @@ class ChatRoomHeader extends StatelessWidget {
         ),
       );
 
+  Widget _title(Widget nameText, Widget? lead) {
+    final row = Row(
+      children: [
+        leading ?? _avatar(),
+        Gap.h(10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                header: true,
+                child: nameTrailing == null
+                    ? nameText
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [Flexible(child: nameText), Gap.h(6), ExcludeSemantics(child: nameTrailing!)],
+                      ),
+              ),
+              if (subtitle.isNotEmpty || lead != null)
+                Row(
+                  children: [
+                    if (lead != null) ...[ExcludeSemantics(child: lead), Gap.h(5)],
+                    Expanded(
+                      child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return onTitleTap == null ? row : Tap3D(tapKey: titleKey, onTap: onTitleTap, child: row);
+  }
+
   @override
   Widget build(BuildContext context) {
     final nameText = FittedBox(
@@ -77,40 +118,12 @@ class ChatRoomHeader extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(10), DS.s(18), DS.s(10)),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: DS.s(IconTitleHeader.button)),
+        constraints: const BoxConstraints(minHeight: IconTitleHeader.button),
         child: Row(
           children: [
-            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: IconTitleHeader.button),
+            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: IconTitleHeader.button, scaled: false),
             Gap.h(12),
-            leading ?? _avatar(),
-            Gap.h(10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: nameTrailing == null
-                        ? nameText
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [Flexible(child: nameText), Gap.h(6), ExcludeSemantics(child: nameTrailing!)],
-                          ),
-                  ),
-                  if (subtitle.isNotEmpty || lead != null)
-                    Row(
-                      children: [
-                        if (lead != null) ...[ExcludeSemantics(child: lead), Gap.h(5)],
-                        Expanded(
-                          child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
+            Expanded(child: _title(nameText, lead)),
             Gap.h(10),
             Builder(
               builder: (c) => ChatRoundButton3D(
@@ -119,6 +132,7 @@ class ChatRoomHeader extends StatelessWidget {
                 tooltip: 'More',
                 tone: tone,
                 size: IconTitleHeader.button,
+                scaled: false,
                 tapKey: moreKey,
               ),
             ),

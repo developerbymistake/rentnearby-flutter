@@ -22,7 +22,7 @@ import '../../../support/owner_fakes.dart';
 import '../../../support/page_keyboard_probe.dart';
 import 'stay_setup_fixtures.dart';
 
-Finder _bar(int page) => find.byWidgetPredicate((w) => w is FlowStepBar && w.count == 7 && w.index == page - 1);
+Finder _bar(int page) => find.byWidgetPredicate((w) => w is OnbProgressBar && w.count == 7 && w.index == page - 1);
 
 Future<void> _settle(WidgetTester t) async {
   for (var i = 0; i < 4; i++) {
@@ -96,7 +96,7 @@ void main() {
   }
 
   void expectRoomFormRequiredTag() {
-    expect(find.text('Room Type'), findsOneWidget);
+    expect(find.text('Room Type *'), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
     expectNoPlanRows();
   }
@@ -538,7 +538,7 @@ void main() {
     setupFor(null);
     await _openSmall(t);
     expect(_bar(1), findsOneWidget);
-    await probePageKeyboardFrames(t, header: find.byIcon(Icons.more_vert_rounded), stepBar: find.byType(FlowStepBar), cta: find.byKey(FlowCta.nextKey), field: find.byType(TextField).first);
+    await probePageKeyboardFrames(t, header: find.byIcon(Icons.more_vert_rounded), stepBar: find.byType(OnbProgressBar), cta: find.byKey(OnbBottom.buttonKey), field: find.byType(TextField).first);
     expect(_bar(1), findsOneWidget, reason: 'the step bar stays with the keyboard');
     await _close(t);
   });

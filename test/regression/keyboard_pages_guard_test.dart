@@ -20,10 +20,11 @@ const _stillPages = [
   'lib/design/extra/ext_create_flow.dart',
   'lib/features/stay/setup/stay_basic_details_screen.dart',
   'lib/features/taxi/setup/taxi_vehicle_screen.dart',
-  'lib/features/social/a/onboarding/onboarding_steps.dart',
+  'lib/design/extra/onboarding_kit.dart',
   'lib/screens/basic_details_screen.dart',
   'lib/features/social/c/chat/dm_room_screen.dart',
   'lib/features/buddy/shared/widgets/buddy_page.dart',
+  'lib/features/buddy/expenses/widgets/expense_sheet.dart',
   'lib/features/stay_owner/quotation/screens/quote_form_screen.dart',
   'lib/features/stay_owner/quotation/screens/quote_business_screen.dart',
   'lib/features/stay_owner/live_edit/stay_live_edit_screen.dart',
@@ -42,7 +43,7 @@ const _stillPages = [
 ];
 
 // A still page may build on a shared still host (both hosts' own files are listed above) instead of its own Scaffold.
-const _stillHosts = {'BuddyPage(': 'lib/features/buddy/shared/widgets/buddy_page.dart', 'OnboardingShell(': 'lib/features/social/a/onboarding/onboarding_steps.dart'};
+const _stillHosts = {'BuddyPage(': 'lib/features/buddy/shared/widgets/buddy_page.dart', 'OnbShell(': 'lib/design/extra/onboarding_kit.dart', 'OnbShell.': 'lib/design/extra/onboarding_kit.dart'};
 
 // The only places that may read the live keyboard inset: the shared keyboard widgets and the sheet host.
 const _insetReaders = {

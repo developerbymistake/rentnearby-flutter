@@ -19,7 +19,7 @@ class SocialNoticeCard extends StatelessWidget {
     final name = view.actorName;
     final initial = (name ?? '').trim().isEmpty ? '' : name!.trim().substring(0, 1).toUpperCase();
     return InboxFlatRow(
-      leading: BuddyAvatar(initial: initial, seed: view.actorSeed, photoUrl: view.actorPhotoUrl),
+      leading: InboxFlatRow.face(BuddyAvatar(initial: initial, seed: view.actorSeed, photoUrl: view.actorPhotoUrl)),
       line: InboxFlatRow.spans(view.title, name: name, place: view.place),
       body: view.body,
       time: time,

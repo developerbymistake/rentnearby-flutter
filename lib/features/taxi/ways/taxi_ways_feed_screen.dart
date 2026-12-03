@@ -273,6 +273,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
           asset: TravelIcon.note,
           onTap: () => TaxiWaysNavigation.openMyJourneys(),
           semanticsLabel: TaxiWaysStrings.myJourneys,
+          scaled: false,
           badge: alert
               ? Container(
                   width: DS.s(12),

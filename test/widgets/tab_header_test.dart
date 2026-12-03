@@ -55,6 +55,31 @@ Finder _badge(String text) => find.text(text);
 void main() {
   tearDown(Get.reset);
 
+  testWidgets('blue frame: white title, 46 header buttons, header bottom and sheet under it', (t) async {
+    await _pump(
+      t,
+      GetMaterialApp(
+        home: Scaffold(
+          body: BlueTabFrame(
+            title: 'Hi, Rahul',
+            subtitle: 'Where to next?',
+            headerBottom: const SizedBox(key: ValueKey('pill'), height: 40),
+            child: ListView(children: const [Text('first row')]),
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(t.widget<Text>(find.text('Hi, Rahul')).style?.color, Colors.white);
+    for (final b in find.byType(RoundIconButton3D).evaluate()) {
+      expect(b.size, const Size(46, 46));
+    }
+    final header = t.getRect(find.byKey(BlueTabFrame.headerKey));
+    expect(t.getRect(find.byKey(const ValueKey('pill'))).bottom, header.bottom);
+    expect(t.getRect(find.byKey(BlueTabFrame.sheetKey)).top, header.bottom);
+    expect(find.text('first row'), findsOneWidget);
+  });
+
   testWidgets('shows title, subtitle and both icons', (t) async {
     await _pump(t, _frame());
     expect(find.text('Stays'), findsOneWidget);

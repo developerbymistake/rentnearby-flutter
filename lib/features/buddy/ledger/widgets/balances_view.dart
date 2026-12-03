@@ -13,6 +13,7 @@ import '../ledger_strings.dart';
 import '../models/ledger_models.dart';
 import 'balance_people_card.dart';
 import 'who_pays_card.dart';
+import '../../../../widgets/empty_section_line.dart';
 
 class BalancesView extends StatefulWidget {
   const BalancesView({super.key, required this.tripId});
@@ -70,7 +71,7 @@ class BalancesBody extends StatelessWidget {
     final b = balances;
     if (LedgerRules.nothingYet(b)) {
       return StateCard3D(
-        tone: BuddyLook.rose,
+        tone: BuddyLook.indigo,
         art: LedgerLook.moneyBag,
         title: LedgerStrings.nothingToSettle,
         message: LedgerStrings.nothingToSettleLine,
@@ -87,6 +88,7 @@ class BalancesBody extends StatelessWidget {
           BalancePeopleCard(people: b.people),
           SectionLabel(LedgerStrings.whoPaysWhom, padding: DS.insets(l: 22, t: 20, r: 22)),
         ],
+        if (b.isOwner && b.payments.isEmpty) EmptySectionLine(LedgerStrings.noPaymentsNeeded, padding: DS.insets(l: 22, t: 8, r: 22)),
         for (final r in b.payments) WhoPaysCard(tripId: tripId, balances: b, row: r),
       ],
     );
@@ -99,13 +101,13 @@ class LedgerLoadingBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: DS.all(32),
-        child: Center(child: SizedBox(width: DS.s(28), height: DS.s(28), child: CircularProgressIndicator(strokeWidth: DS.s(3), color: BuddyLook.roseEnd))),
+        child: Center(child: SizedBox(width: DS.s(28), height: DS.s(28), child: CircularProgressIndicator(strokeWidth: DS.s(3), color: BuddyLook.indigoText))),
       );
 }
 
 abstract final class LedgerStateCard {
   static Widget failed(VoidCallback onRetry) => StateCard3D(
-        tone: BuddyLook.rose,
+        tone: BuddyLook.indigo,
         art: LedgerLook.warning,
         title: BuddySharedStrings.couldNotLoad,
         message: BuddySharedStrings.couldNotLoadLine,

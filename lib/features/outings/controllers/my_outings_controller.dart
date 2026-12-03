@@ -31,7 +31,7 @@ class OutingListState {
   bool get hasMore => nextCursor != null;
 }
 
-/// My Trips: tabs My Trips / Joined / Past, chips All / Plans / Events, and the first three cards of the Trips tab.
+/// The lists of My Trips, My Events and the hub pages: tabs own / Joined / Past per kind, plus the owned list of both kinds.
 /// The Joined tab is two server lists: the caller's open requests first, then the outings he joined.
 class MyOutingsController extends GetxController {
   MyOutingsController({OutingRepository? repository}) : _repo = repository ?? OutingRepository.instance;
@@ -106,9 +106,14 @@ class MyOutingsController extends GetxController {
     s.loading.value = true;
     s.failed.value = false;
     if (s.items.isEmpty) {
-      final snap = await _repo.cachedMine(tab: _wire(s), kind: kind);
+      var seed = (await _repo.cachedMine(tab: _wire(s), kind: kind))?.items;
+      // Offline: the warm-up saves the owned list of both kinds only.
+      if (seed == null && kind != null && s.tab == MyOutingsTab.mine) {
+        final all = await _repo.cachedMine(tab: _wire(s));
+        seed = all?.items.where((o) => o.kind == kind).toList();
+      }
       if (seq != s.seq) return;
-      if (snap != null && s.items.isEmpty) s.items.assignAll(snap.items);
+      if (seed != null && s.items.isEmpty) s.items.assignAll(seed);
     }
     final r = await _repo.mine(tab: _wire(s), kind: kind, limit: pageSize, force: force);
     if (seq != s.seq) return;

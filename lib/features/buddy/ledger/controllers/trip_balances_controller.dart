@@ -52,7 +52,7 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
-    _live = ever(BuddyLive.expenses(tripId), (_) => reload());
+    _live = ever(BuddyLive.expenses(tripId), (_) => reloadFresh());
     reload();
   }
 
@@ -75,6 +75,7 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
     if (running != null) {
       final keep = _keepMarks;
       await running;
+      if (isClosed) return;
       _keepMarks = keep;
     }
     return reload();

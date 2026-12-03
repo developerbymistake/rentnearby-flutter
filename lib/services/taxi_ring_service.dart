@@ -651,7 +651,7 @@ class TaxiRingService {
 class TaxiRingArt {
   TaxiRingArt._();
 
-  static const String asset = 'assets/images/design/travel3d/taxi.png';
+  static const String asset = 'assets/images/design/hub/yellow_taxi.png';
   static const String stayAsset = 'assets/images/design/travel3d/camping.png';
   static Uint8List? _cached;
   static Uint8List? _cachedStay;

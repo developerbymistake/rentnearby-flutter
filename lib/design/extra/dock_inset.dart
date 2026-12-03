@@ -55,7 +55,7 @@ class DockLift extends StatelessWidget {
   Widget build(BuildContext context) => AppSheetHost(child: child);
 }
 
-// Same as showModalBottomSheet, always on the nearest (tab) navigator and dock-aware, through the AppSheet host.
+// Same as showModalBottomSheet, above the tab bar (root navigator), through the AppSheet host.
 Future<T?> showDockSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,

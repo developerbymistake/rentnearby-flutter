@@ -65,7 +65,7 @@ void main() {
     await settle(t);
   }
 
-  testWidgets('switch off: advanced block blurred, not tappable, not in semantics; Get Plus opens the gate', (t) async {
+  testWidgets('switch off: advanced block blurred, filters inert, not in semantics; Get Plus opens the gate', (t) async {
     final handle = t.ensureSemantics();
     await pump(t, on: false);
     expect(find.byKey(RefinePeopleSheet.lockedKey), findsOneWidget);
@@ -80,6 +80,13 @@ void main() {
     await settle(t);
     expect(find.byKey(const ValueKey('plus_sheet_peopleSearch')), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('switch off: a tap on the blurred area opens the Plus sheet', (t) async {
+    await pump(t, on: false);
+    await t.tapAt(t.getTopLeft(find.byKey(RefinePeopleSheet.lockedKey)) + const Offset(12, 12));
+    await settle(t);
+    expect(find.byKey(const ValueKey('plus_sheet_peopleSearch')), findsOneWidget);
   });
 
   testWidgets('switch off: Apply never returns advanced filters', (t) async {

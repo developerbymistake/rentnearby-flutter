@@ -175,7 +175,7 @@ void main() {
       expect(more, 1);
     });
 
-    testWidgets('Explore with no trailing: title only; an empty list draws nothing', (t) async {
+    testWidgets('Explore with no trailing: title only; an empty list keeps the heading with one line', (t) async {
       Get.put<TripCityCatalog>(_Catalog(), permanent: true);
       final dest = Destination.listOf(_x('destinations.json'));
       await t.pumpWidget(MaterialApp(
@@ -190,7 +190,8 @@ void main() {
       expect(find.text('Popular Destinations'), findsOneWidget);
       expect(find.byType(RailChevron), findsNothing);
       expect(find.text('See all'), findsNothing);
-      expect(find.descendant(of: find.byKey(const ValueKey('empty')), matching: find.byType(TitleRow3D)), findsNothing);
+      expect(find.descendant(of: find.byKey(const ValueKey('empty')), matching: find.byType(TitleRow3D)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('empty')), matching: find.text('No destinations yet')), findsOneWidget);
     });
   });
 

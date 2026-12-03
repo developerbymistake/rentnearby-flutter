@@ -117,8 +117,8 @@ class JourneyLegCard extends StatelessWidget {
       pill: JourneyPill3D(label: pillText, ink: pillInk),
       fare: fare == null ? null : BrowseItem.inr(fare),
       note: note,
-      noteLines: 2,
-      cells: cells,
+      noteLines: note.isEmpty ? 0 : 2,
+      cells: cells.nonNulls.toList(),
       semanticsLabel: '${d.driverName}, ${JourneyFormat.driverLine(d)}',
       linkAbove: JourneyInk.lineFor(toneOf(leg)),
     );

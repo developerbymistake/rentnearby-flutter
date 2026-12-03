@@ -150,11 +150,12 @@ void main() {
       expect(find.byKey(PlansResultsTab.loadingKey), findsNothing);
     });
 
-    testWidgets('an empty answer shows only the header (hide rule)', (tester) async {
+    testWidgets('an empty answer keeps the header and says so in one line', (tester) async {
       t.when('GET', OutingPaths.feed, (_) => page([]));
       await pump(tester);
       expect(find.byKey(CityPlansScreen.headerKey), findsOneWidget);
-      expect(find.byKey(PlansResultsTab.emptyKey), findsNothing);
+      expect(find.byKey(PlansResultsTab.emptyKey), findsOneWidget);
+      expect(find.text(SearchStrings.noPlans), findsOneWidget);
       expect(find.byKey(PlansResultsTab.errorKey), findsNothing);
     });
 

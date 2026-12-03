@@ -35,7 +35,7 @@ const _d3 = ('DAY 3 · 18 MAY', 20000, [
   ('taxi', 'Taxi, Suresh (Dzire), full trip', 'Paid by Rahul · Shared by 3', 18500, 6166, false),
   ('pot_of_food', 'Dinner by the Ganga', 'Paid by Priya · Shared by 3', 1500, 500, false),
 ]);
-const _d2 = ('DAY 2 · 17 MAY', 900, [('camera', 'Naini Lake boating', 'Paid by Rahul · Shared by 2', 900, 450, false)]);
+const _d2 = ('DAY 2 · 17 MAY', 900, [('ticket', 'Naini Lake boating', 'Paid by Rahul · Shared by 2', 900, 450, false)]);
 const _d1 = ('DAY 1 · 16 MAY', 9000, [
   ('hotel', 'Snow View Hotel, 3 nights', 'Paid by Rahul · Shared by 2', 8000, 4000, false),
   ('pot_of_food', 'Lunch at Mall Road', 'Paid by you · Shared by 2', 1000, 500, false),
@@ -69,7 +69,7 @@ class _DayList extends StatelessWidget {
             Container(
               width: DS.s(40),
               height: DS.s(40),
-              decoration: BoxDecoration(color: const Color(0xFFFFF0F5), borderRadius: DS.circular(12)),
+              decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(12)),
               child: Center(child: Art3D(asset: '$_dir${r.$1}.png', size: 32, shadowBlur: 2, shadowOffset: const Offset(1, 2))),
             ),
             Gap.h(12),
@@ -82,7 +82,7 @@ class _DayList extends StatelessWidget {
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('₹${_g(r.$4)}', style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-              Text('Your share ₹${_g(r.$5)}', style: Ink3D.text(11.5, FontWeight.w600, BuddyLook.roseEnd, letterSpacing: 0)),
+              Text('Your share ₹${_g(r.$5)}', style: Ink3D.text(11.5, FontWeight.w600, BuddyLook.indigoText, letterSpacing: 0)),
             ]),
           ],
         ),
@@ -103,11 +103,11 @@ Widget _shell({required String subtitle, required bool owner, required int tab, 
         children: [
           const ExpenseStateBanner(tripId: tripId),
           if (!owner) const ViewerMoneyCard(tripId: tripId),
-          SegmentTabs(labels: const ['By day', 'Balances'], selected: tab, onTap: (_) {}, tone: BuddyLook.rose),
+          SegmentTabs(labels: const ['By day', 'Balances'], selected: tab, onTap: (_) {}, tone: BuddyLook.indigo),
           if (tab == 1) const BalancesView(tripId: tripId) else _DayList(days),
         ],
       ),
-      bottomBar: owner && addBar ? BuddyBottomBar(children: [GradientPillButton(tone: BuddyLook.rose, label: '+ Add expense', onTap: () {})]) : null,
+      bottomBar: owner && addBar ? BuddyBottomBar(children: [GradientPillButton(tone: BuddyLook.indigo, label: '+ Add expense', onTap: () {})]) : null,
     );
 
 Future<void> _tap(WidgetTester t, Finder f) async {
@@ -191,7 +191,7 @@ void main() {
     api.writeResult = refused(BuddyErrorTypes.balancesChanged);
     const days = [
       _d3,
-      ('DAY 2 · 17 MAY', 500, [('camera', 'Naini Lake boating', 'Paid by Rahul · Shared by 2', 500, 250, true)]),
+      ('DAY 2 · 17 MAY', 500, [('ticket', 'Naini Lake boating', 'Paid by Rahul · Shared by 2', 500, 250, true)]),
     ];
     await _render(t, '4.10b', _shell(subtitle: _byRahul, owner: false, tab: 0, days: days), arrange: (t) async {
       api.answer(BuddyOk(viewer410(amount: 11616, share: 12616)));
@@ -204,7 +204,7 @@ void main() {
     final api = registerLedger([BuddyOk(viewer410())]);
     api.writeResult = refused(BuddyErrorTypes.nothingToPay);
     const days = [
-      ('DAY 2 · 17 MAY', 1000, [('camera', 'Naini Lake boating', 'Paid by Rahul · Shared by 2', 1000, 500, false)]),
+      ('DAY 2 · 17 MAY', 1000, [('ticket', 'Naini Lake boating', 'Paid by Rahul · Shared by 2', 1000, 500, false)]),
       ('DAY 1 · 16 MAY', 1000, [('pot_of_food', 'Lunch at Mall Road', 'Paid by you · Shared by 2', 1000, 500, false)]),
     ];
     await _render(t, '4.10c', _shell(subtitle: _byRahul, owner: false, tab: 0, days: days), arrange: (t) async {

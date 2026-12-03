@@ -48,7 +48,8 @@ void main() {
     for (final s in [1.0, 1.3]) {
       testWidgets('0, 1 and 30 routes at ${w.toInt()} dp, text scale $s', (t) async {
         await _pumpRail(t, const [], w: w, s: s);
-        expect(find.text('Popular routes'), findsNothing);
+        expect(find.text('Popular routes'), findsOneWidget);
+        expect(find.text('No popular routes yet'), findsOneWidget);
         await _pumpRail(t, [_route(0)], w: w, s: s);
         expect(find.text('Popular routes'), findsOneWidget);
         expect(find.text('Delhi → Rishikesh'), findsOneWidget);
@@ -60,6 +61,12 @@ void main() {
       });
     }
   }
+
+  testWidgets('nothing is drawn until the routes are loaded', (t) async {
+    await pumpJourney(t, Scaffold(body: ListView(children: [TaxiPopularRoutesRail(routes: const [], loaded: false, onTap: (_) {})])), width: 360, scale: 1, height: 800);
+    expect(find.text('Popular routes'), findsNothing);
+    expect(find.text('No popular routes yet'), findsNothing);
+  });
 
   testWidgets('no fare hides the fare line, one taxi is singular', (t) async {
     await _pumpRail(t, [_route(0, fare: null, count: 1)]);

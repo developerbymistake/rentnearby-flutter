@@ -277,7 +277,7 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
       nav.pop();
       return;
     }
-    if (await OwnerConfirm.discard(context) && nav.mounted) nav.pop();
+    if (await OwnerConfirm.discard(context) && mounted) nav.pop();
   }
 
   SpecialPriceBand? _ruleById(String id) {

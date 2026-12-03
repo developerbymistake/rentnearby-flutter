@@ -468,9 +468,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
     }
     return KitStatusBar(
       child: Scaffold(
-        backgroundColor: _listingType == 'Taxi'
-            ? ListingPalette.coral.page
-            : ListingPalette.forest.page,
+        backgroundColor: ListingPalette.indigo.page,
         body: StaggerHost(
           count: 3,
           child: Column(

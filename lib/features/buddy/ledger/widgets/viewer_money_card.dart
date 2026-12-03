@@ -79,7 +79,7 @@ class ViewerMoneyBody extends StatelessWidget {
             padding: DS.insets(l: 18, t: 16, r: 18),
             child: GradientPillButton(
               key: ViewerMoneyCard.paidKey,
-              tone: BuddyLook.rose,
+              tone: BuddyLook.indigo,
               label: LedgerStrings.iHavePaid,
               loading: busy,
               onTap: busy

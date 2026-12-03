@@ -201,14 +201,17 @@ void main() {
 
   testWidgets('UA2-1: at 320x568 @1.3 the compact question drops the art reserve and top gap, and the caret stays above the CTA', (t) async {
     await pumpPhone(t, const _NameStep(), size: const Size(320, 568), textScale: 1.3);
-    double headingWidth() => t.renderObject<RenderBox>(find.text('Name your plan')).constraints.maxWidth;
+    // The heading may have scrolled fully above the viewport with the keyboard up (rule 5), so look offstage too.
+    final heading = find.text('Name your plan', skipOffstage: false);
+    double headingWidth() => t.renderObject<RenderBox>(heading).constraints.maxWidth;
     expect(headingWidth(), closeTo(320 - DS.s(40) - DS.s(104), 0.5));
     await t.showKeyboard(find.byKey(_fieldKey));
     await animateKeyboardInset(t, to: probeInset);
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(QuestionBlock.artKey), findsNothing);
     expect(headingWidth(), closeTo(320 - DS.s(40), 0.5));
-    expect(t.getRect(find.text('Name your plan')).top, lessThanOrEqualTo(t.getRect(find.byType(FlowStepBar)).bottom + 0.5));
+    expect(t.getRect(heading).top, lessThanOrEqualTo(t.getRect(find.byType(FlowStepBar)).bottom + 0.5));
+    expect(caretRectOf(t, find.byKey(_fieldKey)).top, greaterThanOrEqualTo(t.getRect(find.byType(FlowStepBar)).bottom - 0.5));
     expect(caretRectOf(t, find.byKey(_fieldKey)).bottom, lessThanOrEqualTo(t.getRect(find.byKey(FlowCta.nextKey)).top + 0.5));
     await animateKeyboardInset(t, from: probeInset, to: 0);
     await t.pump(const Duration(milliseconds: 300));

@@ -8,6 +8,7 @@ import '../../../design/extra/tone_segment_control.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/plan/plan_keys.dart';
 import '../models/stay_owner_model.dart';
+import 'stay_onboarding_widgets.dart';
 import 'stay_option_sets.dart';
 import 'stay_setup_controller.dart';
 
@@ -300,9 +301,9 @@ class StayRoomsForm extends StatelessWidget {
             if (afterRooms != null) afterRooms!(),
             if (c.formOpen) KeyedSubtree(key: ValueKey('form-${c.formSeq}'), child: _form(context)),
             if (plain && c.canAddOptional)
-              Align(
-                alignment: Alignment.center,
-                child: TextLink(key: const ValueKey('stay-room-add-another'), label: StayRoomsFormController.addAnotherLabel, onTap: c.openForm),
+              Padding(
+                padding: DS.gapInsets(t: 14),
+                child: StayObAddRow(key: const ValueKey('stay-room-add-another'), label: StayRoomsFormController.addAnotherLabel, onTap: c.openForm),
               ),
             if (after != null) after!(),
           ],
@@ -357,6 +358,41 @@ class StayRoomsForm extends StatelessWidget {
     required void Function(String) onMeals,
   }) {
     final value = roomName == null ? null : StayOptionSets.labelOf(StayOptionSets.roomNames, roomName);
+    if (plain) {
+      return Padding(
+        padding: DS.gapInsets(t: controller.rooms.isEmpty ? 0 : 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (controller.rooms.isNotEmpty) OnbLabel('Room $number', top: false),
+          OnbLabel('Room Type', required: true, top: controller.rooms.isNotEmpty),
+          StayObPicker(label: 'Room Type', value: value, hint: 'Select', onTap: () => _pickRoomType(context, current: roomName, onPicked: onName)),
+          const OnbLabel('Price per Night (₹)', required: true),
+          StayObField(
+            controller: priceCtrl,
+            focusNode: focus,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
+            onChanged: (_) => controller.dirty = true,
+            prefixText: '₹',
+            hint: 'e.g. 1500',
+          ),
+          const OnbLabel('Max Guests', required: true),
+          StayObChips(
+            key: const ValueKey('stay-room-guests'),
+            labels: [for (final g in StayOptionSets.maxGuests) StayOptionSets.guestsLabel(g)],
+            semanticLabels: [for (final g in StayOptionSets.maxGuests) '${StayOptionSets.guestsLabel(g)} guests'],
+            selected: guests == null ? -1 : StayOptionSets.maxGuests.indexOf(guests),
+            onTap: (i) => onGuests(StayOptionSets.maxGuests[i]),
+          ),
+          const OnbLabel('Meals', required: true),
+          StayObChips(
+            key: const ValueKey('stay-room-meals'),
+            labels: [for (final o in StayOptionSets.meals) o.label],
+            selected: StayOptionSets.meals.indexWhere((o) => o.value == meals),
+            onTap: (i) => onMeals(StayOptionSets.meals[i].value),
+          ),
+        ]),
+      );
+    }
     final fields = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -398,16 +434,6 @@ class StayRoomsForm extends StatelessWidget {
           ),
         ],
       );
-    if (plain) {
-      // Onboarding look (mock SO5/SO5b): the one form on the page, a "Room N" label only once a room is saved.
-      return Padding(
-        padding: DS.gapInsets(t: controller.rooms.isEmpty ? 0 : 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (controller.rooms.isNotEmpty) FieldLabel('Room $number', first: true),
-          fields,
-        ]),
-      );
-    }
     return FormSectionCard(
       tone: tone,
       art: ListingArt.bed,

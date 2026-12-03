@@ -118,14 +118,14 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FlowHeader(tone: tone, title: OutingStrings.days),
+                  FlowHeader(tone: tone, title: OutingStrings.days, large: true),
                   Expanded(child: Obx(() => _body(tone))),
                   PinnedFooter(
                     child: FlowCta(
                       key: OutingDaysBoard.addPlacesKey,
                       label: OutingStrings.addPlaces,
                       tone: tone,
-                      onNext: () => OutingNav.openPlaces(widget.tripId),
+                      onNext: () => OutingNav.openPlaces(widget.tripId, day: _day),
                     ),
                   ),
                 ],
@@ -156,26 +156,35 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
       padding: DS.gapInsets(b: 16),
       children: [
         Padding(
-          padding: DS.gapInsets(l: 20, t: 6, r: 20, b: 12),
-          child: Wrap(
+          padding: DS.gapInsets(l: 20, t: 14, r: 20, b: 12),
+          // One line that scrolls sideways; the chips never wrap below.
+          child: SingleChildScrollView(
             key: OutingDaysBoard.chipsKey,
-            spacing: DS.gh(8),
-            runSpacing: DS.gv(8),
-            children: [
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(children: [
               for (var d = 1; d <= days; d++)
-                ChoicePill(key: OutingDaysBoard.chipKey(d), tone: tone, label: OutingStrings.day(d), selected: d == _day, onTap: () => setState(() => _day = d)),
+                Padding(
+                  padding: EdgeInsets.only(right: DS.gh(8)),
+                  child: ChoicePill(key: OutingDaysBoard.chipKey(d), tone: tone, label: OutingStrings.day(d), selected: d == _day, onTap: () => setState(() => _day = d)),
+                ),
               if (days < _max)
                 Tap3D(
                   key: OutingDaysBoard.addDayKey,
                   onTap: _addDay,
                   label: OutingStrings.addDayRow,
                   child: Container(
-                    padding: DS.sym(h: 16, v: 8),
+                    constraints: BoxConstraints(minHeight: DS.s(ControlSizes.chip)),
+                    padding: DS.sym(h: 16, v: 6),
                     decoration: BoxDecoration(borderRadius: DS.circular(18), border: Border.all(color: tone.g2.withValues(alpha: Alpha.scrim), width: DS.s(2))),
-                    child: Text(OutingStrings.addDayRow, style: Ink3D.text(13.5, FontWeight.w700, tone.text, letterSpacing: 0)),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Text(OutingStrings.addDayRow, style: Ink3D.text(13.5, FontWeight.w700, tone.text, letterSpacing: 0)),
+                    ),
                   ),
                 ),
-            ],
+            ]),
           ),
         ),
         if (rough)

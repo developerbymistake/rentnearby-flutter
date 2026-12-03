@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../../config/app_insets.dart';
 import '../../../../design/design.dart';
 import '../../../../design/extra/ext_chat.dart';
+import '../../../../widgets/empty_section_line.dart';
 import '../../../buddy/shared/buddy_look.dart';
 import '../../shared/social_strings.dart';
 import '../social_bindings_c.dart';
@@ -33,7 +34,8 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
 
   final _scroll = ScrollController();
 
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
+  static final Color _page = ListingPalette.indigo.page;
 
   @override
   void initState() {
@@ -54,7 +56,7 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
   Widget build(BuildContext context) => KitStatusBar(
         lightIcons: false,
         child: Scaffold(
-          backgroundColor: ListingPalette.forest.page,
+          backgroundColor: _page,
           body: SafeArea(
             bottom: false,
             child: Column(
@@ -93,9 +95,10 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + AppInsets.bottomViewPadding(context)),
             children: [
+              if (items.isEmpty) const EmptySectionLine(ChatsStrings.noRequests),
               if (items.isNotEmpty) ...[
                 Padding(
-                  padding: DS.gapInsets(l: 22, r: 22, b: 10),
+                  padding: DS.gapInsets(l: 18, r: 18, b: 10),
                   child: Text(ChatStrings.requestCount(items.length),
                       key: const ValueKey('chat_requests_count_line'), style: Ink3D.text(13, FontWeight.w600, BuddyLook.subText, letterSpacing: 0)),
                 ),

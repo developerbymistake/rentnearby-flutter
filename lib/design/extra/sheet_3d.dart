@@ -108,7 +108,8 @@ class Sheet3D extends StatelessWidget {
     final roomAbove = math.max(0.0, closedRoomFor(context) - panel - art);
     final rest = math.max(0.0, AppSheet.expectedKeyboard(context) - SheetInsets.dock(context) - roomAbove);
     final bottom = footer != null && !footerScrolls ? DS.s(90) : DS.s(18);
-    return panel - rest - _topRoom(compact: compact) - _headerRoom() - bottom < minBody;
+    // A fixed-height sheet keeps its header pinned down to a slightly smaller body than a content-sized one.
+    return panel - rest - _topRoom(compact: compact) - _headerRoom() - bottom < (size == SheetSize.hug ? minBody : DS.s(120));
   }
 
   static double closedRoomFor(BuildContext context) => AppSheet.closedRoom(context);
@@ -289,7 +290,8 @@ class Sheet3D extends StatelessWidget {
               child: Text(note, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, height: 1.35)),
             ),
           if (footer == null && note == null) SizedBox(height: DS.s(18) + bottomPad),
-          const AppSheetSpacer(),
+          // The system inset padded under the footer is behind the keyboard, so the keyboard may take it.
+          AppSheetSpacer(absorb: scrollFooter && note == null ? 0 : bottomPad),
         ],
       ),
     );

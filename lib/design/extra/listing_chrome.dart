@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../tokens/home_tokens.dart';
 import '../tokens/design_scale.dart';
 import '../tokens/listing_palette.dart';
 import 'art_3d.dart';
@@ -481,8 +482,11 @@ class RoundIconButton3D extends StatelessWidget {
     this.semanticsLabel,
     this.scaled = true,
     this.tint,
+    this.onDark = false,
   });
 
+  /// On a coloured header: the white button shadow.
+  final bool onDark;
   final String asset;
   final VoidCallback? onTap;
   final Widget? badge;
@@ -524,7 +528,7 @@ class RoundIconButton3D extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  boxShadow: DS.shadows(Ink3D.softShadow, scaled: scaled),
+                  boxShadow: DS.shadows(onDark ? Ink3D.whiteBtn : Ink3D.softShadow, scaled: scaled),
                 ),
                 child: Center(
                   child: Image.asset(
@@ -804,8 +808,8 @@ class TopBar3D extends StatelessWidget {
               child: _tap(
                 onTap: onBack,
                 child: Container(
-                  width: DS.s(46),
-                  height: DS.s(46),
+                  width: HeaderButton3D.size,
+                  height: HeaderButton3D.size,
                   decoration: BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
@@ -813,7 +817,7 @@ class TopBar3D extends StatelessWidget {
                   ),
                   child: Icon(
                     Icons.chevron_left_rounded,
-                    size: DS.s(26),
+                    size: HeaderButton3D.art,
                     color: tone.text,
                   ),
                 ),

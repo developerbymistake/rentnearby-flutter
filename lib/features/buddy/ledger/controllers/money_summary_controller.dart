@@ -41,7 +41,7 @@ class MoneySummaryController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _live = ever(BuddyLive.expenses(tripId), (_) => reload());
+    _live = ever(BuddyLive.expenses(tripId), (_) => reloadFresh());
     reload();
   }
 
@@ -52,6 +52,15 @@ class MoneySummaryController extends GetxController {
   }
 
   Future<void> reload() => _loading ??= _load().whenComplete(() => _loading = null);
+
+  Future<void> reloadFresh() async {
+    final running = _loading;
+    if (running != null) {
+      await running;
+      if (isClosed) return;
+    }
+    return reload();
+  }
 
   Future<void> _load() async {
     if (summary.value == null) status.value = LedgerLoad.loading;

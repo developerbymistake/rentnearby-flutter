@@ -19,6 +19,7 @@ import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
 import 'taxi_browse_repository.dart';
 import 'taxi_detail_strings.dart';
+import '../../../widgets/empty_section_line.dart';
 
 final _kTone = ListingTone.coral;
 final _kPage = ListingPalette.coral.page;
@@ -221,11 +222,10 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
         compact: true,
       ),
       _vehicleCard(t),
-      if (t.routes.isNotEmpty)
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const TitleRow3D(title: 'Routes and fares'),
-          ..._routeCards(t),
-        ]),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const TitleRow3D(title: 'Routes and fares'),
+        if (t.routes.isEmpty) const EmptySectionLine(TaxiDetailStrings.noRoutes) else ..._routeCards(t),
+      ]),
       DetailPosted(text: 'Posted ${_timeAgo(t.createdAt)}'),
     ];
     return KitStatusBar(

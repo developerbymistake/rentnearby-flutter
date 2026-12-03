@@ -67,7 +67,7 @@ class _BannerCard extends StatelessWidget {
               width: double.infinity,
               constraints: BoxConstraints(minHeight: DS.s(96)),
               padding: DS.insets(l: narrow ? 92 : 108, t: 16, r: 18, b: 14),
-              decoration: BoxDecoration(gradient: PlanLimitLook.plus.gradient, borderRadius: PlanLimitLook.notched(34), boxShadow: PlanLimitLook.glow(PlanLimitLook.plus)),
+              decoration: BoxDecoration(gradient: PlanLimitLook.plus.gradient, borderRadius: DS.circular(22), boxShadow: PlanLimitLook.glow(PlanLimitLook.plus)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,

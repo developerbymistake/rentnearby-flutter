@@ -40,13 +40,14 @@ enum NoticeTab {
 
 /// `NoticeRowDto`; `tripTitle` is null when the caller can no longer see the outing.
 class NoticeRow {
-  const NoticeRow({required this.id, required this.kind, this.actor, this.tripId, this.tripTitle, this.createdAt, this.read = false});
+  const NoticeRow({required this.id, required this.kind, this.actor, this.tripId, this.tripTitle, this.tripKind, this.createdAt, this.read = false});
 
   final String id;
   final String kind;
   final PersonLite? actor;
   final String? tripId;
   final String? tripTitle;
+  final String? tripKind;
   final DateTime? createdAt;
   final bool read;
 
@@ -60,6 +61,7 @@ class NoticeRow {
       actor: a == null ? null : PersonLite.fromJson(a),
       tripId: BuddyJson.strOrNull(j['tripId']),
       tripTitle: BuddyJson.strOrNull(j['tripTitle']),
+      tripKind: BuddyJson.strOrNull(j['tripKind']),
       createdAt: BuddyJson.time(j['createdAt']),
       read: BuddyJson.boolean(j['read']),
     );

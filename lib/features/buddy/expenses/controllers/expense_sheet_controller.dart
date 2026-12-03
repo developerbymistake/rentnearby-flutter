@@ -151,6 +151,7 @@ class ExpenseSheetController extends GetxController {
       expenseId = const Uuid().v4();
       day.value = (setup.day ?? setup.dayToday).clamp(1, setup.dayCount < 1 ? 1 : setup.dayCount);
       payer.value = meId;
+      category.value = ExpenseCategory.other;
       if (s != null) {
         amountDigits.value = s.amount > 0 ? '${s.amount}' : '';
         _setTitle(s.name);
@@ -203,7 +204,7 @@ class ExpenseSheetController extends GetxController {
   }
 
   bool get hasTyped =>
-      amountDigits.value.isNotEmpty || title.value.trim().isNotEmpty || category.value != null || noteCtl.text.trim().isNotEmpty;
+      amountDigits.value.isNotEmpty || title.value.trim().isNotEmpty || (category.value != null && category.value != ExpenseCategory.other) || noteCtl.text.trim().isNotEmpty;
 
   DateTime? dateOf(int d) => setup.startDate?.add(Duration(days: d - 1));
 

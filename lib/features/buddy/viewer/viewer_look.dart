@@ -4,7 +4,6 @@ import 'package:bakhli/design/tokens/design_colors.dart';
 import '../../../design/extra/trip_plan_look.dart';
 
 abstract final class ViewerLook {
-  static const String automobileArt = 'assets/images/design/travel3d/automobile.png';
   static const Color ink = Color(0xFF17262A);
   static const Color sub = Color(0xFF4A6572);
   static const Color grey = Color(0xFF767676);
@@ -31,11 +30,11 @@ abstract final class ViewerLook {
   static const Color planFrom = DesignColors.brandNavy;
   static const Color planTo = DesignColors.brandRoyal;
   static const Color goBg = Color(0xFFFAFAFA);
-  static const Color expenseTile = Color(0xFFFFF0F5);
+  static const Color expenseTile = DesignColors.brandTint;
   static const Color legBorder = DesignColors.brandLine;
   static const Color legBg = DesignColors.brandTint;
   static const Color rail = DesignColors.brandRing;
-  static const Color roseText = Color(0xFFB0245A);
+  static const Color shareText = DesignColors.brandNavy;
   static const Color dayIndigo = DesignColors.brandSky;
   static const Color dayOrange = Color(0xFFFFC371);
   static const Color dayCyan = Color(0xFF4FC3D9);

@@ -37,7 +37,7 @@ class PlanAccent {
 
   static String iconAsset(String? featureKey) => switch (featureKey) {
         'Stay' => '${_dir}camping.png',
-        'Taxi' => '${_dir}taxi.png',
+        'Taxi' => 'assets/images/design/hub/yellow_taxi.png',
         _ => '${_dir}briefcase.png',
       };
 }

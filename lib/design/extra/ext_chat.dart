@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/profile_avatar.dart';
+import '../tokens/home_tokens.dart';
 import '../tokens/listing_palette.dart';
 import 'art_3d.dart';
 import 'pill_buttons_3d.dart';
@@ -83,8 +84,11 @@ class ChatRoundButton3D extends StatelessWidget {
     this.glass = false,
     this.size = 44,
     this.tapKey,
+    this.scaled = true,
   });
 
+  /// False = real dp, for header buttons (`size: HeaderButton3D.size`).
+  final bool scaled;
   final IconData icon;
   final VoidCallback? onTap;
   final String tooltip;
@@ -107,15 +111,15 @@ class ChatRoundButton3D extends StatelessWidget {
         exclude: true,
         tapKey: tapKey,
         child: Container(
-          width: DS.s(size),
-          height: DS.s(size),
+          width: DS.s(size, scaled: scaled),
+          height: DS.s(size, scaled: scaled),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: glass ? ChatLook3D.headerButton : (gradient ? null : Colors.white),
             gradient: gradient ? t.gradient : null,
             boxShadow: glass ? null : (gradient ? ChatLook3D.glow(t, offset: const Offset(3, 6)) : DS.shadows(Ink3D.softShadow)),
           ),
-          child: Icon(icon, size: DS.s(size * 0.55), color: ink),
+          child: Icon(icon, size: scaled ? DS.s(size * 0.55) : size * HeaderButton3D.art / HeaderButton3D.size, color: ink),
         ),
       ),
     );
@@ -483,7 +487,7 @@ class ChatHeader3D extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', glass: true, size: 42),
+                  ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', glass: true, size: HeaderButton3D.size, scaled: false),
                   const Spacer(),
                   Builder(
                     builder: (c) => ChatRoundButton3D(
@@ -491,7 +495,8 @@ class ChatHeader3D extends StatelessWidget {
                       onTap: onMore == null ? null : () => onMore!(chatRectOf(c)),
                       tooltip: 'More',
                       glass: true,
-                      size: 42,
+                      size: HeaderButton3D.size,
+                      scaled: false,
                       tapKey: moreKey,
                     ),
                   ),

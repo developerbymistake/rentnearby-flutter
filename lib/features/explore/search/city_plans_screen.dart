@@ -10,8 +10,7 @@ import 'city_plans_controller.dart';
 import 'plans_results_tab.dart';
 import 'search_strings.dart';
 
-/// S7 "`<City>` Plans" (a destination tile): back + title, one column of plan and event cards, NO tabs, NO filter. An empty
-/// answer shows only the header (hide rule).
+/// S7 "`<City>` Plans" (a destination tile): back + title, one column of plan and event cards, NO tabs, NO filter.
 class CityPlansScreen extends StatefulWidget {
   const CityPlansScreen({super.key, this.city, this.controller});
 

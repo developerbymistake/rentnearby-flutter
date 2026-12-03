@@ -289,6 +289,7 @@ void main() {
       expect(c.day.value, 4);
       expect(c.chosen.toSet(), {ef.rahul, ef.aman});
       expect(c.expenseId, isNot('x-b'));
+      final tick = BuddyLive.expenses(ef.tripId).value;
       await t.ensureVisible(find.byKey(ExpenseSheet.saveKey));
       await t.tap(find.byKey(ExpenseSheet.saveKey));
       await _settle(t);
@@ -297,6 +298,7 @@ void main() {
       expect(sent.isCreate, isTrue);
       expect(sent.body.amount, 2400);
       expect(q.byId('b'), isNull);
+      expect(BuddyLive.expenses(ef.tripId).value, greaterThan(tick));
       expect(find.text('Not saved'), findsNothing);
       await t.pump(const Duration(seconds: 5));
     });

@@ -9,6 +9,7 @@ import 'package:bakhli/features/explore/search/search_results_screen.dart';
 import 'package:bakhli/features/explore/search/search_strings.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
+import 'package:bakhli/features/people/going/people_going_controller.dart';
 import 'package:bakhli/features/people/going/refine_people_sheet.dart';
 import 'package:bakhli/features/people/people_strings.dart';
 import 'package:flutter/material.dart';
@@ -186,16 +187,30 @@ void main() {
     expect(t.calls.last.params!.containsKey('from'), isFalse, reason: 'the Plans tab got the same dates');
   });
 
-  testWidgets('D2 empty result: nothing drawn under the header and tabs (dates / any time)', (tester) async {
+  testWidgets('empty result: one line under the header and tabs (dates / any time)', (tester) async {
     t.when('GET', OutingPaths.feed, (_) => page([]));
     await _pump(tester, range: _dec);
-    expect(find.byKey(PlansResultsTab.emptyKey), findsNothing);
+    expect(find.byKey(PlansResultsTab.emptyKey), findsOneWidget);
     expect(find.byKey(PlansResultsTab.errorKey), findsNothing);
-    expect(find.textContaining('No plans'), findsNothing);
+    expect(find.text(SearchStrings.noPlans), findsOneWidget);
     expect(find.byKey(SearchResultsScreen.filterKey), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await _pump(tester);
-    expect(find.textContaining('No plans'), findsNothing);
+    expect(find.text(SearchStrings.noPlans), findsOneWidget);
+  });
+
+  testWidgets('People tab with no result: one line under the header and tabs', (tester) async {
+    t.when('GET', OutingPaths.people, (_) => envelope({'items': <Object>[], 'lockedCount': 0}));
+    final plans = CityPlansController(cityKey: _nainital.cityKey, repository: repo);
+    final going = PeopleGoingController(repository: repo, switchOn: () => false);
+    await pumpPhone(tester, SearchResultsScreen(city: _nainital, plans: plans, going: going));
+    await tester.pump();
+    expect(find.byKey(SearchResultsScreen.peopleEmptyKey), findsNothing);
+    await tester.tap(find.text(SearchStrings.people));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(SearchStrings.noPeople), findsOneWidget);
+    expect(find.byKey(SearchResultsScreen.filterKey), findsOneWidget);
   });
 
   for (final (size, scale) in [(const Size(320, 640), 1.3), (const Size(392, 800), 1.0), (const Size(800, 1280), 1.0)]) {

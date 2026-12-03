@@ -262,7 +262,7 @@ void main() {
     await service.handle(_ringData());
     final icon = notifier.shown.single.details.android!.largeIcon! as ByteArrayAndroidBitmap;
     expect(icon.data, art);
-    expect(TaxiRingArt.asset, 'assets/images/design/travel3d/taxi.png');
+    expect(TaxiRingArt.asset, 'assets/images/design/hub/yellow_taxi.png');
     expect(File(TaxiRingArt.asset).existsSync(), isTrue);
 
     final failing = TaxiRingService(

@@ -100,12 +100,12 @@ class ExpenseDayList extends StatelessWidget {
         child: Padding(
           padding: DS.insets(l: 18, t: 12, r: 18),
           child: CustomPaint(
-            painter: _DashedBox(color: ExpenseLook.roseDash, radius: DS.s(12), width: DS.s(2), dash: DS.s(5)),
+            painter: _DashedBox(color: ExpenseLook.accentDash, radius: DS.s(12), width: DS.s(2), dash: DS.s(5)),
             child: Container(
               constraints: BoxConstraints(minHeight: DS.s(44)),
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: ExpenseLook.roseFill, borderRadius: DS.circular(12)),
-              child: Text(f.linkText, style: Ink3D.text(12.5, FontWeight.w700, BuddyLook.roseEnd, letterSpacing: 0)),
+              decoration: BoxDecoration(color: ExpenseLook.accentFill, borderRadius: DS.circular(12)),
+              child: Text(f.linkText, style: Ink3D.text(12.5, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
             ),
           ),
         ),

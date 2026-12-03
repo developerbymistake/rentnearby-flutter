@@ -114,6 +114,18 @@ void main() {
     expect(c.peerLastReadSeq.value, 3);
   });
 
+  test('a left line in a group re-reads the head so the leaver stops holding back the ticks', () async {
+    api.roomResult = BuddyOk(roomOf(kind: 'T', trip: tripJson()));
+    api.messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: myId)], lastSeq: 1, peerLastReadSeq: 0));
+    api.afterResult = const BuddyOk(MessagesPage(items: [], lastSeq: 2, peerLastReadSeq: 2));
+    final c = await open();
+    expect(c.peerLastReadSeq.value, 0);
+    hub.controller.add(DmMessageEvent(roomId: 'r1', kind: 'T', roomStatus: 'Active', message: msgOf(2, system: 'left')));
+    await settle();
+    expect(api.afterCalls, [2]);
+    expect(c.peerLastReadSeq.value, 2);
+  });
+
   test('awaiting reply locks the composer and gives the text back', () async {
     api.roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true));
     final c = await open();

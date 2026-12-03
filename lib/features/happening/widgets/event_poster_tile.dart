@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
-import '../../buddy/shared/buddy_look.dart';
 import '../../explore/widgets/rail_chevron.dart';
 import '../../outings/feed/feed_card.dart';
 import '../../outings/list/outing_format.dart';
@@ -12,7 +11,7 @@ import '../../outings/outing_nav.dart';
 import '../../outings/outing_strings.dart';
 import 'teleport_banner.dart';
 
-/// Event poster of the Events Near You grid (mock `.evt`): gradient, ferris wheel art, date chip, title, place, going.
+/// Event poster of the Events Near You grid (mock `.evt`): bright colour, ferris wheel art, date chip, title, place, going.
 class EventPosterTile extends StatelessWidget {
   const EventPosterTile({super.key, required this.outing, this.onTap});
 
@@ -61,6 +60,7 @@ class EventPosterTile extends StatelessWidget {
     final place = FeedCard.placeOf(o).trim();
     final going = OutingStrings.going(o.goingCount);
     final date = dateOf(o);
+    final colour = BrightCard.of(o.tripId);
     return RepaintBoundary(
       child: Semantics(
         button: true,
@@ -72,9 +72,9 @@ class EventPosterTile extends StatelessWidget {
           child: Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              gradient: BuddyLook.avatarGradient(o.tripId),
+              gradient: colour.gradient,
               borderRadius: DS.circular(17),
-              boxShadow: DS.shadows(const [BoxShadow(color: HappeningLook.tileShadow, offset: Offset(0, 8), blurRadius: 16)]),
+              boxShadow: colour.shadow,
             ),
             child: Stack(
               fit: StackFit.expand,

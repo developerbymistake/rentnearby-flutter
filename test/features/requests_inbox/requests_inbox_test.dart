@@ -1,5 +1,6 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/app_theme.dart';
+import 'package:bakhli/config/notification_inbox_strings.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
 import 'package:bakhli/design/design.dart';
@@ -142,11 +143,12 @@ void main() {
       expect(find.text(OutingStrings.decline), findsNWidgets(2));
     });
 
-    testWidgets('N1c: empty list draws nothing (hide-empty rule)', (t) async {
+    testWidgets('N1c: empty list shows one short line, no art', (t) async {
       kit.t.when('GET', OutingPaths.inbox, (_) => inboxPage(const []));
       await pumpRequests(t, view(controller()));
       expect(find.byKey(RequestsInboxView.emptyKey), findsOneWidget);
-      expect(find.byType(Text), findsNothing);
+      expect(find.text(NotificationInboxStrings.emptyRequests), findsOneWidget);
+      expect(find.byType(Text), findsOneWidget);
       expect(find.byType(Art3D), findsNothing);
     });
 
@@ -189,6 +191,14 @@ void main() {
       final v = NoticeCopy.ofRow(NoticeRow.fromJson({...sample('notice_row.json'), 'kind': 'FriendRequest'}))!;
       expect(v.title, NoticeStrings.friendRequestRow('Aman'));
       expect(v.route, OutingRouteNames.friendRequests);
+    });
+
+    test('a cancelled event opens My Events; without a kind the route has no args', () {
+      final row = {...sample('notice_row_not_visible.json'), 'kind': 'PlanDeleted'};
+      final v = NoticeCopy.ofRow(NoticeRow.fromJson({...row, 'tripKind': 'event'}))!;
+      expect(v.route, OutingRouteNames.myOutings);
+      expect(v.args, {OutingRouteArgs.kind: 'event'});
+      expect(NoticeCopy.ofRow(NoticeRow.fromJson(row))!.args, isEmpty);
     });
   });
 

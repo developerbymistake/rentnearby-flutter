@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:bakhli/features/buddy/buddy_error_types.dart';
+import 'package:bakhli/features/buddy/buddy_live.dart';
+import 'package:bakhli/features/buddy/expenses/controllers/expense_detail_controller.dart';
 import 'package:bakhli/features/buddy/expenses/controllers/expense_sheet_controller.dart';
 import 'package:bakhli/features/buddy/expenses/data/expense_write_gateway.dart';
 import 'package:bakhli/features/buddy/expenses/expense_deps.dart';
@@ -20,6 +24,7 @@ import 'package:bakhli/features/buddy/shared/models/person_models.dart';
 import 'package:bakhli/features/buddy/shared/widgets/view_only_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
 import '../../../support/real_phone.dart';
 import 'expenses_fixtures.dart';
@@ -55,6 +60,21 @@ void _tw(String name, Future<void> Function(WidgetTester t) body) => testWidgets
     });
 
 ExpenseSheetController get _sheet => ExpenseSheet.debugLast!;
+
+class _SlowDetailApi extends FakeExpensesApi {
+  _SlowDetailApi(this.page);
+
+  final ExpenseDetailPage page;
+  final Completer<void> gate = Completer<void>();
+  int reads = 0;
+
+  @override
+  Future<BuddyResult<ExpenseDetailPage>> detail(String tripId, String expenseId) async {
+    reads++;
+    await gate.future;
+    return BuddyOk(page);
+  }
+}
 
 const _me = MoneyPerson(userId: rahul, name: 'Rahul', last4: '1736', initial: 'R', isMe: true, status: 'Owner');
 const _aman = MoneyPerson(userId: aman, name: 'Aman', last4: '8275', initial: 'A', isMe: false, status: 'Joined');
@@ -217,7 +237,7 @@ void main() {
       return f.gateway;
     }
 
-    _tw('blank sheet: pad up, grey save shows one line per wrong field', (t) async {
+    _tw('blank form: pad up, grey save shows one line per wrong field', (t) async {
       await open(t);
       expect(find.text('Add expense'), findsOneWidget);
       expect(find.text('Day 4 · 19 May'), findsOneWidget);
@@ -227,7 +247,8 @@ void main() {
       await _tap(t, find.byKey(ExpenseSheet.saveKey));
       expect(find.text('Enter the amount'), findsOneWidget);
       expect(find.text('Add a short title'), findsOneWidget);
-      expect(find.text('Choose a category'), findsOneWidget);
+      expect(find.text('Choose a category'), findsNothing);
+      expect(_sheet.category.value, ExpenseCategory.other);
       expect(find.text('For example, lunch at Mall Road'), findsOneWidget);
     });
 
@@ -258,7 +279,7 @@ void main() {
       await _settle(t);
       expect(find.text("₹2 left over is added to Rahul's share"), findsOneWidget);
       expect(find.text('₹6,168'), findsOneWidget);
-      await _tap(t, find.text('Choose people'));
+      await _tap(t, find.text('People'));
       await _tap(t, find.byKey(SplitEditor.rowKey(rahul)));
       expect(find.text('Not in this one'), findsOneWidget);
       expect(find.text('₹9,250 each, shared by 2'), findsOneWidget);
@@ -336,6 +357,116 @@ void main() {
       expect(g.drafts, hasLength(3));
       expect(g.drafts.last.expenseId, isNot(firstId));
       expect(find.text('Expense added'), findsOneWidget);
+    });
+  });
+
+  group('add page', () {
+    Future<({FakeExpensesApi api, FakeGateway gateway})> open(WidgetTester t) async {
+      final f = registerFakes(list: BuddyOk(sheetList()));
+      await _pump(t, TripExpensesScreen(tripId: tripId, initial: sheetList()));
+      await _tap(t, find.byKey(TripExpensesScreen.addKey));
+      return f;
+    }
+
+    _tw('new expense: Other preselected, back on an untouched form leaves without asking', (t) async {
+      await open(t);
+      expect(_sheet.category.value, ExpenseCategory.other);
+      expect(_sheet.hasTyped, isFalse);
+      await _tap(t, find.byKey(ExpenseSheet.closeKey));
+      expect(find.text('Discard this expense?'), findsNothing);
+      expect(find.byType(ExpenseSheet), findsNothing);
+    });
+
+    _tw('system back asks before dropping typed data', (t) async {
+      await open(t);
+      await _keys(t, '5');
+      await t.binding.handlePopRoute();
+      await _settle(t);
+      expect(find.text('Discard this expense?'), findsOneWidget);
+      await _tap(t, find.text('Discard'));
+      expect(find.byType(ExpenseSheet), findsNothing);
+    });
+
+    _tw('amount pad shows only the amount and the next hint, a tap on it brings the cards back', (t) async {
+      await open(t);
+      expect(find.text('Amount (whole rupees)'), findsOneWidget);
+      expect(find.text('Next: what was it for?'), findsOneWidget);
+      expect(find.byKey(ExpenseSheet.titleKey), findsNothing);
+      await _tap(t, find.text('Next: what was it for?'));
+      expect(find.byType(AmountPad), findsNothing);
+      for (final text in ['What was it for?', 'Which day?', 'Paid by', 'Change', 'Split among', 'All', 'People', 'Custom', 'Enter the amount to see each share']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(find.descendant(of: find.byKey(ExpenseSheet.categoryKey(ExpenseCategory.food)), matching: find.byType(Image)), findsNothing);
+      expect(find.byKey(ExpenseSheet.stepKey(1, done: false)), findsOneWidget);
+      expect(find.byKey(ExpenseSheet.stepKey(2, done: true)), findsOneWidget);
+      expect(find.byKey(ExpenseSheet.stepKey(3, done: true)), findsOneWidget);
+      expect(find.byKey(ExpenseSheet.stepKey(4, done: false)), findsOneWidget);
+      _sheet.amountDigits.value = '900';
+      _sheet.onTitle('Boat');
+      await _settle(t);
+      expect(find.byKey(ExpenseSheet.stepKey(1, done: true)), findsOneWidget);
+      expect(find.byKey(ExpenseSheet.stepKey(4, done: true)), findsOneWidget);
+      expect(find.text('₹300 each, shared by 3'), findsOneWidget);
+      expect(find.text('₹300'), findsNWidgets(3));
+    });
+
+    _tw('days and bookings sit on one line, days first', (t) async {
+      await open(t);
+      _sheet.blurPad();
+      await _settle(t);
+      final first = t.getTopLeft(find.byKey(ExpenseSheet.dayKey(1)));
+      for (final l in _sheet.setup.links.where((l) => !l.cancelled)) {
+        final at = t.getTopLeft(find.byKey(ExpenseSheet.linkKey(l.id)));
+        expect(at.dy, first.dy);
+        expect(at.dx, greaterThan(t.getTopLeft(find.byKey(ExpenseSheet.dayKey(_sheet.setup.dayCount))).dx));
+      }
+      expect(t.getRect(find.byKey(ExpenseSheet.dayKey(4))).right, lessThanOrEqualTo(392));
+    });
+
+    _tw('after Save the list and hero show the new data with no pull to refresh', (t) async {
+      final f = await open(t);
+      await _keys(t, '2400');
+      _sheet.onTitle('Rafting');
+      _sheet.titleCtl.text = 'Rafting';
+      await _settle(t);
+      f.api.listResult = BuddyOk(ownerList({
+        'dayToday': 4,
+        'travellers': people(),
+        'totals': {'spent': 43210, 'expenseCount': 6, 'myShare': 800, 'myPaid': 2400},
+      }));
+      final reads = f.api.calls.where((c) => c.startsWith('list')).length;
+      await _tap(t, find.byKey(ExpenseSheet.saveKey));
+      expect(f.api.calls.where((c) => c.startsWith('list')).length, greaterThan(reads));
+      expect(find.text('₹43,210'), findsOneWidget);
+    });
+
+    for (final mode in [SplitMode.all, SplitMode.chosen, SplitMode.custom]) {
+      _tw('320 dp with large text does not overflow: $mode', (t) async {
+        registerFakes(list: BuddyOk(sheetList()));
+        await pumpPhone(t, ExpenseSheet(setup: ExpenseSheetSetup.fromList(sheetList())), size: const Size(320, 640), textScale: 2, toastHost: true);
+        await _settle(t);
+        expect(t.takeException(), isNull);
+        _sheet.amountDigits.value = '500000';
+        _sheet.blurPad();
+        _sheet.pickMode(mode);
+        await _settle(t);
+        expect(t.takeException(), isNull);
+      });
+    }
+  });
+
+  group('refresh', () {
+    test('a write during a running detail read is read again', () async {
+      final api = _SlowDetailApi(detailPage());
+      final c = Get.put(ExpenseDetailController(tripId, e4, api: api, context: sheetList()));
+      final first = c.reload();
+      BuddyLive.expenses(tripId).value++;
+      await Future<void>.delayed(Duration.zero);
+      expect(api.reads, 1);
+      api.gate.complete();
+      await first;
+      expect(api.reads, 2);
     });
   });
 

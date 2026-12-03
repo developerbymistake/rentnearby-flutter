@@ -4,6 +4,7 @@ import '../../../../design/design.dart';
 import '../../../../models/browse_item.dart';
 import '../../../../models/place_result_model.dart';
 import 'taxi_search_strings.dart';
+import '../../../../widgets/empty_section_line.dart';
 
 class TaxiCityPair {
   final int fromKey;
@@ -124,14 +125,24 @@ class TaxiPopularRoute {
 }
 
 class TaxiPopularRoutesRail extends StatelessWidget {
-  const TaxiPopularRoutesRail({super.key, required this.routes, required this.onTap});
+  const TaxiPopularRoutesRail({super.key, required this.routes, required this.onTap, this.loaded = true});
 
   final List<TaxiPopularRoute> routes;
   final ValueChanged<TaxiPopularRoute> onTap;
+  final bool loaded;
 
   @override
   Widget build(BuildContext context) {
-    if (routes.isEmpty) return const SizedBox.shrink();
+    if (routes.isEmpty) {
+      if (!loaded) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TitleRow3D(title: TaxiSearchStrings.popularRoutes, tone: ListingTone.coral),
+          const EmptySectionLine(TaxiSearchStrings.noPopularRoutes),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

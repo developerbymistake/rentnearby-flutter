@@ -30,6 +30,7 @@ import '../widgets/plan_compare_table.dart';
 import '../widgets/plan_subscription_card.dart';
 import '../widgets/plan_words.dart';
 import '../widgets/purchase_status_sheet.dart';
+import 'profile_screen.dart';
 
 class PlansBillingScreen extends StatefulWidget {
   const PlansBillingScreen({super.key});
@@ -316,6 +317,9 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
           if (paidPlans.isEmpty && _plans.isPlay && PlanCardStates.showsCompare(state)) PlanLinkChips(chips: [_restoreChip()]),
         ],
       ];
+    }
+    if (_isSeeker) {
+      children.add(const PlanLegalLinks(onPrivacy: ProfileActions.openPrivacy, onTerms: ProfileActions.openTerms));
     }
     var i = 0;
     return StaggerHost(

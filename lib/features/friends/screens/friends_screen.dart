@@ -1,139 +1,86 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../design/design.dart';
-import '../../../utils/input_formatters.dart';
-import '../../buddy/buddies/models/buddy_models.dart';
-import '../../buddy/shared/buddy_look.dart';
-import '../../buddy/shared/widgets/buddy_confirm_box.dart';
 import '../../buddy/shared/widgets/buddy_page.dart';
-import '../../social/shared/social_nav.dart';
-import '../../social/shared/widgets/person_actions.dart';
-import '../controllers/friends_controller.dart';
+import '../../outings/outing_route_names.dart';
+import '../explore/friends_explore_tab.dart';
 import '../friends_strings.dart';
 import '../models/friend_models.dart';
-import '../person_lite_ext.dart';
-import '../widgets/friend_list_parts.dart';
-import '../widgets/friend_row.dart';
+import '../widgets/friend_requests_tab.dart';
+import '../widgets/friends_hub_header.dart';
+import '../widgets/friends_hub_tabs.dart';
+import '../widgets/friends_list_tab.dart';
 
-/// P6: Friends, a search field and one card per friend with a Message pill; the row menu has Remove friend, Report, Block.
+export '../widgets/friends_hub_tabs.dart' show FriendsTab;
+
+/// The one Friends page: Requests, Friends, Sent and Explore. Only the selected tab is mounted, so each visit loads fresh.
 class FriendsScreen extends StatefulWidget {
-  const FriendsScreen({super.key});
+  const FriendsScreen({super.key, this.initialTab = FriendsTab.friends});
 
-  static const Key searchKey = ValueKey('friends_search');
-  static const Key listKey = ValueKey('friends_list');
-  static const Key bodyKey = ValueKey('friends_body');
-  static Key messageKey(String userId) => ValueKey('friend_message_$userId');
+  final FriendsTab initialTab;
+
+  /// The `/friend-requests` route: Sent when its tab argument says so, else Requests.
+  static FriendsTab requestsTabOf(Object? tab) => tab == FriendRequestBox.sent.wire ? FriendsTab.sent : FriendsTab.requests;
+
+  /// The `/friends` route: friend pushes name `received`; without a tab it is the Friends tab.
+  static FriendsTab friendsTabOf(Object? tab) {
+    if (tab == FriendRequestBox.received.wire) return FriendsTab.requests;
+    return tab == FriendRequestBox.sent.wire ? FriendsTab.sent : FriendsTab.friends;
+  }
+
+  // A list, not one field: a replaced page is disposed only after its successor is already mounted.
+  static final List<_FriendsScreenState> _mounted = [];
+
+  /// Whether a push for [route] and [tab] is about the tab on screen; null when there is nothing to compare.
+  static bool? showsPushTarget(String route, Object? tab) {
+    if (tab == null || _mounted.isEmpty) return null;
+    final target = switch (route) {
+      OutingRouteNames.friends => friendsTabOf(tab),
+      OutingRouteNames.friendRequests => requestsTabOf(tab),
+      _ => null,
+    };
+    return target == null ? null : _mounted.last._tab == target;
+  }
 
   @override
   State<FriendsScreen> createState() => _FriendsScreenState();
 }
 
 class _FriendsScreenState extends State<FriendsScreen> {
-  late final String _tag = 'friends-${identityHashCode(this)}';
-  late final FriendsController c = Get.put(FriendsController(), tag: _tag);
-  final _ctrl = TextEditingController();
+  late FriendsTab _tab = widget.initialTab;
+
+  @override
+  void initState() {
+    super.initState();
+    FriendsScreen._mounted.add(this);
+  }
 
   @override
   void dispose() {
-    Get.delete<FriendsController>(tag: _tag);
-    _ctrl.dispose();
+    FriendsScreen._mounted.remove(this);
     super.dispose();
   }
 
-  bool _onScroll(ScrollNotification n) {
-    if (n.depth == 0 && n.metrics.pixels >= n.metrics.maxScrollExtent - DS.s(300)) c.load(more: true);
-    return false;
+  void _select(FriendsTab tab) {
+    if (tab == _tab) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _tab = tab);
   }
 
-  Future<void> _confirmRemove(FriendItem f) async {
-    final ok = await BuddyConfirmBox.ask(
-      context,
-      title: FriendsStrings.removeFriendAsk(f.person.firstName),
-      confirmLabel: FriendsStrings.remove,
-      cancelLabel: FriendsStrings.cancel,
-      confirmKind: ConfirmKind.danger,
-    );
-    if (ok) await c.remove(f);
-  }
-
-  Future<void> _menu(FriendItem f) => PersonActions.showMenu(
-        context,
-        person: f.person.social,
-        contextName: BuddyContext.profile,
-        onBlocked: () => c.onBlocked(f.person.userId),
-        extra: [
-          PersonMenuItem(art: BuddyArt.panda, title: FriendsStrings.removeFriend, danger: true, onSelected: () => _confirmRemove(f)),
-        ],
-      );
-
-  Widget _row(FriendItem f) => FriendRow(
-        key: ValueKey('friend_${f.person.userId}'),
-        person: f.person,
-        onTap: () => SocialNav.openTraveller(f.person.userId),
-        onMenu: () => _menu(f),
-        actions: [
-          RowPill(
-            key: FriendsScreen.messageKey(f.person.userId),
-            label: FriendsStrings.message,
-            look: RowPillLook.outline,
-            onTap: () => SocialNav.openDirectChat(userId: f.person.userId, name: f.person.name, photoUrl: f.person.photoUrl),
-          ),
-        ],
-      );
-
-  Widget _list() => Obx(() {
-        final list = c.friends;
-        final items = list.items.toList();
-        final searching = c.searching;
-        final state = PeopleStates.of(
-          list.state.value,
-          empty: items.isEmpty,
-          emptyTitle: null,
-          onRetry: c.refreshList,
-        );
-        final more = list.loadingMore.value;
-        final label = searching || items.isEmpty ? null : PeopleLabel(FriendsStrings.friendsCount(c.count.value));
-        return NotificationListener<ScrollNotification>(
-          key: FriendsScreen.bodyKey,
-          onNotification: _onScroll,
-          child: RefreshIndicator(
-            onRefresh: c.refreshList,
-            child: state != null
-                ? ListView(physics: const AlwaysScrollableScrollPhysics(), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [state])
-                : ListView.builder(
-                    key: FriendsScreen.listKey,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    addAutomaticKeepAlives: false,
-                    padding: DS.gapInsets(b: 24),
-                    itemCount: items.length + 2,
-                    itemBuilder: (_, i) {
-                      if (i == 0) return label ?? Gap.v(12);
-                      if (i == items.length + 1) return LoadMoreFooter(loading: more);
-                      return RepaintBoundary(child: _row(items[i - 1]));
-                    },
-                  ),
-          ),
-        );
-      });
+  Widget _body() => switch (_tab) {
+        FriendsTab.requests => const FriendRequestsTab(key: ValueKey(FriendsTab.requests), box: FriendRequestBox.received),
+        FriendsTab.friends => FriendsListTab(key: const ValueKey(FriendsTab.friends), onExplore: () => _select(FriendsTab.explore)),
+        FriendsTab.sent => const FriendRequestsTab(key: ValueKey(FriendsTab.sent), box: FriendRequestBox.sent),
+        FriendsTab.explore => const FriendsExploreTab(),
+      };
 
   @override
   Widget build(BuildContext context) {
     return BuddyPage(
       title: FriendsStrings.friends,
+      header: FriendsHubHeader(onBack: () => Navigator.of(context).maybePop()),
       scroll: false,
-      top: SheetSearchField(
-        key: FriendsScreen.searchKey,
-        tone: BuddyLook.indigo,
-        controller: _ctrl,
-        hint: FriendsStrings.searchFriends,
-        leadingArt: ListingArt.search,
-        inputFormatters: noEmojiInputFormatters,
-        onChanged: c.onQuery,
-        margin: DS.gapInsets(l: 20, t: 12, r: 20, b: 4),
-      ),
-      body: _list(),
+      top: FriendsHubTabs(selected: _tab, onSelect: _select),
+      body: _body(),
     );
   }
 }

@@ -36,7 +36,7 @@ class RequestsKit {
   /// Failures that reached the limit / Plus seam (APP-6 sheets L10 / L11).
   final List<Object> prompted = [];
 
-  void catchPrompts() => OutingLimitPrompt.handler = (_, f) async => prompted.add(f);
+  void catchPrompts() => OutingLimitPrompt.handler = (_, f, {kind}) async => prompted.add(f);
 
   List<RecordedCall> callsTo(String method, String path) => [for (final c in t.calls) if (c.method == method && c.path == path) c];
 }

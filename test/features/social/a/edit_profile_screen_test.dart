@@ -5,12 +5,10 @@ import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/edit/edit_profile_screen.dart';
 import 'package:bakhli/features/social/a/edit/edit_profile_sheets.dart';
-import 'package:bakhli/features/social/a/profile/profile_sections.dart';
 import 'package:bakhli/features/social/a/profile/profile_strings.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/social/shared/social_formats.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
-import 'package:bakhli/features/trip/widgets/trip_plan_header.dart';
 import 'package:bakhli/models/city_model.dart';
 import 'package:bakhli/models/user_model.dart';
 import 'package:bakhli/widgets/location_switch_sheet.dart';
@@ -37,7 +35,9 @@ class _Loc extends LocationController {
   Future<List<DistrictModel>> loadAllDistricts({bool forceRefresh = false}) => Future.value([DistrictModel(id: 'nt', name: 'Nainital', stateName: 'Uttarakhand')]);
 }
 
-WhitePillButton _save(WidgetTester t) => t.widget<WhitePillButton>(find.byKey(EditProfileScreen.saveKey));
+GradientPillButton _save(WidgetTester t) => t.widget<GradientPillButton>(find.byKey(EditProfileScreen.saveKey));
+
+Finder _percent(int p) => find.descendant(of: find.byKey(EditProfileScreen.ringKey), matching: find.text(ProfileStrings.completeLabel(p)));
 
 void main() {
   useBuddyRenderScale();
@@ -65,41 +65,46 @@ void main() {
     return server;
   }
 
-  testWidgets('P3: row cards Name, Gender and birth date (locked), Home city, About, Interests, Skills, Places; Save off', (t) async {
+  testWidgets('P3: blue top, then Name, Gender and birth date (locked), Home city, About, Interests, Skills, Places; Save off', (t) async {
     await open(t);
-    expect(find.text(ProfileStrings.editProfile), findsOneWidget);
+    expect(find.byKey(EditProfileScreen.coverKey), findsOneWidget);
+    expect(find.byKey(EditProfileScreen.changePhotoKey), findsOneWidget);
     for (final k in [EditProfileScreen.nameKey, EditProfileScreen.genderKey, EditProfileScreen.homeKey, EditProfileScreen.aboutKey, EditProfileScreen.interestsKey, EditProfileScreen.skillsKey, EditProfileScreen.placesKey]) {
       expect(find.byKey(k), findsOneWidget);
     }
     expect(find.descendant(of: find.byKey(EditProfileScreen.genderKey), matching: find.byIcon(Icons.lock_rounded)), findsOneWidget);
-    expect(find.byType(CompletionRing), findsOneWidget);
+    expect(find.byKey(EditProfileScreen.ringKey), findsOneWidget);
+    expect(find.byKey(EditRow.addKey), findsNothing);
+    expect(find.text('Mountains'), findsOneWidget);
     expect(find.text(ProfileStrings.suggested), findsOneWidget);
     expect(_save(t).enabled, isFalse);
     await drain(t);
   });
 
-  testWidgets('P3: missing fields show the green Add and their +% pill', (t) async {
+  testWidgets('P3: missing fields show the dashed add row and their +% pill', (t) async {
     await open(t, profile: validProfile(about: '', skills: const [], home: null));
     expect(find.descendant(of: find.byKey(EditProfileScreen.homeKey), matching: find.text(ProfileStrings.plusPct(10))), findsOneWidget);
     expect(find.descendant(of: find.byKey(EditProfileScreen.aboutKey), matching: find.text(ProfileStrings.plusPct(15))), findsOneWidget);
     expect(find.descendant(of: find.byKey(EditProfileScreen.skillsKey), matching: find.text(ProfileStrings.plusPct(10))), findsOneWidget);
     expect(find.descendant(of: find.byKey(EditProfileScreen.interestsKey), matching: find.byKey(EditRow.addKey)), findsNothing);
     expect(find.text(ProfileStrings.addHomeCity), findsOneWidget);
+    expect(find.text('+ ${ProfileStrings.aboutHint}'), findsOneWidget);
+    expect(find.text('+ ${ProfileStrings.addSkills}'), findsOneWidget);
+    expect(find.byKey(EditRow.addKey), findsNWidgets(2));
     expect(find.text(ProfileStrings.homeCityNote), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('About sheet: typing enables Save; Save sends only the changed field; the ring grows', (t) async {
+  testWidgets('About sheet: typing enables Save; Save sends only the changed field; the completion bar grows', (t) async {
     final server = await open(t, profile: validProfile(about: ''));
-    final before = find.descendant(of: find.byKey(CompletionRing.badgeKey), matching: find.text('65%'));
-    expect(before, findsOneWidget);
+    expect(_percent(65), findsOneWidget);
     await t.tap(find.byKey(EditProfileScreen.aboutKey));
     await settle(t);
     expect(find.byKey(EditProfileSheets.aboutSheetKey), findsOneWidget);
     await t.enterText(find.byKey(EditProfileSheets.aboutFieldKey), 'Weekend trekker.');
     await t.tap(find.byKey(EditProfileSheets.doneKey));
     await settle(t);
-    expect(find.descendant(of: find.byKey(CompletionRing.badgeKey), matching: find.text('80%')), findsOneWidget);
+    expect(_percent(80), findsOneWidget);
     expect(_save(t).enabled, isTrue);
     server.on('PUT', '/social/me/profile', {...validProfile(), 'about': 'Weekend trekker.'});
     await t.tap(find.byKey(EditProfileScreen.saveKey));
@@ -186,9 +191,11 @@ void main() {
         Get.put(SocialMeController(), permanent: true);
         await pumpAtSize(t, const EditProfileScreen(), size);
         await settle(t);
+        await t.ensureVisible(find.byKey(row));
+        await settle(t);
         await t.tap(find.byKey(row));
         await settle(t);
-        await probeKeyboard(t, header: find.byType(TripFlowHeader), cta: find.byKey(EditProfileSheets.doneKey), field: find.byKey(field), sheet: find.byKey(sheet));
+        await probeKeyboard(t, header: find.byKey(EditProfileScreen.coverKey), cta: find.byKey(EditProfileSheets.doneKey), field: find.byKey(field), sheet: find.byKey(sheet));
         await drain(t);
       });
     }

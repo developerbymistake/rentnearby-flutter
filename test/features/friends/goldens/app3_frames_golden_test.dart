@@ -1,5 +1,4 @@
 import 'package:bakhli/features/friends/models/friend_models.dart';
-import 'package:bakhli/features/friends/screens/friend_requests_screen.dart';
 import 'package:bakhli/features/friends/screens/friends_screen.dart';
 import 'package:bakhli/features/friends/widgets/friend_button.dart';
 import 'package:bakhli/features/friends/widgets/friend_limit_sheet.dart';
@@ -149,20 +148,20 @@ void main() {
 
       testWidgets('P5', (t) async {
         installFriends().when('GET', OutingPaths.friendRequests, (_) => page([received('r1', 'u1', 'Aman Rawat'), received('r2', 'u2', 'Riya Sen')]));
-        await pumpAtSize(t, const FriendRequestsScreen(), size);
+        await pumpAtSize(t, const FriendsScreen(initialTab: FriendsTab.requests), size);
         await _shot(t, 'P5', size);
       });
 
       testWidgets('P5b', (t) async {
         installFriends().when('GET', OutingPaths.friendRequests,
             (_) => page([sent('s1', 'u1', 'Niharika Rao'), sent('s2', 'u2', 'Megha Iyer'), sent('s3', 'u3', 'Sharon Paul'), sent('s4', 'u4', 'Simrat Kaur')]));
-        await pumpAtSize(t, const FriendRequestsScreen(box: FriendRequestBox.sent), size);
+        await pumpAtSize(t, const FriendsScreen(initialTab: FriendsTab.sent), size);
         await _shot(t, 'P5b', size);
       });
 
       testWidgets('P5c', (t) async {
         installFriends().when('GET', OutingPaths.friendRequests, (_) => page(const []));
-        await pumpAtSize(t, const FriendRequestsScreen(box: FriendRequestBox.sent), size);
+        await pumpAtSize(t, const FriendsScreen(initialTab: FriendsTab.sent), size);
         await _shot(t, 'P5c', size);
       });
 

@@ -6,6 +6,10 @@ import 'package:bakhli/features/explore/explore_route_names.dart';
 import 'package:bakhli/features/explore/home/explore_home_body.dart';
 import 'package:bakhli/features/explore/home/explore_home_controller.dart';
 import 'package:bakhli/features/explore/home/explore_search_pill.dart';
+import 'package:bakhli/features/explore/home/home_plan_cards.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
+import 'package:bakhli/features/trip/models/trip_city_model.dart';
+import 'package:bakhli/widgets/tab_header.dart';
 import 'package:bakhli/features/explore/models/explore_models.dart';
 import 'package:bakhli/features/explore/home/plans_rail.dart';
 import 'package:bakhli/features/explore/home/recommended_rail.dart';
@@ -31,7 +35,16 @@ class _Home extends HomeController {
   Future<void> reload() async {}
 }
 
-const _titles = ['Recommended Travellers', 'Trending Plans', 'Upcoming Plans', 'Popular Destinations', 'Follow us'];
+const _titles = ['Recommended Travellers', 'Popular Destinations', 'Trending Plans', 'Upcoming Plans', 'Follow us'];
+
+const _emptyLines = {
+  'Recommended Travellers': 'No travellers yet',
+  'Popular Destinations': 'No destinations yet',
+  'Trending Plans': 'No trending plans yet',
+  'Upcoming Plans': 'No upcoming plans yet',
+};
+
+const _catalogCity = TripCityModel(cityKey: 7, name: 'Kedarnath', stateName: 'Uttarakhand', latitude: 30.7, longitude: 79.1, isPopularDestination: true);
 
 final _routes = [
   ExploreRouteNames.search,
@@ -51,6 +64,7 @@ void _register({String role = UserRoleKeys.seeker}) {
   exploreVisited.clear();
   putSeeker(role: role);
   Get.put<HomeController>(_Home());
+  TripCityCatalog.to.seedForTest(const []);
 }
 
 Future<void> _pump(WidgetTester t, {Size size = const Size(392, 2400), double scale = 1.0}) =>
@@ -102,31 +116,60 @@ void main() {
     ('upcoming', homeWith(upcoming: true), 'Upcoming Plans'),
     ('destinations', homeWith(destinations: true), 'Popular Destinations'),
   ]) {
-    testWidgets('E-N1 hide rule: only $name has data -> only its section + Follow us', (t) async {
+    testWidgets('only $name has data: every heading stays, the others show one line', (t) async {
       _register();
       putExplore(home: home);
       await _pump(t);
       for (final s in _titles) {
-        final shown = s == title || s == 'Follow us';
-        expect(find.text(s), shown ? findsOneWidget : findsNothing, reason: s);
+        expect(find.text(s), findsOneWidget, reason: s);
       }
-      expect(find.textContaining('No '), findsNothing);
-      expect(find.text('0'), findsNothing);
+      for (final e in _emptyLines.entries) {
+        expect(find.text(e.value), e.key == title ? findsNothing : findsOneWidget, reason: e.value);
+      }
+      expect(find.text('0 active plans'), findsNothing);
       await drain(t);
     });
   }
 
-  testWidgets('E-N2: no data at all = header + pill only, no Follow us, no message', (t) async {
+  testWidgets('no data at all = every heading with its line, then Follow us', (t) async {
     _register();
     putExplore(home: const ExploreHome());
     await _pump(t);
     expect(find.byKey(ExploreSearchPill.pillKey), findsOneWidget);
     for (final s in _titles) {
-      expect(find.text(s), findsNothing, reason: s);
+      expect(find.text(s), findsOneWidget, reason: s);
+    }
+    for (final line in _emptyLines.values) {
+      expect(find.text(line), findsOneWidget, reason: line);
     }
     expect(find.byType(SeekerHomeSkeleton), findsNothing);
     expect(find.byType(StateCard), findsNothing);
     expect(find.byType(SeekerRailsErrorCard), findsNothing);
+    await drain(t);
+  });
+
+  testWidgets('no destinations with plans: the catalog cities, no plan count; tap opens the city plans', (t) async {
+    _register();
+    TripCityCatalog.to.seedForTest(const [_catalogCity]);
+    putExplore(home: const ExploreHome());
+    await _pump(t);
+    expect(find.text('Kedarnath'), findsOneWidget);
+    expect(find.textContaining('active plan'), findsNothing);
+    expect(find.text('No destinations yet'), findsNothing);
+    await t.tap(find.text('Kedarnath'));
+    await settle(t);
+    expect(exploreVisited, [ExploreRouteNames.cityPlans]);
+    await drain(t);
+  });
+
+  testWidgets('Home has the blue header; trending is a scene card, upcoming a ticket', (t) async {
+    _register();
+    final home = fullHome();
+    putExplore(home: home);
+    await _pump(t);
+    expect(find.byKey(BlueTabFrame.headerKey), findsOneWidget);
+    expect(find.byType(TrendingPlanCard), findsNWidgets(home.trending.length));
+    expect(find.byType(UpcomingTicket), findsNWidgets(home.upcoming.length));
     await drain(t);
   });
 

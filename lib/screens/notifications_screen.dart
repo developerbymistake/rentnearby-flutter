@@ -35,6 +35,7 @@ import '../features/owner_core/plan/plan_expired_tap.dart';
 import '../utils/app_date_format.dart';
 import '../utils/app_toast.dart';
 import '../utils/notification_visuals.dart';
+import '../widgets/empty_section_line.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -206,10 +207,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     NotificationService.to.openActionRoute(live.route, live.args);
   }
 
+  static bool _isRoleRejected(NotificationModel n) =>
+      n.type == NotificationTypeKeys.roleRequestRejected || n.type == NotificationTypeKeys.roleRequestRejectedWire;
+
+  /// Null = a tap would do nothing, so the row shows no press effect.
+  VoidCallback? _tapOf(NotificationModel n) {
+    if (!n.isRead || PlanExpiredTap.handles(n.type)) return () => _openNotification(n);
+    if (_isRoleRejected(n)) return _canChangeRole ? () => _openNotification(n) : null;
+    final live = AppRoutes.liveTarget(n.actionRoute, n.actionArguments);
+    return live == null || live.route == AppRoutes.notifications ? null : () => _openNotification(n);
+  }
+
+  bool get _canChangeRole {
+    if (!Get.isRegistered<AuthController>()) return false;
+    final auth = Get.find<AuthController>();
+    return !auth.roleChangeLocked && auth.canOpenRoute(AppRoutes.roleChange);
+  }
+
   void _openNotification(NotificationModel n) {
     _ctrl.markRead(n.id);
     if (PlanExpiredTap.handles(n.type)) {
       PlanExpiredTap.open();
+      return;
+    }
+    if (_isRoleRejected(n)) {
+      if (_canChangeRole) Get.toNamed(AppRoutes.roleChange);
       return;
     }
     final live = AppRoutes.liveTarget(n.actionRoute, n.actionArguments);
@@ -307,17 +329,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           tone: _tone,
           showSettings: canSettings,
           showMenu: anyUnread && chip != NoticeChip.requests,
-          showClear: switch (chip) {
-            NoticeChip.all => merged.isNotEmpty,
-            NoticeChip.plans => planRows.isNotEmpty,
-            NoticeChip.requests => false,
-          },
           onBack: () => Get.back(),
           onSettings: () => Get.toNamed(AppRoutes.notificationSettings),
           onMarkAll: _markAll,
-          onClear: _confirmClear,
         ),
         _TravellerChips(chip: chip, onPick: _pick),
+        if (switch (chip) {
+          NoticeChip.all => merged.isNotEmpty,
+          NoticeChip.plans => planRows.isNotEmpty,
+          NoticeChip.requests => false,
+        })
+          _ClearAllLink(onTap: _confirmClear),
         Expanded(child: body),
       ],
     );
@@ -349,7 +371,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actionBelow: true,
       ));
     }
-    if (items.isEmpty) return _buildEmpty();
+    if (items.isEmpty) return _buildEmpty(NotificationInboxStrings.empty);
     final cells = groupByDay<InboxItem>(items, (n) => n.time);
     return RefreshIndicator(
       color: _tone.g2,
@@ -370,7 +392,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 key: ValueKey(item.key),
                 index: i,
                 child: switch (item) {
-                  OldRowItem(row: final n) => _NotificationRow(notification: n, dateText: AppDateFormat.time(n.createdAt), onTap: () => _openNotification(n)),
+                  OldRowItem(row: final n) => _NotificationRow(notification: n, dateText: AppDateFormat.time(n.createdAt), onTap: _tapOf(n)),
                   NoticeItem(notice: final n) => notice_widget.NoticeRow(notice: n, onTap: () => _openNotice(n)),
                   OutingNoticeItem(row: final n) => _OutingNoticeRow(row: n, onTap: from == null ? null : () => _openRow(n, from)),
                 },
@@ -395,7 +417,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actionBelow: true,
       ));
     }
-    if (items.isEmpty) return _buildEmpty();
+    if (items.isEmpty) return _buildEmpty(noneAtAll ? NotificationInboxStrings.empty : NotificationInboxStrings.emptyUnread);
 
     final cells = groupByDay<InboxItem>(items, (n) => n.time);
     return RefreshIndicator(
@@ -420,7 +442,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   OldRowItem(row: final n) => _NotificationRow(
                       notification: n,
                       dateText: AppDateFormat.time(n.createdAt),
-                      onTap: () => _openNotification(n),
+                      onTap: _tapOf(n),
                     ),
                   NoticeItem(notice: final n) => notice_widget.NoticeRow(notice: n, onTap: () => _openNotice(n)),
                   OutingNoticeItem(row: final n) => _OutingNoticeRow(row: n, onTap: null),
@@ -442,9 +464,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
       );
 
-  Widget _buildEmpty() => RefreshIndicator(
+  Widget _buildEmpty(String line) => RefreshIndicator(
         onRefresh: _refresh,
-        child: ListView(key: blankKey, physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics())),
+        child: ListView(key: blankKey, physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()), children: [EmptySectionLine(line)]),
       );
 
   Widget _buildShimmer() => ListView.builder(
@@ -458,7 +480,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 class _NotificationRow extends StatelessWidget {
   final NotificationModel notification;
   final String dateText;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _NotificationRow({required this.notification, required this.dateText, required this.onTap});
 
@@ -497,8 +519,6 @@ class _NotificationsHeader extends StatelessWidget {
     required this.onBack,
     required this.onSettings,
     required this.onMarkAll,
-    this.showClear = false,
-    this.onClear,
   });
 
   final ListingTone tone;
@@ -507,10 +527,7 @@ class _NotificationsHeader extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onSettings;
   final VoidCallback onMarkAll;
-  final bool showClear;
-  final VoidCallback? onClear;
 
-  static const Key clearKey = ValueKey('notifications_clear_all');
   static const Key settingsKey = ValueKey('notifications_settings');
   static const Key menuKey = ValueKey('notifications_menu');
   static const Key markAllKey = ValueKey('notifications_mark_all');
@@ -518,14 +535,14 @@ class _NotificationsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 340;
-    const size = 46.0;
+    const size = HeaderButton3D.size;
     return Padding(
       padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(10), DS.s(18), DS.gv(6)),
       child: SizedBox(
-        height: DS.s(size),
+        height: size,
         child: Row(
           children: [
-            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: size),
+            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: size, scaled: false),
             Gap.h(12),
             Expanded(
               child: Semantics(
@@ -537,29 +554,14 @@ class _NotificationsHeader extends StatelessWidget {
                 ),
               ),
             ),
-            if (showClear) ...[
-              Gap.h(8),
-              Tap3D(
-                tapKey: clearKey,
-                onTap: onClear,
-                label: NotificationInboxStrings.clearAll,
-                exclude: true,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: DS.s(KitMetrics.touch)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.clear_all_rounded, size: DS.s(18), color: BuddyLook.greyText),
-                      Gap.h(4),
-                      Text(NotificationInboxStrings.clearAll, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w600, BuddyLook.greyText)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
             if (showSettings) ...[
               Gap.h(10),
-              ChatRoundButton3D(tapKey: settingsKey, icon: Icons.settings_rounded, onTap: onSettings, tooltip: NotificationInboxStrings.settings, tone: tone, size: size),
+              Tooltip(
+                key: settingsKey,
+                message: NotificationInboxStrings.settings,
+                excludeFromSemantics: true,
+                child: RoundIconButton3D(asset: ListingArt.gear, tint: ListingPalette.coral.g1, onTap: onSettings, semanticsLabel: NotificationInboxStrings.settings, size: size, scaled: false),
+              ),
             ],
             if (showMenu) ...[
               Gap.h(10),
@@ -577,7 +579,7 @@ class _NotificationsHeader extends StatelessWidget {
                     child: Text(NotificationInboxStrings.markAllRead, style: Ink3D.text(13, FontWeight.w600, Ink3D.title)),
                   ),
                 ],
-                child: IgnorePointer(child: ChatRoundButton3D(icon: Icons.more_vert_rounded, onTap: () {}, tooltip: '', tone: tone, size: size)),
+                child: IgnorePointer(child: ChatRoundButton3D(icon: Icons.more_vert_rounded, onTap: () {}, tooltip: '', tone: tone, size: size, scaled: false)),
               ),
             ],
           ],
@@ -585,6 +587,39 @@ class _NotificationsHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ClearAllLink extends StatelessWidget {
+  const _ClearAllLink({required this.onTap});
+
+  final VoidCallback onTap;
+
+  static const Key clearKey = ValueKey('notifications_clear_all');
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: DS.sym(h: 18),
+          child: Tap3D(
+            tapKey: clearKey,
+            onTap: onTap,
+            label: NotificationInboxStrings.clearAll,
+            exclude: true,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: DS.s(KitMetrics.touch)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.clear_all_rounded, size: DS.s(18), color: BuddyLook.greyText),
+                  Gap.h(4),
+                  Text(NotificationInboxStrings.clearAll, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w600, BuddyLook.greyText)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _FilterChips extends StatelessWidget {
@@ -601,7 +636,7 @@ class _FilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(6), DS.s(18), DS.gv(4)),
+      padding: EdgeInsets.fromLTRB(DS.s(14), DS.gv(6), DS.s(14), DS.gv(4)),
       child: Row(
         children: [
           KitChoiceChip(key: allKey, label: NotificationInboxStrings.all, selected: !unreadOnly, onTap: onAll),
@@ -624,6 +659,7 @@ class _OutingNoticeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final view = NoticeCopy.ofRow(row);
     if (view == null) return const SizedBox.shrink();
+    final onTap = row.read && view.route == null ? null : this.onTap;
     final time = BuddyFormat.ago(row.createdAt);
     if (view.social) return SocialNoticeCard(view: view, time: time, isRead: row.read, onTap: onTap);
     return notice_widget.NoticeCard(view: view, time: time, isRead: row.read, onTap: onTap);
@@ -650,17 +686,20 @@ class _TravellerChips extends StatelessWidget {
           icon: Icon(icon, size: DS.s(16), color: chip == c ? DesignColors.onPrimary : DesignColors.textPrimary),
           onTap: () => onPick(c),
         );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(6), DS.s(18), DS.gv(4)),
-      child: Row(
-        children: [
-          one(NoticeChip.all, NoticeStrings.chipAll, _NotificationsScreenState.chipAllKey, chipAllIcon),
-          Gap.h(8),
-          one(NoticeChip.requests, NoticeStrings.chipRequests, _NotificationsScreenState.chipRequestsKey, chipRequestsIcon),
-          Gap.h(8),
-          one(NoticeChip.plans, NoticeStrings.chipPlans, _NotificationsScreenState.chipPlansKey, chipPlansIcon),
-        ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.fromLTRB(DS.s(14), DS.gv(6), DS.s(14), DS.gv(4)),
+        child: Row(
+          children: [
+            one(NoticeChip.all, NoticeStrings.chipAll, _NotificationsScreenState.chipAllKey, chipAllIcon),
+            Gap.h(8),
+            one(NoticeChip.requests, NoticeStrings.chipRequests, _NotificationsScreenState.chipRequestsKey, chipRequestsIcon),
+            Gap.h(8),
+            one(NoticeChip.plans, NoticeStrings.chipPlans, _NotificationsScreenState.chipPlansKey, chipPlansIcon),
+          ],
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../design/design.dart';
+import '../../../widgets/empty_section_line.dart';
 import '../../../utils/app_toast.dart';
 import '../../social/shared/social_nav.dart';
 import '../data/outing_errors.dart';
@@ -116,7 +117,11 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
     );
   }
 
-  Widget _empty() => const SizedBox.shrink(key: PendingRequestsSheet.emptyKey);
+  Widget _empty() => const Align(
+        key: PendingRequestsSheet.emptyKey,
+        alignment: Alignment.topLeft,
+        child: EmptySectionLine(OutingStrings.noRequests, padding: EdgeInsets.zero),
+      );
 
   Widget _loading() => ListView(
         physics: const NeverScrollableScrollPhysics(),

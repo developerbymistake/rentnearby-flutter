@@ -19,26 +19,23 @@ abstract final class ProfileStrings {
   static const String limitTitle = 'Request limit reached';
   static String availableAgain(String when) => 'Available again at $when';
 
-  static const String activity = 'ACTIVITY';
   static const String more = 'MORE';
   static const String myTrips = 'My Trips';
-  static String tripsLine(int plans, int events) =>
-      '${plans == 1 ? '1 plan' : '$plans plans'}, ${events == 1 ? '1 event' : '$events events'}';
-  static const String sentRequests = 'Sent requests';
-  static String waiting(int n) => '$n waiting';
-  static const String myJourneys = 'My Journeys';
-  static const String myJourneysLine = 'Saved taxi journeys';
+  static const String myEvents = 'My Events';
+  static String plans(int n) => n == 1 ? '1 plan' : '$n plans';
+  static String events(int n) => n == 1 ? '1 event' : '$n events';
   static const String myReports = 'My Reports';
   static const String jobs = 'Jobs';
   static const String travelLevels = 'Travel levels';
-  static const String chats = 'Chats';
-  static const String chatsLine = 'Messages and groups';
 
   static const String privateTitle = 'This profile is private';
   static String privateLine(String first) => 'Only friends can see more. Add $first as a friend to see their About, interests and skills.';
   static const String about = 'About';
   static const String interests = 'Interests';
   static const String skills = 'Skills';
+  static const String noAbout = 'Nothing written yet.';
+  static const String noInterests = 'No interests added yet.';
+  static const String noSkills = 'No skills added yet.';
   static String from(String city) => 'From $city';
 
   static const String save = 'Save';

@@ -165,6 +165,16 @@ void main() {
     expect(find.byType(PeopleNearScreen), findsNothing);
   });
 
+  testWidgets('G1: nobody near = title and one line', (tester) async {
+    t.when('GET', OutingPaths.peopleNear, (_) => envelope(nearPage(0)));
+    await pumpPhone(tester, PeopleNearScreen(controller: NearPeopleController(repository: repoWith(t))), toastHost: true);
+    await settle(tester);
+    expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
+    expect(find.byKey(PeopleNearScreen.emptyKey), findsOneWidget);
+    expect(find.text(PeopleStrings.noneNear), findsOneWidget);
+    expect(find.byType(PersonPortraitCard), findsNothing);
+  });
+
   testWidgets('G1 fits at 320x640 text 1.3', (tester) async {
     t.when('GET', OutingPaths.peopleNear, (_) => envelope(nearPage(6)));
     await pumpPhone(tester, PeopleNearScreen(controller: NearPeopleController(repository: repoWith(t))), size: const Size(320, 640), textScale: 1.3);

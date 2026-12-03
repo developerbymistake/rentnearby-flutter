@@ -283,7 +283,12 @@ class AppRoutes {
         },
       );
     }
-    final tripId = args?['tripId'] ?? args?['deletedTripId'];
+    final deleted = args?['deletedTripId'];
+    if (deleted is String && deleted.isNotEmpty && (route == '/my-trips' || _oldTripPages.contains(route))) {
+      final kind = args?[OutingRouteArgs.kind];
+      return (route: OutingRouteNames.myOutings, args: kind == null ? null : {OutingRouteArgs.kind: kind});
+    }
+    final tripId = args?['tripId'];
     final hasTrip = tripId is String && tripId.isNotEmpty;
     if (_oldTripPages.contains(route) || (route == '/my-trips' && hasTrip)) {
       if (!hasTrip) return (route: route == '/trip-invite' ? notifications : OutingRouteNames.myOutings, args: null);

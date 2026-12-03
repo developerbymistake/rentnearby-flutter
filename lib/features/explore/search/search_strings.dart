@@ -11,6 +11,8 @@ abstract final class SearchStrings {
   static const String popularDestinations = ExploreStrings.destinationsTitle;
   static const String search = 'Search';
   static const String selectLocation = 'Please select a location';
+  static const String noPlans = 'No plans found here yet.';
+  static const String noPeople = 'No people found for this search yet.';
   static const String startEnd = 'Start Date – End Date';
   static String startOnly(String start) => '$start – End Date';
   static const String searchPlaces = 'Search for places...';

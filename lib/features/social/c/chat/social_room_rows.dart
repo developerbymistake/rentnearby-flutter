@@ -6,6 +6,7 @@ import '../../../buddy/shared/buddy_look.dart';
 import '../../../buddy/shared/widgets/buddy_avatar.dart';
 import '../../shared/social_nav.dart';
 import '../../../outings/outing_strings.dart';
+import '../../../buddy/notices/widgets/inbox_flat_row.dart';
 import '../../shared/widgets/social_avatar_stack.dart';
 import 'chat_strings_outing.dart';
 import 'chats_strings.dart';
@@ -55,14 +56,16 @@ class SocialChatCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool dimmed;
 
+  Widget _tagText() => Text(tag!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10, FontWeight.w700, tagColor ?? BuddyLook.greyText, letterSpacing: 0.4));
+
   @override
   Widget build(BuildContext context) {
     final card = Container(
-      padding: DS.insets(l: 14, t: 12, r: 14, b: 12),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
+      padding: DS.all(14),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(InboxFlatRow.radius), boxShadow: BuddyLook.cardShadows(DS.size)),
       child: Row(
         children: [
-          leading,
+          InboxFlatRow.face(leading),
           Gap.h(12),
           Expanded(
             child: Column(
@@ -78,12 +81,14 @@ class SocialChatCard extends StatelessWidget {
                       Gap.h(5),
                       Flexible(child: Text('· $inline', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),
                     ],
-                    if ((tag ?? '').isNotEmpty) ...[
+                    if ((tag ?? '').isNotEmpty && !dimmed) ...[
                       Gap.h(6),
-                      Flexible(child: Text(tag!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10, FontWeight.w700, tagColor ?? BuddyLook.greyText, letterSpacing: 0.4))),
+                      Flexible(child: _tagText()),
                     ],
                   ],
                 ),
+                // A closed chat's tag carries the reason, so it gets its own line and is never cut by a long name.
+                if ((tag ?? '').isNotEmpty && dimmed) _tagText(),
                 if ((meta ?? '').isNotEmpty) ...[
                   Gap.v(3),
                   Text(meta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
@@ -99,7 +104,7 @@ class SocialChatCard extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: DS.gapInsets(l: 18, r: 18, b: 12),
+      padding: DS.gapInsets(l: 14, r: 14, b: 12),
       child: Tap3D(
         onTap: onTap,
         label: [title, ?inline, ?tag, ?meta, preview, SocialChatTime.ago(at), if (unread > 0) '$unread unread'].join(', '),
@@ -124,13 +129,13 @@ class SocialChatCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: DS.gapInsets(l: 18, r: 18, b: 12),
+        padding: DS.gapInsets(l: 14, r: 14, b: 12),
         child: Container(
-          padding: DS.insets(l: 14, t: 12, r: 14, b: 12),
-          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
+          padding: DS.all(14),
+          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(InboxFlatRow.radius), boxShadow: BuddyLook.cardShadows(DS.size)),
           child: Row(
             children: [
-              SkeletonBox(width: DS.s(BuddyAvatarSize.md.box), height: DS.s(BuddyAvatarSize.md.box), borderRadius: DS.circular(BuddyAvatarSize.md.box / 2)),
+              SkeletonBox(width: DS.s(InboxFlatRow.faceSize), height: DS.s(InboxFlatRow.faceSize), borderRadius: DS.circular(InboxFlatRow.faceSize / 2)),
               Gap.h(12),
               Expanded(
                 child: Column(
@@ -216,29 +221,29 @@ class SocialTripRoomRow extends StatelessWidget {
     final (art, tone) = lookOf(trip?.tripId ?? room.roomId, cityKey: trip?.cityKey ?? 0);
     final stackHasFaces = (trip?.photoUrls.isNotEmpty ?? false) || (trip?.initials.isNotEmpty ?? false);
     return Padding(
-      padding: DS.gapInsets(l: 18, r: 18, b: 14),
+      padding: DS.gapInsets(l: 14, r: 14, b: 12),
       child: Tap3D(
         key: ValueKey('social_trip_room_${room.roomId}'),
         onTap: () => SocialNav.openRoom(room.roomId),
         label: [trip?.title ?? '', ChatStrings.members(trip?.memberCount ?? 0), room.preview ?? ''].join(', '),
         exclude: true,
         child: Container(
-          padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
+          padding: DS.all(14),
           decoration: BoxDecoration(
             color: DesignColors.surface,
-            borderRadius: DS.br(CardRadius.card),
+            borderRadius: DS.circular(InboxFlatRow.radius),
             boxShadow: BuddyLook.cardShadows(DS.size),
           ),
           child: Row(
             children: [
               Container(
-                width: DS.s(64),
-                height: DS.s(64),
+                width: DS.s(InboxFlatRow.faceSize),
+                height: DS.s(InboxFlatRow.faceSize),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(16)),
-                child: Image.asset(art, width: DS.s(44), height: DS.s(44)),
+                decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(18)),
+                child: Image.asset(art, width: DS.s(40), height: DS.s(40)),
               ),
-              Gap.h(14),
+              Gap.h(12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,18 +291,18 @@ class SocialRequestRow extends StatelessWidget {
     final name = peer?.name ?? '';
     final preview = room.preview ?? '';
     return Padding(
-      padding: DS.gapInsets(l: 18, r: 18, b: 12),
+      padding: DS.gapInsets(l: 14, r: 14, b: 12),
       child: Tap3D(
         key: ValueKey('social_request_${room.roomId}'),
         onTap: () => SocialNav.openRoom(room.roomId),
         label: [peer?.shortName ?? '', preview, SocialChatTime.ago(room.lastMessageAt), if (room.unread > 0) '${room.unread} unread'].join(', '),
         exclude: true,
         child: Container(
-          padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
-          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: BuddyLook.cardShadows(DS.size)),
+          padding: DS.all(14),
+          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(InboxFlatRow.radius), boxShadow: BuddyLook.cardShadows(DS.size)),
           child: Row(
             children: [
-              BuddyAvatar(initial: peer?.initial ?? ChatLook3D.initialOf(name), seed: peer?.userId ?? room.roomId, photoUrl: peer?.photoUrl),
+              InboxFlatRow.face(BuddyAvatar(initial: peer?.initial ?? ChatLook3D.initialOf(name), seed: peer?.userId ?? room.roomId, photoUrl: peer?.photoUrl)),
               Gap.h(12),
               Expanded(
                 child: Column(

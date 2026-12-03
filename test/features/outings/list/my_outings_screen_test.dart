@@ -4,13 +4,17 @@ import 'package:bakhli/features/buddy/shared/widgets/segment_tabs.dart';
 import 'package:bakhli/features/outings/controllers/my_outings_controller.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
+import 'package:bakhli/features/outings/list/my_outing_card.dart';
 import 'package:bakhli/features/outings/list/my_outings_screen.dart';
 import 'package:bakhli/features/outings/list/outing_cards.dart';
 import 'package:bakhli/features/outings/list/outing_format.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_nav.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
+import 'package:bakhli/features/outings/page/sections/outing_cover.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/utils/trip_clock.dart';
+import 'package:bakhli/features/trip/widgets/hub/hub_art.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +69,7 @@ void main() {
     t = FakeOutingTransport();
     OutingRepository.instance = repoWith(t);
     stubSeams(log);
+    Get.put<TripCityCatalog>(FakeCatalog());
     TripClock.clockUtc = () => DateTime.utc(2030, 12, 2, 6);
   });
   tearDown(() {
@@ -72,17 +77,41 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('ONE layout: tabs My Trips / Joined / Past and chips All / Plans / Events (RC-6)', (tester) async {
+  testWidgets('no kind is My Trips: plans only, tabs My Trips / Joined / Past, no All / Plans / Events chips', (tester) async {
     _serve();
     await _pump(tester, _screen());
-    expect(find.byKey(MyOutingsScreen.tabsKey), findsOneWidget);
     expect(tester.widget(find.byKey(MyOutingsScreen.tabsKey)), isA<ToneSegmentControl>(), reason: 'G8: the broad track of the Plans / Events pages');
     expect(find.byType(SegmentTabs), findsNothing, reason: 'G8: no old pill tabs');
-    expect(tester.widget<ToneSegmentControl>(find.byKey(MyOutingsScreen.tabsKey)).selected, 0);
-    expect(find.byKey(MyOutingsScreen.chipsKey), findsOneWidget);
-    expect(find.descendant(of: find.byKey(MyOutingsScreen.chipsKey), matching: find.byType(Art3D)), findsNothing, reason: 'filter chips are text only');
-    for (final l in [OutingStrings.tabMyTrips, OutingStrings.tabJoined, OutingStrings.tabPast, OutingStrings.chipAll, OutingStrings.chipPlans, OutingStrings.chipEvents]) {
-      expect(find.text(l), findsWidgets, reason: l);
+    final track = tester.widget<ToneSegmentControl>(find.byKey(MyOutingsScreen.tabsKey));
+    expect(track.selected, 0);
+    expect(track.labels, [OutingStrings.tabMyTrips, OutingStrings.tabJoined, OutingStrings.tabPast]);
+    expect(find.text(OutingStrings.tripsHeaderKicker), findsOneWidget);
+    for (final chip in [OutingStrings.chipAll, OutingStrings.chipPlans, OutingStrings.chipEvents]) {
+      expect(find.text(chip), findsNothing, reason: chip);
+    }
+    expect(find.text('Nainital trip'), findsOneWidget);
+    expect(find.text('Sunday lake clean-up'), findsNothing, reason: 'events live on My Events');
+    expect(t.calls.where((c) => c.path == OutingPaths.mine).every((c) => c.params?['kind'] == 'plan'), isTrue);
+  });
+
+  testWidgets('the route argument picks the page: an event kind opens My Events', (tester) async {
+    _serve();
+    await pumpPhone(tester, const SizedBox(), pages: [GetPage(name: '/my-outings', page: _screen)]);
+    OutingNav.openMyOutings(kind: OutingKind.event);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ToneSegmentControl>(find.byKey(MyOutingsScreen.tabsKey)).labels.first, OutingStrings.myEvents);
+    expect(find.text('Sunday lake clean-up'), findsOneWidget);
+    expect(find.text('Nainital trip'), findsNothing);
+  });
+
+  testWidgets('photo card: kind and tags on the photo, place, date text and going count', (tester) async {
+    _serve(mine: [cardJson('p1', title: 'Nainital trip')]);
+    await _pump(tester, _screen());
+    final card = find.byKey(MyOutingsScreen.cardKey('p1'));
+    expect(find.descendant(of: card, matching: find.byType(MyOutingCard)), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.byType(OutingCover)), findsOneWidget);
+    for (final text in ['Plan', 'Public', 'Nainital trip', 'Nainital', 'In 4 days · Dec 6 – Dec 8', '3 going']) {
+      expect(find.descendant(of: card, matching: find.text(text)), findsOneWidget, reason: text);
     }
   });
 
@@ -108,10 +137,11 @@ void main() {
     expect(find.textContaining('Within 2 months'), findsOneWidget);
   });
 
-  testWidgets('Events chip shows only events, warm card (E14)', (tester) async {
+  testWidgets('My Events shows only events, with the place on the photo (E14)', (tester) async {
     _serve();
     await _pump(tester, _screen(kind: OutingKind.event));
     expect(find.text('Sunday lake clean-up'), findsOneWidget);
+    expect(find.text('Tallital Boat Club'), findsOneWidget);
     expect(find.text('Nainital trip'), findsNothing);
     expect(t.calls.last.params?['kind'], 'event');
   });
@@ -124,36 +154,52 @@ void main() {
     expect(find.byKey(MyOutingsScreen.datesSetKey), findsNothing);
   });
 
-  void expectBlank(WidgetTester tester) {
-    final empty = find.byKey(MyOutingsScreen.emptyKey, skipOffstage: false);
-    expect(empty, findsOneWidget);
-    expect(tester.getSize(empty).height, 0);
+  void expectEmpty(WidgetTester tester, List<String> lines) {
+    expect(find.byKey(MyOutingsScreen.emptyKey, skipOffstage: false), findsOneWidget);
+    for (final line in lines) {
+      expect(find.text(line), findsOneWidget);
+    }
     expect(find.byType(OutingListCard), findsNothing);
-    expect(find.textContaining(' yet'), findsNothing);
-    expect(find.textContaining('show up here'), findsNothing);
     expect(find.byKey(MyOutingsScreen.tabsKey), findsOneWidget);
   }
 
-  testWidgets('empty per tab and chip: nothing drawn, tabs stay (hide-empty rule)', (tester) async {
+  testWidgets('empty per tab and page: headings and tabs stay, Joined and Past show the art and one line', (tester) async {
     _serve(mine: const []);
-    await _pump(tester, _screen(tab: MyOutingsTab.past));
-    expectBlank(tester);
-    await tester.tap(find.text(OutingStrings.tabJoined));
+    Future<void> tap(String label) async {
+      await tester.tap(find.descendant(of: find.byKey(MyOutingsScreen.tabsKey), matching: find.text(label)));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    for (final kind in [OutingKind.plan, OutingKind.event]) {
+      final art = kind == OutingKind.event ? ListingArt.ferrisWheel : HubArt.travelingCouple;
+      Finder emptyArt() => find.byWidgetPredicate((w) => w is Art3D && w.asset == art);
+      await _pump(tester, _screen(tab: MyOutingsTab.past, kind: kind));
+      expectEmpty(tester, [OutingStrings.pastEmpty(kind)]);
+      expect(emptyArt(), findsOneWidget);
+      await tap(OutingStrings.tabJoined);
+      expectEmpty(tester, [OutingStrings.joinedEmpty(kind)]);
+      expect(emptyArt(), findsOneWidget);
+      await tap(kind == OutingKind.event ? OutingStrings.myEvents : OutingStrings.tabMyTrips);
+      if (kind == OutingKind.event) {
+        expectEmpty(tester, [OutingStrings.datesSet, OutingStrings.noDatedOnes]);
+        expect(find.text(OutingStrings.datesOpen), findsNothing, reason: 'an event always has a time');
+      } else {
+        expectEmpty(tester, [OutingStrings.datesSet, OutingStrings.noDatedOnes, OutingStrings.datesOpen, OutingStrings.noOpenOnes]);
+      }
+    }
+  });
+
+  testWidgets('offline with only the warm-up snapshot of both kinds: the page paints its own kind', (tester) async {
+    await OutingRepository.instance.cache.saveSnapshot('mine:mine:all', _page(_mine));
+    t.when('GET', OutingPaths.mine, (_) => throw DioException(requestOptions: RequestOptions(path: OutingPaths.mine), type: DioExceptionType.connectionError));
+    await _pump(tester, _screen(kind: OutingKind.event));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pump();
-    await tester.pump();
-    expectBlank(tester);
-    await tester.tap(find.text(OutingStrings.tabMyTrips));
-    await tester.pump();
-    await tester.pump();
-    expectBlank(tester);
-    await tester.tap(find.text(OutingStrings.chipEvents));
-    await tester.pump();
-    await tester.pump();
-    expectBlank(tester);
-    await tester.tap(find.text(OutingStrings.chipPlans));
-    await tester.pump();
-    await tester.pump();
-    expectBlank(tester);
+    expect(find.text('Sunday lake clean-up'), findsOneWidget);
+    expect(find.text('Nainital trip'), findsNothing);
+    expect(find.byKey(MyOutingsScreen.offlineKey), findsOneWidget);
   });
 
   testWidgets('load error: StateCard error with Retry (ER1)', (tester) async {
@@ -164,7 +210,7 @@ void main() {
   });
 
   testWidgets('snapshot first (LD2): no skeleton when the phone has the first page; offline keeps it with one line', (tester) async {
-    await OutingRepository.instance.cache.saveSnapshot('mine:mine:all', _page(_mine));
+    await OutingRepository.instance.cache.saveSnapshot('mine:mine:plan', _page([_mine.first]));
     t.when('GET', OutingPaths.mine, (_) => throw DioException(requestOptions: RequestOptions(path: OutingPaths.mine), type: DioExceptionType.connectionError));
     await _pump(tester, _screen());
     expect(find.byKey(MyOutingsScreen.loadingKey), findsNothing);
@@ -219,12 +265,15 @@ void main() {
   group('sizes', () {
     setUp(_serve);
     testSevenSizes('My Trips (15)', _screen);
+    testSevenSizes('My Events (E14)', () => _screen(kind: OutingKind.event));
+    testSevenSizes('Joined empty', () => _screen(tab: MyOutingsTab.joined));
   });
 
   testWidgets('a card opens the page by route name', (tester) async {
     _serve();
     await pumpPhone(tester, _screen(), pages: [GetPage(name: '/outing', page: () => Text('page ${OutingNav.tripIdOf()}'))]);
     await tester.pump();
+    await tester.scrollUntilVisible(find.text('Goa plan'), 120, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Goa plan'));
     await tester.pumpAndSettle();
     expect(find.text('page r1'), findsOneWidget);

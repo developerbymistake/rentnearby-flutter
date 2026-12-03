@@ -8,12 +8,14 @@ import '../../config/app_tabs.dart';
 import '../../controllers/location_controller.dart';
 import '../../design/design.dart';
 import '../../design/extra/ext_journeys.dart';
+import '../../widgets/empty_section_line.dart';
 import '../../widgets/location_gate_actions.dart';
 import '../../widgets/tab_header.dart';
 import '../explore/explore_nav.dart';
 import '../outings/feed/travel_mode_city_sheet.dart';
 import '../outings/outing_strings.dart';
-import '../outings/page/outing_page_strings.dart';
+import '../outings/outing_look.dart';
+import '../outings/page/sections/outing_section_card.dart';
 import '../people/near/locked_people_block.dart';
 import '../people/near/people_near_rail.dart';
 import '../plan_limits/item_limit_models.dart';
@@ -32,6 +34,7 @@ class HappeningScreen extends StatefulWidget {
   /// Tests pass their own controller; the app puts one on the first visit.
   final HappeningController? controller;
 
+  static const Key backKey = ValueKey('happening_back_to_my_city');
   static const Key placeKey = ValueKey('happening_place');
   static const Key areaKey = ValueKey('happening_area');
   static const Key noAreaKey = ValueKey('happening_no_area');
@@ -82,10 +85,14 @@ class _HappeningScreenState extends State<HappeningScreen> {
   Future<void> _teleport() async {
     if (!_c.travelModeOn) {
       await PlusGate.show(context, PlusFeatures.travelMode,
-          art: ListingArt.airplane, title: OutingStrings.travelMode, line: OutingPageStrings.travelModeSub, single: true);
+          art: ListingArt.airplane, title: OutingStrings.travelMode, line: HappeningStrings.travelModePlus, single: true);
       return;
     }
-    final picked = await TravelModeCitySheet.show(context, homeCity: _c.ownCity?.name);
+    final picked = await TravelModeCitySheet.show(context,
+        homeCity: _c.ownCity?.name,
+        title: HappeningStrings.travelModeTitle,
+        line: HappeningStrings.travelModePick,
+        info: HappeningStrings.travelModeInfo);
     if (picked != null && mounted) await _c.teleport(picked);
   }
 
@@ -97,11 +104,10 @@ class _HappeningScreenState extends State<HappeningScreen> {
       resizeToAvoidBottomInset: false,
       body: TabEntrance(
         tab: AppTabs.happening,
-        child: TabHeaderFrame(
+        child: BlueTabFrame(
+          bellOnly: true,
           title: HappeningStrings.title,
-          subtitle: null,
           subtitleChild: Obx(() => _PlaceLine(name: _c.placeName)),
-          color: page,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
@@ -134,7 +140,17 @@ class _HappeningScreenState extends State<HappeningScreen> {
         const SliverToBoxAdapter(child: JourneyBanner3D(key: HappeningScreen.offlineBannerKey, text: HappeningStrings.offlineSaved)),
       if (tele)
         SliverToBoxAdapter(
-          child: Padding(padding: DS.insets(l: 20, r: 20).copyWith(top: DS.gv(banner ? 14 : 6)), child: TeleportBanner(onTap: _teleport)),
+          child: Padding(padding: DS.insets(l: 18, r: 18).copyWith(top: DS.gv(banner ? 14 : 18)), child: TeleportBanner(onTap: _teleport)),
+        ),
+      if (_c.teleported)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: DS.insets(l: 18, r: 18).copyWith(top: DS.gv(tele ? 10 : (banner ? 14 : 18))),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: OutingPill(key: HappeningScreen.backKey, label: HappeningStrings.backToMyCity, tone: OutingLook.plan, onTap: _c.backToMyCity),
+            ),
+          ),
         ),
     ]);
   }
@@ -200,19 +216,19 @@ class _HappeningScreenState extends State<HappeningScreen> {
 
   Widget _people() {
     final p = _c.people.value;
-    if (p.isOpen && p.items.isNotEmpty) {
-      final city = _c.teleportCity.value?.key;
-      return SliverToBoxAdapter(child: PeopleNearRail(people: p.items, onMore: () => ExploreNav.openPeopleNear(cityKey: city)));
-    }
     if (!p.isOpen && p.lockedCount > 0) return SliverToBoxAdapter(child: LockedPeopleBlock(count: p.lockedCount));
-    return const SliverToBoxAdapter(child: SizedBox.shrink());
+    final city = _c.teleportCity.value?.key;
+    return SliverToBoxAdapter(
+      child: PeopleNearRail(people: p.isOpen ? p.items : const [], onMore: () => ExploreNav.openPeopleNear(cityKey: city)),
+    );
   }
 
   List<Widget> _events() {
     final items = _c.events.toList();
-    if (items.isEmpty) return const [];
+    const title = SliverToBoxAdapter(child: TitleRow3D(key: HappeningScreen.eventsTitleKey, title: HappeningStrings.events));
+    if (items.isEmpty) return const [title, SliverToBoxAdapter(child: EmptySectionLine(HappeningStrings.noEvents))];
     return [
-      const SliverToBoxAdapter(child: TitleRow3D(key: HappeningScreen.eventsTitleKey, title: HappeningStrings.events)),
+      title,
       SliverLayoutBuilder(builder: (context, box) {
         final width = (box.crossAxisExtent - DS.s(24) - DS.gh(12)) / 2;
         return SliverPadding(

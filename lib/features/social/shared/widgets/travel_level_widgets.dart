@@ -258,9 +258,9 @@ class LevelTopCard extends StatelessWidget {
     final l = TravelLevels.at(level);
     return Container(
       key: cardKey,
-      margin: DS.gapInsets(l: 18, t: 6, r: 18),
+      margin: DS.gapInsets(l: 18, t: 14, r: 18),
       padding: DS.insets(l: 20, t: 20, r: 20, b: 18),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.hero), boxShadow: DS.shadows(Form3D.cardShadow)),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(LevelSizes.cardRadius), boxShadow: DS.shadows(Form3D.cardShadow)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -424,7 +424,7 @@ class LevelListCard extends StatelessWidget {
           ),
           Container(
             margin: DS.gapInsets(l: 18, r: 18),
-            decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.tile), boxShadow: DS.shadows(Form3D.cardShadow)),
+            decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(LevelSizes.cardRadius), boxShadow: DS.shadows(Form3D.cardShadow)),
             clipBehavior: Clip.antiAlias,
             child: Column(
               mainAxisSize: MainAxisSize.min,

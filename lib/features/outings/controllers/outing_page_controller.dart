@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:get/get.dart';
 
 import '../../../services/hub_link.dart';
+import '../../buddy/buddy_live.dart';
 import '../../social/shared/social_live.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_repository.dart';
@@ -68,6 +69,7 @@ class OutingPageController extends GetxController {
     for (final scope in const [PlanScopes.page, PlanScopes.members, PlanScopes.requests]) {
       _workers.add(ever<int>(SocialLive.trip(tripId, scope), (_) => _hint()));
     }
+    _workers.add(ever<int>(BuddyLive.expenses(tripId), (_) => _hint()));
     _hub.addConnectedListener(_rewatch);
     _hub.addRevalidateListener(_revalidate);
   }
@@ -160,5 +162,8 @@ class OutingPageController extends GetxController {
   }
 
   /// After the join CTA or the menu changed something on the server.
-  void changed() => load(force: true);
+  void changed() {
+    _dirty = false;
+    load(force: true);
+  }
 }

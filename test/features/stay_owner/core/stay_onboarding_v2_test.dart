@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/owner_fakes.dart';
+import '../../../support/keyboard_probe.dart';
 import '../../../support/page_keyboard_probe.dart';
 import 'stay_onboarding_v2_kit.dart';
 import 'stay_setup_fixtures.dart';
@@ -78,7 +79,7 @@ void main() {
       await probePageKeyboardFrames(
         t,
         header: find.byIcon(Icons.more_vert_rounded),
-        stepBar: find.byType(FlowStepBar),
+        stepBar: find.byType(OnbProgressBar),
         cta: obCta,
         field: find.byType(TextField).first,
       );
@@ -93,7 +94,7 @@ void main() {
       await obOpen(t);
       await obFillAbout(t);
       await obTapCta(t);
-      expect(find.text('Registration type'), findsOneWidget);
+      expect(find.text('Registration type *'), findsOneWidget);
       expect(find.text('GSTIN (optional)'), findsOneWidget);
       expect(find.text('Next: Location'), findsOneWidget);
       expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
@@ -114,10 +115,10 @@ void main() {
       await obTapCta(t);
       await obTapText(t, 'Select type');
       await obTapText(t, 'Other');
-      expect(find.text('Document name'), findsOneWidget);
+      expect(find.text('Document name *'), findsOneWidget);
       await obTapText(t, 'Other');
       await obTapText(t, 'Uttarakhand Homestay registration');
-      expect(find.text('Document name'), findsNothing);
+      expect(find.text('Document name *'), findsNothing);
       final fields = find.byType(TextField);
       await t.enterText(fields.first, 'UK/HS/2025/0142');
       await t.enterText(fields.last, '05ABCDE1234F1Z7');
@@ -138,7 +139,7 @@ void main() {
       await probePageKeyboardFrames(
         t,
         header: find.byIcon(Icons.chevron_left_rounded),
-        stepBar: find.byType(FlowStepBar),
+        stepBar: find.byType(OnbProgressBar),
         cta: obCta,
         field: find.byType(TextField).first,
       );
@@ -165,7 +166,7 @@ void main() {
       await obTapCta(t);
       expect(obBar(4), findsOneWidget);
       expect(find.text('Stay address'), findsOneWidget);
-      expect(find.text('District'), findsOneWidget);
+      expect(find.text('District *'), findsOneWidget);
       expect(find.text('City / Area (optional)'), findsOneWidget);
       expect(find.text('Mallital, near Naina Devi Temple, Nainital'), findsOneWidget);
       expect(find.text('Next: Photos'), findsOneWidget);
@@ -221,6 +222,34 @@ void main() {
     });
   });
 
+  group('multi-line boxes with the keyboard open', () {
+    Future<void> boxAboveCta(WidgetTester t, Finder field) async {
+      await t.showKeyboard(field);
+      final h = screenHeight(t);
+      await animateKeyboardInset(t, from: 0, to: (h * pageKeyboardShare).roundToDouble());
+      await obSettle(t);
+      final box = find.ancestor(of: field, matching: find.byType(OnbInputBox));
+      expect(t.getRect(box).bottom, lessThanOrEqualTo(t.getRect(obCta).top));
+      await animateKeyboardInset(t, from: (h * pageKeyboardShare).roundToDouble(), to: 0);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await obSettle(t);
+    }
+
+    testWidgets('description and address stay whole above the button (320x568 @1.3)', (t) async {
+      obSetup(null);
+      await obOpen(t);
+      await boxAboveCta(t, find.byType(TextField).last);
+      await obFillAbout(t);
+      await obTapCta(t);
+      await obFillRegistration(t);
+      await obTapCta(t);
+      await obTapCta(t);
+      expect(obBar(4), findsOneWidget);
+      await boxAboveCta(t, find.byType(TextField).last);
+      await obClose(t);
+    });
+  });
+
   group('SO4..SO6 resume pages', () {
     testWidgets('a resumed draft opens on Rooms (page 6) as one plain form, then Rules (page 7)', (t) async {
       obSetup(stayModel(draftJson(step1: true)));
@@ -229,7 +258,7 @@ void main() {
       expect(find.text('Add at least 1 room type.'), findsOneWidget);
       expect(find.text('Add room'), findsOneWidget);
       await obTapCta(t);
-      expect(find.text('Room Type'), findsOneWidget);
+      expect(find.text('Room Type *'), findsOneWidget);
       expect(find.byType(FormSectionCard), findsNothing);
       expect(find.text('Save'), findsOneWidget);
       await obClose(t);
@@ -238,7 +267,7 @@ void main() {
       await obOpen(t);
       expect(obBar(7), findsOneWidget);
       expect(find.text('House rules'), findsOneWidget);
-      expect(find.text('Cancellation'), findsOneWidget);
+      expect(find.text('Cancellation *'), findsOneWidget);
       expect(find.text('Dashboard opens after submit'), findsOneWidget);
       expect(find.text('Submit'), findsOneWidget);
       expect(find.byType(StayRulesForm), findsOneWidget);
@@ -270,7 +299,7 @@ void main() {
       await probePageKeyboardFrames(
         t,
         header: find.byIcon(Icons.chevron_left_rounded),
-        stepBar: find.byType(FlowStepBar),
+        stepBar: find.byType(OnbProgressBar),
         cta: obCta,
         field: find.byType(TextField).first,
       );

@@ -191,6 +191,9 @@ class _TripSpotDetailSheetState extends State<TripSpotDetailSheet>
         null => false,
       };
 
+  // The section stays when there is nothing to show; not while asking, and not when the count says photos we cannot ask for.
+  bool get _noGallery => _gallery != SpotGalleryState.loading && !_showGallery && (_spot.galleryCount == 0 || _gallery == SpotGalleryState.ready);
+
   void _openPhotos(int i) => SpotPhotoViewer.open(
         context,
         urls: _spot.photos,
@@ -219,7 +222,8 @@ class _TripSpotDetailSheetState extends State<TripSpotDetailSheet>
     final area = spot.area;
     final description = spot.description;
     final hasDescription = description != null && description.isNotEmpty;
-    final showGallery = _showGallery;
+    final noGallery = _noGallery;
+    final showGallery = _showGallery || noGallery;
     final count = 2 + (hasDescription ? 1 : 0) + (showGallery ? 1 : 0) + (widget.showAction ? 1 : 0);
     Widget wrap(int i, Widget child) => TemplateEntrance(
       animation: templateInterval(_enter, i, count),
@@ -377,8 +381,8 @@ class _TripSpotDetailSheetState extends State<TripSpotDetailSheet>
                         wrap(
                           slot++,
                           SpotGallerySection(
-                            state: _gallery!,
-                            urls: _urls,
+                            state: noGallery ? SpotGalleryState.ready : _gallery!,
+                            urls: noGallery ? const [] : _urls,
                             title: spot.title,
                             fallbackAsset: TripSpotLook.assetOf(spot.category),
                             onTap: _openGallery,

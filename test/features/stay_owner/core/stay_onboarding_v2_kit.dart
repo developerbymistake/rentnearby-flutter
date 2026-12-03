@@ -122,11 +122,11 @@ Future<void> obClose(WidgetTester t) async {
   await t.pump(const Duration(seconds: 15));
 }
 
-Finder obBar(int page) => find.byWidgetPredicate((w) => w is FlowStepBar && w.count == 7 && w.index == page - 1);
+Finder obBar(int page) => find.byWidgetPredicate((w) => w is OnbProgressBar && w.count == 7 && w.index == page - 1);
 
-final obCta = find.byKey(FlowCta.nextKey);
+final obCta = find.byKey(OnbBottom.buttonKey);
 
-GradientPillButton obCtaButton(WidgetTester t) => t.widget<GradientPillButton>(obCta);
+GradientPillButton obCtaButton(WidgetTester t) => t.widget<GradientPillButton>(find.descendant(of: obCta, matching: find.byType(GradientPillButton)));
 
 Future<void> obTapCta(WidgetTester t) async {
   await t.ensureVisible(obCta);

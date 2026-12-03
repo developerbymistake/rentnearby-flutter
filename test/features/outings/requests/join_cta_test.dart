@@ -20,6 +20,7 @@ import '../../../support/five_sizes.dart';
 import '../../social/c/plus_fakes.dart';
 import '../page/outing_page_test_kit.dart' show FakeHub, fakeMap, pageJson;
 import 'requests_test_kit.dart';
+import '../../social/shared/social_test_support.dart' show initSocialTestStorage;
 
 /// The page area the button floats over (frame `.fabw`, bottom 22).
 Widget page(Outing o, {OutingViewer? viewer, VoidCallback? onChanged}) => Scaffold(
@@ -58,6 +59,66 @@ void main() {
       expect(JoinCtaRules.of(pageCard('outing_page_owner.json'), pageViewer('outing_page_owner.json')), JoinCtaState.hidden);
       expect(JoinCtaRules.of(pageCard('outing_page_member.json'), pageViewer('outing_page_member.json')), JoinCtaState.hidden);
       expect(JoinCtaRules.of(outingWith({'status': 'completed'}), null), JoinCtaState.hidden);
+    });
+
+    testWidgets('on a scrolled page the button turns round and back', (t) async {
+      final collapsed = ValueNotifier<bool>(false);
+      addTearDown(collapsed.dispose);
+      await pumpRequests(
+        t,
+        Scaffold(
+          body: Stack(children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 22,
+              child: JoinCtaCollapse(
+                collapsed: collapsed,
+                child: JoinCta(outing: pageCard('outing_page_visitor.json'), viewer: pageViewer('outing_page_visitor.json'), onChanged: () {}),
+              ),
+            ),
+          ]),
+        ),
+      );
+      expect(find.text(OutingStrings.requestToJoin), findsOneWidget);
+      collapsed.value = true;
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text(OutingStrings.requestToJoin), findsNothing);
+      expect(find.byIcon(Icons.person_add_alt_1_rounded), findsOneWidget);
+      collapsed.value = false;
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text(OutingStrings.requestToJoin), findsOneWidget);
+    });
+
+    Widget scrolled(String sample, {Outing? o, OutingViewer? v}) {
+      final collapsed = ValueNotifier<bool>(true);
+      addTearDown(collapsed.dispose);
+      return Scaffold(
+        body: Stack(children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 22,
+            child: JoinCtaCollapse(collapsed: collapsed, child: JoinCta(outing: o ?? pageCard(sample), viewer: v ?? pageViewer(sample), onChanged: () {})),
+          ),
+        ]),
+      );
+    }
+
+    testWidgets('round pending button keeps the Cancel request menu', (t) async {
+      await pumpRequests(t, scrolled('outing_page_visitor_requested.json'));
+      expect(find.byIcon(Icons.hourglass_top_rounded), findsOneWidget);
+      await t.tap(find.byKey(JoinCta.buttonKey));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text(OutingStrings.cancelRequest), findsOneWidget);
+    });
+
+    testWidgets('round button of a full outing is a lock', (t) async {
+      await pumpRequests(t, scrolled('outing_page_visitor_not_open.json'));
+      expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+      expect(find.text(OutingStrings.full), findsNothing);
     });
 
     test('visitor of an open public outing: Request to join (J2a)', () {
@@ -241,6 +302,8 @@ void main() {
   });
 
   group('goldens on the outing page (CTA position, overlap and bottom inset)', () {
+    setUpAll(initSocialTestStorage);
+
     final frames = <String, Map<String, dynamic> Function()>{
       '11c': () => pageJson('outing_page_visitor.json'),
       'J2a': () => pageJson('outing_page_visitor.json'),

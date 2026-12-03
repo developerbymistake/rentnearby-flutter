@@ -68,7 +68,7 @@ void main() {
     expect(find.byKey(PhotoCircle.photoKey), findsOneWidget);
     await _pump(t, TaxiCard(item: _taxi(), onOpen: () {}), width: w, scale: s);
     expect(find.byKey(PhotoCircle.photoKey), findsNothing);
-    expect(t.widget<PhotoCircle>(find.byType(PhotoCircle)).art, 'assets/images/design/travel3d/taxi.png');
+    expect(t.widget<PhotoCircle>(find.byType(PhotoCircle)).art, 'assets/images/design/hub/yellow_taxi.png');
     await _pump(t, TaxiCard(item: _taxi(vehicle: 'Tempo Traveller', seats: 12), onOpen: () {}), width: w, scale: s);
     expect(t.widget<PhotoCircle>(find.byType(PhotoCircle)).art, 'assets/images/design/travel3d/bus.png');
   });

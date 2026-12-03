@@ -36,6 +36,7 @@ class ExpenseDetailController extends GetxController {
   final RxBool deleting = false.obs;
   Worker? _worker;
   Future<void>? _loading;
+  bool _again = false;
 
   ExpensesApi get api => _api ?? ExpenseDeps.api;
   ExpenseWriteGateway get gateway => _gateway ?? ExpenseWriteGateway.to;
@@ -71,7 +72,22 @@ class ExpenseDetailController extends GetxController {
     return null;
   }
 
-  Future<void> reload() => _loading ??= _load().whenComplete(() => _loading = null);
+  // A reload asked while one is running runs once more, so a write is never hidden by an older read.
+  Future<void> reload() {
+    final running = _loading;
+    if (running != null) {
+      _again = true;
+      return running;
+    }
+    return _loading = _loadFresh().whenComplete(() => _loading = null);
+  }
+
+  Future<void> _loadFresh() async {
+    do {
+      _again = false;
+      await _load();
+    } while (_again && !isClosed);
+  }
 
   Future<void> _load() async {
     final results = await Future.wait<Object>([api.detail(tripId, expenseId), _context()]);

@@ -4,6 +4,8 @@ import '../../../../navigation/traveller_gate.dart';
 import '../../../trip/widgets/trip_city_sheet.dart';
 import '../../ways/models/taxi_ways_models.dart';
 import '../../ways/taxi_ways_repository.dart';
+import '../../../../widgets/empty_section_line.dart';
+import 'taxi_search_strings.dart';
 
 class RouteCityRow {
   final String name;
@@ -74,6 +76,7 @@ class RouteCitiesStrip extends StatefulWidget {
 class _RouteCitiesStripState extends State<RouteCitiesStrip> {
   static final _cache = <String, List<RouteCityRow>>{};
   List<RouteCityRow> _rows = const [];
+  bool _loaded = false;
 
   String get _key => '${widget.fromLat.toStringAsFixed(3)},${widget.fromLng.toStringAsFixed(3)}'
       '|${widget.toLat.toStringAsFixed(3)},${widget.toLng.toStringAsFixed(3)}';
@@ -92,7 +95,10 @@ class _RouteCitiesStripState extends State<RouteCitiesStrip> {
         old.toLat == widget.toLat &&
         old.toLng == widget.toLng;
     if (!same) {
-      setState(() => _rows = const []);
+      setState(() {
+        _rows = const [];
+        _loaded = false;
+      });
       _load();
     }
   }
@@ -102,6 +108,7 @@ class _RouteCitiesStripState extends State<RouteCitiesStrip> {
     final hit = _cache[key];
     if (hit != null) {
       _rows = hit;
+      _loaded = true;
       return;
     }
     try {
@@ -117,7 +124,10 @@ class _RouteCitiesStripState extends State<RouteCitiesStrip> {
       );
       var rows = RouteCities.fromResult(res);
       if (!mounted || key != _key) return;
-      setState(() => _rows = rows);
+      setState(() {
+        _rows = rows;
+        _loaded = true;
+      });
       rows = await Future.wait([
         for (final r in rows) _supply(r),
       ]);
@@ -140,16 +150,17 @@ class _RouteCitiesStripState extends State<RouteCitiesStrip> {
   }
 
   @override
-  Widget build(BuildContext context) => RouteCitiesStripView(rows: _rows);
+  Widget build(BuildContext context) => RouteCitiesStripView(rows: _rows, loaded: _loaded);
 }
 
 class RouteCitiesStripView extends StatelessWidget {
   final List<RouteCityRow> rows;
-  const RouteCitiesStripView({super.key, required this.rows});
+  final bool loaded;
+  const RouteCitiesStripView({super.key, required this.rows, this.loaded = true});
 
   @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return const SizedBox.shrink();
+    if (rows.isEmpty && !loaded) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(top: DS.gv(18), bottom: DS.gv(4)),
       child: WhiteCard3D(
@@ -157,8 +168,9 @@ class RouteCitiesStripView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Cities on the way', maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w600, Ink3D.title)),
+            Text(TaxiSearchStrings.citiesOnWay, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w600, Ink3D.title)),
             Gap.v(8),
+            if (rows.isEmpty) const EmptySectionLine(TaxiSearchStrings.noCitiesOnWay, padding: EdgeInsets.zero),
             for (final r in rows)
               Padding(
                 padding: DS.sym(v: 4),

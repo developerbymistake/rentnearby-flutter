@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../design/design.dart';
 import '../models/stay_owner_model.dart';
+import 'stay_onboarding_widgets.dart';
 import 'stay_option_sets.dart';
 import 'stay_option_tiles.dart';
 
@@ -141,36 +142,35 @@ class StayRulesForm extends StatelessWidget {
     );
   }
 
-  Widget _times(BuildContext context, StayRulesFormController c) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _timeField('Check-in', c.checkIn, () => _pickTime(context, true))),
-        Gap.h(12),
-        Expanded(child: _timeField('Check-out', c.checkOut, () => _pickTime(context, false))),
-      ]);
-
-  Widget _cancellation(StayRulesFormController c) => OptionTileGrid(
-        tone: tone,
-        items: StayOptionTiles.cancellation,
-        isSelected: (i) => c.cancellation == StayOptionSets.cancellation[i].value,
-        onTap: (i) => c.update(() => c.cancellation = StayOptionSets.cancellation[i].value),
-      );
-
-  // Onboarding look (mock SO6): labels and fields on the page, no cards.
-  Widget _plain(BuildContext context, StayRulesFormController c) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _times(context, c),
-          Gap.v(14),
-          const FieldLabel('House rules'),
-          _switchRow('Pets allowed', c.pets, (v) => c.pets = v),
-          _switchRow('Smoking allowed', c.smoking, (v) => c.smoking = v),
-          _switchRow('Alcohol allowed', c.alcohol, (v) => c.alcohol = v),
-          _switchRow('Unmarried couples allowed', c.couples, (v) => c.couples = v),
-          _switchRow('ID proof required', c.idProof, (v) => c.idProof = v),
-          Gap.v(14),
-          const FieldLabel('Cancellation'),
-          _cancellation(c),
-        ],
-      );
+  Widget _plain(BuildContext context, StayRulesFormController c) {
+    Widget toggle(String label, bool value, void Function(bool) apply) =>
+        StayObToggle(label: label, value: value, onChanged: (v) => controller.update(() => apply(v)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StayObTimes(
+          checkIn: StayOptionSets.time12(StayRulesFormController.hhmm(c.checkIn)),
+          checkOut: StayOptionSets.time12(StayRulesFormController.hhmm(c.checkOut)),
+          onCheckIn: () => _pickTime(context, true),
+          onCheckOut: () => _pickTime(context, false),
+        ),
+        const OnbLabel('House rules'),
+        OnbGroupCard(children: [
+          toggle('Pets allowed', c.pets, (v) => c.pets = v),
+          toggle('Smoking allowed', c.smoking, (v) => c.smoking = v),
+          toggle('Alcohol allowed', c.alcohol, (v) => c.alcohol = v),
+          toggle('Unmarried couples allowed', c.couples, (v) => c.couples = v),
+          toggle('ID proof required', c.idProof, (v) => c.idProof = v),
+        ]),
+        const OnbLabel('Cancellation', required: true),
+        StayObChips(
+          labels: [for (final o in StayOptionSets.cancellation) o.label],
+          selected: StayOptionSets.cancellation.indexWhere((o) => o.value == c.cancellation),
+          onTap: (i) => c.update(() => c.cancellation = StayOptionSets.cancellation[i].value),
+        ),
+      ],
+    );
+  }
 
   Widget _timeField(String label, TimeOfDay value, VoidCallback onTap) => PillPickerField(
         tone: tone,

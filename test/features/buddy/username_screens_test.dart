@@ -177,13 +177,13 @@ void main() {
       _setup();
       await _openBasicDetails(t);
       expect(find.text(_username), findsOneWidget);
-      expect(find.byType(UsernameLockedPill), findsOneWidget);
+      expect(find.byKey(BasicDetailsScreen.usernameRowKey), findsOneWidget);
       expect(find.text(BuddyStrings.usernameLabel), findsOneWidget);
       expect(find.text(BuddyStrings.usernameHelper), findsOneWidget);
       expect(find.byKey(OnboardingWalk.basicNameKey), findsOneWidget);
       final y = t.getTopLeft(find.text(_username)).dy;
       expect(y, greaterThan(t.getTopLeft(find.text('+91 9876543210')).dy));
-      expect(y, lessThan(t.getTopLeft(find.text(BasicDetailsStrings.fullName)).dy));
+      expect(y, lessThan(t.getTopLeft(find.text('${BasicDetailsStrings.fullName} *')).dy));
       await _finish(t);
     });
 
@@ -251,7 +251,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 600));
       await settlePhone(t);
-      expect(find.text(BuddyStrings.qrTitle), findsOneWidget);
+      expect(find.byType(UsernameQrCard), findsOneWidget);
       expect(t.widget<UsernameQrCard>(find.byType(UsernameQrCard)).username, _username);
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text('Rahul Mehra'), findsWidgets);
@@ -325,7 +325,7 @@ void main() {
       expect(bytes![0].length, bytes[1].length);
       expect(_sameModules(bytes[0], bytes[1]), isTrue);
       expect(_sameModules(bytes[0], bytes[2]), isFalse);
-      expect(find.text(BuddyStrings.qrTitle), findsOneWidget);
+      expect(find.byType(UsernameQrCard), findsOneWidget);
       expect(find.text(BuddyStrings.qrSubtitle), findsOneWidget);
       expect(find.text(_username), findsOneWidget);
       expect(find.text('Rahul Mehra'), findsOneWidget);

@@ -60,7 +60,8 @@ class _SortPill extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          padding: DS.sym(h: 14, v: 10),
+          constraints: BoxConstraints(minHeight: DS.s(ControlSizes.chip)),
+          padding: DS.sym(h: 14),
           decoration: BoxDecoration(
             gradient: on ? p.gradient : null,
             color: on ? null : DesignColors.chipBackground,

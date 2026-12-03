@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../config/app_frame.dart';
 import '../../utils/input_formatters.dart';
+import '../tokens/home_tokens.dart';
 import '../tokens/alpha_tokens.dart';
 import '../tokens/card_tokens.dart';
 import '../tokens/design_colors.dart';
@@ -230,12 +231,18 @@ class CreateFlowScaffold extends StatelessWidget {
 }
 
 class FlowHeader extends StatelessWidget {
-  const FlowHeader({super.key, required this.tone, required this.title, this.onBack, this.trailing});
+  const FlowHeader({super.key, required this.tone, required this.title, this.onBack, this.trailing, this.large = false, this.subtitle});
 
   final ListingTone tone;
   final String title;
   final VoidCallback? onBack;
   final Widget? trailing;
+
+  /// The big left title of the Friends page instead of the small centred one.
+  final bool large;
+
+  /// Line under the large title; the header then grows with the text.
+  final String? subtitle;
 
   static const Key backKey = ValueKey('flow_back');
 
@@ -244,10 +251,33 @@ class FlowHeader extends StatelessWidget {
     final size = PageHeader3D.buttonSize;
     final back = onBack ?? () => Navigator.of(context).maybePop();
     final tip = MaterialLocalizations.of(context).backButtonTooltip;
+    final sub = large ? subtitle : null;
+    Widget heading = large
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(title,
+                maxLines: 1, softWrap: false, style: Ink3D.text(MediaQuery.sizeOf(context).width < 340 ? 24 : 28, FontWeight.w700, Ink3D.title, height: 1.2)),
+          )
+        : Text(title, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, Ink3D.title));
+    if (sub != null) {
+      heading = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(sub, maxLines: 1, softWrap: false, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0, height: 1.35)),
+          ),
+        ],
+      );
+    }
     return Padding(
       padding: DS.insets(l: 18, t: 8, r: 18),
-      child: SizedBox(
-        height: size,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: size, maxHeight: sub == null ? size : double.infinity),
         child: Row(
           children: [
             Tap3D(
@@ -258,17 +288,13 @@ class FlowHeader extends StatelessWidget {
               child: Container(
                 width: size,
                 height: size,
-                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow)),
-                child: Icon(Icons.chevron_left_rounded, size: DS.s(28), color: tone.text),
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
+                child: Icon(Icons.chevron_left_rounded, size: HeaderButton3D.art, color: tone.text),
               ),
             ),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(title, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, Ink3D.title)),
-              ),
-            ),
-            SizedBox(width: size, height: size, child: trailing),
+            if (large) SizedBox(width: DS.gh(12)),
+            Expanded(child: Semantics(header: true, child: heading)),
+            if (!large || trailing != null) SizedBox(width: size, height: size, child: trailing),
           ],
         ),
       ),
@@ -1066,6 +1092,7 @@ class CreateHeroCard extends StatelessWidget {
           key: tourKey,
           padding: EdgeInsets.only(top: DS.s(32)),
           child: Stack(
+            fit: StackFit.passthrough,
             clipBehavior: Clip.none,
             children: [
               Container(

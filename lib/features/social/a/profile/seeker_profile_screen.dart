@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -14,6 +16,7 @@ import '../../../../design/extra/ext_buddy.dart';
 import '../../../../screens/profile/profile_rows.dart';
 import '../../../../screens/profile_screen.dart';
 import '../../../../utils/app_date_format.dart';
+import '../../../../widgets/profile_avatar.dart';
 import '../../../../widgets/profile_photo_circle.dart';
 import '../../../../widgets/tab_header.dart';
 import '../../../buddy/buddy_strings.dart';
@@ -21,8 +24,8 @@ import '../../../buddy/username_actions.dart';
 import '../../../buddy/widgets/username_qr_sheet.dart';
 import '../../../friends/controllers/friend_quota_controller.dart';
 import '../../../friends/models/friend_models.dart';
+import '../../../outings/models/outing_models.dart' show OutingKind;
 import '../../../outings/outing_nav.dart';
-import '../../../outings/outing_route_names.dart';
 import '../../../plan_limits/item_limit_models.dart';
 import '../../../plan_limits/locked_items_banner.dart';
 import '../../../plan_limits/plan_state_strip.dart';
@@ -33,7 +36,6 @@ import '../../shared/social_models.dart';
 import '../../shared/social_nav.dart';
 import '../../shared/social_strings.dart';
 import '../../shared/travel_levels.dart';
-import '../../shared/widgets/plus_widgets.dart';
 import '../social_strings_a.dart';
 import '../widgets/social_section_card.dart';
 import 'profile_completion.dart';
@@ -41,26 +43,27 @@ import 'profile_look.dart';
 import 'profile_sections.dart';
 import 'profile_strings.dart';
 
-/// P1 / P1b / P2 / P2+: the Seeker's own profile (owners keep [ProfileScreen]).
+/// The Seeker's own profile, Option A (owners keep [ProfileScreen]).
 class SeekerProfileScreen extends StatelessWidget {
   const SeekerProfileScreen({super.key});
 
   static const Key settingsKey = TabHeaderIcons.settingsKey;
-  static const Key editKey = ProfileHeroCard.editKey;
+  static const Key editKey = ProfileProgressCard.editKey;
+  static const Key coverKey = ValueKey('seeker_profile_cover');
   static const Key myQrKey = ValueKey('seeker_profile_my_qr');
   static const Key copyKey = ValueKey('seeker_profile_copy_username');
   static const Key usernameKey = ValueKey('seeker_profile_username');
-  static const Key activityKey = ValueKey('seeker_profile_activity');
   static const Key moreKey = ValueKey('seeker_profile_more');
-  static const Key sentKey = ValueKey('seeker_profile_sent_requests');
   static const Key myTripsKey = ValueKey('seeker_profile_my_trips');
+  static const Key myEventsKey = ValueKey('seeker_profile_my_events');
   static const Key levelsKey = ValueKey('seeker_profile_travel_levels');
-  static const Key chatsKey = ValueKey('seeker_profile_chats');
-  static const Key plusKey = ValueKey('plus_banner');
+  static const Key plusKey = ProfilePlusBanner.bannerKey;
 
-  /// Trips tile: open plans and events I created plus the ones I joined.
-  static int tripsCount(SeekerItemLimits limits, MeCounts counts) =>
-      (limits.isUnknown ? 0 : limits.plans.used + limits.events.used) + counts.joinedPlans + counts.joinedEvents;
+  /// Trips stat and My Trips tile: plans I created plus the ones I joined.
+  static int tripsCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.plans.used) + counts.joinedPlans;
+
+  /// My Events tile: events I created plus the ones I joined.
+  static int eventsCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.events.used) + counts.joinedEvents;
 
   /// Age from birth month and year (the profile has no day).
   static int? ageOf(int birthMonth, int birthYear, [DateTime? now]) {
@@ -82,31 +85,25 @@ class SeekerProfileScreen extends StatelessWidget {
       return Scaffold(
         backgroundColor: ListingPalette.indigo.page,
         resizeToAvoidBottomInset: false,
-        body: TabEntrance(
-          tab: AppTabs.profile,
-          child: TabHeaderFrame(
-            title: title,
-            subtitle: null,
-            color: ListingPalette.indigo.page,
-            onSettings: SocialNav.openSettings,
-            settingsOnly: true,
-            eyePill: const ProfileViewsPill(),
-            child: const _ProfileBody(),
-          ),
-        ),
+        body: TabEntrance(tab: AppTabs.profile, child: _ProfileBody(title: title)),
       );
     });
   }
 }
 
 class _ProfileBody extends StatefulWidget {
-  const _ProfileBody();
+  const _ProfileBody({required this.title});
+
+  /// Header title of the loading, error and no-profile states (the ready state has the photo cover instead).
+  final String title;
 
   @override
   State<_ProfileBody> createState() => _ProfileBodyState();
 }
 
 class _ProfileBodyState extends State<_ProfileBody> {
+  bool _pastCover = false;
+
   @override
   void initState() {
     super.initState();
@@ -115,25 +112,56 @@ class _ProfileBodyState extends State<_ProfileBody> {
 
   Future<void> _refresh() => Future.wait([SocialMeController.to.refreshQuiet(), FriendQuotaController.to.load()]);
 
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final past = n.metrics.pixels > ProfileHeroCard.height() - MediaQuery.paddingOf(context).top - DS.s(ProfileLook.statsOverlap);
+    if (past != _pastCover) setState(() => _pastCover = past);
+    return false;
+  }
+
+  Widget _framed(Widget child) => TabHeaderFrame(
+        title: widget.title,
+        subtitle: null,
+        color: ListingPalette.indigo.page,
+        onSettings: SocialNav.openSettings,
+        settingsOnly: true,
+        eyePill: const ProfileViewsPill(),
+        child: child,
+      );
+
   @override
   Widget build(BuildContext context) {
     final c = SocialMeController.to;
     return Obx(() {
       final me = c.me.value;
       final profile = me?.profile;
-      if (me == null && c.loading.value) return const _ProfileSkeleton();
+      if (me == null && c.loading.value) return _framed(const _ProfileSkeleton());
       if (me == null) {
-        return StateCard.error(title: SocialStringsA.profileLoadFailed, actionLabel: SocialStrings.retry, onAction: c.load);
+        return _framed(StateCard.error(title: SocialStringsA.profileLoadFailed, actionLabel: SocialStrings.retry, onAction: c.load));
       }
       if (profile == null) {
-        return StateCard(title: SocialStringsA.obTitle, asset: ListingArt.memo, actionLabel: SocialStringsA.next, onAction: () => Get.toNamed(AppRoutes.onboarding));
+        return _framed(StateCard(title: SocialStringsA.obTitle, asset: ListingArt.memo, actionLabel: SocialStringsA.next, onAction: () => Get.toNamed(AppRoutes.onboarding)));
       }
-      return RefreshIndicator(
-        onRefresh: _refresh,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          padding: EdgeInsets.only(bottom: BarMetrics.bodyBottomOf(context)),
-          child: _ProfileContent(profile: profile, me: me),
+      final top = MediaQuery.paddingOf(context).top;
+      return KitStatusBar(
+        lightIcons: !_pastCover,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: RefreshIndicator(
+                edgeOffset: top,
+                onRefresh: _refresh,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+                  padding: EdgeInsets.only(bottom: BarMetrics.bodyBottomOf(context)),
+                  child: _ProfileContent(profile: profile, me: me),
+                ),
+              ),
+            ),
+            if (_pastCover) Positioned(left: 0, right: 0, top: 0, height: top, child: ColoredBox(color: ListingPalette.indigo.page)),
+          ],
         ),
       );
     });
@@ -151,10 +179,13 @@ class _ProfileContent extends StatelessWidget {
   Widget _usernameRow(BuildContext context) {
     final username = profile.username ?? '';
     final has = username.isNotEmpty;
-    return LabeledRowsSection(children: [
-      IconRow3D(
+    return Container(
+      margin: DS.gapInsets(l: 20, t: 12, r: 20),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ProfileLook.cardRadius), boxShadow: ProfileLook.cardShadow),
+      child: IconRow3D(
         key: SeekerProfileScreen.usernameKey,
         art: ListingArt.key,
+        tile: 40,
         title: has ? username : BuddyStrings.usernameLoading,
         subtitle: BuddyStrings.myUsername,
         trailing: Row(
@@ -164,7 +195,7 @@ class _ProfileContent extends StatelessWidget {
               key: SeekerProfileScreen.myQrKey,
               icon: Icons.qr_code_2_rounded,
               label: BuddyStrings.showQr,
-              onTap: has ? () => UsernameQrSheet.show(context, username: username, name: profile.name) : null,
+              onTap: has ? () => UsernameQrSheet.show(context, username: username, name: profile.name, links: false) : null,
             ),
             Gap.h(6),
             BuddyRoundButton(
@@ -176,114 +207,130 @@ class _ProfileContent extends StatelessWidget {
           ],
         ),
       ),
-    ]);
+    );
   }
 
-  Widget _activity() {
-    final auth = Get.find<AuthController>();
+  Widget _doors() {
     final limits = me.itemLimits;
     final counts = me.counts;
-    final tripsLine = limits.isUnknown ? null : ProfileStrings.tripsLine(limits.plans.used + counts.joinedPlans, limits.events.used + counts.joinedEvents);
-    return Obx(() {
-      final waiting = FriendQuotaController.to.quota.value?.waiting;
-      final rows = <Widget>[
-        IconRow3D(
-          key: SeekerProfileScreen.myTripsKey,
-          art: ListingArt.luggage,
-          title: ProfileStrings.myTrips,
-          subtitle: tripsLine,
-          trailing: _chevron(),
-          onTap: () => OutingNav.openMyOutings(),
-        ),
-        IconRow3D(
-          key: SeekerProfileScreen.sentKey,
-          art: ListingArt.airplane,
-          title: ProfileStrings.sentRequests,
-          subtitle: waiting == null ? null : ProfileStrings.waiting(waiting),
-          divider: true,
-          trailing: _chevron(),
-          onTap: () => Get.toNamed(OutingRouteNames.friendRequests, arguments: {OutingRouteArgs.tab: FriendRequestBox.sent.wire}),
-        ),
-        if (auth.jobsBrowseEnabled && ProfileRows.showsJobsFeed(auth.shellKind.value))
-          IconRow3D(art: ListingArt.briefcase, title: SocialStringsA.jobs, divider: true, onTap: () => Get.toNamed(AppRoutes.jobs)),
-        if (auth.canOpenRoute(AppRoutes.myJourneys))
-          IconRow3D(
-            art: ListingArt.compass,
-            title: ProfileStrings.myJourneys,
-            subtitle: ProfileStrings.myJourneysLine,
-            divider: true,
-            trailing: _chevron(),
-            onTap: () => Get.toNamed(AppRoutes.myJourneys),
+    final known = !limits.isUnknown;
+    return Padding(
+      padding: DS.gapInsets(l: 20, t: 14, r: 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ProfileDoorTile(
+              key: SeekerProfileScreen.myTripsKey,
+              art: ListingArt.luggage,
+              title: ProfileStrings.myTrips,
+              line: known ? ProfileStrings.plans(SeekerProfileScreen.tripsCount(limits, counts)) : null,
+              gradient: ProfileLook.tripsTile,
+              onTap: () => OutingNav.openMyOutings(kind: OutingKind.plan),
+            ),
           ),
-        IconRow3D(art: ListingArt.warning, title: ProfileStrings.myReports, divider: true, trailing: _chevron(), onTap: () => Get.toNamed(AppRoutes.myFiledReports)),
-      ];
-      return LabeledRowsSection(key: SeekerProfileScreen.activityKey, label: ProfileStrings.activity, children: rows);
-    });
+          Gap.h(11),
+          Expanded(
+            child: ProfileDoorTile(
+              key: SeekerProfileScreen.myEventsKey,
+              art: ListingArt.ferrisWheel,
+              title: ProfileStrings.myEvents,
+              line: known ? ProfileStrings.events(SeekerProfileScreen.eventsCount(limits, counts)) : null,
+              gradient: ProfileLook.eventsTile,
+              onTap: () => OutingNav.openMyOutings(kind: OutingKind.event),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _more() {
+    final auth = Get.find<AuthController>();
     final level = TravelLevels.at(profile.level);
-    return LabeledRowsSection(key: SeekerProfileScreen.moreKey, label: ProfileStrings.more, children: [
-      IconRow3D(
-        key: SeekerProfileScreen.levelsKey,
-        art: level.asset,
-        title: ProfileStrings.travelLevels,
-        subtitle: ProfileStrings.level(level.index),
-        trailing: _chevron(),
-        onTap: SocialNav.openTravelLevels,
-      ),
-      IconRow3D(
-        key: SeekerProfileScreen.chatsKey,
-        art: ListingArt.speechBalloon,
-        title: ProfileStrings.chats,
-        subtitle: ProfileStrings.chatsLine,
-        divider: true,
-        trailing: _chevron(),
-        onTap: SocialNav.openChats,
-      ),
-    ]);
+    return Obx(() {
+      final shell = auth.shellKind.value;
+      return LabeledRowsSection(key: SeekerProfileScreen.moreKey, label: ProfileStrings.more, children: [
+        IconRow3D(
+          key: SeekerProfileScreen.levelsKey,
+          art: level.asset,
+          tile: 40,
+          title: ProfileStrings.travelLevels,
+          subtitle: ProfileStrings.level(level.index),
+          trailing: _chevron(),
+          onTap: SocialNav.openTravelLevels,
+        ),
+        if (auth.jobsBrowseEnabled && ProfileRows.showsJobsFeed(shell))
+          IconRow3D(art: ListingArt.briefcase, tile: 40, title: SocialStringsA.jobs, divider: true, trailing: _chevron(), onTap: () => Get.toNamed(AppRoutes.jobs)),
+        IconRow3D(art: ListingArt.warning, tile: 40, title: ProfileStrings.myReports, divider: true, trailing: _chevron(), onTap: () => Get.toNamed(AppRoutes.myFiledReports)),
+      ]);
+    });
+  }
+
+  /// The cover with the stats card over its lower edge, then the completion card.
+  Widget _head() {
+    final auth = Get.find<AuthController>();
+    final cover = ProfileHeroCard.height();
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: cover,
+          child: ProfileHeroCard(
+            name: profile.name,
+            age: SeekerProfileScreen.ageOf(profile.birthMonth, profile.birthYear),
+            level: profile.level,
+            crown: me.plus.isPlus && me.plus.showBadge,
+            photo: _CoverPhoto(key: SeekerProfileScreen.coverKey, initial: profile.initial),
+            actions: const TabHeaderIcons(onSettings: SocialNav.openSettings, settingsOnly: true, onDark: true, eyePill: ProfileViewsPill(light: true)),
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: cover - DS.s(ProfileLook.statsOverlap)),
+            ProfileTiles(
+              trips: SeekerProfileScreen.tripsCount(me.itemLimits, me.counts),
+              friends: me.counts.friends,
+              requests: me.counts.friendRequests,
+              onTrips: () => OutingNav.openMyOutings(kind: OutingKind.plan),
+              onFriends: () => OutingNav.openFriends(),
+              onRequests: () => OutingNav.openFriendRequests(),
+            ),
+            Obx(() {
+              final hasPhoto = auth.user.value?.profilePhotoUrl != null;
+              return ProfileProgressCard(
+                percent: ProfileCompletion.percent(ProfileCompletion.filled(
+                  hasPhoto: hasPhoto,
+                  about: profile.about,
+                  interests: profile.interests.length,
+                  skills: profile.skills.length,
+                  places: profile.places.length,
+                  homeCity: profile.homeCity,
+                )),
+                onEdit: SocialNav.openEditProfile,
+              );
+            }),
+          ],
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final auth = Get.find<AuthController>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Obx(() {
-          final hasPhoto = auth.user.value?.profilePhotoUrl != null;
-          final percent = ProfileCompletion.percent(ProfileCompletion.filled(
-            hasPhoto: hasPhoto,
-            about: profile.about,
-            interests: profile.interests.length,
-            skills: profile.skills.length,
-            places: profile.places.length,
-            homeCity: profile.homeCity,
-          ));
-          return ProfileHeroCard(
-            name: profile.name,
-            age: SeekerProfileScreen.ageOf(profile.birthMonth, profile.birthYear),
-            level: profile.level,
-            percent: percent,
-            crown: me.plus.isPlus && me.plus.showBadge,
-            photo: _MyPhoto(initial: profile.initial),
-            onEdit: SocialNav.openEditProfile,
-          );
-        }),
-        ProfileTiles(
-          trips: SeekerProfileScreen.tripsCount(me.itemLimits, me.counts),
-          friends: me.counts.friends,
-          requests: me.counts.friendRequests,
-          onTrips: () => OutingNav.openMyOutings(),
-          onFriends: () => OutingNav.openFriends(),
-          onRequests: () => OutingNav.openFriendRequests(),
-        ),
-        const PlusBanner(),
+        _head(),
         PlanStateStrip(margin: DS.gapInsets(l: 20, t: 12, r: 20)),
         LockedItemsBanner(margin: DS.gapInsets(l: 20, t: 12, r: 20)),
         const _RequestLimitSlot(),
         _usernameRow(context),
-        _activity(),
+        _doors(),
+        const ProfilePlusBanner(),
         _more(),
         Gap.v(14),
       ],
@@ -339,43 +386,84 @@ class _RequestLimitSlotState extends State<_RequestLimitSlot> {
   }
 }
 
-class _MyPhoto extends StatelessWidget {
-  const _MyPhoto({required this.initial});
+/// The own photo across the cover (a local file wins over the url); no photo = blue gradient with the initial. A tap opens
+/// Edit profile, or sends the picture again after a failed upload.
+class _CoverPhoto extends StatelessWidget {
+  const _CoverPhoto({super.key, required this.initial});
 
   final String initial;
 
   static const Key retryKey = ValueKey('seeker_profile_photo_retry');
 
+  Widget _fallback() => DecoratedBox(
+        decoration: const BoxDecoration(gradient: ProfileLook.coverGradient),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: ProfileLook.coverGlow),
+          child: Center(
+            child: ExcludeSemantics(
+              child: SizedBox(
+                height: DS.s(120, scaled: false),
+                child: FittedBox(
+                  child: Text(initial,
+                      maxLines: 1,
+                      textScaler: TextScaler.noScaling,
+                      style: Ink3D.text(52, FontWeight.w700, DesignColors.onPrimary.withValues(alpha: Alpha.v92), letterSpacing: 0)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final auth = Get.find<AuthController>();
     final photo = ProfilePhotoController.ensure();
-    final inner = DS.s(ProfileLook.ringP1 - 2 * (CompletionRing.stroke + CompletionRing.border));
-    return Obx(() {
-      final busy = photo.busy.value;
-      final failed = photo.failed.value && photo.localPath.value != null;
-      final circle = Stack(
-        alignment: Alignment.center,
-        children: [
-          ProfilePhotoCircle(
-            size: inner,
-            url: auth.user.value?.profilePhotoUrl,
-            localPath: busy ? photo.localPath.value : null,
-            placeholderPath: photo.placeholderPath,
-            busy: busy,
-            failed: failed,
-            ring: false,
-            failColor: ListingTone.coral.g1,
-            fallback: DecoratedBox(
-              decoration: BoxDecoration(gradient: ProfileLook.tone.gradient),
-              child: Center(child: Text(initial, maxLines: 1, style: Ink3D.text(52, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0))),
+    return LayoutBuilder(builder: (context, box) {
+      final decode = ProfileAvatar.decodeWidth(box.maxWidth, MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0);
+      Widget file(String path) => Image.file(File(path), fit: BoxFit.cover, cacheWidth: decode, gaplessPlayback: true, errorBuilder: (_, _, _) => _fallback());
+      return Obx(() {
+        final busy = photo.busy.value;
+        final failed = photo.failed.value && photo.localPath.value != null;
+        final local = busy ? photo.localPath.value : null;
+        final src = ProfileAvatar.usable(auth.user.value?.profilePhotoUrl);
+        final hold = photo.placeholderPath;
+        final Widget image;
+        if (local != null) {
+          image = file(local);
+        } else if (src != null) {
+          image = CachedNetworkImage(
+            imageUrl: src,
+            fit: BoxFit.cover,
+            memCacheWidth: decode,
+            fadeInDuration: ProfileAvatar.fadeIn,
+            placeholder: (_, _) => hold != null ? file(hold) : _fallback(),
+            errorWidget: (_, _, _) => _fallback(),
+          );
+        } else {
+          image = _fallback();
+        }
+        return Semantics(
+          button: true,
+          label: failed ? ProfilePhotoStrings.tryAgain : ProfilePhotoStrings.semProfilePhoto,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: failed ? photo.retryChange : SocialNav.openEditProfile,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                image,
+                if (local != null || src != null) const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade)),
+                if (busy) ...[
+                  const ColoredBox(color: DesignColors.scrim),
+                  const Center(child: CircularProgressIndicator(color: DesignColors.onPrimary, strokeCap: StrokeCap.round)),
+                ],
+                if (failed) Center(child: ProfileRoundButton(key: retryKey, icon: Icons.refresh_rounded, color: ListingTone.coral.g2)),
+              ],
             ),
           ),
-          if (failed) Positioned(right: 0, bottom: 0, child: ProfileRoundButton(key: retryKey, icon: Icons.refresh_rounded, color: ListingTone.coral.g2)),
-        ],
-      );
-      if (!failed) return circle;
-      return Tap3D(onTap: photo.retryChange, label: ProfilePhotoStrings.tryAgain, exclude: true, child: circle);
+        );
+      });
     });
   }
 }
@@ -384,19 +472,16 @@ class _ProfileSkeleton extends StatelessWidget {
   const _ProfileSkeleton();
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
         padding: DS.gapInsets(l: 20, t: 12, r: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(children: [
-              SkeletonBox(width: DS.s(ProfileLook.ringP1), height: DS.s(ProfileLook.ringP1), borderRadius: DS.circular(ProfileLook.ringP1 / 2)),
-              Gap.h(24),
-              Expanded(child: SkeletonBox(height: DS.s(90), borderRadius: DS.circular(18))),
-            ]),
-            Gap.v(20),
+            SkeletonBox(height: DS.s(220), borderRadius: DS.circular(28)),
+            Gap.v(14),
             Row(children: [for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.h(10), Expanded(child: SectionTile.skeleton(lines: 3))]]),
-            Gap.v(24),
+            Gap.v(14),
             SkeletonBox(height: DS.s(96), borderRadius: DS.circular(28)),
           ],
         ),

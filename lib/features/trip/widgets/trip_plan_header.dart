@@ -110,8 +110,8 @@ class _BackCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     return PressScale(
       child: SizedBox(
-        width: DS.s(KitMetrics.touch),
-        height: DS.s(KitMetrics.touch),
+        width: HeaderButton3D.size,
+        height: HeaderButton3D.size,
         child: InkWell(
           customBorder: const CircleBorder(),
           splashColor: DesignColors.whiteSoft,
@@ -119,8 +119,8 @@ class _BackCircle extends StatelessWidget {
           onTap: onTap,
           child: Center(
             child: Container(
-              width: DS.s(44),
-              height: DS.s(44),
+              width: HeaderButton3D.size,
+              height: HeaderButton3D.size,
               decoration: BoxDecoration(color: DesignColors.tint(DesignColors.surface, Alpha.v22), shape: BoxShape.circle),
               alignment: Alignment.center,
               child: Text('‹', textScaler: TextScaler.noScaling, style: Ink3D.text(24, FontWeight.w400, DesignColors.textInverse, height: 1, letterSpacing: 0)),

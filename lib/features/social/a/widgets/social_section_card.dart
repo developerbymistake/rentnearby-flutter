@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
 import '../../../buddy/shared/buddy_look.dart';
+import '../profile/profile_look.dart';
 
 class SocialSectionCard extends StatelessWidget {
   const SocialSectionCard({super.key, required this.art, required this.title, required this.child, this.hint, this.top = 20});
@@ -80,7 +81,12 @@ class LabeledRowsSection extends StatelessWidget {
           )
         else
           Gap.v(22),
-        WhiteCard3D(child: Column(children: children)),
+        Container(
+          margin: DS.gapInsets(l: 20, r: 20),
+          padding: DS.sym(v: 4),
+          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ProfileLook.cardRadius), boxShadow: ProfileLook.cardShadow),
+          child: Column(children: children),
+        ),
       ],
     );
   }

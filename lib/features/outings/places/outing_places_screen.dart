@@ -25,10 +25,13 @@ import '../page/sections/outing_section_card.dart';
 /// Frame 12 "Add places": the city's places with the Add / Added pill and category chips (the adding mode of the old
 /// spots screen, without day split); "Done · N places" adds the picks to the plan and goes back.
 class OutingPlacesScreen extends StatefulWidget {
-  const OutingPlacesScreen({super.key, required this.tripId, this.cityKey, this.spots});
+  const OutingPlacesScreen({super.key, required this.tripId, this.cityKey, this.spots, this.day});
 
   final String tripId;
   final int? cityKey;
+
+  /// The day the picks go to (opened from the days board); null = no day.
+  final int? day;
 
   /// Tests pass a spots controller with a fake repository.
   final TripSpotsController? spots;
@@ -117,7 +120,7 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
       final picked = [
         for (final s in c.items)
           if (c.selected.contains(s.id))
-            OutingPlace(spotId: s.id, name: s.displayName ?? s.name, category: TripSpotCategory.label(s.category), latitude: s.latitude, longitude: s.longitude, imageUrl: s.imageUrl),
+            OutingPlace(spotId: s.id, name: s.displayName ?? s.name, category: TripSpotCategory.label(s.category), latitude: s.latitude, longitude: s.longitude, imageUrl: s.imageUrl, day: widget.day),
       ];
       if (!_places.addAll(picked)) return;
       unawaited(_places.flush());
@@ -142,7 +145,7 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FlowHeader(tone: tone, title: OutingPageStrings.addPlaces),
+                  FlowHeader(tone: tone, title: OutingPageStrings.addPlaces, large: true),
                   Expanded(child: _body(tone)),
                   PinnedFooter(
                     child: Obx(() {
@@ -210,6 +213,7 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
               child: Padding(
                 padding: DS.gapInsets(l: 20, t: 20, r: 20, b: 14),
                 child: OutingFilterChips(
+                  singleLine: true,
                   tone: tone,
                   picks: [
                     const QuickPick(id: '', label: OutingStrings.all),

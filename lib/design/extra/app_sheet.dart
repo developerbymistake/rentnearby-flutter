@@ -7,7 +7,7 @@ import '../tokens/design_scale.dart';
 import 'dock_inset.dart';
 
 /// The ONE modal sheet host of the app. Every sheet entry point (Sheet3D.show, SheetFrame.show, showDockSheet and the
-/// feature wrappers built on them) opens through [AppSheet.show].
+/// feature wrappers built on them) opens through [AppSheet.show]. Sheets sit on the root navigator, above the tab bar.
 abstract final class AppSheet {
   static Future<T?> show<T>(
     BuildContext context, {
@@ -16,15 +16,16 @@ abstract final class AppSheet {
     bool isDismissible = true,
     bool enableDrag = true,
     bool useSafeArea = false,
-    bool useRootNavigator = false,
+    bool useRootNavigator = true,
     Color? backgroundColor,
     Color? barrierColor,
     double? elevation,
     Clip? clipBehavior,
     BoxConstraints? constraints,
     ShapeBorder? shape,
-  }) =>
-      showModalBottomSheet<T>(
+  }) {
+    final fromShell = useRootNavigator && _opensFromShell(context);
+    return showModalBottomSheet<T>(
         context: context,
         isScrollControlled: isScrollControlled,
         useRootNavigator: useRootNavigator,
@@ -37,8 +38,43 @@ abstract final class AppSheet {
         clipBehavior: clipBehavior,
         constraints: constraints,
         shape: shape,
-        builder: (c) => AppSheetHost(child: builder(c)),
+        builder: (c) {
+          final host = AppSheetHost(child: builder(c));
+          return fromShell ? _ShellSheetMark(child: host) : host;
+        },
       );
+  }
+
+  // Sheets opened from inside a tab. They cover the whole shell, so a tab switch, shell change, logout or tab-local
+  // map push has to close them itself ([dismissShellSheets]); sheets opened from pushed pages are not in this set.
+  static final Set<ModalRoute<Object?>> _shellSheets = {};
+
+  static bool get hasShellSheet => _shellSheets.any((r) => r.isActive);
+
+  static void dismissShellSheets() {
+    final open = _shellSheets.toList().reversed;
+    _shellSheets.clear();
+    for (final route in open) {
+      final nav = route.navigator;
+      if (nav == null || !route.isActive) continue;
+      if (route.isCurrent) {
+        nav.pop();
+      } else {
+        nav.removeRoute(route);
+      }
+    }
+  }
+
+  static bool _opensFromShell(BuildContext context) {
+    final root = Navigator.of(context, rootNavigator: true);
+    if (Navigator.of(context) != root) return true;
+    Route<dynamic>? top;
+    root.popUntil((route) {
+      top = route;
+      return true;
+    });
+    return _shellSheets.contains(top);
+  }
 
   /// Free room kept above a sheet (art included) under the status area.
   static double get topGap => DS.s(60);
@@ -121,6 +157,36 @@ abstract final class AppSheet {
       stopListening();
     };
   }
+}
+
+class _ShellSheetMark extends StatefulWidget {
+  const _ShellSheetMark({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ShellSheetMark> createState() => _ShellSheetMarkState();
+}
+
+class _ShellSheetMarkState extends State<_ShellSheetMark> {
+  ModalRoute<Object?>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_route != null) return;
+    _route = ModalRoute.of(context);
+    if (_route != null) AppSheet._shellSheets.add(_route!);
+  }
+
+  @override
+  void dispose() {
+    AppSheet._shellSheets.remove(_route);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 enum _Aspect { rest, holding, open, dock, lift }
@@ -359,7 +425,10 @@ class _RenderKeyboardLift extends RenderShiftedBox {
 /// Takes the part of the keyboard the sheet cannot rise for, at the end of a fixed-height panel, so the footer above
 /// it stays on the keyboard. Only this box rebuilds while the keyboard moves.
 class AppSheetSpacer extends StatefulWidget {
-  const AppSheetSpacer({super.key});
+  const AppSheetSpacer({super.key, this.absorb = 0});
+
+  /// Empty padding already below the content, which the keyboard may cover.
+  final double absorb;
 
   @override
   State<AppSheetSpacer> createState() => _AppSheetSpacerState();
@@ -386,7 +455,7 @@ class _AppSheetSpacerState extends State<AppSheetSpacer> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(height: AppSheet.restOf(context));
+  Widget build(BuildContext context) => SizedBox(height: math.max(0.0, AppSheet.restOf(context) - widget.absorb));
 }
 
 /// Keeps a content-sized (hug) panel at its keyboard-closed height while [AppSheetSpacer] takes part of the keyboard,

@@ -19,9 +19,10 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('the three profile tiles use SectionTile', () {
+  test('the three profile tiles are the approved soft cards, with a SectionTile skeleton', () {
     final src = File('lib/features/social/a/profile/profile_sections.dart').readAsStringSync();
-    expect(src, contains('SectionTile('));
+    expect(src, contains('ProfileLook.cardRadius'));
+    expect(src, contains('ProfileLook.cardShadow'));
     expect(src, contains('SectionTile.skeleton'));
   });
 }

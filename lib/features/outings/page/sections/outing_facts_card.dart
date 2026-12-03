@@ -2,12 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../design/design.dart';
+import '../../../../widgets/empty_section_line.dart';
 import '../../list/outing_format.dart';
 import '../../models/outing_models.dart';
 import '../../outing_look.dart';
 import '../../outing_strings.dart';
 import '../outing_page_strings.dart';
 import 'outing_section_card.dart';
+
+/// A tap on the dates opens the phone's calendar page with the event filled in. A rough window has no dates to add.
+abstract final class OutingCalendarLink {
+  static const Duration eventLength = Duration(hours: 2);
+
+  static Uri? uriOf(Outing o, String place) {
+    String day(DateTime d) => '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
+    String time(DateTime d) => '${day(d)}T${d.hour.toString().padLeft(2, '0')}${d.minute.toString().padLeft(2, '0')}00Z';
+    final w = o.when;
+    final dates = switch (w) {
+      OutingExact() => '${day(w.start)}/${day(DateTime(w.end.year, w.end.month, w.end.day + 1))}',
+      OutingAt() => '${time(w.eventAt.toUtc())}/${time(w.eventAt.toUtc().add(eventLength))}',
+      _ => null,
+    };
+    if (dates == null) return null;
+    return Uri.https('calendar.google.com', '/calendar/render', {'action': 'TEMPLATE', 'text': o.title, 'dates': dates, 'location': place});
+  }
+
+  static VoidCallback? of(Outing o, String place) {
+    final uri = uriOf(o, place);
+    return uri == null ? null : () => launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+}
 
 /// Opens the outing point in the phone's map app (the place row and the Location card).
 abstract final class OutingMapLink {
@@ -53,7 +77,7 @@ class OutingFactsCard extends StatelessWidget {
             key: dateKey,
             icon: Icons.calendar_month_rounded,
             fill: OutingLook.factDate,
-            onTap: onEditDates,
+            onTap: onEditDates ?? OutingCalendarLink.of(o, place),
             semanticsLabel: when,
             children: [Text(when, style: style)],
           ),
@@ -82,7 +106,7 @@ class OutingFactsCard extends StatelessWidget {
   }
 }
 
-/// Details card (mock `.card3` + `p`): the About text as written by the owner.
+/// Details card (mock `.card3` + `p`): the About text as written by the owner, or one line when there is none.
 class OutingDetailsCard extends StatelessWidget {
   const OutingDetailsCard({super.key, required this.text});
 
@@ -91,6 +115,8 @@ class OutingDetailsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OutingSectionCard(
         title: OutingStrings.details,
-        child: Text(text, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.sub, height: 1.55, letterSpacing: 0)),
+        child: text.isEmpty
+            ? const EmptySectionLine(OutingStrings.noDetails, padding: EdgeInsets.zero)
+            : Text(text, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.sub, height: 1.55, letterSpacing: 0)),
       );
 }

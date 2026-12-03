@@ -213,7 +213,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
   }
 
   Widget _buildPopular() {
-    return Obx(() => TaxiPopularRoutesRail(routes: _ctrl.popular.toList(), onTap: _ctrl.applyPopular));
+    return Obx(() => TaxiPopularRoutesRail(routes: _ctrl.popular.toList(), loaded: _ctrl.popularLoaded.value, onTap: _ctrl.applyPopular));
   }
 
   Widget _buildReviewStrip() {

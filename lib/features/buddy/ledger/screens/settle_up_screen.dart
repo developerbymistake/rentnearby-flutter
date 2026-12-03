@@ -64,7 +64,7 @@ class _SettleUpScreenState extends State<SettleUpScreen> {
           ],
           scroll: false,
           body: RefreshIndicator(
-            color: BuddyLook.roseEnd,
+            color: BuddyLook.indigoText,
             onRefresh: _c.reload,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -76,7 +76,7 @@ class _SettleUpScreenState extends State<SettleUpScreen> {
               ? BuddyBottomBar(children: [
                   GradientPillButton(
                     key: SettleUpScreen.summaryKey,
-                    tone: BuddyLook.rose,
+                    tone: BuddyLook.indigo,
                     label: LedgerStrings.summaryTitle,
                     onTap: () => LedgerDeps.openSummary(widget.tripId),
                   ),

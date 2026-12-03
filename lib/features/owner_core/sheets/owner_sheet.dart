@@ -55,7 +55,8 @@ class _DirtyGuard extends StatelessWidget {
           return;
         }
         final discard = await OwnerConfirm.discard(context);
-        if (discard && nav.mounted) nav.pop();
+        // The sheet itself may have been closed while the question was open.
+        if (discard && context.mounted) nav.pop();
       },
       child: child,
     );

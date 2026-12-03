@@ -33,6 +33,7 @@ class TripExpensesController extends GetxController {
   String? _cursor;
   Worker? _worker;
   Future<void>? _loading;
+  bool _again = false;
 
   ExpensesApi get api => _api ?? ExpenseDeps.api;
 
@@ -86,7 +87,22 @@ class TripExpensesController extends GetxController {
     status.value = ExpenseLoad.ready;
   }
 
-  Future<void> reload() => _loading ??= _load().whenComplete(() => _loading = null);
+  // A reload asked while one is running runs once more, so a write is never hidden by an older read.
+  Future<void> reload() {
+    final running = _loading;
+    if (running != null) {
+      _again = true;
+      return running;
+    }
+    return _loading = _loadFresh().whenComplete(() => _loading = null);
+  }
+
+  Future<void> _loadFresh() async {
+    do {
+      _again = false;
+      await _load();
+    } while (_again && !isClosed);
+  }
 
   Future<void> _load() async {
     final r = await api.list(tripId);

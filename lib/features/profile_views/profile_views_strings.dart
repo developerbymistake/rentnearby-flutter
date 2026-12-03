@@ -6,4 +6,5 @@ abstract final class ProfileViewsStrings {
   static const String plus = 'Plus';
   static String pillLabel(int n) => n == 1 ? '1 profile view' : '$n profile views';
   static const String lockedCard = 'Someone viewed your profile';
+  static const String noViews = 'No one has viewed your profile yet.';
 }
