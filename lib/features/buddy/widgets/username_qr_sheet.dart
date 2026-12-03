@@ -71,12 +71,13 @@ class UsernameQrSheet extends StatelessWidget {
   Widget _card(String fullName) {
     final initial = BuddyStrings.initialOf(name);
     final face = DS.s(62);
+    final overlap = face / 2;
     return Stack(
       alignment: Alignment.topCenter,
       children: [
         Container(
           width: double.infinity,
-          margin: EdgeInsets.only(top: face / 2),
+          margin: EdgeInsets.only(top: overlap),
           padding: DS.insets(l: 16, t: 40, r: 16, b: 20),
           decoration: BoxDecoration(
             gradient: BlueHeaderLook.base,

@@ -33,7 +33,7 @@ Future<File> renderFrame(
   if (arrange != null) await arrange(tester);
   await settlePhone(tester);
   await settlePhone(tester);
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_frameKey));
+  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_frameKey, skipOffstage: false));
   final file = File('$buddyRenderDir\\${frameFile(frameId)}.png');
   await tester.runAsync(() async {
     final ui.Image image = await _capture(tester, boundary);

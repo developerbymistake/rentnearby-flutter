@@ -731,7 +731,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
                 decoration: BoxDecoration(
                   color: DesignColors.surface,
                   borderRadius: DS.circular(32),
-                  border: Border.all(color: outlined ? _tone.g2 : _tone.g2.withValues(alpha: 0), width: 1.5),
+                  border: Border.all(color: outlined ? _tone.g2 : _tone.g2.withValues(alpha: Alpha.none), width: 1.5),
                   boxShadow: ChatBarLook.capsule,
                 ),
                 child: Row(

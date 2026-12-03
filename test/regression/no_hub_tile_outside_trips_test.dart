@@ -23,6 +23,7 @@ void main() {
     final src = File('lib/features/social/a/profile/profile_sections.dart').readAsStringSync();
     expect(src, contains('ProfileLook.cardRadius'));
     expect(src, contains('ProfileLook.cardShadow'));
-    expect(src, contains('SectionTile.skeleton'));
+    final screen = File('lib/features/social/a/profile/seeker_profile_screen.dart').readAsStringSync();
+    expect(screen, contains('SectionTile.skeleton'));
   });
 }

@@ -191,11 +191,15 @@ void main() {
         Get.put(SocialMeController(), permanent: true);
         await pumpAtSize(t, const EditProfileScreen(), size);
         await settle(t);
-        await t.ensureVisible(find.byKey(row));
+        // Mid screen: at the very top the row would sit under the status bar band of the scrolled page.
+        await Scrollable.ensureVisible(t.element(find.byKey(row)), alignment: 0.5);
         await settle(t);
         await t.tap(find.byKey(row));
         await settle(t);
-        await probeKeyboard(t, header: find.byKey(EditProfileScreen.coverKey), cta: find.byKey(EditProfileSheets.doneKey), field: find.byKey(field), sheet: find.byKey(sheet));
+        // The sheet opens above the whole page (root navigator), so the page has no header over it; it only must not move.
+        final cover = t.getRect(find.byKey(EditProfileScreen.coverKey));
+        await probeKeyboard(t, cta: find.byKey(EditProfileSheets.doneKey), field: find.byKey(field), sheet: find.byKey(sheet));
+        expect(t.getRect(find.byKey(EditProfileScreen.coverKey)), cover);
         await drain(t);
       });
     }

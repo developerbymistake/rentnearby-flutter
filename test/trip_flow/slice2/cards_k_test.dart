@@ -139,7 +139,8 @@ void main() {
     expect(t.takeException(), isNull);
     await shot(t, 'K_stay_vs_template');
     final r = t.getRect(find.byKey(const ValueKey('sgc0')));
-    expect(r.height, lessThanOrEqualTo(StayGridCard.height));
+    // Both sides are the same DS sizes added in a different order, so allow for float rounding.
+    expect(r.height, lessThanOrEqualTo(StayGridCard.height + 0.001));
     expect(find.text('Hotel Himalayan View'), findsWidgets);
     expect(find.textContaining('2,400'), findsWidgets);
   });

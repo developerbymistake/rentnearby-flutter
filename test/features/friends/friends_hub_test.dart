@@ -1,4 +1,6 @@
+import 'package:bakhli/design/extra/ext_buddy.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
+import 'package:bakhli/features/buddy/widgets/username_qr_sheet.dart';
 import 'package:bakhli/features/buddy/buddy_strings.dart';
 import 'package:bakhli/features/friends/controllers/friend_quota_controller.dart';
 import 'package:bakhli/features/friends/explore/friends_explore_tab.dart';
@@ -135,7 +137,12 @@ void main() {
     await pumpSocial(t, const FriendsScreen());
     await t.tap(find.byKey(FriendsHubHeader.qrKey));
     await settle(t);
-    expect(find.text(BuddyStrings.qrTitle), findsOneWidget);
+    final sheet = find.byType(UsernameQrSheet);
+    expect(sheet, findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.byType(UsernameQrCard)), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text(BuddyStrings.qrSubtitle)), findsOneWidget);
+    expect(find.byKey(UsernameQrSheet.scanKey), findsOneWidget);
+    expect(find.byKey(UsernameQrSheet.findKey), findsOneWidget);
     await drain(t);
   });
 

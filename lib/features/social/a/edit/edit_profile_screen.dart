@@ -255,7 +255,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         value: percent / 100,
                         minHeight: DS.s(8),
                         color: _progress,
-                        backgroundColor: DesignColors.onPrimary.withValues(alpha: 0.22),
+                        backgroundColor: DesignColors.onPrimary.withValues(alpha: Alpha.v22),
                       ),
                     ),
                   ],
