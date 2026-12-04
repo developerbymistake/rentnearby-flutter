@@ -54,7 +54,6 @@ void main() {
         'skills': skills,
         'homeCity': home,
         'interests': ['Mountains', 'Treks', 'Food'],
-        'places': ['Rishikesh', 'Nainital', 'Jaipur'],
       };
 
   Future<SocialFakeServer> open(WidgetTester t, {Map<String, dynamic>? profile, Size size = const Size(392, 2000), double scale = 1.0}) async {
@@ -65,11 +64,11 @@ void main() {
     return server;
   }
 
-  testWidgets('P3: blue top, then Name, Gender and birth date (locked), Home city, About, Interests, Skills, Places; Save off', (t) async {
+  testWidgets('P3: blue top, then Name, Gender and birth date (locked), Home city, About, Interests, Skills; Save off', (t) async {
     await open(t);
     expect(find.byKey(EditProfileScreen.coverKey), findsOneWidget);
     expect(find.byKey(EditProfileScreen.changePhotoKey), findsOneWidget);
-    for (final k in [EditProfileScreen.nameKey, EditProfileScreen.genderKey, EditProfileScreen.homeKey, EditProfileScreen.aboutKey, EditProfileScreen.interestsKey, EditProfileScreen.skillsKey, EditProfileScreen.placesKey]) {
+    for (final k in [EditProfileScreen.nameKey, EditProfileScreen.genderKey, EditProfileScreen.homeKey, EditProfileScreen.aboutKey, EditProfileScreen.interestsKey, EditProfileScreen.skillsKey]) {
       expect(find.byKey(k), findsOneWidget);
     }
     expect(find.descendant(of: find.byKey(EditProfileScreen.genderKey), matching: find.byIcon(Icons.lock_rounded)), findsOneWidget);
@@ -84,7 +83,7 @@ void main() {
   testWidgets('P3: missing fields show the dashed add row and their +% pill', (t) async {
     await open(t, profile: validProfile(about: '', skills: const [], home: null));
     expect(find.descendant(of: find.byKey(EditProfileScreen.homeKey), matching: find.text(ProfileStrings.plusPct(10))), findsOneWidget);
-    expect(find.descendant(of: find.byKey(EditProfileScreen.aboutKey), matching: find.text(ProfileStrings.plusPct(15))), findsOneWidget);
+    expect(find.descendant(of: find.byKey(EditProfileScreen.aboutKey), matching: find.text(ProfileStrings.plusPct(25))), findsOneWidget);
     expect(find.descendant(of: find.byKey(EditProfileScreen.skillsKey), matching: find.text(ProfileStrings.plusPct(10))), findsOneWidget);
     expect(find.descendant(of: find.byKey(EditProfileScreen.interestsKey), matching: find.byKey(EditRow.addKey)), findsNothing);
     expect(find.text(ProfileStrings.addHomeCity), findsOneWidget);
@@ -97,19 +96,19 @@ void main() {
 
   testWidgets('About sheet: typing enables Save; Save sends only the changed field; the completion bar grows', (t) async {
     final server = await open(t, profile: validProfile(about: ''));
-    expect(_percent(65), findsOneWidget);
+    expect(_percent(50), findsOneWidget);
     await t.tap(find.byKey(EditProfileScreen.aboutKey));
     await settle(t);
     expect(find.byKey(EditProfileSheets.aboutSheetKey), findsOneWidget);
-    await t.enterText(find.byKey(EditProfileSheets.aboutFieldKey), 'Weekend trekker.');
+    await t.enterText(find.byKey(EditProfileSheets.aboutFieldKey), 'Weekend trekker and cook.');
     await t.tap(find.byKey(EditProfileSheets.doneKey));
     await settle(t);
-    expect(_percent(80), findsOneWidget);
+    expect(_percent(75), findsOneWidget);
     expect(_save(t).enabled, isTrue);
-    server.on('PUT', '/social/me/profile', {...validProfile(), 'about': 'Weekend trekker.'});
+    server.on('PUT', '/social/me/profile', {...validProfile(), 'about': 'Weekend trekker and cook.'});
     await t.tap(find.byKey(EditProfileScreen.saveKey));
     await settle(t);
-    expect(server.calls('PUT', '/social/me/profile').single.data, {'about': 'Weekend trekker.'});
+    expect(server.calls('PUT', '/social/me/profile').single.data, {'about': 'Weekend trekker and cook.'});
     expect(find.text(ProfileStrings.saved), findsOneWidget);
     await drain(t);
   });

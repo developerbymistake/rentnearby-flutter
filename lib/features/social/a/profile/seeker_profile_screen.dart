@@ -307,7 +307,6 @@ class _ProfileContent extends StatelessWidget {
                   about: profile.about,
                   interests: profile.interests.length,
                   skills: profile.skills.length,
-                  places: profile.places.length,
                   homeCity: profile.homeCity,
                 )),
                 onEdit: SocialNav.openEditProfile,

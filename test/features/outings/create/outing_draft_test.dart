@@ -7,7 +7,7 @@ void main() {
   const city = OutingCity(key: 210000001, name: 'Nainital', state: 'Uttarakhand');
 
   group('OutingDraft', () {
-    test('a fresh draft has one uuid, Anyone, no visibility, 6 seats for a plan and 20 for an event', () {
+    test('a fresh draft has one uuid, Anyone, no visibility, 6 seats for a plan and the maximum for an event', () {
       final p = OutingDraft.fresh(OutingKind.plan);
       final e = OutingDraft.fresh(OutingKind.event);
       expect(p.clientTripId, hasLength(36));
@@ -15,7 +15,7 @@ void main() {
       expect(p.joinGender, JoinGender.anyone);
       expect(p.visibility, isNull);
       expect(p.seats, 6);
-      expect(e.seats, 20);
+      expect(e.seats, OutingRules.seatsMax);
       expect(p.dateMode, OutingDateMode.rough);
       expect(p.months, OutingRules.windowMonthsDefault);
     });
@@ -62,7 +62,7 @@ void main() {
     test('broken numbers fall back to the rules (seats, months, minutes, visibility)', () {
       final j = {...OutingDraft.fresh(OutingKind.event).toStore(), 'seats': 99, 'months': 9, 'eventMinutes': 5000, 'visibility': 'secret'};
       final back = OutingDraft.fromStore(j, OutingKind.event)!;
-      expect(back.seats, 20);
+      expect(back.seats, OutingRules.seatsMax);
       expect(back.months, OutingRules.windowMonthsMax);
       expect(back.eventMinutes, isNull);
       expect(back.visibility, isNull);
@@ -100,9 +100,9 @@ void main() {
         eventDate: DateTime(2026, 12, 7),
         eventMinutes: 18 * 60,
         city: city,
-        seats: 20,
+        seats: 11,
       );
-      expect(d.autoAbout(), 'Sunday lake clean-up on Dec 7 at 6:00 PM, Nainital. 20 places. Open to anyone.');
+      expect(d.autoAbout(), 'Sunday lake clean-up on Dec 7 at 6:00 PM, Nainital. 11 places. Open to anyone.');
     });
   });
 

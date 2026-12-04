@@ -169,6 +169,7 @@ abstract final class StayQuoteStrings {
   static const errDates = 'Check-out must be after check-in.';
   static const errDiscount = 'Discount cannot be more than the subtotal.';
   static const errGst = 'GST must be between 0 and 28%.';
+  static const errPhone = 'Enter a 10 digit mobile number.';
   static const errReceived = 'Payments received cannot be more than the total.';
   static const errValid = 'Valid till cannot be before the date.';
   static const errTotal = 'The total is too large.';

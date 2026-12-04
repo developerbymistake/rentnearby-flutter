@@ -1,7 +1,7 @@
 // Mirror of the server OutingLimits; pinned to test/contract_samples/outings/outing_rules.json by outing_rules_contract_test.dart.
 abstract final class OutingRules {
   static const int seatsMin = 1;
-  static const int seatsMax = 50;
+  static const int seatsMax = 11;
   static const int titleMin = 3;
   static const int titleMax = 60;
   static const int aboutMax = 500;

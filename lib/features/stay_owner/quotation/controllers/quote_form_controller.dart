@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
@@ -14,8 +15,27 @@ import '../model/quote_source.dart';
 import '../pdf/quote_engine.dart';
 import '../pdf/quote_templates.dart';
 
+/// Optional guest mobile: ten digits, with or without +91.
+abstract final class QuoteGuestPhone {
+  static String _digits(String v) {
+    final t = v.trim();
+    var d = t.replaceAll(RegExp(r'[^0-9]'), '');
+    if (t.startsWith('+91') || (d.length == 12 && d.startsWith('91'))) d = d.substring(2);
+    return d;
+  }
+
+  static bool valid(String v) => v.trim().isEmpty || RegExp(r'^[6-9][0-9]{9}$').hasMatch(_digits(v));
+
+  // Typing stops at the tenth digit; an older longer number can still be deleted.
+  static final TextInputFormatter limit = TextInputFormatter.withFunction((old, next) {
+    final n = _digits(next.text).length;
+    return n > 10 && n >= _digits(old.text).length ? old : next;
+  });
+}
+
 abstract final class QuoteFieldKeys {
   static const guestName = 'guestName';
+  static const guestPhone = 'guestPhone';
   static const dates = 'dates';
   static const validTill = 'validTill';
   static const lines = 'lines';
@@ -275,6 +295,7 @@ class QuoteFormController extends GetxController {
     final t = totals;
     final out = <String, String>{};
     if (QuoteTextClean.line(d.guestName, QuoteLimits.guestName).isEmpty) out[QuoteFieldKeys.guestName] = StayQuoteStrings.errGuest;
+    if (!QuoteGuestPhone.valid(d.guestPhone)) out[QuoteFieldKeys.guestPhone] = StayQuoteStrings.errPhone;
     final a = d.checkIn;
     final b = d.checkOut;
     if ((a == null) != (b == null) || (a != null && b != null && !b.isAfter(a))) out[QuoteFieldKeys.dates] = StayQuoteStrings.errDates;

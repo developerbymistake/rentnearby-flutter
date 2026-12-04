@@ -105,8 +105,13 @@ class RoomCard3D extends StatelessWidget {
     this.onRemove,
     this.editTooltip = 'Edit room',
     this.removeTooltip = 'Remove room',
+    this.price,
+    this.chips = const [],
   });
 
+  /// With a price the card is the signup one: art, big price, chips and worded Edit / Remove.
+  final String? price;
+  final List<String> chips;
   final ListingTone tone;
   final String eyebrow;
   final String title;
@@ -119,6 +124,7 @@ class RoomCard3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (price != null) return _signup(price!);
     final line = Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, height: 1.38, letterSpacing: 0);
     return Padding(
       padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(14), DS.s(18), 0),
@@ -153,6 +159,75 @@ class RoomCard3D extends StatelessWidget {
             Gap.v(8),
             Text(line1, maxLines: 1, overflow: TextOverflow.ellipsis, style: line),
             Text(line2, maxLines: 2, overflow: TextOverflow.ellipsis, style: line),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _signup(String price) {
+    final small = Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0);
+    Widget action(String label, Color ink, Color edge, VoidCallback? onTap, String tooltip) => Expanded(
+          child: Tooltip(
+            message: tooltip,
+            child: Material(
+              color: Colors.white,
+              shape: StadiumBorder(side: BorderSide(color: edge, width: DS.s(2))),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: DS.s(42)),
+                  child: Center(child: Text(label, style: Ink3D.text(13, FontWeight.w700, ink, letterSpacing: 0))),
+                ),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: DS.gapInsets(t: 12),
+      child: Container(
+        padding: DS.sym(h: 14, v: 13),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: DS.circular(20),
+          border: Border.all(color: const Color(0xFFDCE3F7), width: DS.s(2)),
+          boxShadow: DS.shadows(Ink3D.softShadow),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(children: [
+              ExcludeSemantics(child: Image.asset(ListingArt.bed, width: DS.s(40), height: DS.s(40), fit: BoxFit.contain)),
+              Gap.h(10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(eyebrow, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                  FitLine3D(text: title, style: Ink3D.text(17, FontWeight.w700, Ink3D.title, height: 1.3)),
+                ]),
+              ),
+              Gap.h(8),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                Text(price, maxLines: 1, style: Ink3D.text(17, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
+                Text('/ night', style: small),
+              ]),
+            ]),
+            Gap.v(10),
+            Wrap(spacing: DS.s(8), runSpacing: DS.s(6), children: [
+              for (final chip in chips)
+                Container(
+                  padding: DS.sym(h: 11, v: 5),
+                  decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(10)),
+                  child: Text(chip, style: Ink3D.text(12, FontWeight.w400, Ink3D.title, letterSpacing: 0)),
+                ),
+            ]),
+            Gap.v(11),
+            Row(children: [
+              action('Edit', DesignColors.brandNavy, DesignColors.primary, onEdit, editTooltip),
+              Gap.h(8),
+              action('Remove', StayOwnerInk.danger, StayOwnerInk.dangerSoft, onRemove, removeTooltip),
+            ]),
           ],
         ),
       ),

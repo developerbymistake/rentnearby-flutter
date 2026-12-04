@@ -9,11 +9,13 @@ abstract final class ExploreStrings {
   // Explore home headings only; the see-all pages keep the two titles above.
   static const String homeTrendingTitle = 'Trending Trip Plans';
   static const String homeUpcomingTitle = 'Upcoming Trip Plans';
+  static const String latestEventsTitle = 'Latest Events';
   static const String destinationsTitle = 'Popular Destinations';
 
   static const String travellersEmpty = 'No travellers yet';
   static const String trendingEmpty = 'No trending plans yet';
   static const String upcomingEmpty = 'No upcoming plans yet';
+  static const String latestEventsEmpty = 'No events yet';
   static const String destinationsEmpty = 'No destinations yet';
 
   static const String followEyebrow = 'Instagram';

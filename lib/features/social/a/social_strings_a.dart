@@ -26,11 +26,10 @@ abstract final class SocialStringsA {
   static const String finish = 'Finish';
   static const String interestsLabel = 'Interests · pick 2 to 3';
   static const String skillsLabel = 'Skills · pick 2 to 3';
-  static const String placesLabel = 'Places you have been · 1 to 3';
-  static const String addPlaceHint = 'Add a city or state';
   static const String aboutYou = 'About you';
   static const String aboutHint = 'A line about how you travel';
   static const String needed = 'Needed';
+  static const String aboutMin = 'Write at least 20 characters';
   static const String howOthersSee = 'How others see you';
   static const String writeAbout = 'Write a line about you';
   static const String nameTooLong = 'Name cannot exceed 100 characters';
@@ -44,8 +43,6 @@ abstract final class SocialStringsA {
 
   static String picked(int n) => '$n of 3';
 
-  static String placesAdded(int n) => n == 0 ? 'Add 1' : '$n of 3';
-
   static String step1Missing({required bool name, required bool gender, required bool birth}) {
     final parts = <String>[if (name) 'your name', if (gender) 'gender', if (birth) 'birth month and year'];
     if (parts.isEmpty) return '';
@@ -54,11 +51,10 @@ abstract final class SocialStringsA {
     return '$verb $list';
   }
 
-  static String step2Missing({required int interests, required int skills, required int places}) {
+  static String step2Missing({required int interests, required int skills}) {
     final parts = <String>[
       if (interests > 0) '$interests more ${interests == 1 ? 'interest' : 'interests'}',
       if (skills > 0) '$skills ${skills == 1 ? 'skill' : 'skills'}',
-      if (places > 0) '$places ${places == 1 ? 'place' : 'places'}',
     ];
     if (parts.isEmpty) return '';
     final list = parts.length == 1 ? parts.first : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
@@ -72,7 +68,6 @@ abstract final class SocialStringsA {
   static const String trips = 'Trips';
   static const String about = 'About';
   static const String interests = 'Interests';
-  static const String placesVisited = 'Places visited';
   static const String skills = 'Skills';
   static const String traveller = 'Traveller';
 
@@ -87,8 +82,6 @@ abstract final class SocialStringsA {
   static const String nameTooSoon = 'You changed your name recently.';
   static const String genderAndBirth = 'Gender and birth date';
   static const String lockedNote = 'These cannot be changed. Contact support if they are wrong.';
-  static const String placesCard = 'Places you have been';
-  static const String addPlace = 'Add place';
   static const String homeCity = 'Home city';
   static const String homeCityHint = 'shown on your profile';
   static const String homeCityFound = 'Found from your location. Tap to change.';
@@ -102,17 +95,11 @@ abstract final class SocialStringsA {
 
   static String changes(int n) => n == 1 ? '1 change' : '$n changes';
 
-  static String placesCount(int n) => '$n of 3';
-
   static String interestsHint(int n) => '${ofThree(n)} · $pickTwoToThree';
 
   static String skillsHint(int n) => '${ofThree(n)} · $pickTwoToThree';
 
-  static const String pickPlaceTitle = 'Add a place';
   static const String pickHomeTitle = 'Your home city';
-  static const String searchPlace = 'Search a city or state';
-  static const String stateLine = 'State';
-  static const String noPlaceFound = 'No place found';
 
   static const String accountLabel = 'ACCOUNT';
   static const String privacyLabel = 'PRIVACY';

@@ -1,6 +1,7 @@
 import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import '../../../../design/extra/stay_photo_card.dart';
 import '../../../../models/browse_item.dart';
 import '../../../../config/app_routes.dart';
@@ -8,6 +9,9 @@ import '../../../../config/app_tabs.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/location_controller.dart';
 import '../../../../controllers/tab_config_controller.dart';
+import '../../../../models/place_result_model.dart';
+import '../../../../utils/app_toast.dart';
+import '../../../../widgets/location_search_sheet.dart';
 import '../../../../widgets/tab_header.dart';
 import '../../../jobs/controllers/my_jobs_controller.dart';
 import '../../../nearby/card_strings.dart';
@@ -19,10 +23,12 @@ import '../../../nearby/widgets/nearby_state_views.dart';
 import '../../../nearby/widgets/place_search_bar.dart';
 import '../../setup/stay_flow.dart';
 import '../../stay_types_controller.dart';
+import '../../../trip/travel_find.dart';
 import '../stay_filter_sort_sheet.dart';
 import '../stay_navigation.dart';
 import 'stay_card_actions.dart';
 import 'stay_feed_item.dart';
+import 'stay_feed_repository.dart';
 import 'stay_landing_controller_v2.dart';
 
 const _kSections = 4;
@@ -35,7 +41,10 @@ void _openMyStays() => Get.toNamed(AppRoutes.myStays);
 
 class StayLandingScreenV2 extends StatefulWidget {
   final bool root;
-  const StayLandingScreenV2({super.key, this.root = true});
+
+  final Future<PlaceResult?> Function(BuildContext context, LatLng bias)? pickPlace;
+  final StayFeedRepository? repo;
+  const StayLandingScreenV2({super.key, this.root = true, this.pickPlace, this.repo});
 
   @override
   State<StayLandingScreenV2> createState() => _StayLandingScreenV2State();
@@ -46,20 +55,29 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
   final _auth = Get.find<AuthController>();
   final _types = StayTypesController.ensure();
 
+  TravelCity? _city;
+  String _tag = StayLandingControllerV2.tag;
+  bool _picked = false;
+
   @override
   void initState() {
     super.initState();
-    _ctrl = Get.isRegistered<StayLandingControllerV2>(tag: StayLandingControllerV2.tag)
-        ? Get.find<StayLandingControllerV2>(tag: StayLandingControllerV2.tag)
-        : Get.put(StayLandingControllerV2(root: widget.root), tag: StayLandingControllerV2.tag);
+    _city = widget.root ? null : TravelCity.from(Get.arguments);
+    if (_city != null) _tag = '${StayLandingControllerV2.tag}-city-${identityHashCode(this)}';
+    _ctrl = Get.isRegistered<StayLandingControllerV2>(tag: _tag)
+        ? Get.find<StayLandingControllerV2>(tag: _tag)
+        : Get.put(StayLandingControllerV2(root: widget.root, city: _city, repo: widget.repo), tag: _tag);
     _types.ensureLoaded();
     _ctrl.refreshOwnerStatus();
   }
 
   @override
   void dispose() {
-    Get.delete<StayLandingControllerV2>(tag: StayLandingControllerV2.tag);
-    if (!widget.root && Get.isRegistered<LocationController>()) Get.find<LocationController>().resetBrowsing();
+    Get.delete<StayLandingControllerV2>(tag: _tag);
+    // A trip-city list never touched the browsing state unless a place was picked on it.
+    if (!widget.root && (_city == null || _picked) && Get.isRegistered<LocationController>()) {
+      Get.find<LocationController>().resetBrowsing();
+    }
     super.dispose();
   }
 
@@ -71,7 +89,12 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
 
   String get _title => Get.find<TabConfigController>().displayNameForIndex(AppTabs.stays, 'Stays');
 
-  String get _subtitle => (_ctrl.header.value?.farAway ?? false) ? 'Find the nearest stays' : 'Find stays near you';
+  String get _subtitle {
+    final far = _ctrl.header.value?.farAway ?? false;
+    final city = _ctrl.fixedCity.value;
+    if (city != null) return far ? NearbyStrings.staysNearestToPlace(city.name) : NearbyStrings.staysNearPlace(city.name);
+    return far ? 'Find the nearest stays' : 'Find stays near you';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -141,12 +164,17 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
             left: 0,
             right: 0,
             bottom: widget.root ? OverlayInsets.pillBottom(context) : _pushedBottom,
-            child: Center(
-              child: EntranceOnce(
-                index: 3,
-                offset: 24,
-                child: MapPill3D(tone: _page, label: 'Map view', onTap: () => StayNavigation.openMap(inTab: widget.root)),
-              ),
+            // The map follows the app's search centre, so it is not offered while the list shows a trip city.
+            child: Obx(
+              () => _ctrl.fixedCity.value != null
+                  ? const SizedBox.shrink()
+                  : Center(
+                      child: EntranceOnce(
+                        index: 3,
+                        offset: 24,
+                        child: MapPill3D(tone: _page, label: 'Map view', onTap: () => StayNavigation.openMap(inTab: widget.root)),
+                      ),
+                    ),
             ),
           ),
         ],
@@ -157,7 +185,27 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
   Widget _buildHeader() => _buildSearchPill();
 
   Widget _buildSearchPill() {
-    return PlaceSearchBar(margin: EdgeInsets.symmetric(horizontal: DS.s(16), vertical: DS.gv(10)));
+    final margin = EdgeInsets.symmetric(horizontal: DS.s(16), vertical: DS.gv(10));
+    return Obx(() {
+      final city = _ctrl.fixedCity.value;
+      if (city == null) return PlaceSearchBar(margin: margin);
+      return PlaceSearchBarView(label: city.name, margin: margin, onTap: () => _pickOverCity(city), onClear: _ctrl.dropFixedCity);
+    });
+  }
+
+  Future<void> _pickOverCity(TravelCity city) async {
+    try {
+      final bias = LatLng(city.lat, city.lng);
+      final PlaceResult? p = widget.pickPlace != null
+          ? await widget.pickPlace!(context, bias)
+          : await LocationSearchSheet.show(context, bias: bias, palette: templateModulePalette);
+      if (p == null || !mounted) return;
+      _picked = true;
+      _ctrl.fixedCity.value = null;
+      NearbyCentreController.to.setPin(p.latLng, p.name);
+    } catch (_) {
+      AppToast.error(NearbyStrings.searchFailed);
+    }
   }
 
   Widget _buildReviewStrip() {
@@ -241,7 +289,7 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
         Obx(() {
           final centre = NearbyCentreController.to;
           centre.centreVersion.value;
-          final pin = centre.hasPin ? centre.pinLabel : null;
+          final pin = _ctrl.fixedCity.value?.name ?? (centre.hasPin ? centre.pinLabel : null);
           final far = _ctrl.header.value?.farAway ?? false;
           final title = pin == null ? (far ? NearbyStrings.staysNearest : NearbyStrings.staysNear) : (far ? NearbyStrings.staysNearestToPlace(pin) : NearbyStrings.staysNearPlace(pin));
           return Padding(
@@ -266,7 +314,7 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
           child: Obx(() {
             final centre = NearbyCentreController.to;
             centre.centreVersion.value;
-            return NearbyHeaderStrip(header: _ctrl.header.value, hasPin: centre.hasPin);
+            return NearbyHeaderStrip(header: _ctrl.header.value, hasPin: _ctrl.fixedCity.value != null || centre.hasPin);
           }),
         ),
       ],

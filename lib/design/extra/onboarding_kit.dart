@@ -687,10 +687,12 @@ class OnbInputBox extends StatefulWidget {
     this.counter,
     this.trailing,
     this.onTap,
+    this.idleEdge,
   });
 
   final Widget child;
   final OnbBoxLook look;
+  final Color? idleEdge;
   final String? label;
   final bool required;
   final FocusNode? focusNode;
@@ -759,7 +761,7 @@ class _OnbInputBoxState extends State<OnbInputBox> {
         ? OnbInputBox.errorLine
         : !widget.locked && (look == OnbBoxLook.outline || focus)
             ? OnbLook.royal
-            : Colors.transparent;
+            : widget.idleEdge ?? Colors.transparent;
     final fill = widget.locked || look == OnbBoxLook.tinted ? OnbLook.tint : Colors.white;
     final glow = !widget.locked && !widget.bad && (focus || look == OnbBoxLook.outline);
     final l = widget.label;

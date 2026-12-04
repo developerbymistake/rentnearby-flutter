@@ -27,7 +27,7 @@ img{display:block}
 .a4 .paren::before{content:" ("}.a4 .paren::after{content:")"}
 .a4 .comma::before{content:", "}
 .a4 .sigbox{display:flex;justify-content:center;min-height:54px;align-items:flex-end}
-.a4 .sigbox img{height:64px;width:auto;max-width:200px;object-fit:contain}
+.a4 .sigbox img{height:58px;width:auto;max-width:200px;object-fit:contain;margin-bottom:7px}
 .a4 td,.a4 [data-k]{overflow-wrap:anywhere}
 .a4 .nti{font-size:10.5px;font-style:italic;margin:-4px 0 6px}
 .a4 .note-text{font-size:11.5px;line-height:1.55;margin:0 0 10px}
@@ -105,13 +105,13 @@ img{display:block}
 .t1.fit2 .pay tr.bl td{font-size:11.5px}.t1.fit2 .bw{font-size:10.67px;margin-top:3px}
 .t1.fit2 .ft{margin-top:10px}.t1.fit2 ol{font-size:10.67px;line-height:1.35}.t1.fit2 .bank{font-size:10.67px;line-height:1.4}
 .t1.fit2 .note-text{font-size:10.67px;margin-bottom:6px}
-.t1.fit2 .sg{margin-top:8px}.t1.fit2 .sigbox{min-height:40px}.t1.fit2 .sigbox img{height:48px}.t1.fit2 .hd .logo{width:56px;height:56px}
+.t1.fit2 .sg{margin-top:8px}.t1.fit2 .sigbox{min-height:40px}.t1.fit2 .sigbox img{height:42px;margin-bottom:5px}.t1.fit2 .hd .logo{width:56px;height:56px}
 
 /* ---------- T2 Colour band ---------- */
 .t2{font-family:Poppins,Roboto,Arial,sans-serif;font-size:12px;line-height:1.5}
 .t2 .band{background:linear-gradient(120deg,#164E46,#23705F 60%,#2F8A6E);color:#fff;padding:34px 46px 52px;display:flex;align-items:center;gap:16px}
 .t2 .band .lg{width:76px;height:76px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
-.t2 .band .lg img{width:56px;height:56px;object-fit:contain}
+.t2 .band .lg img{width:50px;height:50px;object-fit:contain}
 .t2 .band .bz{flex:1;min-width:0}
 .t2 .band .bz b{display:block;font-size:22px;font-weight:600;line-height:1.2}
 .t2 .band .bz i{display:block;font-style:normal;font-size:11px;opacity:.85}
@@ -173,7 +173,7 @@ img{display:block}
 .t2.fit2{font-size:10.67px}
 .t2.fit2 .band{padding:20px 46px 38px}.t2.fit2 .band h1{font-size:28px}.t2.fit2 .meta{margin-top:-24px}.t2.fit2 .meta>div{padding:6px 12px}
 .t2.fit2 .two{margin-top:10px}.t2.fit2 .two>div{padding:8px 12px}.t2.fit2 .two td{padding:0;font-size:10.67px}
-.t2.fit2 .it{margin-top:9px}.t2.fit2 .it th{padding:6px 10px;font-size:10px}.t2.fit2 .it td{padding:4px 10px;font-size:10.67px}.t2.fit2 .sigbox{min-height:40px}.t2.fit2 .sigbox img{height:48px}
+.t2.fit2 .it{margin-top:9px}.t2.fit2 .it th{padding:6px 10px;font-size:10px}.t2.fit2 .it td{padding:4px 10px;font-size:10.67px}.t2.fit2 .sigbox{min-height:40px}.t2.fit2 .sigbox img{height:42px;margin-bottom:5px}
 .t2.fit2 .lo{margin-top:8px}.t2.fit2 .tot td{padding:2px 12px;font-size:10.67px}.t2.fit2 .gt{padding:5px 12px}.t2.fit2 .gt b{font-size:15px}
 .t2.fit2 .pay td{padding:2px 12px;font-size:10.67px}
 .t2.fit2 .ft{margin-top:10px}.t2.fit2 ul,.t2.fit2 .bank,.t2.fit2 .note-text{font-size:10.67px;line-height:1.4}.t2.fit2 .sg{bottom:78px}
@@ -239,8 +239,8 @@ img{display:block}
 .t3.fit2 .side{padding-top:26px}.t3.fit2 .main{padding-top:28px}.t3.fit2 .sk{margin-top:12px}.t3.fit2 .side p{font-size:10.67px;margin-bottom:3px}
 .t3.fit2 .pay td{padding:2px 6px;font-size:10.67px}
 .t3.fit2 .slot-sign .sg{margin-top:12px}.t3.fit2 .ttl>div>b{font-size:24px}.t3.fit2 .ttl table{margin-top:8px}.t3.fit2 .cont{margin-top:10px;padding:5px 10px}
-.t3.fit2 .gt{margin-top:8px}.t3.fit2 .tot{margin-top:8px}.t3.fit2 .sigbox{min-height:40px}.t3.fit2 .sigbox img{height:48px}.t3.fit2 .sg{bottom:66px}
-.t2.fit2 .band .lg{width:60px;height:60px}.t2.fit2 .band .lg img{width:46px;height:46px}.t2.fit2 .sg{bottom:70px}.t2.fit2 .dsc{bottom:56px}
+.t3.fit2 .gt{margin-top:8px}.t3.fit2 .tot{margin-top:8px}.t3.fit2 .sigbox{min-height:40px}.t3.fit2 .sigbox img{height:42px;margin-bottom:5px}.t3.fit2 .sg{bottom:66px}
+.t2.fit2 .band .lg{width:60px;height:60px}.t2.fit2 .band .lg img{width:40px;height:40px}.t2.fit2 .sg{bottom:70px}.t2.fit2 .dsc{bottom:56px}
 .t2.fit2 .two>div{padding:6px 12px}.t2.fit2 .meta small{font-size:9px}.t2.fit2 .k{margin-bottom:3px}
 .t3.fit2 .tm{margin-top:10px}.t3.fit2 .note-text{margin-top:10px}
 .t2.fit2 .ft{margin-top:8px}.t2.fit2 .lo{margin-top:6px}.t2.fit2 ul,.t2.fit2 .bank{line-height:1.35}.t2.fit2 .k.mt12{margin-top:6px}.t2.fit2 .note-text{margin-top:8px}

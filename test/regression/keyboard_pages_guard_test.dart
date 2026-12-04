@@ -108,12 +108,9 @@ void main() {
     expect(offenders, isEmpty, reason: 'use PillField/SheetSearchField/BigInputField autofocus, DeferredAutofocus or AppSheet.focusWhenOpen');
   });
 
-  test('BigInputField and the place picker defer their focus to the end of the route animation', () {
+  test('BigInputField defers its focus to the end of the route animation', () {
     final kit = lib['lib/design/extra/ext_create_flow.dart']!.join('\n');
     expect(kit, contains('AppSheet.focusWhenOpen(context, _focus)'));
     expect(RegExp(r'autofocus:\s*widget\.autofocus').hasMatch(kit), isFalse, reason: 'no raw TextField autofocus in BigInputField');
-    final picker = lib['lib/features/social/a/edit/place_picker_sheet.dart']!.join('\n');
-    expect(picker, contains('AppSheet.focusWhenOpen(context, _focus)'));
-    expect(picker.contains('autofocus: true'), isFalse);
   });
 }

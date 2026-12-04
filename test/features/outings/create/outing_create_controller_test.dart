@@ -295,11 +295,11 @@ void main() {
       c.next();
       c.setVisibility(OutingVisibility.private);
       c.next();
-      expect(c.aboutText.text, 'Sunday lake clean-up on Dec 7 at 6:00 PM, Haldwani. 20 places. Open to anyone.');
+      expect(c.aboutText.text, 'Sunday lake clean-up on Dec 7 at 6:00 PM, Haldwani. 11 places. Open to anyone.');
       expect(await c.submit(), isA<OutingCreated>());
       final body = rig.server.calls.lastWhere((x) => x.path == OutingPaths.trips).body!;
       expect(body['kind'], 'event');
-      expect(body['seats'], 20);
+      expect(body['seats'], 11);
       expect(body['visibility'], 'private');
       expect(body['cityKey'], haldwani.cityKey);
       expect(body.containsKey('placeRef'), isFalse);

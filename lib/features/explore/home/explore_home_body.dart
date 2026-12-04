@@ -14,13 +14,17 @@ import '../../trip/widgets/trip_popular_rail.dart';
 import '../explore_nav.dart';
 import '../explore_route_names.dart';
 import '../models/explore_models.dart';
+import '../next_up/next_up_controller.dart';
+import '../next_up/next_up_rail.dart';
 import '../widgets/rail_chevron.dart';
 import 'explore_home_controller.dart';
 import 'explore_strings.dart';
+import 'latest_events_rail.dart';
 import 'plans_rail.dart';
 import 'recommended_rail.dart';
 
-/// E-B1 body under the pinned search pill: Recommended, Popular Destinations, Trending, Upcoming, Follow us.
+/// E-B1 body under the pinned search pill: the next trip's card when one needs something, then Recommended, Popular
+/// Destinations, Trending, Latest Events, Upcoming, Follow us.
 /// A section without data keeps its heading; Follow us is always there.
 class ExploreHomeBody extends StatefulWidget {
   const ExploreHomeBody({super.key, required this.controller});
@@ -44,10 +48,13 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
 
   ExploreHomeController get _c => widget.controller;
 
+  final NextUpController? _next = NextUpController.maybe;
+
   @override
   void initState() {
     super.initState();
     unawaited(_c.load());
+    unawaited(_next?.load());
   }
 
   @override
@@ -58,7 +65,7 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
   }
 
   Future<void> _refresh() async {
-    await _c.reload();
+    await Future.wait<void>([_c.reload(), ?_next?.load()]);
     if (!mounted) return;
     setState(() => _revision++);
     _replay.value++;
@@ -78,10 +85,19 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
-            child: Obx(_content),
+            child: _body(),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _body() {
+    final next = _next;
+    if (next == null) return Obx(_content);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [NextUpRail(controller: next), Obx(_content)],
     );
   }
 
@@ -103,6 +119,7 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
       RecommendedRail(people: home.travellers),
       _DestinationsRail(key: ExploreHomeBody.destinationsKey, destinations: home.destinations, revision: _revision),
       PlansRail(title: ExploreStrings.homeTrendingTitle, mode: ExplorePlansMode.trending, items: home.trending),
+      LatestEventsRail(events: home.latestEvents),
       PlansRail(title: ExploreStrings.homeUpcomingTitle, mode: ExplorePlansMode.upcoming, items: home.upcoming),
       const FollowUsCard(),
     ];

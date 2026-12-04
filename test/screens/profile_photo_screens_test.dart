@@ -61,7 +61,6 @@ class _Auth extends AuthController {
     int? birthYear,
     List<String>? interests,
     List<String>? skills,
-    List<String>? places,
     String? about,
     String? homeCityName,
     String? homeStateName,

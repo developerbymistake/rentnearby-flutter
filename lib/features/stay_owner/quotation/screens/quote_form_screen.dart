@@ -210,6 +210,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
     final proforma = c.draft.value.kind == QuoteKind.proforma;
     final bad = <(GlobalKey, _Fold?)>[
       if (e.containsKey(QuoteFieldKeys.guestName)) (_guestKey, null),
+      if (e.containsKey(QuoteFieldKeys.guestPhone)) (_guestKey, _Fold.guest),
       if (e.containsKey(QuoteFieldKeys.dates)) (_stayKey, null),
       if (e.containsKey(QuoteFieldKeys.lines)) (_itemsKey, null),
       if (e.containsKey(QuoteFieldKeys.total)) (_totalsKey, null),
@@ -286,7 +287,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
     return QuoteCard(
       key: _guestKey,
       title: StayQuoteStrings.guest,
-      bad: c.errors.containsKey(QuoteFieldKeys.guestName),
+      bad: c.errors.containsKey(QuoteFieldKeys.guestName) || c.errors.containsKey(QuoteFieldKeys.guestPhone),
       chip: QuoteChipTap(label: StayQuoteStrings.fromEnquiryChip, soft: true, on: d.enquiryId != null, onTap: () => _pickEnquiry(c)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         PillField(
@@ -313,7 +314,8 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
               label: StayQuoteStrings.phone,
               hint: StayQuoteStrings.optional,
               keyboardType: TextInputType.phone,
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')), LengthLimitingTextInputFormatter(QuoteLimits.guestPhone)],
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')), LengthLimitingTextInputFormatter(QuoteLimits.guestPhone), QuoteGuestPhone.limit],
+              errorText: c.errors[QuoteFieldKeys.guestPhone],
               onChanged: c.setGuestPhone,
             ),
             PillField(
@@ -328,6 +330,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
               firstLabel: false,
             ),
           ]),
+          bad: c.errors.containsKey(QuoteFieldKeys.guestPhone),
         ),
       ]),
     );
@@ -563,6 +566,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
         maxLines: 4,
         minLines: 2,
         maxLength: QuoteLimits.note,
+        counterText: '',
         inputFormatters: noEmojiInputFormatters,
         onChanged: c.setNote,
       );
@@ -575,7 +579,7 @@ class _QuoteFormScreenState extends State<QuoteFormScreen> with WidgetsBindingOb
           if (on)
             Text(saved.isEmpty ? StayQuoteStrings.noSavedText : saved.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis, style: QuoteText.small)
           else ...[
-            PillField(tone: ListingTone.indigo, controller: ctl, label: fieldLabel, maxLines: 6, minLines: 3, maxLength: max, inputFormatters: noEmojiInputFormatters, onChanged: onText),
+            PillField(tone: ListingTone.indigo, controller: ctl, label: fieldLabel, maxLines: 6, minLines: 3, maxLength: max, counterText: '', inputFormatters: noEmojiInputFormatters, onChanged: onText),
             Text(StayQuoteStrings.docOnly, style: QuoteText.small),
           ],
         ]);

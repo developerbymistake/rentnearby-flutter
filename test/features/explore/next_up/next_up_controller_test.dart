@@ -1,0 +1,165 @@
+import 'dart:async';
+
+import 'package:bakhli/features/explore/home/explore_home_controller.dart';
+import 'package:bakhli/features/explore/next_up/next_up_controller.dart';
+import 'package:bakhli/features/outings/data/outing_repository.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+
+import 'next_up_kit.dart';
+
+DioException _offline() => DioException(requestOptions: RequestOptions(path: nextUpPath), type: DioExceptionType.connectionError);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late ExploreRepoKit kit;
+  late DateTime now;
+  var user = 'user-a';
+
+  setUp(() {
+    Get.testMode = true;
+    Get.reset();
+    kit = ExploreRepoKit();
+    now = nextUpNow();
+    user = 'user-a';
+  });
+  tearDown(Get.reset);
+
+  NextUpController make() => Get.put(NextUpController(repository: kit.repo, clock: () => now, userIdOf: () => user, tabs: () => (stays: true, taxi: true)));
+
+  int calls() => kit.transport.calls.where((c) => c.path == nextUpPath).length;
+
+  void answer(Object? Function() body) => kit.transport.when('GET', nextUpPath, (_) => envelope(body()));
+
+  test('registering makes no call; load fills the items; no query values', () async {
+    answer(nextUpSample);
+    final c = make();
+    expect(calls(), 0);
+    await c.load();
+    expect(calls(), 1);
+    expect(c.items.length, 4);
+    expect(kit.transport.calls.single.params, isNull);
+  });
+
+  test('an equal answer does not rebuild the card', () async {
+    answer(nextUpSample);
+    final c = make();
+    var changes = 0;
+    final w = ever(c.items, (_) => changes++);
+    await c.load();
+    final afterFirst = changes;
+    expect(afterFirst, greaterThan(0));
+    await c.load();
+    expect(changes, afterFirst);
+    w.dispose();
+  });
+
+  test('nothing held and the call fails (offline, 404 old server, 500): no card', () async {
+    for (final error in [_offline(), refusal(nextUpPath, 404, 'NotFound'), refusal(nextUpPath, 500, 'ServerError')]) {
+      kit.transport.when('GET', nextUpPath, (_) => throw error);
+      final c = make();
+      await c.load();
+      expect(c.items, isEmpty);
+      Get.delete<NextUpController>(force: true);
+    }
+  });
+
+  test('a failed reload keeps the items of today; the next IST day drops them', () async {
+    var fail = false;
+    kit.transport.when('GET', nextUpPath, (_) {
+      if (fail) throw refusal(nextUpPath, 404, 'NotFound');
+      return envelope(nextUpSample());
+    });
+    final c = make();
+    await c.load();
+    fail = true;
+    await c.load();
+    expect(c.items.length, 4);
+    // 18:29 UTC is still the same IST day, 18:30 is the next one.
+    now = DateTime.utc(2026, 11, 27, 18, 29);
+    await c.load();
+    expect(c.items.length, 4);
+    now = DateTime.utc(2026, 11, 27, 18, 30);
+    await c.load();
+    expect(c.items, isEmpty);
+  });
+
+  test('offline with items of today keeps them', () async {
+    var fail = false;
+    kit.transport.when('GET', nextUpPath, (_) {
+      if (fail) throw _offline();
+      return envelope(nextUpSample());
+    });
+    final c = make();
+    await c.load();
+    fail = true;
+    await c.load();
+    expect(c.items.length, 4);
+  });
+
+  test('an empty answer removes the card at once (settled)', () async {
+    var body = nextUpSample();
+    answer(() => body);
+    final c = make();
+    await c.load();
+    body = feedJson([]);
+    await c.load();
+    expect(c.items, isEmpty);
+  });
+
+  test('a reload asked while one runs asks once more (the first answer may be older than the write)', () async {
+    var round = 0;
+    answer(() => ++round == 1 ? nextUpSample() : feedJson([itemJson()]));
+    final gate = Completer<void>();
+    kit.transport.gate = gate;
+    final c = make();
+    final a = c.load();
+    final b = c.load();
+    final d = c.load();
+    gate.complete();
+    await Future.wait([a, b, d]);
+    expect(calls(), 2);
+    expect(c.items.length, 1);
+  });
+
+  test('a write of this user reloads; before Explore was built it does not', () async {
+    answer(nextUpSample);
+    final c = make();
+    kit.repo.changes.value = OutingChange();
+    expect(calls(), 0);
+    await c.load();
+    kit.repo.changes.value = OutingChange();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(calls(), 2);
+  });
+
+  test('pushes are debounced into one reload; ignored before the first load', () async {
+    answer(nextUpSample);
+    final c = make();
+    NextUpController.onPushIfRegistered();
+    await Future<void>.delayed(NextUpController.pushDebounce + const Duration(milliseconds: 100));
+    expect(calls(), 0);
+    await c.load();
+    NextUpController.onPushIfRegistered();
+    NextUpController.onPushIfRegistered();
+    await Future<void>.delayed(NextUpController.pushDebounce + const Duration(milliseconds: 100));
+    expect(calls(), 2);
+  });
+
+  test('the Explore controller brings the card with it and takes it away; no call of its own', () async {
+    answer(nextUpSample);
+    Get.put(ExploreHomeController(repository: kit.repo, userIdOf: () => user));
+    expect(NextUpController.maybe, isNotNull);
+    expect(calls(), 0);
+    await NextUpController.maybe!.load();
+    expect(calls(), 1, reason: 'the card reads through the same repository');
+    Get.delete<ExploreHomeController>(force: true);
+    expect(NextUpController.maybe, isNull);
+  });
+
+  test('the push seam does nothing when the controller is not registered', () {
+    expect(NextUpController.onPushIfRegistered, returnsNormally);
+    expect(Get.isRegistered<NextUpController>(), isFalse);
+  });
+}

@@ -149,10 +149,10 @@ void main() {
     expect((ProfileStrings.plans(1), ProfileStrings.events(1)), ('1 plan', '1 event'));
   });
 
-  testWidgets('completion % comes from the real fields (photo, About, Interests, Skills, Places, home city)', (t) async {
+  testWidgets('completion % comes from the real fields (photo, About, Interests, Skills, home city)', (t) async {
     await putMe(installServer(), me: meJson(about: '', skills: const [], homeCity: null));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
-    expect(find.text(ProfileStrings.completeLabel(45)), findsOneWidget);
+    expect(find.text(ProfileStrings.completeLabel(30)), findsOneWidget);
     await drain(t);
   });
 

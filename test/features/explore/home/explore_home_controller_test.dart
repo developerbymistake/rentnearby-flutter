@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bakhli/features/explore/home/explore_home_controller.dart';
+import 'package:bakhli/features/explore/models/explore_models.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:dio/dio.dart';
@@ -157,5 +158,6 @@ void main() {
     final b = fullHome();
     expect(ExploreHomeController.signatureOf(a), ExploreHomeController.signatureOf(b));
     expect(ExploreHomeController.signatureOf(homeWith(trending: true)), isNot(ExploreHomeController.signatureOf(homeWith(upcoming: true))));
+    expect(ExploreHomeController.signatureOf(homeWith(latestEvents: true)), isNot(ExploreHomeController.signatureOf(const ExploreHome())));
   });
 }

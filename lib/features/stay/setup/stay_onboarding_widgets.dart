@@ -203,6 +203,8 @@ class StayObChips extends StatelessWidget {
 class StayObToggle extends StatelessWidget {
   const StayObToggle({super.key, required this.label, required this.value, required this.onChanged});
 
+  static const Color _line = Color(0xFFE3E9F9);
+
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -213,17 +215,25 @@ class StayObToggle extends StatelessWidget {
         label: label,
         onTap: () => onChanged(!value),
         excludeSemantics: true,
-        child: InkWell(
-          onTap: () => onChanged(!value),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: DS.s(48)),
-            child: Padding(
-              padding: DS.insets(l: 16, r: 14),
-              child: Row(children: [
-                Expanded(child: Text(label, style: Ink3D.text(14, FontWeight.w600, Ink3D.title, letterSpacing: 0, height: 1.35))),
-                Gap.h(12),
-                IgnorePointer(child: Switch3D(tone: ListingTone.indigo, value: value, onChanged: (_) {})),
-              ]),
+        child: Padding(
+          padding: DS.gapInsets(b: 7),
+          child: Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: DS.circular(16), side: BorderSide(color: _line, width: DS.s(2))),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onChanged(!value),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: DS.s(48)),
+                child: Padding(
+                  padding: DS.insets(l: 16, r: 14),
+                  child: Row(children: [
+                    Expanded(child: Text(label, style: Ink3D.text(14, FontWeight.w600, Ink3D.title, letterSpacing: 0, height: 1.35))),
+                    Gap.h(12),
+                    IgnorePointer(child: Switch3D(tone: ListingTone.indigo, value: value, onChanged: (_) {})),
+                  ]),
+                ),
+              ),
             ),
           ),
         ),
@@ -238,29 +248,43 @@ class StayObTimes extends StatelessWidget {
   final VoidCallback onCheckIn;
   final VoidCallback onCheckOut;
 
+  // A white box with a royal edge and a chevron, so it reads as something to tap.
   Widget _cell(String label, String value, VoidCallback onTap) => Expanded(
         child: Semantics(
           button: true,
           label: '$label, $value',
           onTap: onTap,
           excludeSemantics: true,
-          child: OnbGroupRow(label: label, value: value, onTap: onTap),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            OnbLabel(label, top: false),
+            Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: DS.circular(16), side: BorderSide(color: OnbLook.royal, width: DS.s(2))),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: DS.s(48)),
+                  child: Padding(
+                    padding: DS.insets(l: 14, r: 8),
+                    child: Row(children: [
+                      Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: OnbLook.valueStyle))),
+                      Icon(Icons.expand_more_rounded, size: DS.s(22), color: OnbLook.navy),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ]),
         ),
       );
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: OnbLook.tint,
-        borderRadius: DS.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _cell('Check-in', checkIn, onCheckIn),
-            const VerticalDivider(width: 1, thickness: 1, color: OnbLook.tintLine),
-            _cell('Check-out', checkOut, onCheckOut),
-          ]),
-        ),
-      );
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _cell('Check-in', checkIn, onCheckIn),
+        Gap.h(12),
+        _cell('Check-out', checkOut, onCheckOut),
+      ]);
 }
 
 class _DashedBox extends CustomPainter {

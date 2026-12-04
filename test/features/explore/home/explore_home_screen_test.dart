@@ -7,10 +7,14 @@ import 'package:bakhli/features/explore/home/explore_home_body.dart';
 import 'package:bakhli/features/explore/home/explore_home_controller.dart';
 import 'package:bakhli/features/explore/home/explore_search_pill.dart';
 import 'package:bakhli/features/explore/home/home_plan_cards.dart';
+import 'package:bakhli/features/explore/home/latest_events_rail.dart';
+import 'package:bakhli/features/happening/widgets/event_poster_tile.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/widgets/tab_header.dart';
 import 'package:bakhli/features/explore/models/explore_models.dart';
+import 'package:bakhli/features/explore/next_up/next_up_controller.dart';
+import 'package:bakhli/features/explore/next_up/next_up_rail.dart';
 import 'package:bakhli/features/explore/home/plans_rail.dart';
 import 'package:bakhli/features/explore/home/recommended_rail.dart';
 import 'package:bakhli/features/explore/widgets/rail_chevron.dart';
@@ -25,7 +29,7 @@ import 'package:get/get.dart';
 
 import '../../../support/buddy_render.dart';
 import '../../social/shared/social_test_support.dart';
-import 'explore_home_kit.dart';
+import '../next_up/next_up_kit.dart';
 
 class _Home extends HomeController {
   @override
@@ -35,12 +39,13 @@ class _Home extends HomeController {
   Future<void> reload() async {}
 }
 
-const _titles = ['Recommended Travellers', 'Popular Destinations', 'Trending Trip Plans', 'Upcoming Trip Plans', 'Follow us'];
+const _titles = ['Recommended Travellers', 'Popular Destinations', 'Trending Trip Plans', 'Latest Events', 'Upcoming Trip Plans', 'Follow us'];
 
 const _emptyLines = {
   'Recommended Travellers': 'No travellers yet',
   'Popular Destinations': 'No destinations yet',
   'Trending Trip Plans': 'No trending plans yet',
+  'Latest Events': 'No events yet',
   'Upcoming Trip Plans': 'No upcoming plans yet',
 };
 
@@ -113,6 +118,7 @@ void main() {
   for (final (name, home, title) in [
     ('travellers', homeWith(travellers: true), 'Recommended Travellers'),
     ('trending', homeWith(trending: true), 'Trending Trip Plans'),
+    ('latest events', homeWith(latestEvents: true), 'Latest Events'),
     ('upcoming', homeWith(upcoming: true), 'Upcoming Trip Plans'),
     ('destinations', homeWith(destinations: true), 'Popular Destinations'),
   ]) {
@@ -307,6 +313,81 @@ void main() {
     await drain(t);
   });
 
+  testWidgets('Latest Events: served order, newest first, city on each poster, no chevron', (t) async {
+    _register();
+    putExplore(home: fullHome());
+    await _pump(t);
+    final rail = find.byKey(LatestEventsRail.railKey);
+    final tiles = t.widgetList<EventPosterTile>(find.descendant(of: rail, matching: find.byType(EventPosterTile))).toList();
+    expect([for (final w in tiles) w.outing.tripId], ['latest-1', 'latest-2']);
+    expect(t.getTopLeft(find.byKey(EventPosterTile.keyOf('latest-1'))).dx, lessThan(t.getTopLeft(find.byKey(EventPosterTile.keyOf('latest-2'))).dx));
+    expect(find.descendant(of: rail, matching: find.text('Shimla')), findsOneWidget);
+    expect(find.descendant(of: rail, matching: find.text('Nainital')), findsOneWidget);
+    expect(find.descendant(of: rail, matching: find.text('Tallital Boat Club')), findsNothing);
+    expect(find.descendant(of: rail, matching: find.byType(RailChevron)), findsNothing);
+    await drain(t);
+  });
+
+  testWidgets('Latest Events: empty keeps the heading with one line', (t) async {
+    _register();
+    putExplore(home: homeWith(trending: true, upcoming: true));
+    await _pump(t);
+    final rail = find.byKey(LatestEventsRail.railKey);
+    expect(find.descendant(of: rail, matching: find.text('Latest Events')), findsOneWidget);
+    expect(find.descendant(of: rail, matching: find.text('No events yet')), findsOneWidget);
+    expect(find.byType(EventPosterTile), findsNothing);
+    await drain(t);
+  });
+
+  testWidgets('Latest Events: a poster opens the event page', (t) async {
+    _register();
+    putExplore(home: fullHome());
+    await _pump(t);
+    await t.tap(find.byKey(EventPosterTile.keyOf('latest-1')));
+    await settle(t);
+    expect(exploreVisited, [OutingRouteNames.page]);
+    await drain(t);
+  });
+
+  testWidgets('Upcoming on the home keeps plans and events', (t) async {
+    _register();
+    final home = fullHome();
+    expect(home.upcoming.any((o) => o.isEvent), isTrue);
+    expect(home.upcoming.any((o) => !o.isEvent), isTrue);
+    putExplore(home: home);
+    await _pump(t);
+    final upcoming = find.byKey(PlansRail.railKey(ExplorePlansMode.upcoming));
+    for (final o in home.upcoming) {
+      expect(find.descendant(of: upcoming, matching: find.byKey(PlansRail.cardKey(o.tripId))), findsOneWidget, reason: o.title);
+    }
+    await drain(t);
+  });
+
+  testWidgets('an event can show in both Latest Events and Upcoming', (t) async {
+    _register();
+    final event = fullHome().upcoming.firstWhere((o) => o.isEvent);
+    putExplore(home: ExploreHome(upcoming: [event], latestEvents: [event]));
+    await _pump(t);
+    expect(find.descendant(of: find.byKey(LatestEventsRail.railKey), matching: find.byKey(EventPosterTile.keyOf(event.tripId))), findsOneWidget);
+    expect(find.descendant(of: find.byKey(PlansRail.railKey(ExplorePlansMode.upcoming)), matching: find.byKey(PlansRail.cardKey(event.tripId))), findsOneWidget);
+    expect(find.text('No upcoming plans yet'), findsNothing);
+    await drain(t);
+  });
+
+  for (final scale in const [1.0, 1.3, 2.0]) {
+    testWidgets('Latest Events: five long posters fit at 320 @$scale', (t) async {
+      _register();
+      final five = [for (var i = 1; i <= 5; i++) ('latest-$i', 'A very long event title that needs two full lines $i', 'Thiruvananthapuram')];
+      putExplore(home: ExploreHome.fromJson({'latestEvents': latestEventsJson(five)}));
+      await _pump(t, size: const Size(320, 640), scale: scale);
+      await t.ensureVisible(find.byKey(EventPosterTile.keyOf('latest-1')));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.byType(EventPosterTile), findsNWidgets(5));
+      expect(t.takeException(), isNull);
+      await drain(t);
+    });
+  }
+
   testWidgets('destination tile opens the city plans with key and name', (t) async {
     _register();
     putExplore(home: fullHome());
@@ -362,5 +443,26 @@ void main() {
         await drain(t);
       }
     });
+  }
+
+  // The real body with the trip card registered (StillExploreController alone registers none).
+  for (final (size, scale) in const [(Size(392, 2400), 1.0), (Size(320, 640), 1.3)]) {
+    for (final failed in const [false, true]) {
+      testWidgets('trip card sits under the pill, above ${failed ? 'the error card' : 'the first heading'} at ${size.width.toInt()} @$scale', (t) async {
+        _register();
+        putExplore(home: failed ? null : fullHome(), failed: failed);
+        final kit = ExploreRepoKit();
+        kit.transport.when('GET', nextUpPath, (_) => envelope(feedJson([itemJson(role: 'member')])));
+        Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true)));
+        await _pump(t, size: size, scale: scale);
+        expect(t.takeException(), isNull);
+        final rail = t.getRect(find.byKey(NextUpRail.railKey));
+        expect(rail.height, greaterThan(0));
+        expect(rail.top, greaterThanOrEqualTo(_pill(t).bottom));
+        final below = failed ? find.byKey(ExploreHomeBody.errorKey) : find.text(_titles.first);
+        expect(t.getTopLeft(below).dy, greaterThanOrEqualTo(rail.bottom));
+        await drain(t);
+      });
+    }
   }
 }

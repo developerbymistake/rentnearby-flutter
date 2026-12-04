@@ -8,7 +8,7 @@ import '../../shared/data/social_me_api.dart';
 import '../../shared/social_error_types.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_strings.dart';
-import '../edit/place_picker_sheet.dart';
+import '../edit/home_city_sheet.dart';
 import '../social_strings_a.dart';
 
 abstract final class SocialCatalogDefaults {
@@ -23,13 +23,12 @@ abstract final class SocialCatalogDefaults {
 
 abstract final class ProfileRules {
   static const int nameMax = 100;
+  static const int aboutMin = 20;
   static const int aboutMax = 150;
   static const int interestsMin = 2;
   static const int interestsMax = 3;
   static const int skillsMin = 2;
   static const int skillsMax = 3;
-  static const int placesMin = 1;
-  static const int placesMax = 3;
   static const int oldestYear = 1940;
   static const int adultYears = 18;
   static const int nameChangeDays = 14;
@@ -38,7 +37,7 @@ abstract final class ProfileRules {
 
   static bool isAdult(int month, int year, DateTime now) => (now.year * 12 + now.month) - (year * 12 + month) >= adultYears * 12;
 
-  /// Interests, skills and places are optional: empty is fine, a filled list keeps its min..max.
+  /// Interests and skills are optional: empty is fine, a filled list keeps its min..max.
   static bool listOk(int n, int min, int max) => n == 0 || (n >= min && n <= max);
 }
 
@@ -108,7 +107,7 @@ class OnboardingController extends GetxController {
 
   bool get step1Ok => gender.value != null && birthMonth.value != null && birthYear.value != null;
 
-  bool get _aboutOk => about.value.trim().isNotEmpty && about.value.trim().length <= ProfileRules.aboutMax;
+  bool get _aboutOk => about.value.trim().length >= ProfileRules.aboutMin && about.value.trim().length <= ProfileRules.aboutMax;
 
   bool get step2Ok => _aboutOk;
 

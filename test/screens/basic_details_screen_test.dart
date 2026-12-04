@@ -38,7 +38,6 @@ class _Auth extends AuthController {
     int? birthYear,
     List<String>? interests,
     List<String>? skills,
-    List<String>? places,
     String? about,
     String? homeCityName,
     String? homeStateName,
@@ -51,7 +50,6 @@ class _Auth extends AuthController {
       'birthYear': birthYear,
       'interests': interests,
       'skills': skills,
-      'places': places,
       'about': about,
       'homeCityName': homeCityName,
       'homeStateName': homeStateName,
@@ -165,7 +163,7 @@ void main() {
     final call = _auth.calls.single;
     expect(call['phone'], _phone);
     expect(call['name'], 'Rahul Mehra');
-    for (final k in ['gender', 'birthMonth', 'birthYear', 'interests', 'skills', 'places', 'about', 'homeCityName', 'homeStateName']) {
+    for (final k in ['gender', 'birthMonth', 'birthYear', 'interests', 'skills', 'about', 'homeCityName', 'homeStateName']) {
       expect(call[k], isNull, reason: '$k must not be sent from Fill basic details');
     }
     await _drain(t);

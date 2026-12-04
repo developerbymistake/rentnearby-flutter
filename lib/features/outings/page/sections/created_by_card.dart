@@ -63,24 +63,33 @@ class LiveCard extends StatelessWidget {
       );
 }
 
-/// Trip expenses entry of a started plan (frame 16); opens the existing expenses screen. "No expenses yet." only when
-/// [hasExpenses] is known false; unknown (null) shows no line.
+/// Trip expenses entry of a started plan (frame 16) and of an ended one (#triprem E). While running, "No expenses yet."
+/// only when [hasExpenses] is known false; unknown (null) shows no line. [line] and [pill] replace the defaults.
 class ExpensesEntryCard extends StatelessWidget {
-  const ExpensesEntryCard({super.key, required this.onOpen, required this.tone, this.hasExpenses});
+  const ExpensesEntryCard({super.key, required this.onOpen, required this.tone, this.hasExpenses, this.line, this.pill});
 
   final VoidCallback onOpen;
   final ListingTone tone;
   final bool? hasExpenses;
+  final String? line;
+
+  final String? pill;
 
   static const Key cardKey = ValueKey('outing_expenses_card');
+  static const Key pillKey = ValueKey('outing_expenses_pill');
 
   @override
-  Widget build(BuildContext context) => OutingSectionCard(
-        key: cardKey,
-        title: OutingStrings.tripExpenses,
-        action: OutingPill(label: OutingStrings.add, tone: tone, onTap: onOpen, semanticsLabel: ExpenseStrings.addTitle),
-        child: hasExpenses == false
-            ? Text(OutingPageStrings.noExpenses, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.sub, height: 1.55, letterSpacing: 0))
-            : const SizedBox.shrink(),
-      );
+  Widget build(BuildContext context) {
+    final label = pill ?? OutingStrings.add;
+    final text = line ?? (hasExpenses == false ? OutingPageStrings.noExpenses : null);
+    final semantics = label == OutingStrings.add
+        ? ExpenseStrings.addTitle
+        : (label == OutingPageStrings.view ? OutingPageStrings.viewExpenses : label);
+    return OutingSectionCard(
+      key: cardKey,
+      title: OutingStrings.tripExpenses,
+      action: OutingPill(key: pillKey, label: label, tone: tone, onTap: onOpen, semanticsLabel: semantics),
+      child: text == null ? const SizedBox.shrink() : Text(text, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.sub, height: 1.55, letterSpacing: 0)),
+    );
+  }
 }

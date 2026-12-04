@@ -98,20 +98,24 @@ class DistrictRef {
 
 /// `GET /trips/explore`: an empty list keeps its heading with one line under it.
 class ExploreHome {
-  const ExploreHome({this.travellers = const [], this.trending = const [], this.upcoming = const [], this.destinations = const []});
+  const ExploreHome({this.travellers = const [], this.trending = const [], this.upcoming = const [], this.destinations = const [], this.latestEvents = const []});
 
   final List<PersonCard> travellers;
   final List<Outing> trending;
   final List<Outing> upcoming;
   final List<Destination> destinations;
 
-  bool get isEmpty => travellers.isEmpty && trending.isEmpty && upcoming.isEmpty && destinations.isEmpty;
+  /// The newest created events from anywhere, newest first (at most 5).
+  final List<Outing> latestEvents;
+
+  bool get isEmpty => travellers.isEmpty && trending.isEmpty && upcoming.isEmpty && destinations.isEmpty && latestEvents.isEmpty;
 
   factory ExploreHome.fromJson(Map<String, dynamic> j) => ExploreHome(
         travellers: BuddyJson.list(j['travellers'], PersonCard.fromJson),
         trending: BuddyJson.list(j['trending'], Outing.parse),
         upcoming: BuddyJson.list(j['upcoming'], Outing.parse),
         destinations: BuddyJson.list(j['destinations'], Destination.fromJson),
+        latestEvents: BuddyJson.list(j['latestEvents'], Outing.parse),
       );
 }
 

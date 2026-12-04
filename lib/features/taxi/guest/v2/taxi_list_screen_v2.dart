@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import '../../../../config/app_routes.dart';
 import '../../../../config/app_tabs.dart';
 import '../../../../controllers/auth_controller.dart';
@@ -16,6 +17,7 @@ import '../../../nearby/controllers/nearby_centre_controller.dart';
 import '../../../nearby/nearby_strings.dart';
 import '../../../nearby/widgets/nearby_header_strip.dart';
 import '../../../nearby/widgets/nearby_state_views.dart';
+import '../../../trip/travel_find.dart';
 import '../../models/taxi_browse_item.dart';
 import '../taxi_card.dart';
 import '../taxi_navigation.dart';
@@ -29,7 +31,8 @@ import 'taxi_search_strings.dart';
 
 class TaxiListScreenV2 extends StatefulWidget {
   final bool root;
-  const TaxiListScreenV2({super.key, this.root = true});
+  final TaxiFeedRepository? repo;
+  const TaxiListScreenV2({super.key, this.root = true, this.repo});
 
   @override
   State<TaxiListScreenV2> createState() => _TaxiListScreenV2State();
@@ -44,12 +47,34 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
   Timer? _dayTimer;
   late final AppLifecycleListener _life;
 
+  /// Pushed with `{cityName, lat, lng}`: this screen alone lists that city, under its own controller.
+  TravelCity? _city;
+  String _tag = TaxiListControllerV2.tag;
+
+  TaxiListControllerV2 _create() {
+    final city = _city;
+    final repo = widget.repo ?? const TaxiFeedRepository();
+    if (city == null) return TaxiListControllerV2(root: widget.root, repo: repo);
+    final at = LatLng(city.lat, city.lng);
+    return TaxiListControllerV2(
+      root: false,
+      repo: repo,
+      keepLocalCopy: false,
+      centre: () => at,
+      pinLabel: () => city.name,
+      cityName: () => city.name,
+      centreVersion: 0.obs,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    _ctrl = Get.isRegistered<TaxiListControllerV2>(tag: TaxiListControllerV2.tag)
-        ? Get.find<TaxiListControllerV2>(tag: TaxiListControllerV2.tag)
-        : Get.put(TaxiListControllerV2(root: widget.root), tag: TaxiListControllerV2.tag);
+    _city = widget.root ? null : TravelCity.from(Get.arguments);
+    if (_city != null) _tag = '${TaxiListControllerV2.tag}-city-${identityHashCode(this)}';
+    _ctrl = Get.isRegistered<TaxiListControllerV2>(tag: _tag)
+        ? Get.find<TaxiListControllerV2>(tag: _tag)
+        : Get.put(_create(), tag: _tag);
     _scroll.addListener(_onScroll);
     _life = AppLifecycleListener(onResume: _dayChanged);
     _armDay();
@@ -72,7 +97,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
     _life.dispose();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
-    Get.delete<TaxiListControllerV2>(tag: TaxiListControllerV2.tag);
+    Get.delete<TaxiListControllerV2>(tag: _tag);
     super.dispose();
   }
 
@@ -179,6 +204,8 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
 
   String get _subtitle {
     final far = _ctrl.header.value?.farAway ?? false;
+    final city = _city;
+    if (city != null) return far ? NearbyStrings.taxisNearestToPlace(city.name) : NearbyStrings.taxisNearPlace(city.name);
     return far ? 'Find the nearest taxis' : 'Taxis near you';
   }
 
@@ -248,7 +275,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
   Widget _buildHeaderStrip() {
     return Obx(() {
       NearbyCentreController.to.centreVersion.value;
-      return NearbyHeaderStrip(header: _ctrl.header.value, hasPin: NearbyCentreController.to.hasPin || _ctrl.from.value != null);
+      return NearbyHeaderStrip(header: _ctrl.header.value, hasPin: _city != null || NearbyCentreController.to.hasPin || _ctrl.from.value != null);
     });
   }
 

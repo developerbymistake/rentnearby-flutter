@@ -1,6 +1,6 @@
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
-import 'package:bakhli/features/social/a/edit/place_picker_sheet.dart';
+import 'package:bakhli/features/social/a/edit/home_city_sheet.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_controller.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/models/city_model.dart';
@@ -89,7 +89,7 @@ void main() {
     expect(c.years.last, 1940);
   });
 
-  test('Finish body: no interests, skills or places; home city when known', () {
+  test('Finish body: no interests or skills; home city when known', () {
     final c = _make();
     _fillYou(c);
     c.about.value = 'Hills over beaches. Chai at every stop.';
@@ -128,7 +128,6 @@ void main() {
     expect(body.containsKey('name'), isFalse);
     expect(body.containsKey('interests'), isFalse);
     expect(body.containsKey('skills'), isFalse);
-    expect(body.containsKey('places'), isFalse);
     expect(server.calls('POST', '/auth/phone/complete-onboarding'), isEmpty);
     expect(Get.find<AuthController>().user.value!.profileCompleted, isTrue);
   });
@@ -138,7 +137,7 @@ void main() {
     server.refuse('PUT', '/social/me/onboarding', status: 400, type: 'Under18', message: 'Bakhli is for people who are 18 or over.');
     final c = _make();
     _fillYou(c);
-    c.about.value = 'Hills over beaches.';
+    c.about.value = 'Hills over beaches, always.';
     expect(await c.finish(), isFalse);
     expect(c.error.value, 'Bakhli is for people who are 18 or over.');
   });
@@ -148,7 +147,6 @@ void main() {
     expect(ProfileRules.listOk(1, ProfileRules.interestsMin, ProfileRules.interestsMax), isFalse);
     expect(ProfileRules.listOk(2, ProfileRules.interestsMin, ProfileRules.interestsMax), isTrue);
     expect(ProfileRules.listOk(4, ProfileRules.interestsMin, ProfileRules.interestsMax), isFalse);
-    expect(ProfileRules.listOk(1, ProfileRules.placesMin, ProfileRules.placesMax), isTrue);
   });
 
   group('home city from the GPS city', () {

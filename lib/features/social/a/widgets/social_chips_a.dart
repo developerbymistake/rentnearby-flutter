@@ -128,40 +128,6 @@ class ChoiceTileGrid extends StatelessWidget {
       });
 }
 
-// A picked place as one equal grid tile (pin art, name, remove), so places sit on the same grid as Interests and Skills.
-class PlaceTile extends StatelessWidget {
-  const PlaceTile({super.key, required this.text, required this.onRemove});
-
-  final String text;
-  final VoidCallback onRemove;
-
-  static const double height = 44;
-
-  @override
-  Widget build(BuildContext context) {
-    final (bg, fg) = TagChip.colorsOf(TagKind.place);
-    return Tap3D(
-      onTap: onRemove,
-      label: SocialStringsA.removeTag(text),
-      exclude: true,
-      child: Container(
-        height: DS.s(height),
-        padding: DS.insets(l: 10, r: 10),
-        decoration: BoxDecoration(color: bg, borderRadius: DS.br(CardRadius.card)),
-        child: Row(
-          children: [
-            const ExcludeSemantics(child: Art3D(asset: ListingArt.roundPushpin, size: 20, shadowBlur: 2, shadowOffset: Offset(1, 2))),
-            Gap.h(8),
-            Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w600, fg, letterSpacing: 0))),
-            Gap.h(6),
-            Icon(Icons.close_rounded, size: DS.s(15), color: fg),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 enum TagKind { interest, place, skill }
 
 class TagChip extends StatelessWidget {
@@ -198,34 +164,6 @@ class TagChip extends StatelessWidget {
     if (remove == null) return chip;
     return Tap3D(onTap: remove, label: SocialStringsA.removeTag(text), exclude: true, child: chip);
   }
-}
-
-class DashedAddChip extends StatelessWidget {
-  const DashedAddChip({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tap3D(
-        onTap: onTap,
-        label: label,
-        exclude: true,
-        child: CustomPaint(
-          painter: DashedRRectPainter(
-            line: Form3D.wash(ListingTone.indigo, Alpha.half),
-            fill: Colors.transparent,
-            radius: DS.circular(10),
-            stroke: DS.s(1.5),
-            dash: DS.s(5),
-            gap: DS.s(3),
-          ),
-          child: Padding(
-            padding: DS.sym(h: 12, v: 5),
-            child: Text('+ $label', maxLines: 1, style: Ink3D.text(13.5, FontWeight.w600, BuddyLook.indigoText, letterSpacing: 0)),
-          ),
-        ),
-      );
 }
 
 class GenderGlyph extends StatelessWidget {

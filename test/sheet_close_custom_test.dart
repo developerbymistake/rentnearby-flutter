@@ -6,7 +6,6 @@ import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/sheet_close_button.dart';
 import 'package:bakhli/features/social/a/edit/home_city_sheet.dart';
-import 'package:bakhli/features/social/a/edit/place_picker_sheet.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/stay/guest/stay_bottom_sheet.dart';
 import 'package:bakhli/features/stay/models/stay_nearby_model.dart';

@@ -133,19 +133,19 @@ void main() {
     expect(find.text('38/150'), findsOneWidget);
     await _tap(t, OnboardingWalk.finish);
     final body = server.calls('PUT', '/social/me/onboarding').single.data as Map;
-    expect(body.keys.toSet().intersection({'interests', 'skills', 'places', 'name'}), isEmpty);
+    expect(body.keys.toSet().intersection({'interests', 'skills', 'name'}), isEmpty);
     expect(find.text('MAIN'), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('O10: empty About shows Needed and the hint; back returns to O8 with the picks kept', (t) async {
+  testWidgets('O10: short About shows the 20 character line and the hint; back returns to O8 with the picks kept', (t) async {
     installServer();
     await _open(t);
     await OnboardingWalk.toFinish(t);
     final c = OnboardingWalk.controllerOf(t);
     c.about.value = '';
     await settle(t);
-    expect(find.text(SocialStringsA.needed), findsOneWidget);
+    expect(find.text(SocialStringsA.aboutMin), findsOneWidget);
     expect(find.text(SocialStringsA.writeAbout), findsOneWidget);
     await _tap(t, find.byKey(OnbHeader.backKey));
     expect(find.text(SocialStringsA.obYouSub), findsOneWidget);

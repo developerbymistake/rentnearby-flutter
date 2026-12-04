@@ -256,8 +256,7 @@ void main() {
       await obOpen(t);
       expect(obBar(6), findsOneWidget);
       expect(find.text('Add at least 1 room type.'), findsOneWidget);
-      expect(find.text('Add room'), findsOneWidget);
-      await obTapCta(t);
+      expect(find.text('Add room'), findsNothing);
       expect(find.text('Room Type *'), findsOneWidget);
       expect(find.byType(FormSectionCard), findsNothing);
       expect(find.text('Save'), findsOneWidget);

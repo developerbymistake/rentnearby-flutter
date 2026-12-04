@@ -112,7 +112,7 @@ void main() {
       expectNoOverflow(tester);
     });
 
-    testWidgets('member: reads places, no Invite, no requests, no Add to your trip', (tester) async {
+    testWidgets('member: reads places, no Invite, no requests, own Add to your trip', (tester) async {
       _serve(pageJson('outing_page_member.json'));
       await _pump(tester);
       expect(find.byKey(OutingPageScreen.requestsKey), findsNothing);
@@ -120,8 +120,11 @@ void main() {
       expect(find.byKey(GoingWithCard.inviteKey), findsNothing);
       expect(find.byKey(RequestsRow.rowKey), findsNothing);
       expect(find.byKey(OutingPlacesCard.addKey), findsNothing);
-      expect(find.byType(AddToTripCard), findsNothing);
       expect(find.byKey(OutingFab.fabKey), findsOneWidget);
+      // Everyone joined arranges their own (trip reminders): Stay and Taxi Find, never a request.
+      await _scrollTo(tester, find.byKey(AddToTripCard.taxiKey));
+      expect(find.byKey(AddToTripCard.stayKey), findsOneWidget);
+      expect(find.text(OutingStrings.request), findsNothing);
       expect(hub.invoked, contains('WatchOuting $tripId'));
     });
 

@@ -22,7 +22,6 @@ import '../social_strings_a.dart';
 import 'edit_profile_controller.dart';
 import 'edit_profile_sheets.dart';
 import 'home_city_sheet.dart';
-import 'place_picker_sheet.dart';
 
 /// P3: deep blue top with the photo and completion bar, one card for the basics, one card per other field. A missing
 /// field shows a dashed add row with its +% pill; Save is pinned below and stays off until the existing rule passes.
@@ -38,7 +37,6 @@ class EditProfileScreen extends StatefulWidget {
   static const Key aboutKey = ValueKey('edit_row_about');
   static const Key interestsKey = ValueKey('edit_row_interests');
   static const Key skillsKey = ValueKey('edit_row_skills');
-  static const Key placesKey = ValueKey('edit_row_places');
   static const Key ringKey = ValueKey('edit_ring');
   static const Key coverKey = ValueKey('edit_cover');
 
@@ -168,7 +166,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               about: c.about.value,
               interests: c.interests.length,
               skills: c.skills.length,
-              places: c.places.length,
               homeCity: c.homeCity.value,
             ));
             final tapPhoto = busy ? null : () => failed ? photo.retryChange() : photo.change(context);
@@ -352,14 +349,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             placeholder: ProfileStrings.addSkills,
             gain: ProfileCompletion.weight[ProfileField.skills]!,
             onTap: () => EditProfileSheets.picks(context, c, skills: true),
-          )),
-          _card(EditSection(
-            key: EditProfileScreen.placesKey,
-            title: ProfileStrings.placesRow,
-            chips: c.places.toList(),
-            placeholder: ProfileStrings.addPlaces,
-            gain: ProfileCompletion.weight[ProfileField.places]!,
-            onTap: () => EditProfileSheets.places(context, c, pick: PlacePickerSheet.pick),
           )),
           Padding(
             padding: DS.gapInsets(l: 30, t: 14, r: 30),

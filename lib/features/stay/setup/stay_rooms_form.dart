@@ -25,7 +25,9 @@ class StayRoomDraft {
 enum StayRoomsAction { add, save, next }
 
 class StayRoomsFormController extends ChangeNotifier {
-  StayRoomsFormController({required this.onboarding, this.manage = false, StaySetupController? ctrl}) : _ctrl = ctrl ?? StaySetupController.ensure();
+  StayRoomsFormController({required this.onboarding, this.manage = false, StaySetupController? ctrl}) : _ctrl = ctrl ?? StaySetupController.ensure() {
+    formOpen = onboarding;
+  }
 
   final bool onboarding;
   final bool manage;
@@ -81,7 +83,7 @@ class StayRoomsFormController extends ChangeNotifier {
   void seed(StayOwnerModel? s) {
     _fill(s);
     _clearForm();
-    formOpen = !onboarding && (manage ? rooms.isEmpty : rooms.length < max);
+    formOpen = onboarding ? rooms.isEmpty : (manage ? rooms.isEmpty : rooms.length < max);
     formSeq++;
     notifyListeners();
   }
@@ -248,7 +250,7 @@ class StayRoomsFormController extends ChangeNotifier {
     rooms.removeAt(i);
     final at = editingIndex;
     if (at != null && at > i) editingIndex = at - 1;
-    if (!onboarding && !formOpen && rooms.isEmpty) _openBlank();
+    if (!formOpen && rooms.isEmpty) _openBlank();
     dirty = true;
     notifyListeners();
   }
@@ -327,6 +329,11 @@ class StayRoomsForm extends StatelessWidget {
       line2: '${StayOptionSets.guestsLabel(r.guests)} guests · ${StayOptionSets.labelOf(StayOptionSets.meals, r.meals)}',
       onEdit: () => c.editRoom(i),
       onRemove: () => c.removeRoom(i),
+      price: plain ? BrowseItem.inr(r.price) : null,
+      chips: [
+        '${StayOptionSets.guestsLabel(r.guests)} ${r.guests == 1 ? 'guest' : 'guests'}',
+        StayOptionSets.labelOf(StayOptionSets.meals, r.meals),
+      ],
     );
   }
 

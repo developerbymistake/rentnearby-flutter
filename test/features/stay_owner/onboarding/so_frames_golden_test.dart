@@ -165,7 +165,6 @@ void main() {
   testWidgets('SO5', (t) async {
     obSetup(stayModel(draftJson(step1: true)));
     await obOpen(t, size: _size, textScale: 1);
-    await obTapCta(t);
     await _shot(t, 'SO5');
     await obClose(t);
   });

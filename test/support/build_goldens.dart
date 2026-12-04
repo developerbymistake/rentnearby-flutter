@@ -14,6 +14,7 @@ const List<String> buildGoldenPrefixes = [
   'test/features/stay_owner/onboarding/goldens/',
   'test/features/taxi_driver/core/goldens/onboarding_',
   'test/features/explore/goldens/',
+  'test/features/explore/next_up/goldens/',
   'test/features/happening/goldens/',
   'test/features/people/goldens/',
   'test/features/paged_lists/goldens/',

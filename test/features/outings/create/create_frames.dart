@@ -65,7 +65,7 @@ OutingDraft _event(OutingDraft d, int step) => d.copyWith(
       title: step > 1 ? 'Sunday lake clean-up' : '',
       eventDate: step > 2 ? DateTime(2026, 12, 7) : null,
       eventMinutes: step > 2 ? 18 * 60 : null,
-      seats: 20,
+      seats: 11,
       visibility: step > 5 ? OutingVisibility.public : null,
     );
 

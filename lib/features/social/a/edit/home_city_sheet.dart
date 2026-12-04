@@ -2,7 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../../widgets/location_switch_sheet.dart';
 import '../social_strings_a.dart';
-import 'place_picker_sheet.dart';
+
+class PickedHome {
+  const PickedHome({required this.city, required this.state});
+
+  final String city;
+  final String state;
+
+  String get label => state.isEmpty ? city : '$city, $state';
+}
 
 abstract final class HomeCitySheet {
   static Future<PickedHome?> pick(BuildContext context) async {

@@ -183,6 +183,7 @@ void main() {
       'Search plans, events or places',
       'Recommended Travellers',
       'Trending Trip Plans',
+      'Latest Events',
       'Upcoming Trip Plans',
       'Popular Destinations',
       'Follow us',

@@ -72,6 +72,8 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
   final _locationCtrl = Get.find<LocationController>();
   bool _mapReady = false;
   bool _cameraInitialized = false;
+  // A place the user chose: kept until the map is ready, and the district fit must not pull away from it.
+  ({LatLng target, double zoom})? _aimed;
   late LocationStepStyle _style;
   VoidCallback? _onOnboardingClosed;
   bool _lastResolveOnboardingClosed = false;
@@ -109,6 +111,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
   bool get isFetchingBoundary => _isFetchingBoundary;
   void recenterOnUser() {
     final me = _userLocation;
+    _aimed = null;
     if (me != null) _animateTo(me, 15.0);
   }
 
@@ -121,7 +124,21 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     return geojson == null || isPointInGeoJsonFeatureCollection(p.latitude, p.longitude, geojson);
   }
 
-  void moveMapTo(LatLng target, {double zoom = 14.0}) => _animateTo(target, zoom);
+  void moveMapTo(LatLng target, {double zoom = 14.0}) {
+    _aimed = (target: target, zoom: zoom);
+    _flyToAimed();
+  }
+
+  Future<void> _flyToAimed() async {
+    await WidgetsBinding.instance.endOfFrame;
+    final aim = _aimed;
+    final ctrl = _mapController;
+    if (aim == null || ctrl == null || !_mapReady || !mounted) return;
+    final update = CameraUpdate.newLatLngZoom(aim.target, aim.zoom);
+    final done = await ctrl.animateCamera(update);
+    // false = the animation was cancelled on the way; jump instead.
+    if (done == false && mounted && _mapController == ctrl && _aimed == aim) await ctrl.moveCamera(update);
+  }
 
   // Edit flows: call after initLocationTracking to restore a saved pin and address.
   void prefillLocation(LatLng pin, String? address) {
@@ -194,6 +211,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     _mapController = null;
     _mapReady = false;
     _cameraInitialized = false;
+    _aimed = null;
     _nativePin = null;
     _boundarySourceAdded = false;
     _userDot = null;
@@ -217,7 +235,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     setState(() => _selectedLocation = newLoc);
     _setNativePin(newLoc);
     _updateNativeUserDot(newLoc);
-    _animateTo(newLoc, _currentZoom);
+    if (_aimed == null) _animateTo(newLoc, _currentZoom);
     onPinChanged(manual: false);
   }
 
@@ -242,8 +260,9 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     if (_selectedLocation != null) await _setNativePin(_selectedLocation!);
     if (_userLocation != null && !_cameraInitialized) {
       _cameraInitialized = true;
-      _animateTo(_userLocation!, 14.0);
+      if (_aimed == null) _animateTo(_userLocation!, 14.0);
     }
+    if (_aimed != null) _flyToAimed();
   }
 
   static Future<Uint8List> _buildPinImage() async {
@@ -346,6 +365,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
           northeast: LatLng(north + latPad, east + lngPad),
         );
       });
+      if (_aimed != null) return;
       await ctrl.animateCamera(CameraUpdate.newLatLngBounds(
         LatLngBounds(southwest: LatLng(south, west), northeast: LatLng(north, east)),
         left: DS.s(24), top: DS.s(24), right: DS.s(24), bottom: DS.s(24),

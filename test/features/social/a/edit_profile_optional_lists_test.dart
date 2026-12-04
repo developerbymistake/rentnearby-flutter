@@ -5,11 +5,11 @@ import 'package:get/get.dart';
 
 import '../shared/social_test_support.dart';
 
-// Edit profile (BE-9): interests, skills and places are optional; Save is not blocked by an empty list.
+// Edit profile (BE-9): interests and skills are optional; Save is not blocked by an empty list.
 EditProfileController _make() {
   final c = EditProfileController();
   Get.put(c);
-  c.seed(MyProfile.fromJson({...myProfileJson(), 'about': 'Hills over beaches.', 'interests': <String>[], 'skills': <String>[], 'places': <String>[]}));
+  c.seed(MyProfile.fromJson({...myProfileJson(), 'about': 'Hills over beaches.', 'interests': <String>[], 'skills': <String>[]}));
   return c;
 }
 
@@ -22,27 +22,25 @@ void main() {
   });
   tearDown(Get.reset);
 
-  test('all three lists empty is valid and Save works on another change', () {
+  test('both lists empty is valid and Save works on another change', () {
     final c = _make();
     expect(c.valid, isTrue);
-    c.about.value = 'Weekend trekker.';
+    c.about.value = 'Weekend trekker and cook.';
     expect(c.canSave, isTrue);
   });
 
   test('clearing filled lists sends empty arrays', () {
     final c = _make();
-    c.seed(MyProfile.fromJson({...myProfileJson(), 'interests': ['Mountains', 'Treks'], 'skills': ['Cook', 'Driver'], 'places': ['Rishikesh']}));
+    c.seed(MyProfile.fromJson({...myProfileJson(), 'interests': ['Mountains', 'Treks'], 'skills': ['Cook', 'Driver']}));
     c.interests.clear();
     c.skills.clear();
-    c.places.clear();
     expect(c.valid, isTrue);
     final body = c.changedBody();
     expect(body['interests'], isEmpty);
     expect(body['skills'], isEmpty);
-    expect(body['places'], isEmpty);
   });
 
-  test('a filled list keeps its range: 1 interest or 1 skill blocks Save, 1 place is fine', () {
+  test('a filled list keeps its range: 1 interest or 1 skill blocks Save', () {
     final c = _make();
     c.toggleInterest('Mountains');
     expect(c.valid, isFalse);
@@ -51,7 +49,6 @@ void main() {
     c.toggleSkill('Cook');
     expect(c.valid, isFalse);
     c.toggleSkill('Driver');
-    c.addPlace('Rishikesh');
     expect(c.valid, isTrue);
   });
 }

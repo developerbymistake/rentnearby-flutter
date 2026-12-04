@@ -11,6 +11,7 @@ import '../../outings/data/outing_repository.dart';
 import '../../outings/models/outing_models.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../models/explore_models.dart';
+import '../next_up/next_up_controller.dart';
 
 /// Explore home (E-B1): ONE call `GET /trips/explore`; a reload never hides shown data.
 class ExploreHomeController extends GetxController with WidgetsBindingObserver {
@@ -63,6 +64,8 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     _repo.changes.addListener(_onChange);
+    // The trip card above the rails lives and dies with Explore; it asks nothing until Explore is built.
+    if (NextUpController.maybe == null) Get.put(NextUpController(repository: _repo, userIdOf: userIdOf));
     _loadedFor = _userId;
     if (Get.isRegistered<AuthController>()) {
       final auth = Get.find<AuthController>();
@@ -84,6 +87,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
       w.dispose();
     }
     _latest.cancel();
+    if (NextUpController.maybe != null) Get.delete<NextUpController>(force: true);
     super.onClose();
   }
 
@@ -172,6 +176,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
         for (final p in h.travellers) 'p${p.userId}|${p.name}|${p.photo}|${p.activeLine}|${p.plus}|${p.homeCity}',
         for (final o in h.trending) 't${_outing(o)}',
         for (final o in h.upcoming) 'u${_outing(o)}',
+        for (final o in h.latestEvents) 'e${_outing(o)}',
         for (final d in h.destinations) 'd${d.cityKey}|${d.name}|${d.state}|${d.imageUrl}|${d.coverUrl}|${d.activePlans}',
       ].join(';');
 

@@ -100,6 +100,11 @@ void stubSeams(List<String> log, {bool canCreate = true}) {
   PageSeams.taxi = (_, o) async => log.add('taxi ${o.tripId}');
   PageSeams.stay = (_, o) async => log.add('stay ${o.tripId}');
   PageSeams.removeMembersFirst = (_, k) async => log.add('removeMembersFirst');
+  PageSeams.findStay = (o, p) async => log.add('findStay ${o.city.name} ${p?.latitude} ${p?.longitude}');
+  PageSeams.findTaxi = (o, p) async => log.add('findTaxi ${o.city.name} ${p?.latitude} ${p?.longitude}');
+  PageSeams.expenses = (id) async => log.add('expenses $id');
+  PageSeams.settleUp = (id) async => log.add('settleUp $id');
+  PageSeams.moneySummary = (id) async => log.add('moneySummary $id');
   PageSeams.members = (_, o) async => log.add('members ${o.tripId}');
   PageSeams.report = (_, id, _, {onBlocked}) async => log.add('report $id');
   PageSeams.joinCta = (p, _) => SizedBox(key: const ValueKey('stub_join_cta'), height: 50, child: Text(p.viewer.role.wire));

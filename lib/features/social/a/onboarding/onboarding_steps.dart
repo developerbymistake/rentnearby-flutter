@@ -11,10 +11,8 @@ import '../../../../utils/input_formatters.dart';
 import '../../../../widgets/profile_photo_circle.dart';
 import '../../shared/social_formats.dart';
 import '../edit/home_city_sheet.dart';
-import '../edit/place_picker_sheet.dart';
 import '../profile/profile_strings.dart';
 import '../social_strings_a.dart';
-import '../widgets/social_chips_a.dart';
 import 'onboarding_controller.dart';
 
 abstract final class ObLook {
@@ -67,14 +65,6 @@ class GenderRows extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: DS.s(54),
-              height: DS.s(54),
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(color: ObLook.artDisc, shape: BoxShape.circle),
-              child: ExcludeSemantics(child: Image.asset(SocialArtA.gender(g), width: DS.s(40), height: DS.s(40), fit: BoxFit.contain)),
-            ),
-            Gap.h(14),
             Expanded(child: Text(g, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
             Gap.h(10),
             Container(
@@ -395,7 +385,8 @@ class OnboardingStepYou extends StatelessWidget {
             onTap: () => _pickBirth(context),
             child: OnbInputBox(
               key: birthKey,
-              look: OnbBoxLook.tinted,
+              look: OnbBoxLook.raised,
+              idleEdge: ObLook.radioLine,
               onTap: () => _pickBirth(context),
               trailing: Icon(Icons.expand_more_rounded, size: DS.s(22), color: OnbLook.navy),
               child: Text(shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: text == null ? OnbLook.hintStyle : OnbLook.valueStyle),
@@ -435,7 +426,13 @@ class OnboardingStepAbout extends StatelessWidget {
         child: Container(
           constraints: BoxConstraints(minHeight: DS.s(58)),
           padding: DS.sym(h: 16, v: 13),
-          decoration: BoxDecoration(color: OnbLook.tint, borderRadius: DS.circular(20)),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: DS.circular(20),
+            boxShadow: OnbLook.fieldShadow,
+          ),
+          // Drawn over the card: the edge adds no height, so the box below stays clear of Finish with the keyboard open.
+          foregroundDecoration: BoxDecoration(borderRadius: DS.circular(20), border: Border.all(color: ObLook.radioLine, width: DS.s(2))),
           child: Row(
             children: [
               Expanded(
@@ -501,10 +498,10 @@ class OnboardingStepAbout extends StatelessWidget {
             onChanged: (v) => c.about.value = v,
           ),
         ),
-        Obx(() => c.about.value.trim().isEmpty
+        Obx(() => c.about.value.trim().length < ProfileRules.aboutMin
             ? Padding(
                 padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(8), DS.s(6), 0),
-                child: Text(SocialStringsA.needed, style: Ink3D.text(12, FontWeight.w500, ObLook.bad, letterSpacing: 0)),
+                child: Text(SocialStringsA.aboutMin, style: Ink3D.text(12, FontWeight.w500, ObLook.bad, letterSpacing: 0)),
               )
             : const SizedBox.shrink()),
       ],

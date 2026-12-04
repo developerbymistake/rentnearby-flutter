@@ -29,18 +29,34 @@ Map<String, dynamic> exploreHomeJson() {
     (d as Map)['imageUrl'] = null;
     d['coverUrl'] = null;
   }
+  j['latestEvents'] = latestEventsJson();
   return j;
+}
+
+/// `latestEvents` as served (newest first): copies of the sample event in different cities.
+List<Map<String, dynamic>> latestEventsJson([List<(String, String, String)>? events]) {
+  final event = (exploreSample('explore_home.json')['upcoming'] as List).first as Map<String, dynamic>;
+  return [
+    for (final (id, title, city) in events ?? const [('latest-1', 'Ridge night walk', 'Shimla'), ('latest-2', 'Lake clean-up', 'Nainital')])
+      {
+        ...event,
+        'tripId': id,
+        'title': title,
+        'city': {...event['city'] as Map<String, dynamic>, 'name': city},
+      },
+  ];
 }
 
 ExploreHome fullHome() => ExploreHome.fromJson(exploreHomeJson());
 
-ExploreHome homeWith({bool travellers = false, bool trending = false, bool upcoming = false, bool destinations = false}) {
+ExploreHome homeWith({bool travellers = false, bool trending = false, bool upcoming = false, bool destinations = false, bool latestEvents = false}) {
   final h = fullHome();
   return ExploreHome(
     travellers: travellers ? h.travellers : const [],
     trending: trending ? h.trending : const [],
     upcoming: upcoming ? h.upcoming : const [],
     destinations: destinations ? h.destinations : const [],
+    latestEvents: latestEvents ? h.latestEvents : const [],
   );
 }
 

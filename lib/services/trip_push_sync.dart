@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../config/app_routes.dart';
 import '../config/notification_types.dart';
 import '../features/buddy/buddy_live.dart';
+import '../features/explore/next_up/next_up_controller.dart';
 import '../features/owner_core/session/owner_session_hooks.dart';
 import '../features/stay/enquiries/stay_enquiries_controller.dart';
 import '../features/taxi/leads/trip_leads_controller.dart';
@@ -59,6 +60,7 @@ class TripPushSync {
   // Hub and FCM both deliver the same event in foreground; one refresh covers both.
   static void onPush(String? type, String? pushRoute, [Map<String, dynamic>? args]) {
     BuddyPushSync.onPush(type, pushRoute, args);
+    NextUpController.onPushIfRegistered();
     final actionRoute = AppRoutes.liveTarget(pushRoute)?.route;
     final driver = _markDriver(type, actionRoute);
     final taxi = NotificationTypeKeys.isTravellerTaxi(type);
@@ -72,6 +74,7 @@ class TripPushSync {
   }
 
   static void refreshNow(String route, {String? enquiryId}) {
+    NextUpController.onPushIfRegistered();
     _markDriver(null, route);
     _markTaxi(_taxiRoutes.contains(route));
     if (enquiryId != null && enquiryId.isNotEmpty) {

@@ -347,6 +347,62 @@ class GoingPreview {
   factory GoingPreview.fromJson(Map<String, dynamic> j) => GoingPreview(photoUrl: BuddyJson.photo(j['photoUrl']), initial: BuddyJson.str(j['initial']));
 }
 
+class OutingArrange {
+  const OutingArrange({required this.show, this.canRequestTaxi});
+
+  final bool show;
+  final bool? canRequestTaxi;
+
+  static OutingArrange? fromJson(Object? raw) {
+    final j = BuddyJson.mapOrNull(raw);
+    if (j == null) return null;
+    final can = j['canRequestTaxi'];
+    return OutingArrange(show: BuddyJson.boolean(j['show']), canRequestTaxi: can is bool ? can : null);
+  }
+}
+
+enum OutingMoneyState {
+  owe,
+  confirm,
+  owed,
+  waiting,
+  settled,
+  none;
+
+  static OutingMoneyState? parse(Object? raw) {
+    for (final s in values) {
+      if (s.name == raw) return s;
+    }
+    return null;
+  }
+}
+
+class OutingMoney {
+  const OutingMoney({required this.state, this.amount = 0, this.people = 0, this.name, this.frozen = false, this.canAdd = false});
+
+  final OutingMoneyState state;
+  final int amount;
+  final int people;
+
+  final String? name;
+  final bool frozen;
+  final bool canAdd;
+
+  static OutingMoney? fromJson(Object? raw) {
+    final j = BuddyJson.mapOrNull(raw);
+    final state = j == null ? null : OutingMoneyState.parse(j['state']);
+    if (j == null || state == null) return null;
+    return OutingMoney(
+      state: state,
+      amount: BuddyJson.integer(j['amount']),
+      people: BuddyJson.integer(j['people']),
+      name: BuddyJson.strOrNull(j['name']),
+      frozen: BuddyJson.boolean(j['frozen']),
+      canAdd: BuddyJson.boolean(j['canAdd']),
+    );
+  }
+}
+
 /// `member` block of the page: absent for a visitor and an invitee.
 class OutingMemberBlock {
   const OutingMemberBlock({
@@ -359,6 +415,8 @@ class OutingMemberBlock {
     this.adults,
     this.children,
     this.hidden = false,
+    this.arrange,
+    this.money,
   });
 
   final String chatRoomId;
@@ -375,6 +433,10 @@ class OutingMemberBlock {
   final int? children;
   final bool hidden;
 
+  /// Null from an older server or a saved copy: the owner sees Stay / Taxi as before, a member sees none.
+  final OutingArrange? arrange;
+  final OutingMoney? money;
+
   factory OutingMemberBlock.fromJson(Map<String, dynamic> j) => OutingMemberBlock(
         chatRoomId: BuddyJson.str(j['chatRoomId']),
         chatOpenUntil: BuddyJson.time(j['chatOpenUntil']),
@@ -385,6 +447,8 @@ class OutingMemberBlock {
         adults: BuddyJson.intOrNull(j['adults']),
         children: BuddyJson.intOrNull(j['children']),
         hidden: BuddyJson.boolean(j['hidden']),
+        arrange: OutingArrange.fromJson(j['arrange']),
+        money: OutingMoney.fromJson(j['money']),
       );
 }
 

@@ -50,6 +50,7 @@ const _sections = [
   ExploreStrings.recommendedTitle,
   ExploreStrings.destinationsTitle,
   ExploreStrings.homeTrendingTitle,
+  ExploreStrings.latestEventsTitle,
   ExploreStrings.homeUpcomingTitle,
   ExploreStrings.followTitle,
 ];
@@ -67,13 +68,14 @@ final _stubRoutes = [
 
 late ExploreRepoKit kit;
 
-Map<String, dynamic> _homeJson({bool travellers = true, bool trending = true, bool upcoming = true, bool destinations = true}) {
+Map<String, dynamic> _homeJson({bool travellers = true, bool trending = true, bool upcoming = true, bool destinations = true, bool latestEvents = true}) {
   final j = clean(exploreSample('explore_home.json'));
   return {
     'travellers': travellers ? j['travellers'] : <Object>[],
     'trending': trending ? j['trending'] : <Object>[],
     'upcoming': upcoming ? j['upcoming'] : <Object>[],
     'destinations': destinations ? j['destinations'] : <Object>[],
+    'latestEvents': latestEvents ? latestEventsJson() : <Object>[],
   };
 }
 
@@ -201,7 +203,7 @@ void main() {
         await _pumpHome(t, s);
         expectPinnedPill(ExploreSearchPill.pillKey);
         _expectSections(_sections.toSet());
-        for (final line in const [ExploreStrings.travellersEmpty, ExploreStrings.destinationsEmpty, ExploreStrings.trendingEmpty, ExploreStrings.upcomingEmpty]) {
+        for (final line in const [ExploreStrings.travellersEmpty, ExploreStrings.destinationsEmpty, ExploreStrings.trendingEmpty, ExploreStrings.latestEventsEmpty, ExploreStrings.upcomingEmpty]) {
           expect(find.text(line), findsOneWidget, reason: line);
         }
         expect(find.byType(SeekerHomeSkeleton), findsNothing);

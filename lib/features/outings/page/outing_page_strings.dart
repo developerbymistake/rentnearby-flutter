@@ -20,4 +20,17 @@ abstract final class OutingPageStrings {
   static const String place = 'Place';
   static const String noExpenses = 'No expenses yet.';
   static const String travelModeSub = 'Browse events in any city with Plus';
+  static const String callDriver = 'Call a driver yourself';
+  static const String view = 'View';
+  static const String viewExpenses = 'View expenses';
+  static const String settleUp = 'Settle up';
+  static const String summary = 'Summary';
+  static const String allSettled = 'All settled.';
+  static const String waitingConfirm = 'Waiting for them to confirm your payment.';
+  static const String confirmPayments = 'Confirm payments you got';
+  static String youOwe(String? name, String amount) => name == null ? 'You owe $amount' : 'You owe $name $amount';
+  static String owesYou(String? name, int people, String amount) {
+    if (name != null) return '$name owes you $amount';
+    return people == 1 ? '1 person owes you $amount' : '$people people owe you $amount';
+  }
 }

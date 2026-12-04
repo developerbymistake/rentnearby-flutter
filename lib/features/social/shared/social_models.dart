@@ -115,7 +115,6 @@ class MyProfile {
     this.about = '',
     this.interests = const [],
     this.skills = const [],
-    this.places = const [],
     this.isPrivate = false,
     this.messagePolicy = 'Everyone',
     this.notifyMessages = true,
@@ -141,7 +140,6 @@ class MyProfile {
   final String about;
   final List<String> interests;
   final List<String> skills;
-  final List<String> places;
   final bool isPrivate;
   final String messagePolicy;
   final bool notifyMessages;
@@ -177,7 +175,6 @@ class MyProfile {
         about: about,
         interests: interests,
         skills: skills,
-        places: places,
         isPrivate: isPrivate,
         messagePolicy: messagePolicy,
         notifyMessages: notifyMessages,
@@ -208,7 +205,6 @@ class MyProfile {
       about: BuddyJson.str(j['about']),
       interests: BuddyJson.strings(j['interests']),
       skills: BuddyJson.strings(j['skills']),
-      places: BuddyJson.strings(j['places']),
       isPrivate: BuddyJson.boolean(j['isPrivate']),
       messagePolicy: BuddyJson.str(j['messagePolicy'], 'Everyone'),
       notifyMessages: BuddyJson.boolean(j['notifyMessages'], true),
@@ -230,7 +226,6 @@ class TravellerProfile {
     this.about = '',
     this.interests = const [],
     this.skills = const [],
-    this.places = const [],
     this.canMessage = false,
     this.privateLocked = false,
     this.completedTrips = 0,
@@ -245,7 +240,6 @@ class TravellerProfile {
   final String about;
   final List<String> interests;
   final List<String> skills;
-  final List<String> places;
   final bool canMessage;
   final bool privateLocked;
   final int completedTrips;
@@ -262,7 +256,6 @@ class TravellerProfile {
         about: about,
         interests: interests,
         skills: skills,
-        places: places,
         canMessage: canMessage,
         privateLocked: privateLocked,
         completedTrips: completedTrips,
@@ -286,7 +279,6 @@ class TravellerProfile {
       about: BuddyJson.str(j['about']),
       interests: BuddyJson.strings(j['interests']),
       skills: BuddyJson.strings(j['skills']),
-      places: BuddyJson.strings(j['places']),
       canMessage: BuddyJson.boolean(r['canMessage']),
       privateLocked: BuddyJson.boolean(j['privateLocked'] ?? j['privateProfile']),
       completedTrips: done,

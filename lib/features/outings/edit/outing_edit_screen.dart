@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../outing_rules.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../trip/widgets/hub/hub_art.dart';
@@ -379,7 +380,7 @@ class _SeatsSheetState extends State<_SeatsSheet> {
         child: GlossyCountSlider(
           value: _value,
           min: widget.min,
-          max: 50,
+          max: OutingRules.seatsMax,
           tone: widget.tone,
           unitLabel: OutingStrings.people,
           onChanged: (_) {},

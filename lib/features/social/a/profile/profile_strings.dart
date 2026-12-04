@@ -52,8 +52,6 @@ abstract final class ProfileStrings {
   static const String skillsRow = 'Skills (pick 2 to 3)';
   static const String addSkills = 'Add your skills';
   static const String addInterests = 'Add your interests';
-  static const String placesRow = 'Places (pick 1 to 3)';
-  static const String addPlaces = 'Add places you visited';
   static const String add = 'Add';
   static String plusPct(int p) => '+$p%';
   static const String suggested = 'Complete profiles are suggested more often.';

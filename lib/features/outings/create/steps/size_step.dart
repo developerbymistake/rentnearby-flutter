@@ -7,7 +7,7 @@ import '../../outing_look.dart';
 import '../../outing_rules.dart';
 import '../../outing_strings.dart';
 
-/// Frames 5 / E5: the glossy circle and the 1-50 slider (the owner is not counted); the value commits on drag end.
+/// Frames 5 / E5: the glossy circle and the 1-11 slider (the owner is not counted); the value commits on drag end.
 class SizeStep extends StatelessWidget {
   const SizeStep({super.key, required this.c});
 

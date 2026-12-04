@@ -107,7 +107,8 @@ void main() {
     expect(_bar(6), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
     expect(find.byType(RoomCard3D), findsNothing);
-    expect(find.text('Add room'), findsOneWidget);
+    expect(find.text('Add room'), findsNothing);
+    expect(find.text('Save'), findsOneWidget);
     expect(find.text('Next: Rules'), findsNothing);
     expect(find.byType(DashedAddRow3D), findsNothing);
     expectNoPlanRows();
@@ -147,7 +148,7 @@ void main() {
     expect(find.text('Add room'), findsNothing);
     expect(find.byType(DashedAddRow3D), findsNothing);
     expectNoPlanRows();
-    await t.tap(find.byIcon(Icons.edit_rounded).last);
+    await t.tap(find.text('Edit').last);
     await _settle(t);
     expect(find.text('Room 2'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
@@ -273,14 +274,10 @@ void main() {
     await t.pump();
   }
 
-  testWidgets('a new stay: Add room, Save, Add room, Save, then Next: Rules saves both rooms', (t) async {
+  testWidgets('a new stay: Save, Add another, Save, then Next: Rules saves both rooms', (t) async {
     setupFor(stayModel(draftJson(step1: true)));
     await _open(t);
-    expect(find.text('Add room'), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
-
-    await t.tap(find.text('Add room'));
-    await _settle(t);
     // Mock SO5: the first room form has no "Room N" label; the label comes once a room is saved (SO5b).
     expect(find.text('Room 1'), findsNothing);
     expect(find.text('Save'), findsOneWidget);
@@ -291,7 +288,7 @@ void main() {
     await t.tap(find.text('Save'));
     await _settle(t);
     expect(find.byType(RoomCard3D), findsOneWidget);
-    expect(find.text('ROOM 1'), findsOneWidget);
+    expect(find.text('Room 1'), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
     expect(find.text('Add room'), findsNothing);
     expect(find.text('Next: Rules'), findsOneWidget);
@@ -321,7 +318,7 @@ void main() {
     await _close(t);
   });
 
-  testWidgets('one saved room: Add another opens Room 2; deleting the room goes back to Add room with no form', (t) async {
+  testWidgets('one saved room: Add another opens Room 2; deleting every room opens the Room 1 form again', (t) async {
     setupFor(stayModel(draftJson(step1: true, roomCount: 1)));
     await _open(t);
     await t.binding.handlePopRoute();
@@ -341,26 +338,25 @@ void main() {
     await t.binding.handlePopRoute();
     await _settle(t);
     expect(find.text('Next: Rules'), findsOneWidget);
-    await t.tap(find.descendant(of: find.byType(RoomCard3D), matching: find.byIcon(Icons.close_rounded)).last);
+    await t.tap(find.descendant(of: find.byType(RoomCard3D), matching: find.text('Remove')).last);
     await _settle(t);
     expect(find.byType(RoomCard3D), findsOneWidget);
     expect(find.byType(FormSectionCard), findsNothing);
     expect(find.text('Next: Rules'), findsOneWidget);
-    await t.tap(find.descendant(of: find.byType(RoomCard3D), matching: find.byIcon(Icons.close_rounded)).last);
+    await t.tap(find.descendant(of: find.byType(RoomCard3D), matching: find.text('Remove')).last);
     await _settle(t);
     expect(find.byType(RoomCard3D), findsNothing);
     expect(find.byType(FormSectionCard), findsNothing);
-    expect(find.text('Add room'), findsOneWidget);
+    expect(find.text('Add room'), findsNothing);
+    expect(find.text('Save'), findsOneWidget);
     expect(FakeStayRepo.last!.calls, isEmpty);
     expectNoPlanRows();
     await _close(t);
   });
 
-  testWidgets('one room is enough: Add room, Save, Next: Rules saves one room', (t) async {
+  testWidgets('one room is enough: Save, Next: Rules saves one room', (t) async {
     setupFor(stayModel(draftJson(step1: true)));
     await _open(t);
-    await t.tap(find.text('Add room'));
-    await _settle(t);
     await fillRoom(t, name: 'Standard', price: '1500', guests: '2', meals: 'Breakfast');
     await t.tap(find.text('Save'));
     await _settle(t);
@@ -401,14 +397,11 @@ void main() {
     ..guests = 4
     ..meals = 'AllMeals';
 
-  test('onboarding rooms: no form first, Add opens Room 1, Save, Add opens Room 2, Save, then Next; a third is impossible', () {
+  test('onboarding rooms: Room 1 form is open first, Save, Add opens Room 2, Save, then Next; a third is impossible', () {
     final c = rooms()..seed(null);
     expect(c.max, 2);
-    expect(c.formOpen, isFalse);
-    expect(c.action, StayRoomsAction.add);
-    expect(c.count, 0);
-    c.openForm();
     expect(c.formOpen, isTrue);
+    expect(c.count, 1);
     expect(c.action, StayRoomsAction.save);
     expect(c.commitForm(), isFalse);
     expect(c.rooms, isEmpty);
@@ -473,7 +466,7 @@ void main() {
     c.dispose();
   });
 
-  test('onboarding rooms: removing a room goes back to Add room, removing both opens no form', () {
+  test('onboarding rooms: removing a room keeps Next, removing both opens the Room 1 form', () {
     final c = rooms()..seed(stayModel(draftJson(step1: true, rooms: true)));
     expect(c.formOpen, isFalse);
     expect(c.action, StayRoomsAction.next);
@@ -481,8 +474,8 @@ void main() {
     expect(c.formOpen, isFalse);
     expect(c.action, StayRoomsAction.next);
     c.removeRoom(0);
-    expect(c.formOpen, isFalse);
-    expect(c.action, StayRoomsAction.add);
+    expect(c.formOpen, isTrue);
+    expect(c.action, StayRoomsAction.save);
     c.dispose();
   });
 

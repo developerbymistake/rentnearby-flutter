@@ -1,12 +1,16 @@
 // The ONLY file of lane APP-2 that names the seams of other W3 lanes (LANES 2.4); W4 fixes a moved path here once.
 import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
 
+import '../../../config/app_routes.dart';
 import '../../../design/design.dart';
+import '../../buddy/buddy_navigation.dart';
 import '../../plan_limits/item_limit_gate.dart';
 import '../../plan_limits/locked_item_parts.dart';
 import '../../plan_limits/locked_items_banner.dart';
 import '../../plan_limits/plan_state_strip.dart';
 import '../../plan_limits/plus_gate.dart';
+import '../../trip/travel_find.dart';
 import '../../trip/trip_navigation.dart';
 import '../models/outing_models.dart';
 import '../requests/join_cta.dart';
@@ -35,6 +39,23 @@ abstract final class PageSeams {
   static Future<void> Function(BuildContext context, Outing outing) taxi = (c, o) async => TripNavigation.openTaxiFlow(c, o);
 
   static Future<void> Function(BuildContext context, Outing outing) stay = (c, o) async => TripNavigation.openStayFlow(c, o);
+
+  /// The plain list of the trip city; a page without a map point opens the list the usual way.
+  static Future<void> Function(Outing outing, GeoPoint? point) findStay = (o, p) async {
+    if (p != null) return TravelFind.stay(cityName: o.city.name, lat: p.latitude, lng: p.longitude);
+    await Get.toNamed<void>(AppRoutes.stayBrowse);
+  };
+
+  static Future<void> Function(Outing outing, GeoPoint? point) findTaxi = (o, p) async {
+    if (p != null) return TravelFind.taxi(cityName: o.city.name, lat: p.latitude, lng: p.longitude);
+    await Get.toNamed<void>(AppRoutes.taxiBrowse);
+  };
+
+  static Future<void> Function(String tripId) expenses = (id) async => await BuddyNavigation.openExpenses(id);
+
+  static Future<void> Function(String tripId) settleUp = (id) async => await BuddyNavigation.openSettleUp(id);
+
+  static Future<void> Function(String tripId) moneySummary = (id) async => await BuddyNavigation.openMoneySummary(id);
 
   static Future<void> Function(BuildContext context, OutingKind kind) removeMembersFirst = (c, k) => OutingPageMenu.showRemoveMembersFirst(c, k);
 

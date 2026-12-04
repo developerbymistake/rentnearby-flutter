@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bakhli/features/explore/models/explore_models.dart';
+import 'package:bakhli/features/explore/next_up/next_up_models.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,6 +19,7 @@ final Map<String, Object Function(Map<String, dynamic>)> _parsers = {
   'PeopleGoingDto': PeopleGoing.fromJson,
   'HappeningDto': HappeningHome.fromJson,
   'PageDto<PersonCardDto>': (j) => OutingPageOf.fromJson(j, PersonCard.fromJson),
+  'NextUpDto': NextUpFeed.fromJson,
 };
 
 void main() {
@@ -41,6 +43,20 @@ void main() {
       expect(app.existsSync(), isTrue, reason: 'missing app copy of $name');
       expect(app.readAsBytesSync(), f.readAsBytesSync(), reason: name);
     }
+  });
+
+  test('explore home: latestEvents keeps the served order; a missing key is an empty list', () {
+    final event = (_s('explore_home.json')['upcoming'] as List).first as Map<String, dynamic>;
+    final h = ExploreHome.fromJson({
+      'latestEvents': [
+        {...event, 'tripId': 'newest'},
+        {...event, 'tripId': 'older'},
+      ],
+    });
+    expect(h.latestEvents.map((o) => o.tripId), ['newest', 'older']);
+    expect(h.latestEvents.every((o) => o.isEvent), isTrue);
+    expect(h.isEmpty, isFalse);
+    expect(ExploreHome.fromJson(const {}).latestEvents, isEmpty);
   });
 
   test('person card: PersonLite fields plus the portrait photo, which wins over the face thumb', () {

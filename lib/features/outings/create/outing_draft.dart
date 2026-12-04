@@ -34,7 +34,7 @@ class OutingDraft {
   factory OutingDraft.fresh(OutingKind kind, {String? clientTripId}) =>
       OutingDraft(clientTripId: clientTripId ?? const Uuid().v4(), kind: kind, seats: defaultSeats(kind));
 
-  static int defaultSeats(OutingKind kind) => kind == OutingKind.event ? 20 : 6;
+  static int defaultSeats(OutingKind kind) => kind == OutingKind.event ? OutingRules.seatsMax : 6;
 
   final String clientTripId;
   final OutingKind kind;

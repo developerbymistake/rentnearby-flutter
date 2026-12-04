@@ -126,7 +126,6 @@ Map<String, dynamic> myProfileJson({bool isPrivate = false, String policy = 'Eve
       'about': 'Hills over beaches. Chai at every stop.',
       'interests': ['Mountains', 'Treks', 'Food', 'Photography'],
       'skills': ['Photographer', 'Driver'],
-      'places': ['Rishikesh', 'Nainital', 'Jaipur', 'Manali'],
       'isPrivate': isPrivate,
       'messagePolicy': policy,
       'notifyMessages': true,
@@ -160,7 +159,6 @@ Map<String, dynamic> travellerJson({bool privateLocked = false, int completedTri
       'about': privateLocked ? '' : 'Mountains, chai and long walks.',
       'interests': privateLocked ? [] : ['Treks', 'Mountains'],
       'skills': privateLocked ? [] : ['First aid'],
-      'places': privateLocked ? [] : ['Rishikesh', 'Auli'],
       'relation': {'canMessage': true},
       'privateLocked': privateLocked,
     };

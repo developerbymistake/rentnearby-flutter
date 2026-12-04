@@ -13,10 +13,13 @@ import 'teleport_banner.dart';
 
 /// Event poster of the Events Near You grid (mock `.evt`): bright colour, ferris wheel art, date chip, title, place, going.
 class EventPosterTile extends StatelessWidget {
-  const EventPosterTile({super.key, required this.outing, this.onTap});
+  const EventPosterTile({super.key, required this.outing, this.onTap, this.showCity = false});
 
   final Outing outing;
   final VoidCallback? onTap;
+
+  /// The place line names the city (events from anywhere) instead of the venue.
+  final bool showCity;
 
   static Key keyOf(String tripId) => ValueKey('event_poster_$tripId');
 
@@ -57,7 +60,7 @@ class EventPosterTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = outing;
-    final place = FeedCard.placeOf(o).trim();
+    final place = (showCity ? o.city.name : FeedCard.placeOf(o)).trim();
     final going = OutingStrings.going(o.goingCount);
     final date = dateOf(o);
     final colour = BrightCard.of(o.tripId);

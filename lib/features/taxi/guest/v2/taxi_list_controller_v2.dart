@@ -22,6 +22,9 @@ class TaxiListControllerV2 extends GetxController {
   static const _staleAfter = Duration(minutes: 2);
 
   final bool root;
+
+  /// False for a trip-city list: it must not replace the saved copy of the user's own area.
+  final bool keepLocalCopy;
   final TaxiFeedRepository _repo;
   final LatLng Function()? _centreOf;
   final String? Function()? _pinLabelOf;
@@ -34,6 +37,7 @@ class TaxiListControllerV2 extends GetxController {
 
   TaxiListControllerV2({
     this.root = true,
+    this.keepLocalCopy = true,
     TaxiFeedRepository repo = const TaxiFeedRepository(),
     LatLng Function()? centre,
     String? Function()? pinLabel,
@@ -199,7 +203,7 @@ class TaxiListControllerV2 extends GetxController {
       _popularAt = pop.savedAt;
       popularLoaded.value = true;
     }
-    if (from.value != null) return;
+    if (!keepLocalCopy || from.value != null) return;
     final local = TaxiSeekerCache.readLocal(id);
     final o = origin;
     if (local == null || local.date != day) return;
@@ -418,7 +422,7 @@ class TaxiListControllerV2 extends GetxController {
       _pageDate = _noDateDay == day ? null : day;
       _loadedAt = _clock();
       final raw = page is TaxiLocalPage ? page.raw : null;
-      if (raw != null && !picked && id != null && id == _userId) {
+      if (keepLocalCopy && raw != null && !picked && id != null && id == _userId) {
         TaxiSeekerCache.writeLocal(id, date: day, lat: o.latitude, lng: o.longitude, data: raw, now: _clock());
       }
     } catch (_) {

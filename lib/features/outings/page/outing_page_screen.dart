@@ -9,9 +9,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
-import '../../buddy/buddy_navigation.dart';
 import '../../buddy/expenses/controllers/trip_expenses_controller.dart';
 import '../../social/shared/social_nav.dart';
+import '../../trip/travel_find.dart';
 import '../controllers/my_outings_controller.dart';
 import '../controllers/outing_page_controller.dart';
 import '../controllers/outing_places_controller.dart';
@@ -22,6 +22,7 @@ import '../outing_nav.dart';
 import '../outing_strings.dart';
 import '../requests/join_cta.dart';
 import 'outing_page_menu.dart';
+import 'outing_page_rules.dart';
 import 'outing_page_strings.dart';
 import 'page_seams.dart';
 import 'sections/add_to_trip_card.dart';
@@ -328,22 +329,35 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     if (mounted) c.changed();
   }
 
+  // An ended plan keeps the expenses card in the same place (the server sends `money` only then).
   Widget _live(OutingPage? p) {
-    if (p == null || p.member == null || p.card.isEvent || p.card.status != OutingStatus.live) return const SizedBox.shrink();
+    if (p == null || p.member == null || p.card.isEvent) return const SizedBox.shrink();
+    final money = p.member!.money;
+    if (money != null) {
+      final view = EndedMoneyView.of(money);
+      return ExpensesEntryCard(tone: OutingLook.tone(p.card.kind), line: view.line, pill: view.pill, onOpen: () => _openMoney(view.target));
+    }
+    if (p.card.status != OutingStatus.live) return const SizedBox.shrink();
     final dates = OutingFormat.when(p.card.when);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         LiveCard(title: p.card.title, dates: dates),
-        ExpensesEntryCard(tone: OutingLook.tone(p.card.kind), hasExpenses: _hasExpenses(p), onOpen: _openExpenses),
+        ExpensesEntryCard(
+          tone: OutingLook.tone(p.card.kind),
+          hasExpenses: _hasExpenses(p),
+          pill: p.isOwner ? null : OutingPageStrings.view,
+          onOpen: () => _openMoney(MoneyTarget.expenses),
+        ),
       ],
     );
   }
 
-  Future<void> _openExpenses() async {
-    await BuddyNavigation.openExpenses(widget.tripId);
-    if (mounted) c.changed();
-  }
+  Future<void> _openMoney(MoneyTarget target) => _travel(switch (target) {
+        MoneyTarget.expenses => PageSeams.expenses(widget.tripId),
+        MoneyTarget.settleUp => PageSeams.settleUp(widget.tripId),
+        MoneyTarget.summary => PageSeams.moneySummary(widget.tripId),
+      });
 
   // A loaded expenses controller is newer than the page payload (an expense added after the page loaded).
   bool? _hasExpenses(OutingPage p) {
@@ -383,14 +397,32 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     );
   }
 
+  // A member arranges for themselves: nothing of the outing changes, so only its state can switch the rows off.
+  bool _canArrange(OutingPage p) =>
+      p.isOwner ? _canEdit(p) : !p.card.isLocked && !p.card.isReadOnly && !p.card.isCompleted && !(p.member?.hidden ?? false);
+
   Widget _addToTrip(OutingPage? p) {
-    if (p == null || !p.isOwner || p.card.isCompleted) return const SizedBox.shrink();
+    final offline = c.offlineCopy.value;
+    if (p == null || !ArrangeRules.shown(p)) return const SizedBox.shrink();
+    final rows = ArrangeRules.rows(p, staysOn: TravelFind.staysOn, taxiOn: TravelFind.taxiOn);
+    if (rows.isEmpty) return const SizedBox.shrink();
     return AddToTripCard(
       outing: p.card,
-      enabled: _canEdit(p) && !c.offlineCopy.value,
-      onStay: () => _travel(PageSeams.stay(context, p.card)),
-      onTaxi: () => _travel(PageSeams.taxi(context, p.card)),
+      rows: rows,
+      enabled: _canArrange(p) && !offline,
+      onStay: () => _arrange(p, rows, stay: true),
+      onTaxi: () => _arrange(p, rows, stay: false),
     );
+  }
+
+  Future<void> _arrange(OutingPage p, List<ArrangeRow> rows, {required bool stay}) {
+    final target = rows.firstWhere((r) => r.stay == stay).target;
+    return _travel(switch (target) {
+      ArrangeTarget.stayFlow => PageSeams.stay(context, p.card),
+      ArrangeTarget.taxiFlow => PageSeams.taxi(context, p.card),
+      ArrangeTarget.findStay => PageSeams.findStay(p.card, p.point),
+      ArrangeTarget.findTaxi => PageSeams.findTaxi(p.card, p.point),
+    });
   }
 
   Future<void> _travel(Future<void> flow) async {

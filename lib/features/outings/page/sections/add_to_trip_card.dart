@@ -4,16 +4,17 @@ import '../../../../design/design.dart';
 import '../../../trip/widgets/hub/hub_art.dart';
 import '../../models/outing_models.dart';
 import '../../outing_look.dart';
-import '../../outing_strings.dart';
+import '../outing_page_rules.dart';
 import '../outing_page_strings.dart';
 import 'outing_section_card.dart';
 
-/// "Add to your trip · optional" (owner only): Stay + Taxi for a plan, Taxi only for an event (mock 10b, E11).
-/// Rows are off while the outing is locked or read-only.
+/// "Add to your trip · optional" for the owner and joined members: Stay + Taxi for a plan, Taxi only for an event
+/// (mock 10b, E11, #triprem). [rows] says what each person gets. Rows are off while the outing is locked or read-only.
 class AddToTripCard extends StatelessWidget {
-  const AddToTripCard({super.key, required this.outing, required this.onStay, required this.onTaxi, this.enabled = true});
+  const AddToTripCard({super.key, required this.outing, required this.rows, required this.onStay, required this.onTaxi, this.enabled = true});
 
   final Outing outing;
+  final List<ArrangeRow> rows;
   final VoidCallback onStay;
   final VoidCallback onTaxi;
   final bool enabled;
@@ -23,7 +24,6 @@ class AddToTripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final event = outing.isEvent;
     final tone = OutingLook.tone(outing.kind);
     return OutingSectionCard(
       title: OutingPageStrings.addToYour(outing.kind),
@@ -34,19 +34,13 @@ class AddToTripCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!event)
+          for (final r in rows)
             _Row(
-              art: ListingArt.tent,
-              title: OutingPageStrings.stay,
-              line: OutingStrings.staysIn(outing.city.name),
-              action: OutingPill(key: stayKey, label: OutingStrings.find, tone: tone, onTap: enabled ? onStay : null),
+              art: r.stay ? ListingArt.tent : HubArt.yellowTaxi,
+              title: r.stay ? OutingPageStrings.stay : OutingPageStrings.taxi,
+              line: r.line,
+              action: OutingPill(key: r.stay ? stayKey : taxiKey, label: r.pill, tone: tone, onTap: enabled ? (r.stay ? onStay : onTaxi) : null),
             ),
-          _Row(
-            art: HubArt.yellowTaxi,
-            title: OutingPageStrings.taxi,
-            line: event ? OutingStrings.rideToEvent : OutingStrings.taxiLine,
-            action: OutingPill(key: taxiKey, label: OutingStrings.request, tone: tone, onTap: enabled ? onTaxi : null),
-          ),
         ],
       ),
     );

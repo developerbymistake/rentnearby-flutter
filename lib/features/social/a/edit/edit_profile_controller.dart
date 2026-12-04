@@ -22,7 +22,6 @@ class EditProfileController extends GetxController {
   final about = ''.obs;
   final interests = <String>[].obs;
   final skills = <String>[].obs;
-  final places = <String>[].obs;
   final homeCity = RxnString();
   final homeState = RxnString();
   final nameLockedUntil = Rxn<DateTime>();
@@ -78,7 +77,6 @@ class EditProfileController extends GetxController {
     about.value = p.about;
     interests.assignAll(p.interests);
     skills.assignAll(p.skills);
-    places.assignAll(p.places);
     homeCity.value = p.homeCity;
     homeState.value = p.homeState;
     nameLockedUntil.value = p.nameLockedAt(DateTime.now()) ? p.nameChangeAllowedAt : null;
@@ -109,7 +107,6 @@ class EditProfileController extends GetxController {
       if (about.value.trim() != p.about) 'about': about.value.trim(),
       if (!_sameList(interests, p.interests)) 'interests': interests.toList(),
       if (!_sameList(skills, p.skills)) 'skills': skills.toList(),
-      if (!_sameList(places, p.places)) 'places': places.toList(),
       if ((homeCity.value ?? '') != (p.homeCity ?? '') || (homeState.value ?? '') != (p.homeState ?? '')) ...{
         'homeCityName': homeCity.value,
         'homeStateName': homeState.value,
@@ -122,13 +119,19 @@ class EditProfileController extends GetxController {
     return b.length - (b.containsKey('homeStateName') ? 1 : 0);
   }
 
+  // A saved shorter line stays valid until it is edited.
+  bool get aboutValid {
+    final text = about.value.trim();
+    if (text.isEmpty) return false;
+    return text == (original.value?.about.trim()) || text.length >= ProfileRules.aboutMin;
+  }
+
   bool get valid =>
       name.value.trim().isNotEmpty &&
       name.value.trim().length <= ProfileRules.nameMax &&
-      about.value.trim().isNotEmpty &&
+      aboutValid &&
       ProfileRules.listOk(interests.length, ProfileRules.interestsMin, ProfileRules.interestsMax) &&
-      ProfileRules.listOk(skills.length, ProfileRules.skillsMin, ProfileRules.skillsMax) &&
-      ProfileRules.listOk(places.length, ProfileRules.placesMin, ProfileRules.placesMax);
+      ProfileRules.listOk(skills.length, ProfileRules.skillsMin, ProfileRules.skillsMax);
 
   bool get canSave => !saving.value && changeCount > 0 && valid;
 
@@ -142,12 +145,6 @@ class EditProfileController extends GetxController {
     if (skills.length < ProfileRules.skillsMax) skills.add(v);
   }
 
-  void addPlace(String v) {
-    final t = v.trim();
-    if (t.isEmpty || places.length >= ProfileRules.placesMax || places.any((p) => p.toLowerCase() == t.toLowerCase())) return;
-    places.add(t);
-  }
-
   void addAboutLine(String line) {
     final cur = about.value.trim();
     final next = cur.isEmpty ? line : '$cur $line';
@@ -158,7 +155,6 @@ class EditProfileController extends GetxController {
     if (edits['about'] is String) about.value = edits['about'] as String;
     if (edits['interests'] is List) interests.assignAll((edits['interests'] as List).cast<String>());
     if (edits['skills'] is List) skills.assignAll((edits['skills'] as List).cast<String>());
-    if (edits['places'] is List) places.assignAll((edits['places'] as List).cast<String>());
     if (edits.containsKey('homeCityName')) {
       homeCity.value = edits['homeCityName'] as String?;
       homeState.value = edits['homeStateName'] as String?;

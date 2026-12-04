@@ -27,9 +27,6 @@ abstract final class EditProfileSheets {
   static Future<void> picks(BuildContext context, EditProfileController c, {required bool skills}) =>
       Sheet3D.show<void>(context, builder: (_) => _PicksSheet(c: c, skills: skills));
 
-  static Future<void> places(BuildContext context, EditProfileController c, {required Future<String?> Function(BuildContext) pick}) =>
-      Sheet3D.show<void>(context, builder: (_) => _PlacesSheet(c: c, pick: pick));
-
   static Widget done(BuildContext context) =>
       GradientPillButton(key: doneKey, tone: ProfileLook.tone, label: ProfileStrings.done, onTap: () => Navigator.of(context).maybePop());
 }
@@ -103,7 +100,7 @@ class _TextSheetState extends State<_TextSheet> {
               return Padding(
                 padding: DS.gapInsets(l: 4, t: 6, r: 4),
                 child: Text(
-                  about ? '${v.text.length}/$max' : SocialStringsA.nameRule,
+                  about ? '${v.text.trim().length < ProfileRules.aboutMin ? '${SocialStringsA.aboutMin} · ' : ''}${v.text.length}/$max' : SocialStringsA.nameRule,
                   textAlign: about ? TextAlign.right : TextAlign.left,
                   style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, height: 1.4, letterSpacing: 0),
                 ),
@@ -163,38 +160,6 @@ class _PicksSheet extends StatelessWidget {
           ],
         ),
         skills ? c.skills : c.interests,
-      ),
-    );
-  }
-}
-
-class _PlacesSheet extends StatelessWidget {
-  const _PlacesSheet({required this.c, required this.pick});
-
-  final EditProfileController c;
-  final Future<String?> Function(BuildContext) pick;
-
-  Future<void> _add(BuildContext context) async {
-    final p = await pick(context);
-    if (p != null) c.addPlace(p);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Sheet3D(
-      tone: ProfileLook.tone,
-      title: ProfileStrings.placesRow,
-      footer: EditProfileSheets.done(context),
-      child: ObxValue<RxList<String>>(
-        (places) => Wrap(
-          spacing: DS.gh(8),
-          runSpacing: DS.gv(8),
-          children: [
-            for (final pl in places) TagChip(text: pl, kind: TagKind.place, onRemove: () => places.remove(pl)),
-            if (places.length < ProfileRules.placesMax) DashedAddChip(label: SocialStringsA.addPlace, onTap: () => _add(context)),
-          ],
-        ),
-        c.places,
       ),
     );
   }

@@ -151,13 +151,11 @@ class StayRulesForm extends StatelessWidget {
           onCheckOut: () => _pickTime(context, false),
         ),
         const OnbLabel('House rules'),
-        OnbGroupCard(children: [
-          toggle('Pets allowed', c.pets, (v) => c.pets = v),
-          toggle('Smoking allowed', c.smoking, (v) => c.smoking = v),
-          toggle('Alcohol allowed', c.alcohol, (v) => c.alcohol = v),
-          toggle('Unmarried couples allowed', c.couples, (v) => c.couples = v),
-          toggle('ID proof required', c.idProof, (v) => c.idProof = v),
-        ]),
+        toggle('Pets allowed', c.pets, (v) => c.pets = v),
+        toggle('Smoking allowed', c.smoking, (v) => c.smoking = v),
+        toggle('Alcohol allowed', c.alcohol, (v) => c.alcohol = v),
+        toggle('Unmarried couples allowed', c.couples, (v) => c.couples = v),
+        toggle('ID proof required', c.idProof, (v) => c.idProof = v),
         const OnbLabel('Cancellation', required: true),
         StayObChips(
           labels: [for (final o in StayOptionSets.cancellation) o.label],

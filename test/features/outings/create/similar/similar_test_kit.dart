@@ -80,7 +80,7 @@ final simEvent = CreateFrame(
     title: 'Sunday lake clean-up',
     eventDate: DateTime(2026, 12, 7),
     eventMinutes: 18 * 60,
-    seats: 20,
+    seats: 11,
   ),
 );
 

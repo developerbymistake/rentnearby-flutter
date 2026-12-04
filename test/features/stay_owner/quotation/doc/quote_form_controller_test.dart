@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_form_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/data/quote_models.dart';
 import 'package:bakhli/features/stay_owner/quotation/model/quote_business.dart';
@@ -10,6 +11,19 @@ import 'package:get/get.dart';
 import 'quote_fakes.dart';
 
 void main() {
+  test('guest phone: optional, ten digit mobile with or without +91; typing stops at ten', () {
+    for (final ok in ['', '9876543210', '+91 98765 43210', '+919876543210', '919876543210', '9123456789']) {
+      expect(QuoteGuestPhone.valid(ok), isTrue, reason: ok);
+    }
+    for (final bad in ['12345', '1234567890', '98765432101', '+91 98765']) {
+      expect(QuoteGuestPhone.valid(bad), isFalse, reason: bad);
+    }
+    String type(String old, String next) => QuoteGuestPhone.limit.formatEditUpdate(TextEditingValue(text: old), TextEditingValue(text: next)).text;
+    expect(type('9876543210', '98765432101'), '9876543210');
+    expect(type('+91 9876543210', '+91 98765432101'), '+91 9876543210');
+    expect(type('123456789012', '12345678901'), '12345678901');
+  });
+
   late TimerLog timers;
   var seq = 0;
 
