@@ -7,6 +7,7 @@ import '../config/app_insets.dart';
 import '../controllers/plan_controller.dart';
 import '../models/plan_purchase_result.dart';
 import '../utils/money_format.dart';
+import '../widgets/paged_footer.dart';
 import '../widgets/plan_subscription_card.dart';
 
 class PlanHistoryScreen extends StatefulWidget {
@@ -76,13 +77,20 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
     } else {
       content = _historyList(items);
     }
+    final pages = _plans.historyPages;
     return RefreshIndicator(
       color: tone.g2,
       onRefresh: _plans.loadHistory,
-      child: ListView(
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        padding: EdgeInsets.fromLTRB(0, 0, 0, bottom),
-        children: [KitSwitcher(child: KeyedSubtree(key: ValueKey(content.runtimeType), child: content))],
+      child: PagedScrollTrigger(
+        controller: pages,
+        child: ListView(
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          padding: EdgeInsets.only(bottom: bottom),
+          children: [
+            KitSwitcher(child: KeyedSubtree(key: ValueKey(content.runtimeType), child: content)),
+            PagedFooter(controller: pages),
+          ],
+        ),
       ),
     );
   }

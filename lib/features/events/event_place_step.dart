@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../config/paging_strings.dart';
 import '../../design/design.dart';
 import '../../utils/app_toast.dart';
+import '../../widgets/paged_footer.dart';
 import '../outings/controllers/outing_create_controller.dart';
 import '../outings/models/outing_models.dart';
 import '../outings/outing_look.dart';
@@ -22,7 +24,7 @@ class EventPlaceStep extends StatefulWidget {
   static const Key outsideKey = ValueKey('place_search_outside');
   static Key rowKey(String id) => ValueKey('place_$id');
 
-  static const int nearbyMax = 30;
+  static const int rowsStep = 20;
 
   @override
   State<EventPlaceStep> createState() => _EventPlaceStepState();
@@ -38,6 +40,7 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
   String _query = '';
   String _typed = '';
   PlaceSearchResult _result = const PlaceSearchResult();
+  int _shown = EventPlaceStep.rowsStep;
 
   OutingCreateController get c => widget.c;
   EventPlaceSearch get _engine => c.placeSearch;
@@ -64,7 +67,7 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
     if (city == null) return;
     setState(() => _load = _SpotLoad.loading);
     try {
-      final all = await _engine.spots(city.key);
+      final all = await _engine.spots(city.key, onPart: _onPart);
       if (!mounted) return;
       setState(() {
         _spots = EventPlaceSearch.nearest(all, _center);
@@ -77,6 +80,22 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
     }
   }
 
+  void _onPart(List<EventPlaceCandidate> part) {
+    if (!mounted) return;
+    setState(() {
+      _spots = EventPlaceSearch.nearest(part, _center);
+      // Only the local rows grow here; Photon is asked again once the whole city is in.
+      if (_query.isNotEmpty) {
+        _result = PlaceSearchResult(local: EventPlaceSearch.filterLocal(_spots, _query), remote: _result.remote, down: _result.down, paused: _result.paused);
+      }
+    });
+  }
+
+  void _showMore() {
+    final total = _query.isEmpty ? _spots.length : _result.all.length;
+    if (_shown < total) setState(() => _shown += EventPlaceStep.rowsStep);
+  }
+
   void _onText() {
     if (_search.text == _typed) return;
     _typed = _search.text;
@@ -85,6 +104,7 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
       _engine.cancel();
       setState(() {
         _query = '';
+        _shown = EventPlaceStep.rowsStep;
         _result = const PlaceSearchResult();
       });
       return;
@@ -96,6 +116,7 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
     final city = c.city;
     if (city == null || !mounted) return;
     setState(() {
+      if (_query != q) _shown = EventPlaceStep.rowsStep;
       _query = q;
       _result = PlaceSearchResult(local: EventPlaceSearch.filterLocal(_spots, q));
     });
@@ -149,7 +170,7 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
       ];
     }
     final searching = _query.isNotEmpty;
-    final rows = searching ? _result.all : _spots.take(EventPlaceStep.nearbyMax).toList();
+    final rows = (searching ? _result.all : _spots).take(_shown).toList();
     final out = <Widget>[
       if (_result.down && searching)
         Padding(
@@ -162,8 +183,18 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
         ),
       for (final p in rows) _row(p, tone),
     ];
+    if (_spots.isNotEmpty && _load != _SpotLoad.done) {
+      out.add(Padding(
+        padding: DS.gapInsets(t: 4, b: 12),
+        child: Center(
+          child: _load == _SpotLoad.failed
+              ? TextLink(label: PagingStrings.loadMoreFailed, onTap: _loadSpots)
+              : TemplatePlaceholder(height: DS.s(8), width: DS.s(60), radius: DS.radius(4)),
+        ),
+      ));
+    }
     if (rows.isEmpty) {
-      if (_load == _SpotLoad.failed && !searching) {
+      if (_load == _SpotLoad.failed && !searching && _spots.isEmpty) {
         out.add(StateCard3D(
           tone: tone,
           art: ListingArt.worldMap,
@@ -181,7 +212,7 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
           title: EventSearchStrings.outsideTitle(c.city?.name ?? ''),
           message: EventSearchStrings.outsideLine,
         ));
-      } else if (searching && !_result.down) {
+      } else if (searching && !_result.down && _load != _SpotLoad.loading) {
         out.add(StateCard3D(tone: tone, art: ListingArt.compass, layout: StateLayout.plain, title: OutingStrings.noPlaceTitle, message: OutingStrings.noPlaceLine));
       } else if (!searching) {
         out.add(StateCard3D(tone: tone, art: ListingArt.compass, layout: StateLayout.plain, title: OutingStrings.noSpotsTitle(c.city?.name ?? ''), message: OutingStrings.noPlaceLine));
@@ -193,7 +224,9 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
   @override
   Widget build(BuildContext context) {
     final tone = OutingLook.event;
-    return FlowBody(
+    return PagedScrollTrigger.custom(
+      onNearEnd: _showMore,
+      child: FlowBody(
       children: [
         BigInputField(
           fieldKey: EventPlaceStep.searchKey,
@@ -211,6 +244,7 @@ class _EventPlaceStepState extends State<EventPlaceStep> {
         if (_query.isEmpty) const TipsTitle(OutingStrings.nearby) else Gap.v(16),
         ..._rows(tone),
       ],
+      ),
     );
   }
 }

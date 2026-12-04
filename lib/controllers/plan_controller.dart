@@ -5,11 +5,13 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../features/outings/data/outing_paths.dart';
 import '../features/outings/data/outing_repository.dart';
+import '../features/owner_core/data/single_flight.dart';
 import '../features/social/shared/social_me_controller.dart';
 import '../models/my_plan_model.dart';
 import '../models/plan_model.dart';
 import '../models/plan_purchase_result.dart';
 import '../models/store_product.dart';
+import '../utils/paged_list_controller.dart';
 import '../repositories/plan_repository.dart';
 import '../services/billing/billing_gateway.dart';
 import '../services/billing/play_billing_gateway.dart';
@@ -36,10 +38,17 @@ class _PlayInflight {
 class PlanController extends GetxController {
   final myPlan = const MyPlanModel().obs;
   final catalog = Rxn<PlanCatalogModel>();
-  final history = <PurchaseHistoryItem>[].obs;
+  PagedListController<PurchaseHistoryItem> historyPages = _newHistoryPages();
+  RxList<PurchaseHistoryItem> get history => historyPages.items;
+
+  static PagedListController<PurchaseHistoryItem> _newHistoryPages() => PagedListController(
+        fetch: (cursor, {force = false}) => Get.find<PlanRepository>().getHistoryPage(cursor: cursor),
+        idOf: (h) => h.id,
+      );
   final isLoadingPlan = false.obs;
   final isLoadingCatalog = false.obs;
   final isLoadingHistory = false.obs;
+  SingleFlight<void> _historyFlight = SingleFlight<void>();
   final historyLoadFailed = false.obs;
   final isPurchasing = false.obs;
   final activePurchase = Rxn<PurchaseStatus>();
@@ -237,7 +246,10 @@ class PlanController extends GetxController {
     _fallbackRazorpay = null;
     myPlan.value = const MyPlanModel();
     catalog.value = null;
-    history.clear();
+    // A new list, so a page still on its way for the old account is dropped.
+    historyPages.dispose();
+    historyPages = _newHistoryPages();
+    _historyFlight = SingleFlight<void>();
     activePurchase.value = null;
     planLoadFailed.value = false;
     historyLoadFailed.value = false;
@@ -459,16 +471,16 @@ class PlanController extends GetxController {
     return myPlan.value.planName;
   }
 
-  Future<void> loadHistory() async {
+  // Single flight: Plans and History both ask on opening.
+  Future<void> loadHistory() => _historyFlight.run(_loadHistory);
+
+  Future<void> _loadHistory() async {
     isLoadingHistory.value = true;
-    try {
-      history.value = await _repo.getHistory();
-      historyLoadFailed.value = false;
-    } catch (_) {
-      historyLoadFailed.value = true;
-    } finally {
-      isLoadingHistory.value = false;
-    }
+    final pages = historyPages;
+    await pages.load(clear: false);
+    if (!identical(pages, historyPages)) return;
+    historyLoadFailed.value = pages.error != null;
+    isLoadingHistory.value = false;
   }
 
   Future<QuoteResult> quote(String planId, int cycleMonths, String? couponCode, {bool useTrial = false}) async {

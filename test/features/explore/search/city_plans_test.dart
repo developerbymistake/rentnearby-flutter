@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/config/paging_strings.dart';
 import 'package:bakhli/features/explore/explore_nav.dart';
 import 'package:bakhli/features/explore/search/city_plans_controller.dart';
 import 'package:bakhli/features/explore/search/city_plans_screen.dart';
@@ -24,6 +25,10 @@ Map<String, dynamic> page(List<String> ids, {String? next, String kind = 'plan'}
 late FakeOutingTransport t;
 late OutingRepository repo;
 
+/// The calls of the city's own list, and of "Near `<City>`".
+List<RecordedCall> cityCalls() => [for (final c in t.calls) if (c.params!['around'] == null) c];
+List<RecordedCall> nearCalls() => [for (final c in t.calls) if (c.params!['around'] == true) c];
+
 void main() {
   setUp(() {
     t = FakeOutingTransport();
@@ -36,7 +41,9 @@ void main() {
       t.when('GET', OutingPaths.feed, (_) => page(['a']));
       final c = CityPlansController(cityKey: 210000001, repository: repo);
       await c.open();
-      expect(t.calls.single.params, {'kind': 'all', 'cityKey': 210000001, 'limit': CityPlansController.pageSize});
+      await pumpEventQueue();
+      expect(cityCalls().single.params, {'kind': 'all', 'cityKey': 210000001, 'limit': CityPlansController.pageSize});
+      expect(nearCalls().single.params, {'kind': 'all', 'cityKey': 210000001, 'around': true, 'limit': 20});
       expect(c.items.single.tripId, 'a');
       expect(c.state.value, FeedLoad.ready);
     });
@@ -45,9 +52,13 @@ void main() {
       t.when('GET', OutingPaths.feed, (_) => page(['a']));
       final c = CityPlansController(cityKey: 210000001, from: DateTime(2030, 12, 11), to: DateTime(2030, 12, 26), who: 'F', repository: repo);
       await c.open();
-      expect(t.calls.last.params, {'kind': 'all', 'cityKey': 210000001, 'who': 'F', 'limit': 20, 'from': '2030-12-11', 'to': '2030-12-26'});
+      await pumpEventQueue();
+      expect(cityCalls().last.params, {'kind': 'all', 'cityKey': 210000001, 'who': 'F', 'limit': 20, 'from': '2030-12-11', 'to': '2030-12-26'});
+      expect(nearCalls().last.params, {'kind': 'all', 'cityKey': 210000001, 'around': true, 'who': 'F', 'limit': 20, 'from': '2030-12-11', 'to': '2030-12-26'});
       await c.setQuery(cityKey: 210000001, from: DateTime(2030, 12, 11));
-      expect(t.calls.last.params!.containsKey('from'), isFalse);
+      await pumpEventQueue();
+      expect(cityCalls().last.params!.containsKey('from'), isFalse);
+      expect(nearCalls().last.params!.containsKey('from'), isFalse);
       expect(c.hasDates, isFalse);
     });
 
@@ -56,12 +67,119 @@ void main() {
       final c = CityPlansController(cityKey: 1, repository: repo);
       await c.open();
       expect(c.hasMore, isTrue);
+      expect(c.near.value, isNull, reason: 'the city list has not ended');
       await c.loadMore();
-      expect(t.calls.last.params!['cursor'], 'c2');
+      expect(cityCalls().last.params!['cursor'], 'c2');
       expect(c.items.map((o) => o.tripId), ['a', 'b', 'c']);
       expect(c.hasMore, isFalse);
+      await pumpEventQueue();
       await c.loadMore();
-      expect(t.calls.length, 2);
+      expect(cityCalls().length, 2);
+    });
+
+    test('near: starts at the end of the city list, drops known plans, pages with its own cursor', () async {
+      t.when('GET', OutingPaths.feed, (call) {
+        if (call.params!['around'] != true) return page(['a']);
+        return call.params!['cursor'] == null ? page(['a', 'n1'], next: 'n2') : page(['n1', 'n2']);
+      });
+      final c = CityPlansController(cityKey: 1, repository: repo);
+      await c.open();
+      await pumpEventQueue();
+      expect(c.near.value!.items.map((o) => o.tripId), ['n1']);
+      await c.loadMore();
+      expect(nearCalls().last.params!['cursor'], 'n2');
+      expect(c.near.value!.items.map((o) => o.tripId), ['n1', 'n2']);
+      expect(c.near.value!.hasMore, isFalse);
+      expect(c.items.map((o) => o.tripId), ['a']);
+    });
+
+    test('near restarts on a new query and on pull to refresh', () async {
+      t.when('GET', OutingPaths.feed, (call) => page([call.params!['around'] == true ? 'n${call.params!['cityKey']}' : 'a']));
+      final c = CityPlansController(cityKey: 1, repository: repo);
+      await c.open();
+      await pumpEventQueue();
+      final first = c.near.value;
+      await c.refresh();
+      await pumpEventQueue();
+      expect(c.near.value, isNot(same(first)));
+      expect(nearCalls().length, 2, reason: 'a refresh asks past the cache');
+      await c.setQuery(cityKey: 2);
+      await pumpEventQueue();
+      expect(c.near.value!.items.single.tripId, 'n2');
+      expect(nearCalls().last.params!['cityKey'], 2);
+    });
+
+    test('a failed next city page keeps the cards, does not start near, and a retry goes on', () async {
+      var fail = true;
+      t.when('GET', OutingPaths.feed, (call) {
+        if (call.params!['cursor'] == null) return page(call.params!['around'] == true ? [] : ['a'], next: call.params!['around'] == true ? null : 'c2');
+        if (fail) throw refusal(call.path, 500, 'Boom');
+        return page(['b']);
+      });
+      final c = CityPlansController(cityKey: 1, repository: repo);
+      await c.open();
+      await c.loadMore();
+      expect(c.moreFailed.value, isTrue);
+      expect(c.hasMore, isTrue);
+      expect(c.near.value, isNull);
+      final asked = t.calls.length;
+      await c.loadMore();
+      expect(t.calls.length, asked, reason: 'scrolling alone never asks again');
+      fail = false;
+      await c.retryMore();
+      await pumpEventQueue();
+      expect(c.items.map((o) => o.tripId), ['a', 'b']);
+      expect(c.near.value, isNotNull);
+    });
+
+    test('a failed pull to refresh keeps the cards and where they page on from', () async {
+      var down = false;
+      t.when('GET', OutingPaths.feed, (call) {
+        if (down) throw refusal(call.path, 500, 'Boom');
+        if (call.params!['around'] == true) return page(['n']);
+        return call.params!['cursor'] == null ? page(['a'], next: 'c2') : page(['b']);
+      });
+      final c = CityPlansController(cityKey: 1, repository: repo);
+      await c.open();
+      down = true;
+      await c.refresh();
+      expect(c.items.single.tripId, 'a');
+      expect(c.state.value, FeedLoad.ready);
+      expect(c.hasMore, isTrue);
+      expect(c.near.value, isNull);
+      down = false;
+      await c.loadMore();
+      await pumpEventQueue();
+      expect(cityCalls().last.params!['cursor'], 'c2');
+      expect(c.items.map((o) => o.tripId), ['a', 'b']);
+      expect(c.near.value!.items.single.tripId, 'n', reason: 'near still starts after the city list');
+    });
+
+    test('empty pages with a cursor are followed at once, on page 1 and later', () async {
+      t.when('GET', OutingPaths.feed, (call) {
+        if (call.params!['around'] == true) return page([]);
+        return switch (call.params!['cursor']) {
+          null => page([], next: 'c2'),
+          'c2' => page(['a'], next: 'c3'),
+          'c3' => page(['a'], next: 'c4'),
+          _ => page(['b']),
+        };
+      });
+      final c = CityPlansController(cityKey: 1, repository: repo);
+      await c.open();
+      expect(c.items.map((o) => o.tripId), ['a']);
+      await c.loadMore();
+      expect(c.items.map((o) => o.tripId), ['a', 'b']);
+      expect(cityCalls().map((x) => x.params!['cursor']), [null, 'c2', 'c3', 'c4']);
+      expect(c.hasMore, isFalse);
+    });
+
+    test('a cursor equal to the one just sent ends the list', () async {
+      t.when('GET', OutingPaths.feed, (call) => call.params!['around'] == true ? page([]) : page(['a'], next: 'c2'));
+      final c = CityPlansController(cityKey: 1, repository: repo);
+      await c.open();
+      await c.loadMore();
+      expect(c.hasMore, isFalse);
     });
 
     test('seq guard: a new query wins over a slow older answer', () async {
@@ -115,7 +233,9 @@ void main() {
       final c = CityPlansController(cityKey: 1, who: 'M', repository: repo);
       await c.open();
       await c.setQuery(cityKey: 1, who: 'M');
-      expect(t.calls.length, 1);
+      await pumpEventQueue();
+      expect(cityCalls().length, 1);
+      expect(nearCalls().length, 1);
     });
   });
 
@@ -133,6 +253,26 @@ void main() {
       expect(find.byKey(PlansResultsTab.cardKey('a')), findsOneWidget);
       expect(find.text(SearchStrings.plans), findsNothing, reason: 'no Plans | People tabs');
       expect(find.byIcon(Icons.tune_rounded), findsNothing, reason: 'no filter');
+    });
+
+    testWidgets('an empty first page whose next page fails shows the retry link, not the empty card', (tester) async {
+      var down = true;
+      t.when('GET', OutingPaths.feed, (call) {
+        if (call.params!['around'] == true) return page([]);
+        if (call.params!['cursor'] == null) return page([], next: 'c2');
+        if (down) throw refusal(call.path, 500, 'Boom');
+        return page(['a']);
+      });
+      await pump(tester);
+      await tester.pump();
+      expect(find.byKey(PlansResultsTab.emptyKey), findsNothing);
+      expect(find.byKey(PlansResultsTab.moreRetryKey), findsOneWidget);
+      down = false;
+      await tester.tap(find.text(PagingStrings.loadMoreFailed));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(PlansResultsTab.cardKey('a')), findsOneWidget);
+      expect(find.byKey(PlansResultsTab.moreRetryKey), findsNothing);
     });
 
     testWidgets('first load shows the skeleton', (tester) async {
@@ -157,6 +297,59 @@ void main() {
       expect(find.byKey(PlansResultsTab.emptyKey), findsOneWidget);
       expect(find.text(SearchStrings.noPlans), findsOneWidget);
       expect(find.byKey(PlansResultsTab.errorKey), findsNothing);
+    });
+
+    testWidgets('"Near Rishikesh" under the city cards, the place line says near', (tester) async {
+      t.when('GET', OutingPaths.feed, (call) => page([call.params!['around'] == true ? 'n' : 'a']));
+      await pump(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(SearchStrings.nearCity('Rishikesh')), findsOneWidget);
+      final city = tester.getRect(find.byKey(PlansResultsTab.cardKey('a')));
+      final heading = tester.getRect(find.byKey(PlansResultsTab.nearHeadingKey));
+      expect(heading.top, greaterThanOrEqualTo(city.bottom));
+      await tester.scrollUntilVisible(find.byKey(PlansResultsTab.cardKey('n')), 120);
+      expect(find.text(SearchStrings.placeNearCity('Nainital', 'Rishikesh')), findsOneWidget);
+    });
+
+    testWidgets('an empty city list still shows near, right under the empty card', (tester) async {
+      t.when('GET', OutingPaths.feed, (call) => page(call.params!['around'] == true ? ['n'] : []));
+      await pump(tester);
+      await tester.pump();
+      await tester.pump();
+      final empty = tester.getRect(find.byKey(PlansResultsTab.emptyKey));
+      final heading = tester.getRect(find.byKey(PlansResultsTab.nearHeadingKey));
+      expect(heading.top - empty.bottom, lessThan(60), reason: 'the empty card is not stretched to the middle');
+      expect(find.byKey(PlansResultsTab.cardKey('n')), findsOneWidget);
+    });
+
+    testWidgets('nothing near: the heading stays with one line', (tester) async {
+      t.when('GET', OutingPaths.feed, (call) => page(call.params!['around'] == true ? [] : ['a']));
+      await pump(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(PlansResultsTab.nearHeadingKey), findsOneWidget);
+      expect(find.text(SearchStrings.noPlansNear('Rishikesh')), findsOneWidget);
+    });
+
+    testWidgets('near failed: the city cards stay, Retry loads the section', (tester) async {
+      var fail = true;
+      t.when('GET', OutingPaths.feed, (call) {
+        if (call.params!['around'] != true) return page(['a']);
+        if (fail) throw refusal(call.path, 500, 'Boom');
+        return page(['n']);
+      });
+      await pump(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(PlansResultsTab.cardKey('a')), findsOneWidget);
+      expect(find.byKey(PlansResultsTab.nearErrorKey), findsOneWidget);
+      fail = false;
+      await tester.scrollUntilVisible(find.text('Retry'), 120);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(PlansResultsTab.nearErrorKey), findsNothing);
     });
 
     testWidgets('error + Retry', (tester) async {

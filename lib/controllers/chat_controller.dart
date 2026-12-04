@@ -14,7 +14,9 @@ class ChatController extends GetxController {
   // Separate from conversationsLoading (which gates the initial-load shimmer) — this is for
   // the scroll-triggered "load next page" spinner at the bottom of an already-populated list.
   final loadingMoreConversations = false.obs;
-  final hasMoreConversations = true.obs;
+  final hasMoreConversations = false.obs;
+  // A failed next page is only asked again by a retry or a reload, never by the list itself.
+  final moreConversationsFailed = false.obs;
   static const _conversationsPageSize = 20;
   String? _convCursor;
   int _convGen = 0;
@@ -120,7 +122,7 @@ class ChatController extends GetxController {
     final gen = ++_convGen;
     try {
       final res = await ApiService.get('/chat/conversations',
-          params: {'offset': 0, 'limit': _conversationsPageSize});
+          params: {'offset': 0, 'limit': _conversationsPageSize, 'chatsOnly': true});
       final page = KeysetPage.parse(res['data'], ConversationModel.fromJson);
       if (gen != _convGen) return;
       final items = page.items;
@@ -128,6 +130,7 @@ class ChatController extends GetxController {
       conversations.value = items;
       _convCursor = page.nextCursor;
       hasMoreConversations.value = page.hasMoreAfter(_conversationsPageSize);
+      moreConversationsFailed.value = false;
       // Deliberately does NOT touch unreadCount — this page-1 load sees at most 20
       // conversations, and summing a partial list is exactly the under-count
       // fetchUnreadCount() exists to prevent.
@@ -155,7 +158,7 @@ class ChatController extends GetxController {
     final gen = ++_convGen;
     try {
       final res = await ApiService.get('/chat/conversations',
-          params: {'offset': 0, 'limit': targetCount});
+          params: {'offset': 0, 'limit': targetCount, 'chatsOnly': true});
       final page = KeysetPage.parse(res['data'], ConversationModel.fromJson);
       if (gen != _convGen) return;
       final items = page.items;
@@ -163,6 +166,7 @@ class ChatController extends GetxController {
       conversations.value = items;
       _convCursor = page.nextCursor;
       hasMoreConversations.value = page.hasMoreAfter(targetCount);
+      moreConversationsFailed.value = false;
       // No unreadCount recompute here either — the reconnect path that calls this also
       // calls fetchUnreadCount(), which anchors the total properly.
     } catch (_) {
@@ -175,17 +179,24 @@ class ChatController extends GetxController {
   Future<void> loadMoreConversations() async {
     if (conversationsLoading.value || loadingMoreConversations.value || !hasMoreConversations.value) return;
     loadingMoreConversations.value = true;
+    moreConversationsFailed.value = false;
     final gen = _convGen;
+    final sent = _convCursor;
     try {
-      final res = await ApiService.get('/chat/conversations',
-          params: KeysetPage.nextParams(cursor: _convCursor, loaded: conversations.length, limit: _conversationsPageSize));
+      final res = await ApiService.get('/chat/conversations', params: {
+        ...KeysetPage.nextParams(cursor: sent, loaded: conversations.length, limit: _conversationsPageSize),
+        'chatsOnly': true,
+      });
       final page = KeysetPage.parse(res['data'], ConversationModel.fromJson);
       if (gen != _convGen) return;
       _noteEnquiryOnly(page.items);
-      conversations.addAll(KeysetPage.appendNew(conversations, page.items, (c) => c.id));
+      final fresh = KeysetPage.appendNew(conversations, page.items, (c) => c.id);
+      conversations.addAll(fresh);
       _convCursor = page.nextCursor;
-      hasMoreConversations.value = page.hasMoreAfter(_conversationsPageSize);
+      // A page that moves neither the cursor nor the list ends it.
+      hasMoreConversations.value = page.hasMoreAfter(_conversationsPageSize) && (fresh.isNotEmpty || page.nextCursor != sent);
     } catch (_) {
+      if (gen == _convGen) moreConversationsFailed.value = true;
     } finally {
       loadingMoreConversations.value = false;
     }
@@ -264,7 +275,7 @@ class ChatController extends GetxController {
     } else {
       // Conversation isn't in the loaded pages — no local row, so no precise delta is
       // knowable. Reload the list for the row AND re-anchor the total from the server.
-      loadConversations();
+      reloadPreservingPages();
       fetchUnreadCount();
     }
   }
@@ -294,7 +305,7 @@ class ChatController extends GetxController {
       );
       conversations.sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
     } else {
-      loadConversations();
+      reloadPreservingPages();
     }
     incomingMessage.value = message;
   }

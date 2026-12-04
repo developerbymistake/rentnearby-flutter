@@ -7,6 +7,8 @@ import '../../../controllers/auth_controller.dart';
 import '../../owner_core/data/single_flight.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
+import '../../../utils/keyset_page.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../data/jobs_repository.dart';
 import '../models/my_job_model.dart';
 import 'jobs_list_controller.dart';
@@ -21,7 +23,9 @@ class MyJobsController extends GetxController with WidgetsBindingObserver {
   final int? refreshOnTab;
   final JobsRepository _repo;
   final DateTime Function() _clock;
+  /// The counts and rules of the first page; the rows are in [jobs].
   final page = Rxn<MyJobsPage>();
+  late final PagedListController<MyJobModel> jobs = PagedListController(fetch: _fetch, idOf: (j) => j.id);
   final isLoading = false.obs;
   final hasLoaded = false.obs;
   final loadFailed = false.obs;
@@ -50,6 +54,7 @@ class MyJobsController extends GetxController with WidgetsBindingObserver {
   void onClose() {
     if (refreshOnTab != null) WidgetsBinding.instance.removeObserver(this);
     _tabWorker?.dispose();
+    jobs.dispose();
     super.onClose();
   }
 
@@ -64,24 +69,28 @@ class MyJobsController extends GetxController with WidgetsBindingObserver {
     await load();
   }
 
+  Future<KeysetPage<MyJobModel>> _fetch(String? cursor, {bool force = false}) async {
+    final p = cursor == null ? await _repo.getMine() : await _repo.getMinePage(cursor);
+    if (cursor == null && !isClosed) page.value = p;
+    return KeysetPage(items: p.items, nextCursor: p.nextCursor);
+  }
+
   Future<void> load() => _flight.run(_load);
 
   Future<void> _load() async {
-    try {
-      isLoading.value = true;
-      final p = await _repo.getMine();
-      if (isClosed) return;
-      page.value = p;
+    isLoading.value = true;
+    await jobs.load(clear: false);
+    if (isClosed) return;
+    final error = jobs.error;
+    if (error == null) {
       _loadedAt = _clock();
       hasLoaded.value = true;
       loadFailed.value = false;
-    } catch (e) {
-      if (isClosed) return;
+    } else {
       loadFailed.value = !hasLoaded.value;
-      _handleError(e, 'Could not load your jobs.');
-    } finally {
-      if (!isClosed) isLoading.value = false;
+      _handleError(error, 'Could not load your jobs.');
     }
+    isLoading.value = false;
   }
 
   Future<bool> close(String id) async {

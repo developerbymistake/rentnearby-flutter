@@ -6,6 +6,8 @@ import 'package:bakhli/features/stay_owner/quotation/widgets/quote_enquiry_pick_
 import 'package:bakhli/features/stay_owner/strings/stay_quote_strings.dart';
 import 'package:bakhli/features/trip/models/trip_enquiry_model.dart';
 import 'package:bakhli/features/trip/models/trip_offer_model.dart';
+import 'package:bakhli/utils/keyset_page.dart';
+import 'package:bakhli/utils/paged_list_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -104,22 +106,49 @@ void main() {
     };
     Future<List<TripEnquiryModel>> loader(String bucket) async => pages[bucket] ?? const [];
 
+    Future<List<String>> readAll(PagedListController<TripEnquiryModel> list) async {
+      await list.load();
+      while (list.hasMore && !list.moreFailed.value) {
+        await list.loadMore();
+      }
+      return list.items.map((x) => x.id).toList();
+    }
+
     test('pages merged in bucket order, de-duplicated, an ended confirmed stay left out', () async {
       final asked = <String>[];
-      final list = await QuoteEnquiryPickSheet.loadOpen(loader: (b) {
+      final ids = await readAll(QuoteEnquiryPickSheet.listOf(loader: (b) {
         asked.add(b);
         return loader(b);
-      });
+      }));
       expect(asked, [StayEnquiryBucket.newOnes, StayEnquiryBucket.offered, StayEnquiryBucket.confirmed]);
-      expect(list.map((x) => x.id).toList(), ['a', 'b', 'c']);
+      expect(ids, ['a', 'b', 'c']);
     });
 
-    test('a failed bucket does not hide the others', () async {
-      final list = await QuoteEnquiryPickSheet.loadOpen(loader: (b) async {
-        if (b == StayEnquiryBucket.newOnes) throw StateError('offline');
+    test('a failed bucket does not hide the others, and is still reachable by retry', () async {
+      var offline = true;
+      final list = QuoteEnquiryPickSheet.listOf(loader: (b) async {
+        if (b == StayEnquiryBucket.newOnes && offline) throw StateError('offline');
         return pages[b] ?? const [];
       });
-      expect(list.map((x) => x.id).toList(), ['b', 'a', 'c']);
+      expect(await readAll(list), ['b', 'a', 'c']);
+      expect(list.moreFailed.value, isTrue);
+      offline = false;
+      await list.retryMore();
+      expect(list.hasMore, isFalse);
+      expect(list.items.map((x) => x.id).toList(), ['b', 'a', 'c']);
+    });
+
+    test('45 enquiries in one bucket are all reachable, 20 per request', () async {
+      final cursors = <String?>[];
+      final list = QuoteEnquiryPickSheet.listOf(pager: (b, cursor) async {
+        if (b != StayEnquiryBucket.newOnes) return const KeysetPage(items: <TripEnquiryModel>[]);
+        cursors.add(cursor);
+        final from = int.parse(cursor ?? '0');
+        final to = from + 20 > 45 ? 45 : from + 20;
+        return KeysetPage(items: [for (var i = from; i < to; i++) e('n$i', TripEnquiryStatuses.asked, 'Guest $i')], nextCursor: to < 45 ? '$to' : null);
+      });
+      expect(await readAll(list), hasLength(45));
+      expect(cursors, [null, '20', '40']);
     });
 
     group('sheet', () {

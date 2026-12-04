@@ -1,3 +1,4 @@
+import 'package:bakhli/config/paging_strings.dart';
 import 'package:bakhli/features/explore/explore_route_names.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/people/going/people_going_controller.dart';
@@ -8,6 +9,7 @@ import 'package:bakhli/features/people/people_strings.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/plan_limits/item_limit_strings.dart';
 import 'package:bakhli/features/plan_limits/plus_gate.dart';
+import 'package:bakhli/widgets/paged_footer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -82,6 +84,35 @@ void main() {
       c.onClose();
       me.set(peopleLimits());
       await Future<void>.delayed(Duration.zero);
+      expect(t.calls.length, 2);
+    });
+
+    test('45 people walk to the end, no repeat', () async {
+      t.when('GET', OutingPaths.peopleNear, (c) => envelope(walkPage(c.params!['cursor'], nearPage)));
+      final c = NearPeopleController(repository: repoWith(t));
+      await c.open();
+      await c.loadMore();
+      await c.loadMore();
+      expect(c.items.map((p) => p.userId).toSet().length, 45);
+      expect(c.items.length, 45);
+      expect(c.done, isTrue);
+      expect(t.calls.length, 3);
+    });
+
+    test('a next page refused after the plan ended: rows go, the gate is called, nothing more is asked', () async {
+      t.when('GET', OutingPaths.peopleNear, (c) {
+        if (c.params!['cursor'] != null) throw refusal(c.path, 403, 'PlusRequired', x('error_PlusRequired_nearMe.json')['data']);
+        return envelope(nearPage(20, next: 'c2'));
+      });
+      final c = NearPeopleController(repository: repoWith(t));
+      String? feature;
+      c.onPlusRequired = (d) async => feature = d.feature;
+      await c.open();
+      await c.loadMore();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(feature, 'nearMe');
+      expect(c.items, isEmpty);
+      await c.loadMore();
       expect(t.calls.length, 2);
     });
 
@@ -173,6 +204,29 @@ void main() {
     expect(find.byKey(PeopleNearScreen.emptyKey), findsOneWidget);
     expect(find.text(PeopleStrings.noneNear), findsOneWidget);
     expect(find.byType(PersonPortraitCard), findsNothing);
+  });
+
+  testWidgets('G1 pages on scroll; the retry row asks again, at 320x640 text 1.3', (tester) async {
+    var fail = true;
+    t.when('GET', OutingPaths.peopleNear, (c) {
+      if (c.params!['cursor'] == null) return envelope(nearPage(20, next: 'c2'));
+      if (fail) throw refusal(c.path, 500, 'X');
+      return envelope(nearPage(5, offset: 20));
+    });
+    final c = NearPeopleController(repository: repoWith(t));
+    await pumpPhone(tester, PeopleNearScreen(controller: c), size: const Size(320, 640), textScale: 1.3, toastHost: true);
+    await settle(tester);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -20000));
+    await settle(tester);
+    expect(c.items.length, 20);
+    await tester.ensureVisible(find.byKey(PagedFooter.retryKey, skipOffstage: false));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    fail = false;
+    await tester.tap(find.text(PagingStrings.loadMoreFailed));
+    await settle(tester);
+    expect(c.items.length, 25);
+    expect(c.done, isTrue);
   });
 
   testWidgets('G1 fits at 320x640 text 1.3', (tester) async {

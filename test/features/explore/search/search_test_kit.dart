@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:bakhli/features/explore/search/place_index_store.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:flutter/material.dart';
@@ -59,3 +62,18 @@ class ArgsProbe extends StatelessWidget {
 }
 
 GetPage probePage(String name) => GetPage(name: name, page: () => ArgsProbe(name));
+
+/// A place index with no network and no disk: rows `[name, cityKey, category]`.
+PlaceIndexStore memoryIndex({List<List<Object?>> spots = const [], bool fail = false}) => PlaceIndexStore(
+      box: MemoryOutingBox(),
+      fetch: (_) async {
+        if (fail) throw Exception('offline');
+        return PlaceIndexAnswer(status: 200, bytes: utf8.encode(jsonEncode({'version': 'v1', 'spots': spots})), etag: '"v1"');
+      },
+    );
+
+const List<List<Object?>> spotRows = [
+  ['Naini Lake', 210000001, 'lake'],
+  ['Naina Peak', 210000001, 'viewpoint'],
+  ['Nain Cave', 220000009, 'cave'],
+];

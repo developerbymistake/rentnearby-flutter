@@ -19,15 +19,21 @@ import '../explore_nav.dart';
 import '../home/destinations_store.dart';
 import '../home/explore_strings.dart';
 import 'explore_search_controller.dart';
+import 'place_search_logic.dart';
 import 'search_strings.dart';
 import 'search_widgets.dart';
 
 /// The place page and the range calendar of the search journey (S2, S8, S10, S11 all open them the same way).
 abstract final class SearchPickers {
-  static Future<ExploreCityArg?> place() async {
+  /// The city of the pick; `fromPlace` = a place (spot) was tapped, not a city.
+  static Future<({ExploreCityArg city, bool fromPlace})?> pick() async {
     final picked = await ExploreNav.openPlace();
-    return picked is TripCityModel ? ExploreCityArg(cityKey: picked.cityKey, name: picked.name) : null;
+    final city = picked is SpotPick ? picked.city : (picked is TripCityModel ? picked : null);
+    return city == null ? null : (city: ExploreCityArg(cityKey: city.cityKey, name: city.name), fromPlace: picked is SpotPick);
   }
+
+  /// The Refine sheets: a place gives its city.
+  static Future<ExploreCityArg?> place() async => (await pick())?.city;
 
   /// S5a-c: months from today to `OutingRules.exactStartAheadDays` stacked; no night cap (366 = the server span cap).
   static RangeCalendarPage calendarPage({DateTime? start, DateTime? end, required DateTime now}) {
@@ -82,9 +88,12 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
     unawaited(_store.load());
   }
 
+  // A place opens its city's results at once, with the chosen dates.
   Future<void> _place() async {
-    final c = await SearchPickers.place();
-    if (c != null) _c.city.value = c;
+    final r = await SearchPickers.pick();
+    if (r == null) return;
+    _c.city.value = r.city;
+    if (r.fromPlace && mounted) _search();
   }
 
   Future<void> _dates() async {
@@ -195,7 +204,7 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
 
   /// No destination with plans: the catalog's popular cities, without a plan count.
   Widget _rail() => Obx(() {
-        final items = _store.items.toList();
+        final items = _store.items.take(DestinationsStore.pageSize).toList();
         final st = _store.state.value;
         if (items.isEmpty && (st == FeedLoad.idle || st == FeedLoad.loading)) return const SizedBox.shrink();
         return KeyedSubtree(
@@ -208,12 +217,14 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
                   trailing: SizedBox.shrink(),
                   onTileTap: _openCity,
                   scenic: true,
+                  autoScroll: true,
                 )
               : TripPopularRail(
                   key: const ValueKey('search_plan_rail'),
                   title: SearchStrings.popularDestinations,
                   cities: [for (final d in items) (city: d.toTileCity(), activePlans: d.activePlans)],
                   scenic: true,
+                  autoScroll: true,
                   onTileTap: _openCity,
                 ),
         );

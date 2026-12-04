@@ -4,6 +4,7 @@ import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/controllers/report_controller.dart';
 import 'package:bakhli/models/listing_report_model.dart';
 import 'package:bakhli/screens/my_filed_reports_screen.dart';
+import 'package:bakhli/utils/keyset_page.dart';
 import 'package:bakhli/widgets/report_row.dart';
 
 class _FakeReportController extends ReportController {
@@ -11,10 +12,10 @@ class _FakeReportController extends ReportController {
   // ignore: must_call_super
   void onInit() {}
   @override
-  Future<List<ListingReportModel>> fetchMyFiledReports() async => [
+  Future<KeysetPage<ListingReportModel>> filedReportsPage({String? cursor}) async => KeysetPage(items: [
         ListingReportModel(id: '1', listingId: 'a', listingType: 'Stay', reasonName: 'Spam', details: 'Some details here', status: 'Pending', createdAt: DateTime(2026, 1, 2)),
         ListingReportModel(id: '2', listingId: 'b', listingType: 'Taxi', reasonName: 'Fake', details: '', status: 'Resolved', createdAt: DateTime(2026, 1, 3), resolvedAt: DateTime(2026, 1, 4)),
-      ];
+      ]);
 }
 
 void main() {

@@ -92,14 +92,14 @@ void main() {
     expect(p.hasMore, isTrue);
   });
 
-  test('people going: free = 4 open + a count, open = everyone; dates per person; never a trip id', () {
+  test('people going: free = 2 open + a count, open = everyone; dates per person; never a trip id', () {
     final free = PeopleGoing.fromJson(_s('people_going_free.json'));
-    expect(free.items.length, 4);
+    expect(free.items.length, 2);
     expect(free.lockedCount, 6);
     expect(free.nextCursor, isNull);
     expect(free.items.first.when, isA<OutingExact>());
-    expect(free.items[2].when, isA<OutingRough>());
     final open = PeopleGoing.fromJson(_s('people_going_open.json'));
+    expect(open.items[2].when, isA<OutingRough>());
     expect(open.lockedCount, 0);
     expect(open.items.last.photo, isNull);
     for (final name in ['people_going_free.json', 'people_going_open.json']) {

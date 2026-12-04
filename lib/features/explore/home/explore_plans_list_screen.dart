@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../widgets/empty_section_line.dart';
+import '../../../widgets/paged_footer.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/list/outing_cover_card.dart';
 import '../../outings/outing_nav.dart';
@@ -50,6 +51,7 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    if (widget.controller == null) _c.close();
     super.dispose();
   }
 
@@ -77,17 +79,19 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
                   child: MediaQuery.removePadding(
                     context: context,
                     removeTop: true,
-                    child: RefreshIndicator(
-                      color: ListingPalette.indigo.g2,
-                      onRefresh: _c.reload,
-                      child: CustomScrollView(
-                        controller: _scroll,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          Obx(_list),
-                          SliverToBoxAdapter(child: Obx(_tail)),
-                          SliverToBoxAdapter(child: SizedBox(height: DS.s(24) + MediaQuery.paddingOf(context).bottom)),
-                        ],
+                    child: _paged(
+                      RefreshIndicator(
+                        color: ListingPalette.indigo.g2,
+                        onRefresh: _c.reload,
+                        child: CustomScrollView(
+                          controller: _scroll,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            Obx(_list),
+                            SliverToBoxAdapter(child: _footer()),
+                            SliverToBoxAdapter(child: SizedBox(height: DS.s(24) + MediaQuery.paddingOf(context).bottom)),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -98,6 +102,17 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
         ),
       ),
     );
+  }
+
+  // Trending also pages when a short first page does not fill the screen.
+  Widget _paged(Widget child) {
+    final t = _c.trending;
+    return t == null ? child : PagedScrollTrigger(controller: t, child: child);
+  }
+
+  Widget _footer() {
+    final t = _c.trending;
+    return t == null ? Obx(_tail) : PagedFooter(controller: t);
   }
 
   Widget _list() {

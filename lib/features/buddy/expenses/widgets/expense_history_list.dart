@@ -8,7 +8,10 @@ import '../models/expense_models.dart';
 import '../../../../widgets/empty_section_line.dart';
 
 class ExpenseHistoryList extends StatelessWidget {
-  const ExpenseHistoryList({super.key, required this.history, required this.nameOf});
+  const ExpenseHistoryList({super.key, required this.history, required this.nameOf, this.tail});
+
+  /// Drawn under the lines (the loader of the older ones).
+  final Widget? tail;
 
   final List<ExpenseHistoryLine> history;
   final String Function(String? userId) nameOf;
@@ -26,6 +29,7 @@ class ExpenseHistoryList extends StatelessWidget {
           Text(ExpenseStrings.historyLine, style: Ink3D.text(12.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
           if (lines.isEmpty) ...[Gap.v(8), const EmptySectionLine(ExpenseStrings.noHistory, padding: EdgeInsets.zero)],
           for (final line in lines) _Line(text: line),
+          ?tail,
         ],
       ),
     );

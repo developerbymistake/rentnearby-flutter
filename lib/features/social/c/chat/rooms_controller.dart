@@ -20,6 +20,7 @@ class RoomsList {
   final items = <ChatRoomModel>[].obs;
   final state = RoomsLoad.idle.obs;
   final loadingMore = false.obs;
+  final moreFailed = false.obs;
   String? nextCursor;
   int gen = 0;
 
@@ -88,6 +89,7 @@ class RoomsController extends GetxController {
       case BuddyOk(:final value):
         list.items.assignAll(value.items);
         list.nextCursor = value.nextCursor;
+        list.moreFailed.value = false;
         list.state.value = RoomsLoad.ready;
         _setUnread(value.unread);
       case BuddyOffline():
@@ -102,15 +104,18 @@ class RoomsController extends GetxController {
     final cursor = list.nextCursor;
     if (cursor == null || list.loadingMore.value) return;
     list.loadingMore.value = true;
+    list.moreFailed.value = false;
     final gen = list.gen;
     final r = await _api.rooms(bucket, cursor: cursor);
     list.loadingMore.value = false;
     if (gen != list.gen) return;
     if (r case BuddyOk(:final value)) {
       final known = {for (final x in list.items) x.roomId};
+      list.nextCursor = value.nextCursor == cursor ? null : value.nextCursor;
       list.items.addAll(value.items.where((x) => !known.contains(x.roomId)));
-      list.nextCursor = value.nextCursor;
       _setUnread(value.unread);
+    } else {
+      list.moreFailed.value = true;
     }
   }
 
@@ -215,6 +220,7 @@ class RoomsController extends GetxController {
       list.nextCursor = null;
       list.state.value = RoomsLoad.idle;
       list.loadingMore.value = false;
+      list.moreFailed.value = false;
     }
     unread.value = ChatUnread.zero;
   }

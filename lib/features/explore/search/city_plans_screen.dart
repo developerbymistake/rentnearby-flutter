@@ -67,7 +67,7 @@ class _CityPlansScreenState extends State<CityPlansScreen> {
                         bottom: false,
                         child: SearchHeader(key: CityPlansScreen.headerKey, title: SearchStrings.cityPlans(city.name)),
                       ),
-                      Expanded(child: PlansResultsTab(controller: c)),
+                      Expanded(child: PlansResultsTab(controller: c, cityName: city.name)),
                     ],
                   ),
           ),

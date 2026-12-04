@@ -493,13 +493,16 @@ class ExpenseHistoryLine {
 }
 
 class ExpenseDetailPage {
-  const ExpenseDetailPage({required this.expense, required this.people, required this.history, required this.canEdit, required this.canDelete});
+  const ExpenseDetailPage({required this.expense, required this.people, required this.history, required this.canEdit, required this.canDelete, this.historyNextCursor});
 
   final ExpenseDetail expense;
   final List<MoneyPerson> people;
   final List<ExpenseHistoryLine> history;
   final bool canEdit;
   final bool canDelete;
+
+  /// Set only when there are older versions than [history] lists.
+  final String? historyNextCursor;
 
   MoneyPerson? person(String? userId) {
     for (final p in people) {
@@ -514,6 +517,22 @@ class ExpenseDetailPage {
         history: BuddyJson.list(j['history'], ExpenseHistoryLine.fromJson),
         canEdit: BuddyJson.boolean(j['canEdit']),
         canDelete: BuddyJson.boolean(j['canDelete']),
+        historyNextCursor: BuddyJson.strOrNull(j['historyNextCursor']),
+      );
+}
+
+/// GET /trips/{trip}/expenses/{expense}/history: 20 older versions, newest first, and the people they name.
+class ExpenseHistoryPage {
+  const ExpenseHistoryPage({required this.items, this.people = const [], this.nextCursor});
+
+  final List<ExpenseHistoryLine> items;
+  final List<MoneyPerson> people;
+  final String? nextCursor;
+
+  factory ExpenseHistoryPage.fromJson(Map<String, dynamic> j) => ExpenseHistoryPage(
+        items: BuddyJson.list(j['items'], ExpenseHistoryLine.fromJson),
+        people: BuddyJson.list(j['people'], MoneyPerson.fromJson),
+        nextCursor: BuddyJson.strOrNull(j['nextCursor']),
       );
 }
 

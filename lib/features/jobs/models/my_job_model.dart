@@ -80,6 +80,9 @@ class MyJobsPage {
   final bool canUpgrade;
   final bool overCap;
 
+  /// Null = [items] is the end of the list.
+  final String? nextCursor;
+
   static String limitMessage(int max, {bool canUpgrade = true}) =>
       canUpgrade ? StayGateStringsWork.jobsCap(max) : StayWorkStrings.jobsPlusCap(max);
 
@@ -102,6 +105,7 @@ class MyJobsPage {
     this.paymentEnabled = false,
     this.canUpgrade = false,
     this.overCap = false,
+    this.nextCursor,
   });
 
   factory MyJobsPage.fromJson(Map<String, dynamic> json) {
@@ -117,6 +121,7 @@ class MyJobsPage {
       paymentEnabled: payment,
       canUpgrade: OwnerJson.boolOrNull(json['canUpgrade']) ?? payment,
       overCap: OwnerJson.boolOrNull(json['overCap']) ?? active > max,
+      nextCursor: OwnerJson.strOrNull(json['nextCursor']),
     );
   }
 }

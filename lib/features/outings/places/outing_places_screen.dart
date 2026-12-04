@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../design/design.dart';
+import '../../../config/paging_strings.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/spot_photo_url.dart';
+import '../../../widgets/paged_footer.dart';
 import '../../trip/controllers/trip_spots_controller.dart';
 import '../../trip/models/trip_spot_category.dart';
 import '../../trip/models/trip_spot_model.dart';
@@ -191,7 +193,8 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
           ),
         );
       }
-      if (items.isEmpty) {
+      // "No places" only for a city with none: a picked category may still be on a later page.
+      if (c.items.isEmpty && !c.hasMore.value) {
         final city = OutingPageController.of(widget.tripId)?.card?.city.name ?? c.cityName.value;
         return Padding(
           key: OutingPlacesScreen.emptyKey,
@@ -206,7 +209,14 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
         );
       }
       final cats = c.categories;
-      return CustomScrollView(
+      final loadingMore = c.isLoadingMore.value;
+      final moreFailed = c.moreFailed.value && c.hasMore.value;
+      return PagedScrollTrigger.custom(
+        onNearEnd: () {
+          if (!c.moreFailed.value) unawaited(c.loadMore());
+        },
+        lists: [c.items],
+        child: CustomScrollView(
         slivers: [
           if (cats.length > 1)
             SliverToBoxAdapter(
@@ -220,7 +230,7 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
                     for (final k in cats) QuickPick(id: k, label: TripSpotCategory.label(k)),
                   ],
                   selectedId: c.filter.value ?? '',
-                  onPick: (p) => c.filter.value = p.id.isEmpty ? null : p.id,
+                  onPick: (p) => c.setFilter(p.id.isEmpty ? null : p.id),
                 ),
               ),
             ),
@@ -232,10 +242,21 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
               itemBuilder: (context, i) => _row(items[i], tone, c),
             ),
           ),
+          if (loadingMore || moreFailed) SliverToBoxAdapter(child: _tail(c, tone, failed: moreFailed && !loadingMore)),
         ],
+        ),
       );
     });
   }
+
+  Widget _tail(TripSpotsController c, ListingTone tone, {required bool failed}) => Padding(
+        padding: DS.gapInsets(t: 4, b: 16),
+        child: Center(
+          child: failed
+              ? TextLink(label: PagingStrings.loadMoreFailed, onTap: c.retryMore)
+              : TemplatePlaceholder(height: DS.s(8), width: DS.s(60), radius: DS.radius(4)),
+        ),
+      );
 
   Widget _loading() => ListView(
         key: OutingPlacesScreen.loadingKey,

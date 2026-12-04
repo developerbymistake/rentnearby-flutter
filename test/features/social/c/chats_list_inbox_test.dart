@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/config/paging_strings.dart';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
@@ -89,6 +90,27 @@ class _FakeChat extends ChatController {
   }
 }
 
+/// A history of forty pages with nothing unread.
+class _LongChat extends _FakeChat {
+  int asked = 0;
+
+  @override
+  Future<void> loadConversations({bool forceRefresh = false}) async {
+    await super.loadConversations();
+    hasMoreConversations.value = true;
+  }
+
+  @override
+  Future<void> loadMoreConversations() async {
+    if (loadingMoreConversations.value) return;
+    loadingMoreConversations.value = true;
+    asked++;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    hasMoreConversations.value = asked < 40;
+    loadingMoreConversations.value = false;
+  }
+}
+
 void main() {
   useBuddyRenderScale();
   tearDown(Get.reset);
@@ -115,6 +137,37 @@ void main() {
     await t.tap(find.byKey(ValueKey('chat_filter_${f.name}')));
     await t.pump(const Duration(milliseconds: 400));
   }
+
+  testWidgets('Unread over a long history: five pages without a tap, then "Show more", never "No unread chats."', (t) async {
+    final auth = Get.put<AuthController>(_Auth());
+    auth.shellKind.value = ShellKind.seeker;
+    auth.roleKey.value = UserRoleKeys.seeker;
+    final chat = _LongChat();
+    Get.put<ChatController>(chat);
+    final api = FakeChatApi();
+    for (final bucket in [RoomBucket.people, RoomBucket.trips, RoomBucket.requests]) {
+      api.pages[bucket] = const BuddyOk(RoomsPage(items: []));
+    }
+    Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
+    Future<void> settle() async {
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    await pumpSocial(t, const ChatsListScreen());
+    await settle();
+    final before = chat.asked;
+    expect(before, 5);
+    await tapChip(t, ChatFilter.unread);
+    await settle();
+    expect(chat.asked - before, 5);
+    expect(find.text(ChatsStrings.noUnread), findsNothing);
+    await t.tap(find.text(PagingStrings.showMore));
+    await settle();
+    expect(chat.asked - before, 10);
+    await disposeSocial(t);
+  });
 
   for (final w in socialWidths) {
     for (final s in socialScales) {

@@ -32,6 +32,9 @@ class TripSpotsController extends GetxController {
   final filter = Rxn<String>();
   final limit = (-1).obs;
   final offline = false.obs;
+  // A failed next page is only asked again by [retryMore] or a reload.
+  final moreFailed = false.obs;
+  List<String> _allCategories = const [];
   String? nextCursor;
   String version = '';
   int _seq = 0;
@@ -50,6 +53,7 @@ class TripSpotsController extends GetxController {
   bool get isNotReady => status.value == TripSpotStatus.notReady;
 
   List<String> get categories {
+    if (_allCategories.isNotEmpty) return _allCategories;
     final seen = <String>{};
     return [for (final s in items) if (seen.add(s.category)) s.category];
   }
@@ -69,10 +73,12 @@ class TripSpotsController extends GetxController {
     loadFailed.value = false;
     loadError.value = '';
     plannerOff.value = false;
+    moreFailed.value = false;
     try {
       final page = await _repo.spots(cityKey);
       if (seq != _seq) return;
       version = page.version;
+      _allCategories = page.categories;
       items.assignAll(page.items);
       offline.value = false;
       _saveCache(page);
@@ -124,6 +130,7 @@ class TripSpotsController extends GetxController {
     }
     if (cached == null || cached.isEmpty) return false;
     version = cachedVersion ?? '';
+    _allCategories = const [];
     items.assignAll(cached);
     status.value = TripSpotStatus.ready;
     total.value = cached.length;
@@ -137,6 +144,7 @@ class TripSpotsController extends GetxController {
     final seq = _seq;
     _moreInFlight = true;
     isLoadingMore.value = true;
+    moreFailed.value = false;
     try {
       final page = await _repo.spots(cityKey, cursor: nextCursor);
       if (seq != _seq) return false;
@@ -155,6 +163,7 @@ class TripSpotsController extends GetxController {
       nextCursor = page.nextCursor;
       return true;
     } catch (_) {
+      if (seq == _seq) moreFailed.value = true;
       return false;
     } finally {
       _moreInFlight = false;
@@ -192,6 +201,12 @@ class TripSpotsController extends GetxController {
       }
       if (!await loadMore()) break;
     }
+  }
+
+  // With a category picked the rest of the city loads, so the retry continues all of it.
+  Future<void> retryMore() {
+    moreFailed.value = false;
+    return filter.value == null ? loadMore() : loadAll();
   }
 
   void setFilter(String? c) {

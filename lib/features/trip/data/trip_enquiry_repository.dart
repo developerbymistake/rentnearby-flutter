@@ -140,11 +140,13 @@ class TripEnquiryRepository {
     }
   }
 
-  Future<TripOwnerEnquiryPage> ownerList({required String status, int page = 1, int pageSize = 20}) async =>
+  Future<TripOwnerEnquiryPage> ownerList({required String status, int page = 1, int pageSize = 20, String? cursor, bool counts = true}) async =>
       TripOwnerEnquiryPage.fromJson(_data(await withRetry(() => ApiService.get('/trips/enquiries/owner', params: {
             'status': status,
             'page': page,
             'pageSize': pageSize,
+            'cursor': ?cursor,
+            if (!counts) 'counts': false,
           }))));
 
   Future<({TripEnquiryModel enquiry, TripOfferModel offer})> sendOffer(String enquiryId, Map<String, dynamic> body) async {

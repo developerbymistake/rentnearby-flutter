@@ -48,6 +48,10 @@ class JobsRepository {
 
   Future<MyJobsPage> getMine() async => MyJobsPage.fromJson(_data(await ApiService.get('/stay-jobs/me')));
 
+  /// The 20 jobs after [cursor] (the `nextCursor` of the page before).
+  Future<MyJobsPage> getMinePage(String cursor) async =>
+      MyJobsPage.fromJson(_data(await ApiService.get('/stay-jobs/me', params: {'cursor': cursor})));
+
   Future<void> create(Map<String, dynamic> body) => ApiService.post('/stay-jobs/me', body);
 
   Future<void> close(String id) => ApiService.put('/stay-jobs/me/$id/close', {});

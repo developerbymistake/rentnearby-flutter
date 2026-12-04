@@ -8,13 +8,17 @@ import '../data/trip_city_catalog.dart';
 import '../models/trip_city_model.dart';
 import '../trip_navigation.dart';
 import '../trip_strings.dart';
+import 'auto_scroll_rail.dart';
 import 'trip_city_tile.dart';
 
 /// One Explore destination tile of [TripPopularRail.cities].
 typedef PopularRailCity = ({TripCityModel city, int activePlans});
 
 class TripPopularRail extends StatefulWidget {
-  const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title, this.scenic = false, this.empty});
+  const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title, this.scenic = false, this.empty, this.autoScroll = false});
+
+  /// The search page only: the tiles move by themselves in a loop (see [AutoScrollRail]).
+  final bool autoScroll;
 
   /// Shown when there is no destination; null = the plain line under the heading.
   final Widget? empty;
@@ -137,29 +141,29 @@ class _TripPopularRailState extends State<TripPopularRail> {
             final scenic = widget.scenic;
             final width = scenic ? box.maxWidth * TripCityTile.scenicWidthRatio : (box.maxWidth - DS.s(28) - DS.gh(12)) / 2;
             final pad = scenic ? DS.insets(l: 18, t: 2, r: 18, b: 16) : DS.insets(l: 14, t: 4, r: 14, b: 4);
+            Widget tile(int i) => TripCityTile(
+                  key: ValueKey('popular-${cities[i].cityKey}'),
+                  city: cities[i],
+                  index: i,
+                  width: width,
+                  hub: true,
+                  scenic: scenic,
+                  activePlans: plans?[i],
+                  onTap: () => _tap(cities[i]),
+                );
             return SizedBox(
               height: (scenic ? TripCityTile.scenicHeightOf(context, width) : TripCityTile.hubHeightOf(context)) + pad.vertical,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                clipBehavior: Clip.none,
-                padding: pad,
-                itemCount: cities.length,
-                separatorBuilder: (_, _) => Gap.h(12),
-                itemBuilder: (_, i) => SizedBox(
-                  width: width,
-                  child: TripCityTile(
-                    key: ValueKey('popular-${cities[i].cityKey}'),
-                    city: cities[i],
-                    index: i,
-                    width: width,
-                    hub: true,
-                    scenic: scenic,
-                    activePlans: plans?[i],
-                    onTap: () => _tap(cities[i]),
-                  ),
-                ),
-              ),
+              child: widget.autoScroll
+                  ? AutoScrollRail(itemCount: cities.length, itemWidth: width, gap: DS.gh(12), padding: pad, itemBuilder: (_, i) => tile(i))
+                  : ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      clipBehavior: Clip.none,
+                      padding: pad,
+                      itemCount: cities.length,
+                      separatorBuilder: (_, _) => Gap.h(12),
+                      itemBuilder: (_, i) => SizedBox(width: width, child: tile(i)),
+                    ),
             );
           }),
       ],

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/explore/explore_route_names.dart';
-import 'package:bakhli/features/explore/home/destinations_store.dart';
 import 'package:bakhli/features/explore/home/explore_destinations_screen.dart';
 import 'package:bakhli/features/explore/home/explore_home_routes.dart';
 import 'package:bakhli/features/explore/home/explore_plans_list_controller.dart';
@@ -35,15 +34,35 @@ void main() {
   tearDown(Get.reset);
 
   group('ExplorePlansListController', () {
-    test('Trending: one page, kind all + sort popular, never pages', () async {
-      kit.transport.when('GET', OutingPaths.feed, (_) => envelope(feedPageJson(['t1', 't2'], next: 'c2')));
+    test('Trending: kind all + sort popular, keyset pages of 20 to the end, duplicates dropped', () async {
+      kit.transport.when('GET', OutingPaths.feed, (call) {
+        if (call.params?['cursor'] == null) return envelope(feedPageJson(['t1', 't2'], next: 'c2'));
+        return envelope(feedPageJson(['t2', 't3']));
+      });
       final c = ExplorePlansListController(ExplorePlansMode.trending, repository: kit.repo);
       await c.open();
-      expect(kit.transport.calls.single.params, {'kind': 'all', 'limit': 30, 'sort': 'popular'});
+      expect(kit.transport.calls.single.params, {'kind': 'all', 'limit': 20, 'sort': 'popular'});
       expect(c.items.length, 2);
+      expect(c.hasMore, isTrue);
+      await c.loadMore();
+      expect(kit.transport.calls.last.params, {'kind': 'all', 'cursor': 'c2', 'limit': 20, 'sort': 'popular'});
+      expect(c.items.map((o) => o.tripId), ['t1', 't2', 't3']);
       expect(c.hasMore, isFalse);
       await c.loadMore();
-      expect(kit.transport.calls.length, 1);
+      expect(kit.transport.calls.length, 2);
+    });
+
+    testWidgets('Trending screen: a short first page loads the next one without a scroll', (t) async {
+      kit.transport.when('GET', OutingPaths.feed, (call) {
+        if (call.params?['cursor'] == null) return envelope(feedPageJson(['p1'], next: 'c2'));
+        return envelope(feedPageJson(['p2']));
+      });
+      putSeeker();
+      await pumpSocial(t, ExplorePlansListScreen(mode: ExplorePlansMode.trending, controller: ExplorePlansListController(ExplorePlansMode.trending, repository: kit.repo)));
+      await settle(t);
+      expect(find.byKey(ExplorePlansListScreen.cardKey('p2')), findsOneWidget);
+      expect(kit.transport.calls.length, 2);
+      await drain(t);
     });
 
     test('Upcoming: kind all + sort start, keyset pages, duplicates dropped', () async {
@@ -207,7 +226,7 @@ void main() {
       await Future.wait([s.load(), s.load()]);
       await s.load();
       expect(kit.transport.calls.length, 1);
-      expect(kit.transport.calls.single.params, {'limit': DestinationsStore.limit});
+      expect(kit.transport.calls.single.params ?? const {}, isEmpty, reason: 'the server fixes the page size');
       expect(s.items.length, 2);
       await s.load(force: true);
       expect(kit.transport.calls.length, 2);
@@ -220,6 +239,22 @@ void main() {
       kit.user = 'user-b';
       await s.load();
       expect(kit.transport.calls.length, 2);
+    });
+
+    test('pages by cursor to the end; a forced load starts again at page 1', () async {
+      kit.transport.when('GET', OutingPaths.destinations, (call) {
+        final j = destinationsJson();
+        final all = j['items'] as List;
+        return envelope(call.params?['cursor'] == null ? {'items': [all[0]], 'nextCursor': 'd2'} : {'items': [all[0], all[1]]});
+      });
+      final s = storeWith(kit);
+      await s.load();
+      expect(s.items.length, 1);
+      await s.loadMore();
+      expect(kit.transport.calls.last.params, {'cursor': 'd2'});
+      expect(s.items.length, 2, reason: 'a repeated city is dropped');
+      await s.load(force: true);
+      expect(s.items.length, 1);
     });
 
     test('failure with nothing shown: failed', () async {

@@ -5,6 +5,7 @@ abstract final class OutingPaths {
   static const String feed = '/trips/feed';
   static const String locked = '/trips/locked';
   static const String resolvePlace = '/trips/places/resolve';
+  static const String placesIndex = '/trips/places/index';
   static const String nearestCity = '/trips/cities/nearest';
   static const String explore = '/trips/explore';
   static const String destinations = '/trips/destinations';

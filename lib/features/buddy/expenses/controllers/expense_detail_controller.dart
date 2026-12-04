@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../utils/keyset_page.dart';
+import '../../../../utils/paged_list_controller.dart';
 import '../../buddy_error_types.dart';
 import '../../buddy_live.dart';
 import '../../shared/buddy_result.dart';
@@ -34,6 +36,11 @@ class ExpenseDetailController extends GetxController {
   final Rx<ExpenseList?> trip = Rx<ExpenseList?>(null);
   final Rx<DetailLoad> status = DetailLoad.loading.obs;
   final RxBool deleting = false.obs;
+
+  /// Older versions than the detail answer lists; null when it lists them all. Loaded as the end comes near.
+  final Rx<PagedListController<ExpenseHistoryLine>?> older = Rx<PagedListController<ExpenseHistoryLine>?>(null);
+  final RxList<MoneyPerson> olderPeople = <MoneyPerson>[].obs;
+  String? _olderFrom;
   Worker? _worker;
   Future<void>? _loading;
   bool _again = false;
@@ -45,11 +52,13 @@ class ExpenseDetailController extends GetxController {
   void onInit() {
     super.onInit();
     _worker = ever(BuddyLive.expenses(tripId), (_) => reload());
+    _resetOlder(page.value?.historyNextCursor);
   }
 
   @override
   void onClose() {
     _worker?.dispose();
+    older.value?.dispose();
     super.onClose();
   }
 
@@ -62,7 +71,37 @@ class ExpenseDetailController extends GetxController {
     final p = page.value?.people ?? const <MoneyPerson>[];
     final t = trip.value?.travellers ?? const <MoneyPerson>[];
     final known = t.map((x) => x.userId).toSet();
-    return [...t, ...p.where((x) => !known.contains(x.userId))];
+    return [...t, ...p.where((x) => known.add(x.userId)), ...olderPeople.where((x) => known.add(x.userId))];
+  }
+
+  // The older versions start where the detail answer ends: they restart only when that point moves (a new edit).
+  void _resetOlder(String? from) {
+    if (from == _olderFrom) return;
+    _olderFrom = from;
+    older.value?.dispose();
+    olderPeople.clear();
+    older.value = from == null
+        ? null
+        : PagedListController<ExpenseHistoryLine>(
+            fetch: (cursor, {force = false}) => _fetchOlder(from, cursor),
+            idOf: (h) => '${h.version}',
+          );
+  }
+
+  Future<KeysetPage<ExpenseHistoryLine>> _fetchOlder(String from, String? cursor) async {
+    final r = await api.history(tripId, expenseId, cursor ?? from);
+    switch (r) {
+      case BuddyOk<ExpenseHistoryPage>(:final value):
+        if (!isClosed && from == _olderFrom) {
+          final known = {for (final p in olderPeople) p.userId};
+          olderPeople.addAll([for (final p in value.people) if (known.add(p.userId)) p]);
+        }
+        return KeysetPage(items: value.items, nextCursor: value.nextCursor);
+      case BuddyOffline<ExpenseHistoryPage>():
+        throw const PagedOffline();
+      default:
+        throw r;
+    }
   }
 
   MoneyPerson? person(String? id) {
@@ -95,6 +134,7 @@ class ExpenseDetailController extends GetxController {
     final r = results.first as BuddyResult<ExpenseDetailPage>;
     switch (r) {
       case BuddyOk<ExpenseDetailPage>(:final value):
+        _resetOlder(value.historyNextCursor);
         page.value = value;
         status.value = DetailLoad.ready;
       case BuddyRefused<ExpenseDetailPage>(:final type)

@@ -2,7 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../buddy_live.dart';
+import '../../../../utils/keyset_page.dart';
+import '../../../../utils/paged_list_controller.dart';
 import '../../shared/buddy_result.dart';
+import '../../shared/models/person_models.dart';
 import '../ledger_deps.dart';
 import '../ledger_rules.dart';
 import '../models/ledger_models.dart';
@@ -20,6 +23,10 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
   final Rx<LedgerRace> race = LedgerRace.none.obs;
   final RxSet<String> busy = <String>{}.obs;
   final RxSet<String> reminded = <String>{}.obs;
+  /// Older payment rows than the balance answer lists; null when it lists them all. Loaded as the end comes near.
+  final Rx<PagedListController<PaymentRow>?> earlier = Rx<PagedListController<PaymentRow>?>(null);
+  final RxList<MoneyPerson> earlierPeople = <MoneyPerson>[].obs;
+  String? _earlierFrom;
   final Map<String, String> _opIds = {};
   Future<void>? _loading;
   bool _keepMarks = false;
@@ -60,6 +67,7 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
     _live?.dispose();
+    earlier.value?.dispose();
     super.onClose();
   }
 
@@ -87,6 +95,7 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
     if (isClosed) return;
     switch (r) {
       case BuddyOk(:final value):
+        _resetEarlier(value.earlierCursor);
         balances.value = value;
         BuddyLive.seenBalancesVersion(tripId, value.balancesVersion);
         offline.value = false;
@@ -108,6 +117,36 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
         if (balances.value == null) status.value = LedgerLoad.failed;
       case BuddyFailed():
         if (balances.value == null) status.value = LedgerLoad.failed;
+    }
+  }
+
+  // The older rows start where the balance answer ends: they restart only when that point moves.
+  void _resetEarlier(String? from) {
+    if (from == _earlierFrom) return;
+    _earlierFrom = from;
+    earlier.value?.dispose();
+    earlierPeople.clear();
+    earlier.value = from == null
+        ? null
+        : PagedListController<PaymentRow>(
+            fetch: (cursor, {force = false}) => _fetchEarlier(from, cursor),
+            idOf: (r) => r.paymentId ?? '${r.fromUserId}>${r.toUserId}@${r.saidPaidAt?.toIso8601String()}',
+          );
+  }
+
+  Future<KeysetPage<PaymentRow>> _fetchEarlier(String from, String? cursor) async {
+    final r = await LedgerDeps.api.earlier(tripId, cursor ?? from);
+    switch (r) {
+      case BuddyOk(:final value):
+        if (!isClosed && from == _earlierFrom) {
+          final known = {for (final p in earlierPeople) p.userId};
+          earlierPeople.addAll([for (final p in value.people) if (known.add(p.userId)) p]);
+        }
+        return KeysetPage(items: value.items, nextCursor: value.nextCursor);
+      case BuddyOffline():
+        throw const PagedOffline();
+      default:
+        throw r;
     }
   }
 

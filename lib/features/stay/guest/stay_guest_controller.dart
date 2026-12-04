@@ -6,6 +6,8 @@ import '../../../design/tokens/design_colors.dart';
 import '../../../services/api_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
+import '../../../utils/keyset_page.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../../../utils/network_retry.dart';
 import '../models/stay_detail_model.dart';
 import '../models/stay_nearby_model.dart';
@@ -23,7 +25,29 @@ class StayGuestController extends GetxController {
   int _nearestRequestSeq = 0;
   int _nearbyRequestSeq = 0;
   static const _nearbyCacheTtl = Duration(seconds: 60);
-  final Map<String, ({List<StayNearbyModel> items, DateTime at})> _nearbyCache = {};
+  final Map<String, ({List<StayNearbyModel> items, bool capped, DateTime at})> _nearbyCache = {};
+
+  /// The map holds only the nearest stays of this radius: the list sheet then reads [nearbyPages].
+  final nearbyCapped = false.obs;
+  ({double lat, double lng, double radius})? _nearbyQuery;
+
+  /// Every stay of the radius the map shows, 20 per page, in the list's own order. Null before a first answer.
+  PagedListController<StayNearbyModel>? nearbyPages() {
+    final q = _nearbyQuery;
+    if (q == null) return null;
+    return PagedListController<StayNearbyModel>(
+      fetch: (cursor, {force = false}) async {
+        final res = await withRetry(() => ApiService.get('/stays/nearby/list', params: {
+              'latitude': q.lat,
+              'longitude': q.lng,
+              'radius': q.radius,
+              'cursor': ?cursor,
+            }));
+        return KeysetPage.parse(res['data'], StayNearbyModel.fromJson);
+      },
+      idOf: (s) => s.id,
+    );
+  }
 
   void clearNearest() {
     nearestStays.value = [];
@@ -46,6 +70,8 @@ class StayGuestController extends GetxController {
       final hit = _nearbyCache[key];
       if (hit != null && DateTime.now().difference(hit.at) < _nearbyCacheTtl) {
         nearbyStays.value = hit.items;
+        nearbyCapped.value = hit.capped;
+        _nearbyQuery = (lat: lat, lng: lng, radius: radius);
         isLoading.value = false;
         return true;
       }
@@ -58,8 +84,13 @@ class StayGuestController extends GetxController {
             'radius': radius,
           }));
       final items = (res['data']['items'] as List).map((e) => StayNearbyModel.fromJson(e)).toList();
-      _nearbyCache[key] = (items: items, at: DateTime.now());
-      if (seq == _nearbyRequestSeq) nearbyStays.value = items;
+      final capped = res['data']['capped'] == true;
+      _nearbyCache[key] = (items: items, capped: capped, at: DateTime.now());
+      if (seq == _nearbyRequestSeq) {
+        nearbyStays.value = items;
+        nearbyCapped.value = capped;
+        _nearbyQuery = (lat: lat, lng: lng, radius: radius);
+      }
       return true;
     } catch (e) {
       if (seq != _nearbyRequestSeq) return false;

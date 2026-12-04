@@ -245,6 +245,7 @@ class Outing {
     this.lockReason,
     this.readOnly,
     this.createdAt,
+    this.coverUrl,
   });
 
   final String tripId;
@@ -269,6 +270,9 @@ class Outing {
   /// Present for everyone else: locked, hidden or completed.
   final bool? readOnly;
   final DateTime? createdAt;
+
+  /// One cover photo of the card (feed answers only); null = the app's own art.
+  final String? coverUrl;
 
   bool get isEvent => kind == OutingKind.event;
   bool get isOwner => myState == OutingMyState.owner;
@@ -295,6 +299,7 @@ class Outing {
         lockReason: ItemLockReason.parse(j['lockReason']),
         readOnly: j['readOnly'] is bool ? j['readOnly'] as bool : null,
         createdAt: BuddyJson.time(j['createdAt']),
+        coverUrl: BuddyJson.photo(j['coverUrl']),
       );
 }
 

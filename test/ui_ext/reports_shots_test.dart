@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/utils/keyset_page.dart';
 import 'package:bakhli/controllers/report_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_reports.dart';
@@ -71,11 +72,13 @@ class _Reports extends ReportController {
     return Future.value(list);
   }
 
-  @override
-  Future<List<ListingReportModel>> fetchMyFiledReports() => _fetch();
+  Future<KeysetPage<ListingReportModel>> _page() => _fetch().then((l) => KeysetPage(items: l));
 
   @override
-  Future<List<ListingReportModel>> fetchListingReports(String listingId, String listingType) => _fetch();
+  Future<KeysetPage<ListingReportModel>> filedReportsPage({String? cursor}) => _page();
+
+  @override
+  Future<KeysetPage<ListingReportModel>> listingReportsPage(String listingId, String listingType, {String? cursor}) => _page();
 
   @override
   Future<bool> submitReport({required String listingId, required String listingType, required String reasonId, required String details, String? tripEnquiryId}) {

@@ -292,7 +292,7 @@ void main() {
           expect(find.byType(PlanListCard), findsWidgets);
           expect(find.byType(ChoicePill), findsNothing, reason: 'no chips on the list');
           expectNoSeeAll();
-          expect(kit.transport.calls.single.params!['sort'], mode == ExplorePlansMode.trending ? 'popular' : 'start');
+          expect(kit.transport.calls.first.params!['sort'], mode == ExplorePlansMode.trending ? 'popular' : 'start');
           await frameShot(t, frame, s);
           await drain(t);
         });

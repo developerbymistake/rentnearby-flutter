@@ -1,20 +1,24 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/app_toast.dart';
+import '../../../utils/keyset_page.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../../explore/models/explore_models.dart';
 import '../../outings/data/outing_errors.dart';
 import '../../outings/data/outing_repository.dart';
 import '../../outings/outing_strings.dart';
 import '../../plan_limits/item_limit_models.dart';
 import '../../social/shared/social_me_controller.dart';
+import '../people_pager.dart';
 import 'people_filters.dart';
 
 enum PeopleLoad { idle, loading, ready, failed, offline }
 
-/// S9 people going to a city (`GET /trips/people`): one bounded page; free = open cards + a locked count.
+/// S9 people going to a city (`GET /trips/people`): keyset paged for Plus; free = open cards + a locked count and no cursor.
 /// Advanced filters are sent only while `itemLimits.peopleSearch` is on; a change of that switch reloads.
 class PeopleGoingController extends GetxController {
   PeopleGoingController({OutingRepository? repository, bool Function()? switchOn})
@@ -26,9 +30,13 @@ class PeopleGoingController extends GetxController {
 
   static bool _fromMe() => SocialMeController.maybe?.itemLimits.peopleSearch ?? false;
 
-  final items = <PersonGoing>[].obs;
+  late final PeoplePager<PersonGoing> _pager = PeoplePager<PersonGoing>(fetch: _fetch, idOf: (p) => p.userId, onFailure: _fail);
   final lockedCount = 0.obs;
-  final state = PeopleLoad.idle.obs;
+
+  /// The paged rows, for the scroll trigger and the footer.
+  PagedListController<PersonGoing> get list => _pager.list;
+  RxList<PersonGoing> get items => _pager.list.items;
+  Rx<PeopleLoad> get state => _pager.state;
 
   /// Set by the tab: a stale-filter 403 (`peopleSearch`) opens the Plus sheet.
   Future<void> Function(PlusRequiredData data)? onPlusRequired;
@@ -39,7 +47,9 @@ class PeopleGoingController extends GetxController {
   int? _cityKey;
   DateTimeRange? _range;
   PeopleFilters _filters = PeopleFilters.none;
-  int _seq = 0;
+  // The filters page 1 was asked with; its next pages send the same (the cursor belongs to them).
+  PeopleFilters _wire = PeopleFilters.none;
+  int _head = 0;
   bool? _lastSwitch;
   Worker? _limits;
 
@@ -64,6 +74,7 @@ class PeopleGoingController extends GetxController {
   @override
   void onClose() {
     _limits?.dispose();
+    _pager.dispose();
     super.onClose();
   }
 
@@ -82,23 +93,25 @@ class PeopleGoingController extends GetxController {
     _cityKey = cityKey;
     _range = range;
     _filters = filters;
-    if (!same) {
-      items.clear();
-      lockedCount.value = 0;
-    }
-    return reload();
+    if (!same) lockedCount.value = 0;
+    return _load(clear: !same);
   }
 
   Future<void> retry() => reload(force: true);
 
-  Future<void> reload({bool force = false}) async {
-    final key = _cityKey;
-    if (key == null) return;
-    final seq = ++_seq;
-    final f = sentFilters;
-    state.value = PeopleLoad.loading;
+  /// Page 1 of the current query; the shown cards stay until it answers.
+  Future<void> reload({bool force = false}) => _load(force: force);
+
+  Future<void> _load({bool clear = false, bool force = false}) =>
+      _cityKey == null ? Future.value() : _pager.first(clear: clear, force: force);
+
+  Future<KeysetPage<PersonGoing>> _fetch(String? cursor, {bool force = false}) async {
+    final first = cursor == null;
+    if (first) _wire = sentFilters;
+    final head = first ? ++_head : _head;
+    final f = _wire;
     final r = await _repo.peopleGoing(
-      cityKey: key,
+      cityKey: _cityKey!,
       from: _range?.start,
       to: _range?.end,
       sort: f.sortParam,
@@ -106,35 +119,35 @@ class PeopleGoingController extends GetxController {
       gender: f.gender,
       ageMin: f.ageMin,
       ageMax: f.ageMax,
-      force: force,
+      cursor: cursor,
+      force: force || !first,
     );
-    if (seq != _seq || isClosed) return;
     switch (r) {
       case OutingOk<PeopleGoing>(:final value):
-        items.assignAll(value.items);
-        lockedCount.value = value.lockedCount < 0 ? 0 : value.lockedCount;
-        state.value = PeopleLoad.ready;
+        if (first && head == _head) lockedCount.value = math.max(0, value.lockedCount);
+        return KeysetPage<PersonGoing>(items: value.items, nextCursor: value.nextCursor);
       case OutingErr<PeopleGoing>(:final failure):
-        await _fail(failure);
+        throw PeoplePager.errorOf(failure);
     }
   }
 
-  Future<void> _fail(OutingFailure failure) async {
-    if (failure is OutingPlusRequired && failure.data.feature == 'peopleSearch' && !_filters.isEmpty) {
-      _filters = PeopleFilters.none;
-      onFiltersReset?.call();
+  Future<void> _fail(Object error, {required bool next}) async {
+    // Stale advanced filters, or a next page asked after the plan ended: page 1 again as the server now allows.
+    if (error is OutingPlusRequired && error.data.feature == 'peopleSearch' && (next || !_filters.isEmpty)) {
+      final stale = !_filters.isEmpty;
+      if (stale) {
+        _filters = PeopleFilters.none;
+        onFiltersReset?.call();
+      }
       SocialMeController.maybe?.invalidate();
-      state.value = PeopleLoad.idle;
+      _pager.stop();
+      lockedCount.value = 0;
       final gate = onPlusRequired;
-      if (gate != null) unawaited(gate(failure.data));
+      if (stale && gate != null) unawaited(gate(error.data));
       await reload(force: true);
       return;
     }
-    if (failure is OutingRateLimited) AppToast.error(OutingStrings.waitMoment);
-    if (items.isNotEmpty || lockedCount.value > 0) {
-      state.value = PeopleLoad.ready;
-      return;
-    }
-    state.value = failure is OutingOffline ? PeopleLoad.offline : PeopleLoad.failed;
+    if (error is OutingRateLimited) AppToast.error(OutingStrings.waitMoment);
+    if (!next && lockedCount.value > 0) state.value = PeopleLoad.ready;
   }
 }

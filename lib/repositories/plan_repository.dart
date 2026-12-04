@@ -2,6 +2,7 @@ import '../models/my_plan_model.dart';
 import '../models/plan_model.dart';
 import '../models/plan_purchase_result.dart';
 import '../services/api_service.dart';
+import '../utils/keyset_page.dart';
 import '../utils/ttl_cache.dart';
 
 class PlanRepository {
@@ -138,11 +139,10 @@ class PlanRepository {
     return data is Map<String, dynamic> ? PurchaseStatus.fromJson(data) : null;
   }
 
-  Future<List<PurchaseHistoryItem>> getHistory({int limit = 20}) async {
-    final res = await ApiService.get('/plans/purchases', params: {'limit': limit});
-    return (res['data'] as List? ?? [])
-        .map((e) => PurchaseHistoryItem.fromJson(e as Map<String, dynamic>))
-        .toList();
+  /// Payments, newest first, 20 per page; [cursor] is the `nextCursor` of the page before.
+  Future<KeysetPage<PurchaseHistoryItem>> getHistoryPage({String? cursor}) async {
+    final res = await ApiService.get('/plans/purchases/history', params: cursor == null ? null : {'cursor': cursor});
+    return KeysetPage.parse(res['data'], PurchaseHistoryItem.fromJson);
   }
 
   Future<MyPlanModel> startTrial(String planId) async {

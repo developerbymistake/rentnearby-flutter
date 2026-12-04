@@ -6,6 +6,8 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../widgets/empty_section_line.dart';
+import '../../../widgets/paged_footer.dart';
+import '../../buddy/buddy_live.dart';
 import '../../explore/home/explore_strings.dart';
 import '../../explore/models/explore_models.dart';
 import '../../outings/outing_look.dart';
@@ -20,7 +22,8 @@ import '../../social/shared/social_nav.dart';
 import 'friends_explore_controller.dart';
 import 'friends_explore_strings.dart';
 
-/// Friends > Explore: the people grid, then the locked cards of a free viewer and one Get Plus. No search, no card buttons.
+/// Friends > Explore: the people grid (paged for Plus), then the locked cards of a free viewer and one Get Plus. No search,
+/// no card buttons.
 class FriendsExploreTab extends StatefulWidget {
   const FriendsExploreTab({super.key});
 
@@ -54,9 +57,12 @@ class _FriendsExploreTabState extends State<FriendsExploreTab> {
 
   void _openPlus() => PlusGate.show(context, PlusFeatures.peopleSearch, line: FriendsExploreStrings.plusLine);
 
+  // No reload on the way back (it would lose the scroll position): only this person goes, if he no longer belongs here.
   Future<void> _openProfile(String userId) async {
+    final blocks = BuddyLive.blocks.value;
+    c.beforeProfile(userId);
     await SocialNav.openTraveller(userId);
-    if (mounted) await c.retry();
+    if (mounted) c.afterProfile(userId, blocked: BuddyLive.blocks.value != blocks);
   }
 
   @override
@@ -72,17 +78,23 @@ class _FriendsExploreTabState extends State<FriendsExploreTab> {
             final people = c.items.toList();
             final locked = c.lockedCount.value;
             final bottom = MediaQuery.paddingOf(context).bottom + DS.gv(20);
-            return RefreshIndicator(
-              onRefresh: c.retry,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  if (people.isNotEmpty || locked > 0) ...[
-                    _grid(people, locked, cardW, locked > 0 ? DS.gv(8) : bottom),
-                    if (locked > 0) SliverToBoxAdapter(child: _plusBlock(bottom)),
-                  ] else
-                    SliverToBoxAdapter(child: _state(st, cardW)),
-                ],
+            return PagedScrollTrigger(
+              controller: c.list,
+              child: RefreshIndicator(
+                onRefresh: c.retry,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    if (people.isNotEmpty || locked > 0) ...[
+                      _grid(people, locked, cardW, locked > 0 ? DS.gv(8) : 0),
+                      if (locked > 0)
+                        SliverToBoxAdapter(child: _plusBlock(bottom))
+                      else
+                        SliverPadding(padding: EdgeInsets.only(bottom: bottom), sliver: SliverToBoxAdapter(child: PagedFooter(controller: c.list))),
+                    ] else
+                      SliverToBoxAdapter(child: _state(st, cardW)),
+                  ],
+                ),
               ),
             );
           }),

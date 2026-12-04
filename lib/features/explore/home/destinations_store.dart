@@ -1,13 +1,14 @@
 import 'package:get/get.dart';
 
+import '../../../utils/paged_list_controller.dart';
 import '../../owner_core/data/single_flight.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/data/outing_cache.dart';
-import '../../outings/data/outing_errors.dart';
 import '../../outings/data/outing_repository.dart';
 import '../models/explore_models.dart';
 
-/// `GET /trips/destinations` for the E-D1 grid and the search rail: one copy per user, 5 min memo, single flight.
+/// `GET /trips/destinations` for the E-D1 grid (20 a page) and the search rail (the first 20): one copy per user, 5 min
+/// memo, single flight.
 class DestinationsStore extends GetxController {
   DestinationsStore({OutingRepository? repository, DateTime Function()? clock, String? Function()? userIdOf})
       : _repo = repository ?? OutingRepository.instance,
@@ -19,13 +20,18 @@ class DestinationsStore extends GetxController {
   static DestinationsStore get to => maybe ?? Get.put(DestinationsStore());
 
   static const Duration memo = Duration(minutes: 5);
-  static const int limit = 30;
+  static const int pageSize = 20;
 
   final OutingRepository _repo;
   final DateTime Function() _clock;
   final String? Function() _userIdOf;
 
-  final items = <Destination>[].obs;
+  late final PagedListController<Destination> pages = PagedListController<Destination>(
+    fetch: (cursor, {force = false}) async => (await _repo.destinationsPage(cursor: cursor, force: force)).toKeysetPage(),
+    idOf: (d) => '${d.cityKey}',
+  );
+
+  RxList<Destination> get items => pages.items;
   final state = FeedLoad.idle.obs;
 
   final _flight = SingleFlight<void>();
@@ -44,32 +50,44 @@ class DestinationsStore extends GetxController {
 
   Future<void> _load(bool force) async {
     final user = _userIdOf();
-    if (user != _loadedFor) {
+    final otherUser = user != _loadedFor;
+    if (otherUser) {
       items.clear();
       _loadedAt = null;
     }
     if (items.isEmpty) state.value = FeedLoad.loading;
-    final r = await _repo.destinations(limit: limit, force: force);
-    if (isClosed || user != _userIdOf()) return;
-    switch (r) {
-      case OutingOk<List<Destination>>(:final value):
-        _loadedAt = _clock();
-        _loadedFor = user;
-        items.assignAll(value);
-        state.value = FeedLoad.ready;
-      case OutingErr<List<Destination>>(:final failure):
-        if (items.isEmpty) {
-          state.value = failure is OutingOffline ? FeedLoad.offline : FeedLoad.failed;
-        } else {
-          state.value = FeedLoad.ready;
-        }
+    await (otherUser ? pages.load() : (force ? pages.refresh() : pages.load(clear: false)));
+    if (isClosed) return;
+    if (user != _userIdOf()) {
+      items.clear();
+      state.value = FeedLoad.idle;
+      return;
     }
+    if (pages.state.value == PagedState.ready && pages.error == null) {
+      _loadedAt = _clock();
+      _loadedFor = user;
+    }
+    state.value = switch (pages.state.value) {
+      PagedState.ready => FeedLoad.ready,
+      PagedState.offline => FeedLoad.offline,
+      PagedState.failed => FeedLoad.failed,
+      PagedState.idle || PagedState.loading => FeedLoad.loading,
+    };
   }
+
+  /// The next page of the grid.
+  Future<void> loadMore() => pages.loadMore();
 
   void clear() {
     items.clear();
     state.value = FeedLoad.idle;
     _loadedAt = null;
     _loadedFor = null;
+  }
+
+  @override
+  void onClose() {
+    pages.dispose();
+    super.onClose();
   }
 }

@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:get/get.dart';
 
 import '../../../utils/app_toast.dart';
+import '../../../utils/keyset_page.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../../explore/models/explore_models.dart';
 import '../../outings/data/outing_errors.dart';
 import '../../outings/data/outing_repository.dart';
-import '../../outings/models/outing_models.dart';
 import '../../outings/outing_strings.dart';
 import '../../plan_limits/item_limit_models.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../going/people_going_controller.dart';
+import '../people_pager.dart';
 
 /// G1 People Near You grid (`GET /trips/people/near`), keyset paged; [cityKey] = the teleport city, null = own district.
 class NearPeopleController extends GetxController {
@@ -21,22 +23,24 @@ class NearPeopleController extends GetxController {
 
   static const int pageSize = 20;
 
-  final items = <PersonCard>[].obs;
-  final state = PeopleLoad.idle.obs;
-  final loadingMore = false.obs;
+  late final PeoplePager<PersonCard> _pager = PeoplePager<PersonCard>(fetch: _fetch, idOf: (p) => p.userId, onFailure: _fail);
+
+  /// The paged rows, for the scroll trigger and the footer.
+  PagedListController<PersonCard> get list => _pager.list;
+  RxList<PersonCard> get items => _pager.list.items;
+  Rx<PeopleLoad> get state => _pager.state;
+  RxBool get loadingMore => _pager.list.loadingMore;
+  bool get done => state.value == PeopleLoad.ready && !_pager.list.hasMore;
 
   /// Set by the screen: 403 `nearMe` shows the Plus sheet and leaves the page.
   Future<void> Function(PlusRequiredData data)? onPlusRequired;
 
-  String? _cursor;
-  bool done = false;
-  int _seq = 0;
   Worker? _limitsWorker;
   bool? _nearMe;
 
   Future<void> open() {
     _watchLimits();
-    return _reload();
+    return _pager.first();
   }
 
   /// A Plus purchase (or its end) changes what the server answers: reload when the nearMe switch flips.
@@ -51,75 +55,33 @@ class NearPeopleController extends GetxController {
     final now = SocialMeController.maybe?.itemLimits.nearMe;
     if (now == null || now == _nearMe) return;
     _nearMe = now;
-    if (!isClosed) unawaited(_reload(force: true));
+    if (!isClosed) unawaited(retry());
   }
 
   @override
   void onClose() {
     _limitsWorker?.dispose();
     _limitsWorker = null;
+    _pager.dispose();
     super.onClose();
   }
 
-  Future<void> retry() => _reload(force: true);
-
-  Future<void> _reload({bool force = false}) async {
-    final seq = ++_seq;
-    state.value = PeopleLoad.loading;
-    final r = await _repo.peopleNear(cityKey: cityKey, limit: pageSize, force: force);
-    if (seq != _seq || isClosed) return;
-    switch (r) {
-      case OutingOk<OutingPageOf<PersonCard>>(:final value):
-        items.assignAll(value.items);
-        _cursor = value.nextCursor;
-        done = _cursor == null;
-        state.value = PeopleLoad.ready;
-      case OutingErr<OutingPageOf<PersonCard>>(:final failure):
-        await _fail(failure);
-    }
-  }
+  Future<void> retry() => _pager.first(force: true);
 
   /// Next page; a running reload or a finished list makes it a no-op.
-  Future<void> loadMore() async {
-    final cursor = _cursor;
-    if (done || cursor == null || loadingMore.value || state.value != PeopleLoad.ready) return;
-    loadingMore.value = true;
-    final seq = _seq;
-    try {
-      final r = await _repo.peopleNear(cityKey: cityKey, cursor: cursor, limit: pageSize);
-      if (seq != _seq || isClosed) return;
-      switch (r) {
-        case OutingOk<OutingPageOf<PersonCard>>(:final value):
-          final known = items.map((p) => p.userId).toSet();
-          items.addAll(value.items.where((p) => known.add(p.userId)));
-          _cursor = value.nextCursor;
-          done = _cursor == null;
-        case OutingErr<OutingPageOf<PersonCard>>(:final failure):
-          if (failure is OutingPlusRequired) {
-            await _fail(failure);
-          } else if (failure is OutingRateLimited) {
-            AppToast.error(OutingStrings.waitMoment);
-          }
-      }
-    } finally {
-      if (!isClosed) loadingMore.value = false;
-    }
+  Future<void> loadMore() => _pager.list.loadMore();
+
+  Future<KeysetPage<PersonCard>> _fetch(String? cursor, {bool force = false}) async {
+    final r = await _repo.peopleNear(cityKey: cityKey, cursor: cursor, limit: pageSize, force: force || cursor != null);
+    return r.toKeysetPage();
   }
 
-  Future<void> _fail(OutingFailure failure) async {
-    if (failure is OutingPlusRequired) {
-      items.clear();
-      done = true;
-      _cursor = null;
-      state.value = PeopleLoad.idle;
-      await onPlusRequired?.call(failure.data);
+  Future<void> _fail(Object error, {required bool next}) async {
+    if (error is OutingPlusRequired) {
+      _pager.stop();
+      await onPlusRequired?.call(error.data);
       return;
     }
-    if (failure is OutingRateLimited) AppToast.error(OutingStrings.waitMoment);
-    if (items.isNotEmpty) {
-      state.value = PeopleLoad.ready;
-      return;
-    }
-    state.value = failure is OutingOffline ? PeopleLoad.offline : PeopleLoad.failed;
+    if (error is OutingRateLimited) AppToast.error(OutingStrings.waitMoment);
   }
 }

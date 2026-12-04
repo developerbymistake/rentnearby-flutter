@@ -184,7 +184,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           index: tab.index,
           sizing: StackFit.expand,
           children: [
-            PlansResultsTab(controller: _plans!),
+            PlansResultsTab(controller: _plans!, cityName: city.name),
             if (_peopleBuilt || tab == SearchTab.people) _people(city, range) else const SizedBox.shrink(),
           ],
         );

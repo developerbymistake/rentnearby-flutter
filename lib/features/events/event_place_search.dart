@@ -50,14 +50,35 @@ class PlaceSearchResult {
 }
 
 typedef SpotLoader = Future<List<EventPlaceCandidate>> Function(int cityKey);
+
+typedef SpotPage = ({List<EventPlaceCandidate> items, String? nextCursor, String version});
+typedef SpotPageLoader = Future<SpotPage> Function(int cityKey, String? cursor);
+
+class _CitySpots {
+  final List<EventPlaceCandidate> items = [];
+  final Set<String> ids = {};
+  final List<void Function(List<EventPlaceCandidate>)> listeners = [];
+  String? cursor;
+  String? version;
+  bool done = false;
+  bool restarted = false;
+  Future<List<EventPlaceCandidate>>? flight;
+
+  void clear() {
+    items.clear();
+    ids.clear();
+    cursor = null;
+    version = null;
+  }
+}
 typedef PhotonCall = Future<List<EventPlaceCandidate>> Function(String query, GeoPoint bias);
 
 /// E2 search budget (RC-3): local city spots first; Photon only with fewer than [localEnough] local rows and a query of
 /// [minRemoteChars]+ characters, [timeout] per call, an LRU of [lruSize] queries per city, and a breaker that opens for
 /// [breakerOpen] after [breakerFailures] failures in a row. A newer query makes an older answer stale.
 class EventPlaceSearch {
-  EventPlaceSearch({SpotLoader? spots, PhotonCall? photon, DateTime Function()? clock})
-      : _spots = spots ?? _defaultSpots,
+  EventPlaceSearch({SpotLoader? spots, SpotPageLoader? pages, PhotonCall? photon, DateTime Function()? clock})
+      : _pages = pages ?? (spots == null ? _defaultPage : _whole(spots)),
         _photon = photon ?? _defaultPhoton,
         _clock = clock ?? DateTime.now;
 
@@ -72,10 +93,10 @@ class EventPlaceSearch {
   // Server re-checks with PlaceOutsideCity; this only drops far rows before they are shown.
   static const double cityRadiusKm = 30;
 
-  final SpotLoader _spots;
+  final SpotPageLoader _pages;
   final PhotonCall _photon;
   final DateTime Function() _clock;
-  final Map<int, Future<List<EventPlaceCandidate>>> _spotCache = {};
+  final Map<int, _CitySpots> _spotCache = {};
   final LinkedHashMap<String, List<EventPlaceCandidate>> _lru = LinkedHashMap();
   int _failures = 0;
   DateTime? _openUntil;
@@ -84,19 +105,25 @@ class EventPlaceSearch {
 
   bool get breakerOpenNow => _openUntil != null && _clock().isBefore(_openUntil!);
 
-  static Future<List<EventPlaceCandidate>> _defaultSpots(int cityKey) async {
-    final page = await const TripRepository().spots(cityKey, pageSize: 50);
-    return [
-      for (final s in page.items)
-        EventPlaceCandidate(
-          name: s.title,
-          detail: [if (s.category.isNotEmpty) s.category, if (page.cityName.isNotEmpty) page.cityName].join(', '),
-          spotId: s.id,
-          latitude: s.latitude,
-          longitude: s.longitude,
-          imageUrl: s.photos.isEmpty ? null : s.photos.first,
-        ),
-    ];
+  static SpotPageLoader _whole(SpotLoader load) => (cityKey, cursor) async => (items: await load(cityKey), nextCursor: null, version: '');
+
+  static Future<SpotPage> _defaultPage(int cityKey, String? cursor) async {
+    final page = await const TripRepository().spots(cityKey, cursor: cursor);
+    return (
+      items: [
+        for (final s in page.items)
+          EventPlaceCandidate(
+            name: s.title,
+            detail: [if (s.category.isNotEmpty) s.category, if (page.cityName.isNotEmpty) page.cityName].join(', '),
+            spotId: s.id,
+            latitude: s.latitude,
+            longitude: s.longitude,
+            imageUrl: s.photos.isEmpty ? null : s.photos.first,
+          ),
+      ],
+      nextCursor: page.hasMore ? page.nextCursor : null,
+      version: page.version,
+    );
   }
 
   static CancelToken? _photonCall;
@@ -119,17 +146,41 @@ class EventPlaceSearch {
     ];
   }
 
-  /// City spots (single flight per city; a failed load is retried on the next call).
-  Future<List<EventPlaceCandidate>> spots(int cityKey) {
-    final hit = _spotCache[cityKey];
-    if (hit != null) return hit;
-    final f = _spots(cityKey);
-    _spotCache[cityKey] = f;
-    f.catchError((Object _) {
-      _spotCache.remove(cityKey);
-      return const <EventPlaceCandidate>[];
+  Future<List<EventPlaceCandidate>> spots(int cityKey, {void Function(List<EventPlaceCandidate>)? onPart}) {
+    final city = _spotCache.putIfAbsent(cityKey, _CitySpots.new);
+    if (city.done) return Future.value(List.of(city.items));
+    if (onPart != null) {
+      city.listeners.add(onPart);
+      if (city.items.isNotEmpty) onPart(List.of(city.items));
+    }
+    return city.flight ??= _walk(cityKey, city).whenComplete(() {
+      city.flight = null;
+      city.listeners.clear();
     });
-    return f;
+  }
+
+  Future<List<EventPlaceCandidate>> _walk(int cityKey, _CitySpots city) async {
+    while (true) {
+      final sent = city.cursor;
+      final page = await _pages(cityKey, sent);
+      // The list was rebuilt between two pages: read it again from page 1, once.
+      if (sent != null && page.version != city.version && !city.restarted) {
+        city.restarted = true;
+        city.clear();
+        continue;
+      }
+      city.version = page.version;
+      city.items.addAll([for (final c in page.items) if (city.ids.add(c.id)) c]);
+      final next = page.nextCursor == sent ? null : page.nextCursor;
+      city.cursor = next;
+      if (next == null) {
+        city.done = true;
+        return List.of(city.items);
+      }
+      for (final listener in city.listeners) {
+        listener(List.of(city.items));
+      }
+    }
   }
 
   static List<EventPlaceCandidate> filterLocal(List<EventPlaceCandidate> all, String query) {

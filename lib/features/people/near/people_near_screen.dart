@@ -6,8 +6,8 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../widgets/empty_section_line.dart';
+import '../../../widgets/paged_footer.dart';
 import '../../explore/models/explore_models.dart';
-import '../../friends/widgets/friend_list_parts.dart';
 import '../../outings/outing_strings.dart';
 import '../../plan_limits/plus_gate.dart';
 import '../going/people_going_controller.dart';
@@ -72,11 +72,6 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
     super.dispose();
   }
 
-  bool _onScroll(ScrollNotification n) {
-    if (n.depth == 0 && n.metrics.pixels >= n.metrics.maxScrollExtent - DS.s(600)) c.loadMore();
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -109,18 +104,17 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
             child: Obx(() {
               final st = c.state.value;
               final people = c.items.toList();
-              final more = c.loadingMore.value;
               final bottom = MediaQuery.paddingOf(context).bottom + DS.gv(20);
-              return NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
+              return PagedScrollTrigger(
+                controller: c.list,
                 child: RefreshIndicator(
                   onRefresh: c.retry,
                   child: CustomScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       if (people.isNotEmpty) ...[
-                        _grid(people, cardW, more ? DS.gv(8) : bottom),
-                        if (more) SliverToBoxAdapter(child: Padding(padding: EdgeInsets.only(bottom: bottom), child: const LoadMoreFooter(loading: true))),
+                        _grid(people, cardW),
+                        SliverPadding(padding: EdgeInsets.only(bottom: bottom), sliver: SliverToBoxAdapter(child: PagedFooter(controller: c.list))),
                       ] else
                         SliverToBoxAdapter(child: _state(st, cardW)),
                     ],
@@ -132,8 +126,8 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
         );
       });
 
-  Widget _grid(List<PersonCard> people, double cardW, double bottom) => SliverPadding(
-        padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(12), PeopleGoingTab.pad, bottom),
+  Widget _grid(List<PersonCard> people, double cardW) => SliverPadding(
+        padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(12), PeopleGoingTab.pad, 0),
         sliver: SliverGrid.builder(
           key: PeopleNearScreen.gridKey,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

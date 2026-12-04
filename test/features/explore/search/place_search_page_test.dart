@@ -1,5 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:bakhli/features/outings/data/outing_cache.dart';
+import 'package:bakhli/features/explore/search/place_index_store.dart';
+import 'package:bakhli/features/explore/search/place_search_logic.dart';
 import 'package:bakhli/features/explore/search/place_search_page.dart';
 import 'package:bakhli/features/explore/search/search_strings.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
@@ -39,8 +43,104 @@ Future<void> _open(WidgetTester t, Widget page, {void Function(TripCityModel?)? 
 
 EditableText _editable(WidgetTester t) => t.widget<EditableText>(find.descendant(of: find.byKey(PlaceSearchPage.fieldKey), matching: find.byType(EditableText)));
 
+/// Pushes the page untyped (as the GetX route does) and records whatever it pops.
+Future<void> _openAny(WidgetTester t, Widget page, void Function(Object?) onResult, {Size size = phoneSize, double scale = 1}) async {
+  await pumpPhone(
+    t,
+    Builder(
+      builder: (context) => Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () async => onResult(await Navigator.of(context).push<Object?>(MaterialPageRoute(builder: (_) => page))),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+    size: size,
+    textScale: scale,
+  );
+  await t.tap(find.text('open'));
+  await t.pumpAndSettle();
+}
+
+Future<void> _type(WidgetTester t, String text) async {
+  await t.enterText(find.byKey(PlaceSearchPage.fieldKey), text);
+  await t.pump(const Duration(milliseconds: 350));
+  await t.pump();
+}
+
 void main() {
+  setUp(() => PlaceIndexStore.instance = memoryIndex());
   tearDown(Get.reset);
+
+  testWidgets('typing gives "Cities" and "Places"; a not Ready city hides its places; no request per key', (t) async {
+    var asked = 0;
+    final store = PlaceIndexStore(
+      box: MemoryOutingBox(),
+      fetch: (_) async {
+        asked++;
+        return PlaceIndexAnswer(status: 200, bytes: utf8.encode(jsonEncode({'version': 'v1', 'spots': spotRows})), etag: '"v1"');
+      },
+    );
+    await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities), index: store));
+    await _type(t, 'na');
+    await _type(t, 'nai');
+    await _type(t, 'nain');
+    expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.spotKey(nainital.cityKey, 'Naini Lake')), findsOneWidget);
+    expect(find.text('Nainital · Uttarakhand'), findsNWidgets(2));
+    expect(find.byKey(PlaceSearchPage.spotKey(closed.cityKey, 'Nain Cave')), findsNothing);
+    expect(asked, 1, reason: 'the index is asked once, never per key');
+  });
+
+  testWidgets('one letter looks up no place; a group with no match keeps its heading and says so', (t) async {
+    await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities), index: memoryIndex(spots: spotRows)));
+    await _type(t, 'n');
+    expect(find.byKey(PlaceSearchPage.placesKey), findsNothing);
+    expect(find.byKey(PlaceSearchPage.noPlacesKey), findsNothing);
+    await _type(t, 'lake');
+    expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.noCitiesKey), findsOneWidget);
+    expect(find.text(OutingStrings.noCityTitle), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.noPlacesKey), findsNothing);
+    await _type(t, 'manali');
+    expect(find.byKey(PlaceSearchPage.rowKey(manali.cityKey)), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.noPlacesKey), findsOneWidget);
+    expect(find.text(OutingStrings.noPlaceTitle), findsOneWidget);
+    await _type(t, 'zzzz');
+    expect(find.byKey(PlaceSearchPage.noMatchKey), findsOneWidget);
+  });
+
+  testWidgets('a tap on a place pops its city as a SpotPick; a tap on a city still pops the city', (t) async {
+    Object? got;
+    await _openAny(t, PlaceSearchPage(catalog: FakeCatalog(cities), index: memoryIndex(spots: spotRows)), (r) => got = r);
+    await _type(t, 'naini');
+    await t.tap(find.byKey(PlaceSearchPage.spotKey(nainital.cityKey, 'Naini Lake')));
+    await t.pumpAndSettle();
+    expect(got, isA<SpotPick>());
+    expect((got! as SpotPick).city.cityKey, nainital.cityKey);
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await _type(t, 'naini');
+    await t.tap(find.byKey(PlaceSearchPage.rowKey(nainital.cityKey)));
+    await t.pumpAndSettle();
+    expect(got, isA<TripCityModel>());
+  });
+
+  testWidgets('the index failed with no copy: cities show, "Places" says so with Retry (320, large text)', (t) async {
+    final store = memoryIndex(fail: true);
+    await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities), index: store), size: const Size(320, 640), scale: 1.3);
+    await _type(t, 'nai');
+    expect(find.byKey(PlaceSearchPage.rowKey(nainital.cityKey)), findsOneWidget);
+    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
+    expect(find.text(SearchStrings.placesFailed), findsOneWidget);
+    expect(find.text(OutingStrings.retry), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('S3: empty field shows the popular cities; typing searches the local catalog (no request)', (t) async {
     await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities)));

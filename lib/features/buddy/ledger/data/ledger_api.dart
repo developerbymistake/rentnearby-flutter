@@ -9,6 +9,10 @@ class LedgerApi {
   Future<BuddyResult<TripBalances>> balances(String tripId) => BuddyApiBase.run(() async =>
       TripBalances.fromJson(BuddyApiBase.dataOf(await BuddyApiBase.read(() => ApiService.get('/trips/$tripId/balances')))));
 
+  /// Older payment rows than the balance answer lists; [cursor] is its `earlierCursor`, then each `nextCursor`.
+  Future<BuddyResult<EarlierPaymentsPage>> earlier(String tripId, String cursor) => BuddyApiBase.run(() async => EarlierPaymentsPage.fromJson(
+      BuddyApiBase.dataOf(await BuddyApiBase.read(() => ApiService.get('/trips/$tripId/payments/earlier', params: {'cursor': cursor})))));
+
   Future<BuddyResult<PaymentWriteResponse>> saidPaid(String tripId, {required String opId, required String toUserId, required int amount}) =>
       _write(() => ApiService.post('/trips/$tripId/payments/said-paid', {'opId': opId, 'toUserId': toUserId, 'amount': amount}));
 

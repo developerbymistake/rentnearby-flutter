@@ -24,6 +24,30 @@ TaxiRouteFeed _feed(String id, {int? free, String? date}) => TaxiRouteFeed(
       tiers: [TaxiTier(key: TaxiTierKey.onRoute, items: [fi(id)])],
     );
 
+class _PassingRepo extends FakeRepo {
+  _PassingRepo(this.pages);
+
+  final Map<String, TaxiTier> pages;
+  final List<String> asked = [];
+
+  @override
+  Future<TaxiTier?> routeTier({
+    required String tier,
+    required String pageToken,
+    required double fromLat,
+    required double fromLng,
+    required double toLat,
+    required double toLng,
+    String? category,
+    String? date,
+    String sort = 'nearest',
+    TaxiCityPair? cities,
+  }) async {
+    asked.add(pageToken);
+    return pages[pageToken];
+  }
+}
+
 void main() {
   late FakeRepo repo;
   late FakeWaysRepo ways;
@@ -280,6 +304,26 @@ void main() {
     await c.showMoreOf(TaxiTierKey.onRoute);
     expect(repo.tierCalls, ['onRoute:p2:2026-11-26:nearest', 'onRoute:p2:null:nearest']);
     expect(c.route.value!.tier(TaxiTierKey.onRoute)!.items.map((e) => e.id), ['r1', 'n1']);
+  });
+
+  test('the passing tier pages like any other: 45 drivers, 20 at a time, no repeat, to the end', () async {
+    List<TaxiFeedItem> page(int from, int to) => [for (var i = from; i < to; i++) fi('p$i')];
+    final paged = _PassingRepo({
+      't1': TaxiTier(key: TaxiTierKey.passing, items: page(20, 40), hasMore: true, nextToken: 't2'),
+      // One driver of the page before comes again (the snapshot moved): shown once.
+      't2': TaxiTier(key: TaxiTierKey.passing, items: [fi('p39'), ...page(40, 45)]),
+    })
+      ..routeFeed = TaxiRouteFeed(tiers: [TaxiTier(key: TaxiTierKey.passing, items: page(0, 20), hasMore: true, nextToken: 't1')]);
+    repo = paged;
+    final c = make();
+    await settle();
+    await c.showMoreOf(TaxiTierKey.passing);
+    await c.showMoreOf(TaxiTierKey.passing);
+    final tier = c.route.value!.tier(TaxiTierKey.passing)!;
+    expect(tier.items.map((e) => e.id), [for (var i = 0; i < 45; i++) 'p$i']);
+    expect(tier.hasMore, isFalse);
+    await c.showMoreOf(TaxiTierKey.passing);
+    expect(paged.asked, ['t1', 't2']);
   });
 
   test('a refresh drops a Show more page that was still loading', () async {

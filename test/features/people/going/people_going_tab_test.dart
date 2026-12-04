@@ -1,3 +1,4 @@
+import 'package:bakhli/config/paging_strings.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/people/going/people_going_controller.dart';
 import 'package:bakhli/features/people/going/people_going_tab.dart';
@@ -6,6 +7,7 @@ import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/people/people_strings.dart';
 import 'package:bakhli/features/explore/search/search_widgets.dart';
+import 'package:bakhli/widgets/paged_footer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -36,10 +38,10 @@ void main() {
     return c;
   }
 
-  testWidgets('switch off: 4 open cards then the locked cards, a locked card has no name', (tester) async {
-    t.when('GET', OutingPaths.people, (_) => envelope(x('people_going_free.json')));
+  testWidgets('switch off: 2 open cards then the locked cards, a locked card has no name', (tester) async {
+    t.when('GET', OutingPaths.people, (_) => envelope(freePage()));
     await pump(tester, size: const Size(392, 2400));
-    expect(find.byType(PersonPortraitCard), findsNWidgets(4));
+    expect(find.byType(PersonPortraitCard), findsNWidgets(2));
     expect(find.byType(LockedPersonCard), findsNWidgets(6));
     final locked = find.byKey(PeopleGoingTab.lockedKey(0));
     expect(find.descendant(of: locked, matching: find.byType(Text)), findsNothing);
@@ -50,7 +52,7 @@ void main() {
   });
 
   testWidgets('a tap on a locked card opens the people search Plus sheet', (tester) async {
-    t.when('GET', OutingPaths.people, (_) => envelope(x('people_going_free.json')));
+    t.when('GET', OutingPaths.people, (_) => envelope(freePage()));
     await pump(tester, size: const Size(392, 2400));
     await tester.tap(find.byKey(PeopleGoingTab.lockedKey(0)));
     await settle(tester);
@@ -66,9 +68,10 @@ void main() {
   });
 
   testWidgets('a purchase flips locked cards to open cards', (tester) async {
-    t.when('GET', OutingPaths.people, (_) => envelope(on ? goingPage(6) : goingPage(4, locked: 2)));
+    t.when('GET', OutingPaths.people, (_) => envelope(on ? goingPage(6) : goingPage(2, locked: 2)));
     final c = await pump(tester, size: const Size(392, 2400));
     expect(find.byType(LockedPersonCard), findsNWidgets(2));
+    expect(find.byType(PersonPortraitCard), findsNWidgets(2));
     on = true;
     c.limitsChanged();
     await settle(tester);
@@ -98,12 +101,43 @@ void main() {
     expect(find.byType(PersonPortraitCard), findsNWidgets(2));
   });
 
+  testWidgets('scrolling loads the next page; a failed one shows the retry row, at 320 dp with large text', (tester) async {
+    on = true;
+    var fail = true;
+    t.when('GET', OutingPaths.people, (call) {
+      if (call.params!['cursor'] == null) return envelope(goingPage(20, next: 'c2'));
+      if (fail) throw refusal(call.path, 500, 'X');
+      return envelope(goingPage(5, offset: 20));
+    });
+    final c = await pump(tester, size: const Size(320, 640), text: 1.3);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -20000));
+    await settle(tester);
+    expect(c.list.moreFailed.value, isTrue);
+    expect(c.items.length, 20);
+    await tester.ensureVisible(find.byKey(PagedFooter.retryKey, skipOffstage: false));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    fail = false;
+    await tester.tap(find.text(PagingStrings.loadMoreFailed));
+    await settle(tester);
+    expect(c.items.length, 25);
+    expect(find.byKey(PagedFooter.retryKey), findsNothing);
+  });
+
+  testWidgets('a short first page with a cursor loads on by itself', (tester) async {
+    on = true;
+    t.when('GET', OutingPaths.people, (call) => envelope(call.params!['cursor'] == null ? goingPage(3, next: 'c2') : goingPage(2, offset: 3)));
+    final c = await pump(tester);
+    expect(c.items.length, 5);
+    expect(t.calls.length, 2);
+  });
+
   for (final (size, text) in [(const Size(320, 640), 1.0), (const Size(320, 640), 1.3), (const Size(392, 800), 1.3), (const Size(800, 1280), 1.0)]) {
     testWidgets('no overflow at ${size.width.toInt()}x${size.height.toInt()} text $text', (tester) async {
       t.when('GET', OutingPaths.people, (_) => envelope({
-            ...goingPage(4, locked: 6),
+            ...goingPage(2, locked: 6),
             'items': [
-              for (final i in (goingPage(4)['items'] as List)) {...(i as Map<String, dynamic>), 'name': 'Bartholomew-Alexandria Longname'},
+              for (final i in (goingPage(2)['items'] as List)) {...(i as Map<String, dynamic>), 'name': 'Bartholomew-Alexandria Longname'},
             ],
           }));
       await pump(tester, size: size, text: text);

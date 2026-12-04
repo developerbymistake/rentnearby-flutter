@@ -17,6 +17,7 @@ import '../ledger_rules.dart';
 import '../ledger_strings.dart';
 import '../models/ledger_models.dart';
 import '../widgets/balances_view.dart';
+import '../widgets/earlier_payments.dart';
 import '../widgets/ledger_menu.dart';
 import '../widgets/who_pays_card.dart';
 
@@ -125,6 +126,7 @@ class SettleUpBody extends StatelessWidget {
         ),
         SectionLabel(LedgerStrings.paymentsDone(b.paymentsDone, b.paymentsTotal), padding: DS.insets(l: 22, t: 20, r: 22)),
         for (final r in b.payments) WhoPaysCard(tripId: tripId, balances: b, row: r),
+        EarlierPayments(tripId: tripId, balances: b),
       ],
     );
   }

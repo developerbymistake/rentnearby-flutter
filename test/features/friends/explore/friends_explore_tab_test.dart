@@ -1,9 +1,14 @@
+import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/config/paging_strings.dart';
+import 'package:bakhli/features/buddy/buddy_live.dart';
 import 'package:bakhli/features/explore/home/explore_strings.dart';
 import 'package:bakhli/features/friends/data/friends_api.dart';
 import 'package:bakhli/features/friends/explore/friends_explore_controller.dart';
 import 'package:bakhli/features/friends/explore/friends_explore_model.dart';
 import 'package:bakhli/features/friends/explore/friends_explore_strings.dart';
 import 'package:bakhli/features/friends/explore/friends_explore_tab.dart';
+import 'package:bakhli/features/friends/friend_state_store.dart';
+import 'package:bakhli/features/friends/models/friend_models.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/people/going/people_going_controller.dart';
@@ -11,6 +16,8 @@ import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/features/plan_limits/item_limit_strings.dart';
+import 'package:bakhli/features/social/shared/social_live.dart';
+import 'package:bakhli/widgets/paged_footer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -19,11 +26,12 @@ import '../../../support/buddy_render.dart';
 import '../../../support/real_phone.dart';
 import '../../people/going/people_kit.dart';
 
-Map<String, dynamic> explorePage(int n, {int locked = 0}) => {
+Map<String, dynamic> explorePage(int n, {int locked = 0, int offset = 0, String? next}) => {
       'items': [
-        for (var i = 0; i < n; i++) {...x('person_card.json'), 'userId': 'e$i', 'name': 'Explore$i Test'},
+        for (var i = offset; i < offset + n; i++) {...x('person_card.json'), 'userId': 'e$i', 'name': 'Explore$i Test'},
       ],
       'lockedCount': locked,
+      'nextCursor': next,
     };
 
 void main() {
@@ -73,6 +81,7 @@ void main() {
       await FriendsApi.instance.explore();
       await FriendsApi.instance.explore();
       expect(t.calls.length, 1, reason: 'a plain read inside 30 s comes from the cache');
+      addTearDown(() => Get.delete<FriendsExploreController>(force: true));
       Get.put(FriendsExploreController());
       await Future<void>.delayed(Duration.zero);
       expect(t.calls.length, 2);
@@ -92,6 +101,7 @@ void main() {
     test('a plan change reloads; the first known plan and an unchanged one do not', () async {
       answer(5, locked: 5);
       final me = installMe(SeekerItemLimits.unknown);
+      addTearDown(() => Get.delete<FriendsExploreController>(force: true));
       final c = Get.put(FriendsExploreController());
       await Future<void>.delayed(Duration.zero);
       expect(t.calls.length, 1);
@@ -109,6 +119,164 @@ void main() {
       expect(c.items.length, 10);
       expect(c.lockedCount.value, 0);
     });
+  });
+
+  group('paging', () {
+    Future<void> wait() => Future<void>.delayed(const Duration(milliseconds: 10));
+
+    void walk() => t.when('GET', OutingPaths.friendsExplore, (c) => envelope(walkPage(c.params?['cursor'], explorePage)));
+
+    test('Plus: 45 people walk to the end, no repeat; only next pages send a cursor', () async {
+      walk();
+      final c = FriendsExploreController();
+      await c.load();
+      await c.list.loadMore();
+      await c.list.loadMore();
+      expect(c.items.map((p) => p.userId).toSet().length, 45);
+      expect(c.items.length, 45);
+      expect(c.list.hasMore, isFalse);
+      await c.list.loadMore();
+      expect(t.calls.map((x) => x.params?['cursor']), [null, 'c2', 'c3']);
+    });
+
+    test('free: no cursor, no next page', () async {
+      answer(5, locked: 5);
+      final c = FriendsExploreController();
+      await c.load();
+      await c.list.loadMore();
+      expect(t.calls.length, 1);
+      expect(c.lockedCount.value, 5);
+    });
+
+    test('a next page refused after the plan ended: page 1 again as free', () async {
+      var down = false;
+      t.when('GET', OutingPaths.friendsExplore, (c) {
+        if (c.params?['cursor'] != null) throw refusal(c.path, 403, 'PlusRequired', x('error_PlusRequired_peopleSearch.json')['data']);
+        return envelope(down ? explorePage(5, locked: 5) : explorePage(20, next: 'c2'));
+      });
+      final c = FriendsExploreController();
+      await c.load();
+      down = true;
+      await c.list.loadMore();
+      await wait();
+      expect(c.items.length, 5);
+      expect(c.lockedCount.value, 5);
+      expect(c.list.hasMore, isFalse);
+      expect(c.state.value, PeopleLoad.ready);
+    });
+
+    test('back from a profile: only a friend, a waiting request or a block drops that one person, with no new call', () async {
+      walk();
+      final c = FriendsExploreController();
+      await c.load();
+      await c.list.loadMore();
+      final calls = t.calls.length;
+      c.afterProfile('e1');
+      FriendStateStore.to.set('e2', const FriendState(state: FriendStateKind.cooldown));
+      c.afterProfile('e2');
+      expect(c.items.length, 40);
+      FriendStateStore.to.set('e3', const FriendState(state: FriendStateKind.requested));
+      c.afterProfile('e3');
+      FriendStateStore.to.set('e4', const FriendState(state: FriendStateKind.friends));
+      c.afterProfile('e4');
+      c.afterProfile('e5', blocked: true);
+      expect(c.items.length, 37);
+      expect(c.items.where((p) => const {'e3', 'e4', 'e5'}.contains(p.userId)), isEmpty);
+      expect(c.list.hasMore, isTrue);
+      expect(t.calls.length, calls);
+    });
+
+    test('free: back from a profile after a request, page 1 loads again and the open cards fill up', () async {
+      answer(5, locked: 5);
+      final c = FriendsExploreController();
+      await c.load();
+      FriendStateStore.to.set('e1', const FriendState(state: FriendStateKind.requested));
+      t.when('GET', OutingPaths.friendsExplore, (_) => envelope(explorePage(5, offset: 10, locked: 5)));
+      c.afterProfile('e1');
+      await wait();
+      expect(t.calls.length, 2);
+      expect(c.items.length, 5);
+      expect(c.lockedCount.value, 5);
+    });
+
+    test('the event of the viewer own change on a profile does not reload the list', () async {
+      walk();
+      addTearDown(() => Get.delete<FriendsExploreController>(force: true));
+      final c = Get.put(FriendsExploreController());
+      await wait();
+      await c.list.loadMore();
+      c.beforeProfile('e3');
+      FriendStateStore.to.set('e3', const FriendState(state: FriendStateKind.requested));
+      SocialLive.friendRequests.value++;
+      await wait();
+      c.afterProfile('e3');
+      SocialLive.friendRequests.value++;
+      await wait();
+      expect(t.calls.length, 2);
+      expect(c.items.length, 39);
+    });
+
+    test('a friends live event reloads page 1', () async {
+      walk();
+      addTearDown(() => Get.delete<FriendsExploreController>(force: true));
+      final c = Get.put(FriendsExploreController());
+      await wait();
+      await c.list.loadMore();
+      SocialLive.friends.value++;
+      await wait();
+      expect(t.calls.length, 3);
+      expect(t.calls.last.params?['cursor'], isNull);
+      expect(c.items.length, 20);
+    });
+  });
+
+  testWidgets('opening a profile and coming back makes no new call; a blocked person leaves the grid', (tester) async {
+    answer(4);
+    await pumpPhone(
+      tester,
+      const Scaffold(body: FriendsExploreTab()),
+      size: const Size(360, 2400),
+      toastHost: true,
+      pages: [GetPage(name: AppRoutes.traveller, page: () => const Scaffold(body: Text('profile page')))],
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(FriendsExploreTab.cardKey('e1')));
+    await settle(tester);
+    Get.back<void>();
+    await settle(tester);
+    expect(find.byType(PersonPortraitCard), findsNWidgets(4));
+    await tester.tap(find.byKey(FriendsExploreTab.cardKey('e2')));
+    await settle(tester);
+    BuddyLive.blocks.value++;
+    SocialLive.friends.value++;
+    await settle(tester);
+    Get.back<void>();
+    await settle(tester);
+    expect(find.byKey(FriendsExploreTab.cardKey('e2')), findsNothing);
+    expect(find.byType(PersonPortraitCard), findsNWidgets(3));
+    SocialLive.friends.value++;
+    await settle(tester);
+    expect(t.calls.length, 1);
+  });
+
+  testWidgets('Plus pages on scroll; the retry row asks again, at 320x640 text 1.3', (tester) async {
+    var fail = true;
+    t.when('GET', OutingPaths.friendsExplore, (c) {
+      if (c.params?['cursor'] == null) return envelope(explorePage(20, next: 'c2'));
+      if (fail) throw refusal(c.path, 500, 'X');
+      return envelope(explorePage(5, offset: 20));
+    });
+    await pump(tester, size: const Size(320, 640), textScale: 1.3);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -20000));
+    await settle(tester);
+    await tester.ensureVisible(find.byKey(PagedFooter.retryKey, skipOffstage: false));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    fail = false;
+    await tester.tap(find.text(PagingStrings.loadMoreFailed));
+    await settle(tester);
+    expect(find.byKey(PagedFooter.retryKey), findsNothing);
+    expect(t.calls.last.params?['cursor'], 'c2');
   });
 
   testWidgets('free: open cards, locked cards, the line and Get Plus; no search box and no card button', (tester) async {

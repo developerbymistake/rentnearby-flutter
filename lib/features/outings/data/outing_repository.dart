@@ -1,4 +1,6 @@
 import '../../../services/api_service.dart';
+import '../../../utils/keyset_page.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../../buddy/shared/buddy_api_base.dart';
 import '../../buddy/shared/buddy_json.dart';
 import '../../explore/models/explore_models.dart';
@@ -196,6 +198,7 @@ class OutingRepository {
     DateTime? from,
     DateTime? to,
     String? districtId,
+    bool? around,
     bool force = false,
   }) {
     assert(!all || kind == null);
@@ -211,6 +214,7 @@ class OutingRepository {
           'from': BuddyJson.dateText(from),
           'to': BuddyJson.dateText(to),
           'districtId': districtId,
+          'around': around,
         },
         force: force);
   }
@@ -222,6 +226,10 @@ class OutingRepository {
   Future<OutingResult<List<Destination>>> destinations({int? limit, bool force = false}) =>
       read(OutingPaths.destinations, Destination.listOf, params: {'limit': limit}, force: force);
 
+  /// The see-all list, 20 a page (the server fixes the size).
+  Future<OutingResult<OutingPageOf<Destination>>> destinationsPage({String? cursor, bool force = false}) =>
+      read(OutingPaths.destinations, Destination.pageOf, params: {'cursor': cursor}, force: force);
+
   /// Advanced values ([sort], [active], [gender], [ageMin], [ageMax]) are sent only while `limits.peopleSearch` is on (the server refuses them otherwise).
   Future<OutingResult<PeopleGoing>> peopleGoing({
     required int cityKey,
@@ -232,6 +240,7 @@ class OutingRepository {
     PeopleGender? gender,
     int? ageMin,
     int? ageMax,
+    String? cursor,
     bool force = false,
   }) =>
       read(OutingPaths.people, PeopleGoing.fromJson,
@@ -244,6 +253,7 @@ class OutingRepository {
             'gender': gender?.wire,
             'ageMin': ageMin,
             'ageMax': ageMax,
+            'cursor': cursor,
           },
           force: force);
 
@@ -321,4 +331,12 @@ class OutingRepository {
       write(() => _t.put(OutingPaths.chatMute(roomId), {'muted': muted}), (j) => j);
 
   static Map<String, dynamic> dataOf(Map<String, dynamic> res) => BuddyJson.map(res['data']);
+}
+
+/// For a PagedListController fetch: the page, or a throw ([PagedOffline], else the typed [OutingFailure]).
+extension OutingKeysetPage<T> on OutingResult<OutingPageOf<T>> {
+  KeysetPage<T> toKeysetPage() => switch (this) {
+        OutingOk<OutingPageOf<T>>(:final value) => KeysetPage<T>(items: value.items, nextCursor: value.nextCursor),
+        OutingErr<OutingPageOf<T>>(:final failure) => throw failure is OutingOffline ? const PagedOffline() : failure,
+      };
 }

@@ -13,6 +13,7 @@ import '../ledger_rules.dart';
 import '../ledger_strings.dart';
 import '../models/ledger_models.dart';
 import 'balance_people_card.dart';
+import 'earlier_payments.dart';
 import 'who_pays_card.dart';
 import '../../../../widgets/empty_section_line.dart';
 
@@ -82,8 +83,9 @@ class BalancesBody extends StatelessWidget {
           BalancePeopleCard(people: b.people),
           SectionLabel(LedgerStrings.whoPaysWhom, padding: DS.insets(l: 22, t: 20, r: 22)),
         ],
-        if (b.isOwner && b.payments.isEmpty) EmptySectionLine(LedgerStrings.noPaymentsNeeded, padding: DS.insets(l: 22, t: 8, r: 22)),
+        if (b.isOwner && b.payments.isEmpty && b.earlierCursor == null) EmptySectionLine(LedgerStrings.noPaymentsNeeded, padding: DS.insets(l: 22, t: 8, r: 22)),
         for (final r in b.payments) WhoPaysCard(tripId: tripId, balances: b, row: r),
+        EarlierPayments(tripId: tripId, balances: b),
       ],
     );
   }

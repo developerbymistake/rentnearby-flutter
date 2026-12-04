@@ -12,6 +12,7 @@ import 'package:bakhli/features/explore/search/explore_search_screen.dart';
 import 'package:bakhli/features/explore/search/place_search_page.dart';
 import 'package:bakhli/features/explore/search/plans_results_tab.dart';
 import 'package:bakhli/features/explore/search/refine_plans_sheet.dart';
+import 'package:bakhli/features/explore/search/search_plan_card.dart';
 import 'package:bakhli/features/explore/search/search_results_screen.dart';
 import 'package:bakhli/features/explore/search/search_strings.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
@@ -28,9 +29,14 @@ import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/features/social/shared/social_live.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
+import 'package:bakhli/features/trip/widgets/auto_scroll_rail.dart';
 import 'package:bakhli/features/trip/utils/trip_clock.dart';
 import 'package:bakhli/services/hub_link.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+// ignore: depend_on_referenced_packages
+import 'package:file/local.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -125,11 +131,23 @@ Future<void> _pumpCalendar(WidgetTester tester, GoldenSize s) async {
   await settle(tester);
 }
 
+/// Answers every photo with the fixture picture.
+class _PhotoCache implements BaseCacheManager {
+  @override
+  Stream<FileResponse> getFileStream(String url, {String? key, Map<String, String>? headers, bool withProgress = false}) => Stream.value(
+        FileInfo(const LocalFileSystem().file(File('test/features/explore/goldens/fixtures/cover.png').absolute.path), FileSource.Cache, DateTime(2100), url),
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   useBuddyRenderScale();
   setUpAll(initSocialTestStorage);
 
   setUp(() {
+    AutoScrollRail.debugDisabled = true;
     Get.reset();
     ArgsProbe.pushed.clear();
     t = FakeOutingTransport();
@@ -142,6 +160,7 @@ void main() {
   });
 
   tearDown(() {
+    AutoScrollRail.debugDisabled = false;
     forgetToasts();
     TripClock.resetClock();
     Get.reset();
@@ -172,7 +191,7 @@ void main() {
           ...cities,
           for (var i = 0; i < 12; i++) TripCityModel(cityKey: 300000000 + i, name: 'Naini Village $i', stateName: 'Uttarakhand', latitude: 30, longitude: 79),
         ]);
-        await pumpPhone(tester, _Opener(PlaceSearchPage(catalog: catalog)), size: s.size, textScale: s.text);
+        await pumpPhone(tester, _Opener(PlaceSearchPage(catalog: catalog, index: memoryIndex(spots: spotRows))), size: s.size, textScale: s.text);
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byKey(PlaceSearchPage.fieldKey), 'nai');
@@ -180,6 +199,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.widget<TextField>(find.byKey(PlaceSearchPage.fieldKey)).controller!.text, 'nai', reason: 'the typed text stays in the field');
         expect(find.byKey(PlaceSearchPage.rowKey(nainital.cityKey)), findsOneWidget);
+        expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
         expect(find.byKey(PlaceSearchPage.rowKey(closed.cityKey)), findsNothing, reason: 'a not Ready city never shows');
         final header = tester.getRect(find.byKey(PlaceSearchPage.headerKey));
         final field = tester.getRect(find.byKey(PlaceSearchPage.fieldKey));
@@ -190,6 +210,57 @@ void main() {
         await frameShot(tester, 'S3', s, extra: 'kb');
         await setKeyboardInset(tester, 0);
         await tester.pumpAndSettle();
+      });
+    }
+  });
+
+  group('S3 groups, one of them empty', () {
+    for (final s in scrollSizes) {
+      testWidgets('S3 groups at $s', (tester) async {
+        await pumpPhone(tester, _Opener(PlaceSearchPage(catalog: FakeCatalog(cities), index: memoryIndex(spots: spotRows))), size: s.size, textScale: s.text);
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        for (final (typed, frame, line) in [('lake', 'no_city', PlaceSearchPage.noCitiesKey), ('manali', 'no_place', PlaceSearchPage.noPlacesKey)]) {
+          await tester.enterText(find.byKey(PlaceSearchPage.fieldKey), typed);
+          await tester.pump(const Duration(milliseconds: 350));
+          await tester.pumpAndSettle();
+          expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
+          expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
+          expect(find.byKey(line), findsOneWidget);
+          // The row art is decoded before the shot, whatever ran before.
+          await tester.runAsync(() async {
+            for (final e in find.byType(Image).evaluate().toList()) {
+              await precacheImage((e.widget as Image).image, e);
+            }
+          });
+          await tester.pumpAndSettle();
+          await frameShot(tester, 'S3', s, extra: frame);
+        }
+      });
+    }
+  });
+
+  group('S8 a card with a photo', () {
+    for (final s in scrollSizes) {
+      testWidgets('S8 photo at $s', (tester) async {
+        final before = CachedNetworkImageProvider.defaultCacheManager;
+        CachedNetworkImageProvider.defaultCacheManager = _PhotoCache();
+        addTearDown(() => CachedNetworkImageProvider.defaultCacheManager = before);
+        final first = (_x('feed_all_page.json')['items'] as List).first as Map<String, dynamic>;
+        t.when('GET', OutingPaths.feed, (call) => envelope({
+              'items': [
+                if (call.params!['around'] == null) {...first, 'coverUrl': 'https://res.cloudinary.com/demo/image/upload/c_fill,w_480,h_360/place.jpg'},
+              ],
+              'nextCursor': null,
+            }));
+        await _pumpResults(tester, s);
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+          await tester.pump(const Duration(milliseconds: 400));
+        }
+        expect(find.byKey(SearchPlanCard.photoKey), findsOneWidget);
+        await frameShot(tester, 'S8', s, extra: 'photo');
+        await drain(tester);
       });
     }
   });
@@ -273,7 +344,7 @@ void main() {
         expect(find.byKey(CityPlansScreen.headerKey), findsOneWidget);
         expect(find.text(SearchStrings.plans), findsNothing, reason: 'no Plans | People tabs');
         expect(find.byIcon(Icons.tune_rounded), findsNothing, reason: 'no filter');
-        expect(t.calls.where((x) => x.path == OutingPaths.feed).single.params!['cityKey'], 210000002);
+        expect(t.calls.where((x) => x.path == OutingPaths.feed && x.params!['around'] == null).first.params!['cityKey'], 210000002);
         expectNoSeeAll();
         await frameShot(tester, 'S7', s);
         await drain(tester);
@@ -345,7 +416,7 @@ void main() {
           if (on) {
             expect(find.byType(LockedPersonCard), findsNothing);
           } else {
-            if (s == phone392) expect(find.byType(PersonPortraitCard), findsNWidgets(4), reason: '4 open cards then the locked ones');
+            if (s == phone392) expect(find.byType(PersonPortraitCard), findsNWidgets(2), reason: '2 open cards then the locked ones');
             expect(find.byType(LockedPersonCard), findsWidgets);
             expectLockedCardsNameless();
           }
@@ -392,6 +463,29 @@ void main() {
         expect(tester.widget<ChoicePill>(find.byKey(RefinePlansSheet.chipKey(PlanWho.everyone))).selected, isTrue);
         expect(find.text('Dec 11 – Dec 26'), findsWidgets, reason: 'the sheet opens on the applied dates');
         await frameShot(tester, 'S11', s);
+        await drain(tester);
+      });
+    }
+  });
+
+  group('S8 near: a card of a city around, under the city\'s own', () {
+    for (final s in scrollSizes) {
+      testWidgets('S8 near at $s', (tester) async {
+        final first = (_x('feed_all_page.json')['items'] as List).first as Map<String, dynamic>;
+        t.when('GET', OutingPaths.feed, (call) {
+          final near = call.params!['around'] == true;
+          return envelope({
+            'items': [
+              {...first, 'tripId': near ? 'near-1' : first['tripId'], 'title': near ? 'Bhimtal music night' : first['title']},
+            ],
+            'nextCursor': null,
+          });
+        });
+        await _pumpResults(tester, s);
+        await tester.scrollUntilVisible(find.byKey(PlansResultsTab.cardKey('near-1')), 120);
+        await settle(tester);
+        expect(find.text(SearchStrings.nearCity('Nainital')), findsOneWidget);
+        await frameShot(tester, 'S8', s, extra: 'near');
         await drain(tester);
       });
     }

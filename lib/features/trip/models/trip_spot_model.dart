@@ -151,6 +151,9 @@ class TripSpotsPage {
   final int total;
   final DateTime? generatedAt;
 
+  /// Every category of the city's whole list, in list order; empty from an older server.
+  final List<String> categories;
+
   const TripSpotsPage({
     required this.items,
     required this.hasMore,
@@ -160,6 +163,7 @@ class TripSpotsPage {
     this.cityKey,
     required this.total,
     this.generatedAt,
+    this.categories = const [],
   });
 
   bool get isNotReady => status == TripSpotStatus.notReady;
@@ -178,5 +182,10 @@ class TripSpotsPage {
         cityKey: (json['cityKey'] as num?)?.toInt(),
         total: (json['total'] as num?)?.toInt() ?? 0,
         generatedAt: DateTime.tryParse(json['generatedAt'] as String? ?? ''),
+        categories: [
+          if (json['categories'] is List)
+            for (final c in json['categories'] as List)
+              if (c is String && c.isNotEmpty) c,
+        ],
       );
 }

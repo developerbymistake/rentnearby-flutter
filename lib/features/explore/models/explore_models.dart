@@ -74,6 +74,9 @@ class Destination {
   /// `DestinationsDto.items`.
   static List<Destination> listOf(Map<String, dynamic> j) => BuddyJson.list(j['items'], Destination.fromJson);
 
+  /// `DestinationsDto` as one page of the see-all list.
+  static OutingPageOf<Destination> pageOf(Map<String, dynamic> j) => OutingPageOf.fromJson(j, Destination.fromJson);
+
   /// The tile model of `TripCityTile` (display only: name, state, cover; the tile never reads coordinates).
   TripCityModel toTileCity() =>
       TripCityModel(cityKey: cityKey, name: name, stateName: state ?? '', latitude: 0, longitude: 0, imageUrl: imageUrl, coverUrl: coverUrl, isPopularDestination: true);

@@ -5,6 +5,7 @@ import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
+import '../../../widgets/paged_footer.dart';
 import '../../jobs/controllers/my_jobs_controller.dart';
 import '../../jobs/models/my_job_model.dart';
 import '../../owner_core/plan/plan_gate.dart';
@@ -114,26 +115,33 @@ class _StayJobsTabState extends State<StayJobsTab> {
       }
       return const SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: OwnerSkeletonList(rows: 2));
     }
-    final count = page.items.length;
     return RefreshIndicator(
       color: OwnerUi.refresh,
       onRefresh: _ctrl.load,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: EdgeInsets.only(bottom: DS.gv(16) + BarMetrics.bodyBottomOf(context)),
-        itemCount: count == 0 ? 1 : count,
-        itemBuilder: (_, i) {
-          if (count == 0) return const _Empty(title: StayWorkStrings.noJobs, message: StayWorkStrings.noJobsSub);
-          final job = page.items[i];
-          return StayJobCard(
-            key: ValueKey(job.id),
-            job: job,
-            onView: job.isInactive ? null : () => Get.toNamed(AppRoutes.jobDetail, arguments: {'id': job.id}),
-            onEdit: job.isActive ? () => _openForm(job.id) : null,
-            onClose: job.isActive || job.isInactive ? () => _close(job) : null,
-            inactiveReason: job.isInactive ? StayGateStringsWork.jobInactive(page.maxActive) : null,
+      child: PagedScrollTrigger(
+        controller: _ctrl.jobs,
+        child: Obx(() {
+          final jobs = _ctrl.jobs.items.toList();
+          final empty = jobs.isEmpty && !_ctrl.jobs.hasMore;
+          return ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            padding: EdgeInsets.only(bottom: DS.gv(16) + BarMetrics.bodyBottomOf(context)),
+            itemCount: empty ? 1 : jobs.length + 1,
+            itemBuilder: (_, i) {
+              if (empty) return const _Empty(title: StayWorkStrings.noJobs, message: StayWorkStrings.noJobsSub);
+              if (i >= jobs.length) return PagedFooter(controller: _ctrl.jobs);
+              final job = jobs[i];
+              return StayJobCard(
+                key: ValueKey(job.id),
+                job: job,
+                onView: job.isInactive ? null : () => Get.toNamed(AppRoutes.jobDetail, arguments: {'id': job.id}),
+                onEdit: job.isActive ? () => _openForm(job.id) : null,
+                onClose: job.isActive || job.isInactive ? () => _close(job) : null,
+                inactiveReason: job.isInactive ? StayGateStringsWork.jobInactive(page.maxActive) : null,
+              );
+            },
           );
-        },
+        }),
       ),
     );
   }

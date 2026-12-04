@@ -7,6 +7,7 @@ import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../utils/input_formatters.dart';
 import '../../../widgets/centered_empty_line.dart';
+import '../../../widgets/paged_footer.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/outing_strings.dart';
 import '../../trip/data/trip_city_catalog.dart';
@@ -18,7 +19,7 @@ import 'destinations_store.dart';
 import 'explore_strings.dart';
 
 /// E-D1 Popular Destinations: search and a 2-column grid of the Home destination cards; with no active plans, the catalog's
-/// popular cities.
+/// popular cities. The grid pages while it scrolls; the search looks in the whole catalog.
 class ExploreDestinationsScreen extends StatefulWidget {
   const ExploreDestinationsScreen({super.key, this.store});
 
@@ -116,10 +117,16 @@ class _ExploreDestinationsScreenState extends State<ExploreDestinationsScreen> {
                     onChanged: _onSearch,
                   ),
                   Expanded(
-                    child: RefreshIndicator(
-                      color: HubTokens.accent,
-                      onRefresh: () => _load(force: true),
-                      child: LayoutBuilder(builder: (context, box) => Obx(() => _body(box.maxWidth))),
+                    child: PagedScrollTrigger.custom(
+                      onNearEnd: () {
+                        if (_q.isEmpty) unawaited(_s.loadMore());
+                      },
+                      lists: [_s.items],
+                      child: RefreshIndicator(
+                        color: HubTokens.accent,
+                        onRefresh: () => _load(force: true),
+                        child: LayoutBuilder(builder: (context, box) => Obx(() => _body(box.maxWidth))),
+                      ),
                     ),
                   ),
                   const KeyboardDock(safeArea: false, child: SizedBox.shrink()),
@@ -180,6 +187,7 @@ class _ExploreDestinationsScreenState extends State<ExploreDestinationsScreen> {
               },
             ),
           ),
+        if (_q.isEmpty) SliverToBoxAdapter(child: PagedFooter(controller: _s.pages)),
         SliverToBoxAdapter(child: SizedBox(height: bottom)),
       ],
     );

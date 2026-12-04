@@ -41,14 +41,17 @@ void main() {
     });
   });
 
-  test('free: no advanced value on the wire even with filters given; 4 open + locked count', () async {
-    t.when('GET', OutingPaths.people, (_) => envelope(x('people_going_free.json')));
+  test('free: no advanced value on the wire even with filters given; 2 open + locked count and no next page', () async {
+    t.when('GET', OutingPaths.people, (_) => envelope(freePage()));
     final c = make();
     await c.show(cityKey: 210000001, range: DateTimeRange(start: DateTime(2026, 12, 11), end: DateTime(2026, 12, 26)), filters: _advanced);
     expect(t.calls.single.params, {'cityKey': 210000001, 'from': '2026-12-11', 'to': '2026-12-26'});
-    expect(c.items.length, 4);
+    expect(c.items.length, 2);
     expect(c.lockedCount.value, 6);
     expect(c.state.value, PeopleLoad.ready);
+    expect(c.list.hasMore, isFalse);
+    await c.list.loadMore();
+    expect(t.calls.length, 1);
   });
 
   test('Plus: filters map to the query', () async {
@@ -61,7 +64,7 @@ void main() {
   });
 
   test('a purchase (switch flips) reloads; an unchanged switch does not', () async {
-    t.when('GET', OutingPaths.people, (_) => envelope(on ? goingPage(8) : goingPage(4, locked: 6)));
+    t.when('GET', OutingPaths.people, (_) => envelope(on ? goingPage(8) : goingPage(2, locked: 6)));
     final c = make();
     await c.show(cityKey: 7);
     expect(c.lockedCount.value, 6);
@@ -160,6 +163,95 @@ void main() {
     expect(c.filters.isEmpty, isTrue);
     expect(t.calls.last.params, {'cityKey': 7});
     expect(c.items.length, 4);
+  });
+
+  group('paging', () {
+    Future<void> wait() => Future<void>.delayed(const Duration(milliseconds: 10));
+
+    test('45 people walk to the end, no repeat; next pages send the same query plus the cursor', () async {
+      on = true;
+      t.when('GET', OutingPaths.people, (call) => envelope(walkPage(call.params!['cursor'], goingPage)));
+      final c = make();
+      await c.show(cityKey: 7, filters: _advanced);
+      await c.list.loadMore();
+      await c.list.loadMore();
+      expect(c.items.map((p) => p.userId).toSet().length, 45);
+      expect(c.items.length, 45);
+      expect(c.list.hasMore, isFalse);
+      await c.list.loadMore();
+      expect(t.calls.length, 3);
+      expect(t.calls[2].params, {...t.calls[0].params!, 'cursor': 'c3'});
+    });
+
+    test('a changed filter or sort drops the rows and starts again without a cursor', () async {
+      on = true;
+      t.when('GET', OutingPaths.people, (call) => envelope(walkPage(call.params!['cursor'], goingPage)));
+      final c = make();
+      await c.show(cityKey: 7);
+      await c.list.loadMore();
+      expect(c.items.length, 40);
+      final next = c.show(cityKey: 7, filters: const PeopleFilters(sort: PeopleSort.distance));
+      expect(c.items, isEmpty);
+      await next;
+      expect(c.items.length, 20);
+      expect(t.calls.last.params, {'cityKey': 7, 'sort': 'distance'});
+    });
+
+    test('a refresh during a next page wins', () async {
+      on = true;
+      t.when('GET', OutingPaths.people, (call) => envelope(walkPage(call.params!['cursor'], goingPage)));
+      final c = make();
+      await c.show(cityKey: 7);
+      final more = c.list.loadMore();
+      await c.retry();
+      await more;
+      expect(c.items.length, 20);
+      expect(c.list.loadingMore.value, isFalse);
+    });
+
+    test('a next page refused after the plan ended: page 1 again as free, no Plus sheet over the scroll', () async {
+      var down = false;
+      on = true;
+      t.when('GET', OutingPaths.people, (call) {
+        if (call.params!.containsKey('cursor')) throw refusal(call.path, 403, 'PlusRequired', x('error_PlusRequired_peopleSearch.json')['data']);
+        return envelope(down ? freePage() : goingPage(20, next: 'c2'));
+      });
+      final c = make();
+      var gates = 0;
+      c.onPlusRequired = (d) async => gates++;
+      await c.show(cityKey: 7);
+      down = true;
+      await c.list.loadMore();
+      await wait();
+      expect(c.items.length, 2);
+      expect(c.lockedCount.value, 6);
+      expect(c.list.hasMore, isFalse);
+      expect(c.state.value, PeopleLoad.ready);
+      expect(t.calls.last.params, {'cityKey': 7});
+      expect(gates, 0);
+    });
+
+    test('a failed next page keeps the rows and is asked again only by retry', () async {
+      var fail = true;
+      t.when('GET', OutingPaths.people, (call) {
+        if (call.params!['cursor'] == null) return envelope(goingPage(20, next: 'c2'));
+        if (fail) throw refusal(call.path, 500, 'X');
+        return envelope(goingPage(5, offset: 20));
+      });
+      final c = make();
+      await c.show(cityKey: 7);
+      await c.list.loadMore();
+      await wait();
+      expect(c.items.length, 20);
+      expect(c.list.moreFailed.value, isTrue);
+      expect(c.state.value, PeopleLoad.ready);
+      final calls = t.calls.length;
+      await c.list.loadMore();
+      expect(t.calls.length, calls);
+      fail = false;
+      await c.list.retryMore();
+      expect(c.items.length, 25);
+    });
   });
 
   test('the going model carries no trip id', () {

@@ -35,6 +35,9 @@ import '../../../widgets/empty_radius_hint.dart';
 import '../../../widgets/nearest_confirm_sheet.dart';
 import '../../../widgets/nearest_control_bar.dart';
 import '../models/stay_nearby_model.dart';
+import '../../../config/paging_strings.dart';
+import '../../../utils/paged_list_controller.dart';
+import '../../../widgets/paged_footer.dart';
 import 'stay_bottom_sheet.dart';
 import 'stay_centre_follow.dart';
 import 'stay_guest_controller.dart';
@@ -1200,7 +1203,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
               padding: DS.sym(h: 6, v: 2),
                 decoration: BoxDecoration(gradient: _blue.gradient, borderRadius: DS.circular(10)),
                 child: Text(
-                  '$count',
+                  _guest.nearbyCapped.value ? '$count+' : '$count',
                   style: TypeTokens.style(11, FontWeight.w800, color: DesignColors.onPrimary),
                 ),
             ),
@@ -1291,6 +1294,66 @@ class _ListSheetBody extends StatefulWidget {
 }
 
 class _ListSheetBodyState extends State<_ListSheetBody> {
+  // Only when the map could not hold every stay of the radius: the list then reads its own pages.
+  late final PagedListController<StayNearbyModel>? _pages = widget.guest.nearbyCapped.value ? widget.guest.nearbyPages() : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages?.load();
+  }
+
+  @override
+  void dispose() {
+    _pages?.dispose();
+    super.dispose();
+  }
+
+  // No total is claimed while there are more pages.
+  String _title() {
+    final pages = _pages;
+    var count = widget.guest.nearbyStays.length;
+    var more = false;
+    if (pages != null) {
+      final loaded = pages.items.length;
+      more = pages.state.value != PagedState.ready || pages.hasMore;
+      count = !more ? loaded : (loaded > count ? loaded : count);
+    }
+    return '$count${more ? '+' : ''} Stay${count == 1 && !more ? '' : 's'} Nearby';
+  }
+
+  Widget _list() {
+    final pages = _pages;
+    if (pages == null) return _rows(widget.guest.nearbyStays.toList(), null);
+    final state = pages.state.value;
+    final items = pages.items.toList();
+    if (state == PagedState.idle || state == PagedState.loading) {
+      return ListView(
+        controller: widget.scrollController,
+        children: [for (var i = 0; i < 4; i++) const SkeletonListRow(twoLines: true)],
+      );
+    }
+    if (state == PagedState.failed || state == PagedState.offline) {
+      return ListView(
+        controller: widget.scrollController,
+        children: [Gap.v(16), Center(child: TextLink(label: PagingStrings.loadMoreFailed, onTap: pages.load))],
+      );
+    }
+    return PagedScrollTrigger(controller: pages, child: _rows(items, pages));
+  }
+
+  Widget _rows(List<StayNearbyModel> items, PagedListController<StayNearbyModel>? pages) => ListView.builder(
+        controller: widget.scrollController,
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.only(bottom: DS.gv(16) + AppInsets.bottomViewPadding(context)),
+        itemCount: items.length + (pages == null ? 0 : 1),
+        itemBuilder: (_, i) {
+          if (i >= items.length) return PagedFooter(controller: pages!);
+          final row = widget.rowBuilder(items[i]);
+          return i >= 10 ? row : KitCardEntrance(key: ValueKey(items[i].id), index: i, child: row);
+        },
+      );
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -1310,12 +1373,11 @@ class _ListSheetBodyState extends State<_ListSheetBody> {
                           children: [
                             Expanded(
                               child: Obx(() {
-                                final count = widget.guest.nearbyStays.length;
                                 return FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    '$count Stay${count == 1 ? '' : 's'} Nearby',
+                                    _title(),
                                     maxLines: 1,
                                     softWrap: false,
                                     style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.2),
@@ -1331,19 +1393,7 @@ class _ListSheetBodyState extends State<_ListSheetBody> {
           const Divider(height: 1, color: DesignColors.dividerSoft),
                 Gap.v(8),
                 Expanded(
-                  child: Obx(() {
-              final items = widget.guest.nearbyStays.toList();
-                    return ListView.builder(
-                controller: widget.scrollController,
-                physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.only(bottom: DS.gv(16) + AppInsets.bottomViewPadding(context)),
-                      itemCount: items.length,
-                itemBuilder: (_, i) {
-                  final row = widget.rowBuilder(items[i]);
-                  return i >= 10 ? row : KitCardEntrance(key: ValueKey(items[i].id), index: i, child: row);
-                },
-                    );
-                  }),
+                  child: Obx(_list),
                 ),
               ],
             ),

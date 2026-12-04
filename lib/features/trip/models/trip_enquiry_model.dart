@@ -675,13 +675,15 @@ class TripOwnerEnquiryPage {
   final List<TripEnquiryModel> items;
   final bool hasMore;
   final TripOwnerCounts counts;
+  final String? nextCursor;
 
-  const TripOwnerEnquiryPage({required this.items, required this.hasMore, required this.counts});
+  const TripOwnerEnquiryPage({required this.items, required this.hasMore, required this.counts, this.nextCursor});
 
   factory TripOwnerEnquiryPage.fromJson(Map<String, dynamic> json) => TripOwnerEnquiryPage(
         items: _enquiryList(json['items']),
         hasMore: json['hasMore'] == true,
         counts: TripOwnerCounts.fromJson(json['counts'] as Map<String, dynamic>?),
+        nextCursor: json['nextCursor'] as String?,
       );
 }
 

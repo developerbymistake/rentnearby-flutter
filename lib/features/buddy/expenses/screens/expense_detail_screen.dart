@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
+import '../../../../widgets/paged_in_scroll.dart';
 import '../../buddy_live.dart';
 import '../../shared/buddy_format.dart';
 import '../../shared/buddy_look.dart';
@@ -171,9 +172,20 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                   padding: DS.insets(l: 22, t: 10, r: 22),
                   child: Text(ExpenseStrings.deletedLine, style: Ink3D.text(13, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
                 ),
-              ExpenseHistoryList(history: page.history, nameOf: (id) => c.person(id)?.name ?? BuddySharedStrings.someone),
+              _history(page),
             ],
           ),
+        );
+      });
+
+  // The latest versions come with the expense; older ones load as the end of the page comes near.
+  Widget _history(ExpenseDetailPage page) => Obx(() {
+        final older = c.older.value;
+        c.olderPeople.length;
+        return ExpenseHistoryList(
+          history: older == null ? page.history : [...page.history, ...older.items],
+          nameOf: (id) => c.person(id)?.name ?? BuddySharedStrings.someone,
+          tail: older == null ? null : PagedInScrollTail(controller: older),
         );
       });
 

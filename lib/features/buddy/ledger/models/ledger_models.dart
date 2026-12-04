@@ -138,6 +138,8 @@ class TripBalances {
     required this.me,
     required this.people,
     required this.payments,
+    this.earlierCursor,
+    this.earlierPeople = const [],
   });
 
   final String tripId;
@@ -157,12 +159,41 @@ class TripBalances {
   final List<BalancePerson> people;
   final List<PaymentRow> payments;
 
+  /// Set only when the trip has older payment rows than [payments] lists.
+  final String? earlierCursor;
+
+  final List<MoneyPerson> earlierPeople;
+
   MoneyPerson? person(String userId) {
     for (final p in people) {
       if (p.person.userId == userId) return p.person;
     }
+    for (final p in earlierPeople) {
+      if (p.userId == userId) return p;
+    }
     return null;
   }
+
+  TripBalances withEarlierPeople(List<MoneyPerson> others) => TripBalances(
+        tripId: tripId,
+        tripTitle: tripTitle,
+        ownerName: ownerName,
+        role: role,
+        isOwner: isOwner,
+        tripEnded: tripEnded,
+        frozen: frozen,
+        endDate: endDate,
+        balancesVersion: balancesVersion,
+        settled: settled,
+        paymentsDone: paymentsDone,
+        paymentsTotal: paymentsTotal,
+        reopened: reopened,
+        me: me,
+        people: people,
+        payments: payments,
+        earlierCursor: earlierCursor,
+        earlierPeople: others,
+      );
 
   factory TripBalances.fromJson(Map<String, dynamic> j) {
     final re = BuddyJson.mapOrNull(j['reopened']);
@@ -183,6 +214,7 @@ class TripBalances {
       me: BalanceMe.fromJson(BuddyJson.map(j['me'])),
       people: BuddyJson.list(j['people'], BalancePerson.fromJson),
       payments: BuddyJson.list(j['payments'], PaymentRow.fromJson),
+      earlierCursor: BuddyJson.strOrNull(j['earlierCursor']),
     );
   }
 }
@@ -296,5 +328,19 @@ class ExpenseSummary {
         byCategory: BuddyJson.list(j['byCategory'], CategoryTotal.fromJson),
         byDay: BuddyJson.list(j['byDay'], DayTotal.fromJson),
         byLink: BuddyJson.list(j['byLink'], LinkTotal.fromJson),
+      );
+}
+
+class EarlierPaymentsPage {
+  const EarlierPaymentsPage({required this.items, this.people = const [], this.nextCursor});
+
+  final List<PaymentRow> items;
+  final List<MoneyPerson> people;
+  final String? nextCursor;
+
+  factory EarlierPaymentsPage.fromJson(Map<String, dynamic> j) => EarlierPaymentsPage(
+        items: BuddyJson.list(j['items'], PaymentRow.fromJson),
+        people: BuddyJson.list(j['people'], MoneyPerson.fromJson),
+        nextCursor: BuddyJson.strOrNull(j['nextCursor']),
       );
 }

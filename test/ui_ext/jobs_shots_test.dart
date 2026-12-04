@@ -157,6 +157,7 @@ class _MyJobs extends MyJobsController {
       return;
     }
     page.value = initial;
+    jobs.items.assignAll(initial?.items ?? const []);
     hasLoaded.value = initial != null;
     loadFailed.value = fail;
   }

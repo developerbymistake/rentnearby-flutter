@@ -67,6 +67,9 @@ class _PlacePopState extends State<_PlacePop> {
   Widget build(BuildContext context) => const Scaffold();
 }
 
+/// The last call of the city's own list (not "Near `<City>`").
+Map<String, dynamic>? _cityParams() => t.calls.lastWhere((c) => c.params?['around'] == null).params;
+
 void main() {
   setUp(() {
     peopleSeen.clear();
@@ -83,12 +86,15 @@ void main() {
     expect(find.text(SearchStrings.people), findsOneWidget);
     expect(find.byKey(SearchResultsScreen.filterKey), findsOneWidget);
     expect(find.byKey(PlansResultsTab.cardKey('a')), findsOneWidget);
-    expect(t.calls.single.params, {'kind': 'all', 'cityKey': 210000001, 'limit': 20, 'from': '2030-12-11', 'to': '2030-12-26'});
+    expect(_cityParams(), {'kind': 'all', 'cityKey': 210000001, 'limit': 20, 'from': '2030-12-11', 'to': '2030-12-26'});
+    expect(t.calls.length, 2, reason: 'the short city list, then Near');
+    expect(t.calls.last.params!['around'], true);
     expect(peopleSeen, isEmpty, reason: 'the People tab is built only when opened');
   });
 
   testWidgets('the tabs keep the place and the dates; the title follows the tab', (tester) async {
     await _pump(tester, range: _dec);
+    final asked = t.calls.length;
     await tester.tap(find.text(SearchStrings.people));
     await tester.pump();
     expect(find.text(PeopleStrings.goingTo('Nainital')), findsOneWidget);
@@ -97,7 +103,7 @@ void main() {
     await tester.pump();
     expect(find.text(SearchStrings.plansFor('Nainital')), findsOneWidget);
     expect(find.byKey(PlansResultsTab.cardKey('a')), findsOneWidget);
-    expect(t.calls.length, 1, reason: 'switching tabs does not reload the plans');
+    expect(t.calls.length, asked, reason: 'switching tabs does not reload the plans');
   });
 
   testWidgets('S11: the Plans filter opens Refine Search; Women only maps to who=F; dates kept', (tester) async {
@@ -113,7 +119,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(RefinePlansSheet.applyKey));
     await tester.pumpAndSettle();
-    expect(t.calls.last.params, {'kind': 'all', 'cityKey': 210000001, 'who': 'F', 'limit': 20, 'from': '2030-12-11', 'to': '2030-12-26'});
+    expect(_cityParams(), {'kind': 'all', 'cityKey': 210000001, 'who': 'F', 'limit': 20, 'from': '2030-12-11', 'to': '2030-12-26'});
   });
 
   testWidgets('S11: Men only maps to who=M; Reset brings Everyone and Any time back', (tester) async {
@@ -134,7 +140,7 @@ void main() {
     expect(find.text(SearchStrings.anyTime), findsOneWidget);
     await tester.tap(find.byKey(RefinePlansSheet.applyKey));
     await tester.pumpAndSettle();
-    expect(t.calls.last.params, {'kind': 'all', 'cityKey': 210000001, 'limit': 20});
+    expect(_cityParams(), {'kind': 'all', 'cityKey': 210000001, 'limit': 20});
   });
 
   testWidgets('the Date x in the sheet clears to Any time; Apply reaches the People tab too', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../utils/paged_list_controller.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/data/outing_errors.dart';
 import '../../outings/data/outing_repository.dart';
@@ -7,42 +8,64 @@ import '../../outings/models/outing_models.dart';
 import '../explore_route_names.dart';
 import '../models/explore_models.dart';
 
-/// E-L0 Trending (one page, `sort=popular`) and E-L1 Upcoming (keyset, `sort=start`) of the mixed feed.
+/// E-L0 Trending (`sort=popular`, on [trending]) and E-L1 Upcoming (`sort=start`) of the mixed feed, both keyset paged.
 class ExplorePlansListController extends GetxController {
   ExplorePlansListController(this.mode, {OutingRepository? repository}) : _repo = repository ?? OutingRepository.instance;
 
   final ExplorePlansMode mode;
   final OutingRepository _repo;
 
-  static const int trendingLimit = 30;
   static const int pageSize = 20;
 
-  final items = <Outing>[].obs;
+  /// The Trending list; null for Upcoming.
+  late final PagedListController<Outing>? trending = mode != ExplorePlansMode.trending
+      ? null
+      : PagedListController<Outing>(
+          fetch: (cursor, {force = false}) async =>
+              (await _repo.feed(all: true, sort: FeedSort.popular, cursor: cursor, limit: pageSize, force: force)).toKeysetPage(),
+          idOf: (o) => o.tripId,
+        );
+
+  late final RxList<Outing> items = trending?.items ?? <Outing>[].obs;
   final state = FeedLoad.idle.obs;
   String? _cursor;
   bool _done = false;
   int _seq = 0;
   bool _moreRunning = false;
 
-  bool get hasMore => !_done && _cursor != null;
+  bool get hasMore => trending?.hasMore ?? (!_done && _cursor != null);
 
-  FeedSort get _sort => mode == ExplorePlansMode.trending ? FeedSort.popular : FeedSort.start;
+  Future<void> open() {
+    final t = trending;
+    return t == null ? _reload(force: false) : _runTrending(t, () => t.load(clear: false));
+  }
 
-  int get _limit => mode == ExplorePlansMode.trending ? trendingLimit : pageSize;
+  Future<void> reload() {
+    final t = trending;
+    return t == null ? _reload(force: true) : _runTrending(t, t.refresh);
+  }
 
-  Future<void> open() => _reload(force: false);
-
-  Future<void> reload() => _reload(force: true);
+  Future<void> _runTrending(PagedListController<Outing> t, Future<void> Function() run) async {
+    if (items.isEmpty) state.value = FeedLoad.loading;
+    await run();
+    if (isClosed) return;
+    state.value = switch (t.state.value) {
+      PagedState.ready => FeedLoad.ready,
+      PagedState.offline => FeedLoad.offline,
+      PagedState.failed => FeedLoad.failed,
+      PagedState.idle || PagedState.loading => FeedLoad.loading,
+    };
+  }
 
   Future<void> _reload({required bool force}) async {
     final seq = ++_seq;
     if (items.isEmpty) state.value = FeedLoad.loading;
-    final r = await _repo.feed(all: true, sort: _sort, limit: _limit, force: force);
+    final r = await _repo.feed(all: true, sort: FeedSort.start, limit: pageSize, force: force);
     if (isClosed || seq != _seq) return;
     switch (r) {
       case OutingOk<OutingPageOf<Outing>>(:final value):
         items.assignAll(value.items);
-        _cursor = mode == ExplorePlansMode.trending ? null : value.nextCursor;
+        _cursor = value.nextCursor;
         _done = _cursor == null;
         state.value = FeedLoad.ready;
       case OutingErr<OutingPageOf<Outing>>(:final failure):
@@ -55,14 +78,16 @@ class ExplorePlansListController extends GetxController {
     }
   }
 
-  /// Next keyset page of Upcoming; a reload started meanwhile drops the answer (seq guard).
+  /// Next keyset page; a reload started meanwhile drops the answer (seq guard).
   Future<void> loadMore() async {
+    final t = trending;
+    if (t != null) return t.loadMore();
     final cursor = _cursor;
     if (_moreRunning || _done || cursor == null || state.value != FeedLoad.ready) return;
     _moreRunning = true;
     final seq = _seq;
     try {
-      final r = await _repo.feed(all: true, sort: _sort, cursor: cursor, limit: _limit);
+      final r = await _repo.feed(all: true, sort: FeedSort.start, cursor: cursor, limit: pageSize);
       if (isClosed || seq != _seq) return;
       if (r case OutingOk<OutingPageOf<Outing>>(:final value)) {
         final known = items.map((o) => o.tripId).toSet();
@@ -74,4 +99,7 @@ class ExplorePlansListController extends GetxController {
       _moreRunning = false;
     }
   }
+
+  /// For the screen that made this controller.
+  void close() => trending?.dispose();
 }

@@ -124,6 +124,57 @@ void main() {
     });
   });
 
+  group('city spots page by page (20 per request), the whole city for search and Nearby', () {
+    List<EventPlaceCandidate> page(int from, int n) => many(from + n).sublist(from);
+
+    test('45 spots are read to the end, one request at a time, with the rows so far after each page; a second call asks nothing', () async {
+      final asked = <String?>[];
+      final parts = <int>[];
+      final s = EventPlaceSearch(pages: (_, cursor) async {
+        asked.add(cursor);
+        final from = int.parse(cursor ?? '0');
+        final n = from + 20 > 45 ? 45 - from : 20;
+        return (items: page(from, n), nextCursor: from + n < 45 ? '${from + n}' : null, version: 'v1');
+      });
+      final both = await Future.wait([s.spots(1, onPart: (p) => parts.add(p.length)), s.spots(1)]);
+      expect(asked, [null, '20', '40']);
+      expect(parts, [20, 40]);
+      expect(both.first, hasLength(45));
+      expect(await s.spots(1), hasLength(45));
+      expect(asked, hasLength(3));
+    });
+
+    test('a failed page is not a complete city: the next call continues from it', () async {
+      final asked = <String?>[];
+      var fail = true;
+      final s = EventPlaceSearch(pages: (_, cursor) async {
+        asked.add(cursor);
+        if (cursor == null) return (items: page(0, 20), nextCursor: '20', version: 'v1');
+        if (fail) {
+          fail = false;
+          throw StateError('offline');
+        }
+        return (items: page(20, 5), nextCursor: null, version: 'v1');
+      });
+      await expectLater(s.spots(1), throwsStateError);
+      expect(await s.spots(1), hasLength(25));
+      expect(asked, [null, '20', '20']);
+    });
+
+    test('a new version between pages starts again from page 1 once', () async {
+      var round = 0;
+      final asked = <String?>[];
+      final s = EventPlaceSearch(pages: (_, cursor) async {
+        asked.add(cursor);
+        round++;
+        if (cursor == null) return (items: page(0, 20), nextCursor: '20', version: round == 1 ? 'v1' : 'v2');
+        return (items: page(20, 5), nextCursor: null, version: 'v2');
+      });
+      expect(await s.spots(1), hasLength(25));
+      expect(asked, [null, '20', null, '20']);
+    });
+  });
+
   group('E1 location gate: the five states', () {
     EventLocationGate gate(FakeLocation l, {NearestCity? answer, OutingFailure? fail}) => EventLocationGate(
           device: l,

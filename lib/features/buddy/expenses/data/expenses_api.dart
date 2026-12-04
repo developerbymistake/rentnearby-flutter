@@ -22,6 +22,11 @@ class ExpensesApi {
   Future<BuddyResult<ExpenseDetailPage>> detail(String tripId, String expenseId) => BuddyApiBase.run(() async => ExpenseDetailPage.fromJson(
       BuddyApiBase.dataOf(await BuddyApiBase.read(() => ApiService.get('/trips/$tripId/expenses/$expenseId')))));
 
+  /// Older versions than the detail answer lists; [cursor] is its `historyNextCursor`, then each `nextCursor`.
+  Future<BuddyResult<ExpenseHistoryPage>> history(String tripId, String expenseId, String cursor) => BuddyApiBase.run(() async =>
+      ExpenseHistoryPage.fromJson(BuddyApiBase.dataOf(
+          await BuddyApiBase.read(() => ApiService.get('/trips/$tripId/expenses/$expenseId/history', params: {'cursor': cursor})))));
+
   Future<BuddyResult<void>> skipSuggestion(String tripId, {required String kind, required String sourceId}) => BuddyApiBase.run(
       () async => ApiService.post('/trips/$tripId/expenses/suggestions/skip', {'kind': kind, 'sourceId': sourceId}));
 

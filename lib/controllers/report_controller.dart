@@ -3,6 +3,7 @@ import '../models/city_model.dart';
 import '../models/listing_report_model.dart';
 import '../services/api_service.dart';
 import '../utils/app_toast.dart';
+import '../utils/keyset_page.dart';
 
 class ReportController extends GetxController {
   final reportReasons = <ReportReasonModel>[].obs;
@@ -45,24 +46,23 @@ class ReportController extends GetxController {
     }
   }
 
-  Future<List<ListingReportModel>> fetchListingReports(String listingId, String listingType) async {
-    try {
-      final path = '${basePath(listingType)}/$listingId/reports';
-      final res = await ApiService.get(path);
-      return (res['data']['items'] as List).map((e) => ListingReportModel.fromJson(e)).toList();
-    } catch (e) {
-      AppToast.error('Could not load reports. Please try again.');
-      return [];
-    }
-  }
+  static const String listingLoadFailed = 'Could not load reports. Please try again.';
+  static const String filedLoadFailed = 'Could not load your reports. Please try again.';
 
-  Future<List<ListingReportModel>> fetchMyFiledReports() async {
+  /// Reports on my stay or taxi, newest first, 20 per page. Throws; only a failed first page says so in a toast.
+  Future<KeysetPage<ListingReportModel>> listingReportsPage(String listingId, String listingType, {String? cursor}) =>
+      _page('${basePath(listingType)}/$listingId/reports', cursor, listingLoadFailed);
+
+  /// The reports I filed, same paging.
+  Future<KeysetPage<ListingReportModel>> filedReportsPage({String? cursor}) => _page('/users/reports', cursor, filedLoadFailed);
+
+  Future<KeysetPage<ListingReportModel>> _page(String path, String? cursor, String message) async {
     try {
-      final res = await ApiService.get('/users/reports');
-      return (res['data']['items'] as List).map((e) => ListingReportModel.fromJson(e)).toList();
-    } catch (e) {
-      AppToast.error('Could not load your reports. Please try again.');
-      return [];
+      final res = await ApiService.get(path, params: cursor == null ? null : {'cursor': cursor});
+      return KeysetPage.parse(res['data'], ListingReportModel.fromJson);
+    } catch (_) {
+      if (cursor == null) AppToast.error(message);
+      rethrow;
     }
   }
 }

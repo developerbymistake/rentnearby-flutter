@@ -49,7 +49,8 @@ class FriendsApi {
 
   Future<OutingResult<FriendQuota>> quota({bool force = true}) => _reads.read(OutingPaths.friendQuota, FriendQuota.fromJson, force: force);
 
-  Future<OutingResult<FriendsExplore>> explore({bool force = false}) => _reads.read(OutingPaths.friendsExplore, FriendsExplore.fromJson, force: force);
+  Future<OutingResult<FriendsExplore>> explore({String? cursor, bool force = false}) =>
+      _reads.read(OutingPaths.friendsExplore, FriendsExplore.fromJson, params: {'cursor': cursor}, force: force);
 
   /// Username or QR lookup; null value = nobody found.
   Future<OutingResult<FoundPerson?>> find(String query, {required FriendRequestSource source}) =>

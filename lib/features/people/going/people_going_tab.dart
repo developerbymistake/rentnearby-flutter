@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
+import '../../../widgets/paged_footer.dart';
 import '../../explore/models/explore_models.dart';
 import '../../explore/search/search_widgets.dart';
 import '../../outings/list/outing_format.dart';
@@ -112,16 +113,20 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
             final hasData = people.isNotEmpty || locked > 0;
             final bottom = MediaQuery.paddingOf(context).bottom + DS.gv(20);
             final slivers = <Widget>[
-              if (hasData)
-                _grid(people, locked, cardW, bottom)
-              else if (st == PeopleLoad.idle || st == PeopleLoad.loading)
+              if (hasData) ...[
+                _grid(people, locked, cardW),
+                SliverPadding(padding: EdgeInsets.only(bottom: bottom), sliver: SliverToBoxAdapter(child: PagedFooter(controller: c.list))),
+              ] else if (st == PeopleLoad.idle || st == PeopleLoad.loading)
                 SliverToBoxAdapter(child: _skeleton(cardW))
               else
                 SearchMidSliver(child: _state(st)),
             ];
-            return RefreshIndicator(
-              onRefresh: c.retry,
-              child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: slivers),
+            return PagedScrollTrigger(
+              controller: c.list,
+              child: RefreshIndicator(
+                onRefresh: c.retry,
+                child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: slivers),
+              ),
             );
           }),
         ),
@@ -129,10 +134,10 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
     });
   }
 
-  Widget _grid(List<PersonGoing> people, int locked, double cardW, double bottom) {
+  Widget _grid(List<PersonGoing> people, int locked, double cardW) {
     final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid, withWhen: true);
     return SliverPadding(
-      padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, bottom),
+      padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, 0),
       sliver: SliverGrid.builder(
         key: PeopleGoingTab.gridKey,
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

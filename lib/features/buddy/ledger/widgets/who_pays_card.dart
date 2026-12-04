@@ -17,7 +17,10 @@ import '../models/ledger_models.dart';
 import '../payment_flows.dart';
 
 class WhoPaysCard extends StatelessWidget {
-  const WhoPaysCard({super.key, required this.tripId, required this.balances, required this.row, this.margin});
+  const WhoPaysCard({super.key, required this.tripId, required this.balances, required this.row, this.margin, this.older = false});
+
+  /// A row of the older list: no buttons or live marks, and its own key (a pair can have many of them).
+  final bool older;
 
   final String tripId;
   final TripBalances balances;
@@ -28,7 +31,7 @@ class WhoPaysCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = TripBalancesController.maybeOf(tripId);
+    final c = older ? null : TripBalancesController.maybeOf(tripId);
     if (c == null) return _card(context, null);
     return Obx(() {
       c.busy.length;
@@ -58,7 +61,7 @@ class WhoPaysCard extends StatelessWidget {
           );
     final waitLine = paysMe && row.isSaidPaid ? LedgerStrings.saysPaidWait(LedgerRules.plainName(from), b.ownerName) : null;
     return PlainCard(
-      key: keyOf(row),
+      key: older ? ValueKey('who_pays_earlier_${row.paymentId}') : keyOf(row),
       margin: margin ?? DS.insets(l: 18, t: 12, r: 18),
       padding: DS.sym(h: 14, v: 13),
       child: Column(

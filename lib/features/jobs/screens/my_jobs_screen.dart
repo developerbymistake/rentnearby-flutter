@@ -6,6 +6,7 @@ import '../../../config/app_insets.dart';
 import '../../../config/app_routes.dart';
 import '../../../controllers/plan_controller.dart';
 import '../../../widgets/app_loading_overlay.dart';
+import '../../../widgets/paged_footer.dart';
 import '../controllers/my_jobs_controller.dart';
 import '../models/my_job_model.dart';
 import '../widgets/jobs_ui.dart';
@@ -80,27 +81,34 @@ class _MyJobsScreenState extends State<MyJobsScreen> {
         return RefreshIndicator(
           color: _look.g2,
           onRefresh: _ctrl.load,
-          child: ListView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            padding: EdgeInsets.fromLTRB(0, 0, 0, DS.gv(24) + AppInsets.bottomViewPadding(context)),
-            children: [
-              if (page != null) ...[
-                if (page.items.isEmpty)
-                  ConstrainedBox(constraints: fill, child: Center(child: _empty(page)))
-                else
-                  for (var i = 0; i < page.items.length; i++)
-                    KitCardEntrance(
-                      key: ValueKey(page.items[i].id),
-                      index: i,
-                      child: MyJobCard(
-                        job: page.items[i],
-                        onTap: () => Get.toNamed(AppRoutes.jobDetail, arguments: {'id': page.items[i].id}),
-                        onClose: () => _close(page.items[i]),
-                      ),
-                    ),
-              ] else if (_ctrl.loadFailed.value)
-                ConstrainedBox(constraints: fill, child: Center(child: _failed())),
-            ],
+          child: PagedScrollTrigger(
+            controller: _ctrl.jobs,
+            child: Obx(() {
+              final jobs = _ctrl.jobs.items.toList();
+              return ListView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                padding: EdgeInsets.only(bottom: DS.gv(24) + AppInsets.bottomViewPadding(context)),
+                children: [
+                  if (page != null) ...[
+                    if (jobs.isEmpty && !_ctrl.jobs.hasMore)
+                      ConstrainedBox(constraints: fill, child: Center(child: _empty(page)))
+                    else
+                      for (var i = 0; i < jobs.length; i++)
+                        KitCardEntrance(
+                          key: ValueKey(jobs[i].id),
+                          index: i % 20,
+                          child: MyJobCard(
+                            job: jobs[i],
+                            onTap: () => Get.toNamed(AppRoutes.jobDetail, arguments: {'id': jobs[i].id}),
+                            onClose: () => _close(jobs[i]),
+                          ),
+                        ),
+                    PagedFooter(controller: _ctrl.jobs),
+                  ] else if (_ctrl.loadFailed.value)
+                    ConstrainedBox(constraints: fill, child: Center(child: _failed())),
+                ],
+              );
+            }),
           ),
         );
       },

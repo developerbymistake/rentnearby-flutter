@@ -6,6 +6,8 @@ import 'package:bakhli/features/explore/explore_route_names.dart';
 import 'package:bakhli/features/explore/home/destinations_store.dart';
 import 'package:bakhli/features/explore/search/explore_search_controller.dart';
 import 'package:bakhli/features/explore/search/explore_search_screen.dart';
+import 'package:bakhli/features/explore/search/place_search_logic.dart';
+import 'package:bakhli/features/trip/widgets/auto_scroll_rail.dart';
 import 'package:bakhli/features/explore/search/search_strings.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
@@ -42,12 +44,39 @@ Future<void> _drainToast(WidgetTester tester) async {
 
 void main() {
   setUp(() {
+    AutoScrollRail.debugDisabled = true;
     ArgsProbe.pushed.clear();
     t = FakeOutingTransport();
     t.when('GET', OutingPaths.destinations, (_) => envelope(_noPhotos(_x('destinations.json'))));
     store = DestinationsStore(repository: repoWith(t), userIdOf: () => 'user-1');
   });
-  tearDown(Get.reset);
+  tearDown(() {
+    AutoScrollRail.debugDisabled = false;
+    Get.reset();
+  });
+
+  testWidgets('a place (spot) picked on the place page sets its city and opens the results with the dates', (tester) async {
+    final c = ExploreSearchController()..setRange(DateTimeRange(start: DateTime(2030, 12, 11), end: DateTime(2030, 12, 26)));
+    await pumpPhone(
+      tester,
+      ExploreSearchScreen(controller: c, store: store),
+      toastHost: true,
+      pages: [GetPage(name: ExploreRouteNames.place, page: () => const _SpotPop()), probePage(ExploreRouteNames.results)],
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(ExploreSearchScreen.locationKey));
+    await tester.pumpAndSettle();
+    expect(c.city.value?.cityKey, nainital.cityKey);
+    final (name, args) = ArgsProbe.pushed.single;
+    expect(name, ExploreRouteNames.results);
+    expect(ExploreNav.cityOf(args)!.name, 'Nainital');
+    expect(ExploreNav.fromOf(args), DateTime(2030, 12, 11));
+  });
+
+  testWidgets('the destinations rail of the search page moves by itself, Home\'s does not ask to', (tester) async {
+    await _pump(tester);
+    expect(find.byType(AutoScrollRail), findsOneWidget);
+  });
 
   testWidgets('S2: title, line, Enter location, When / Any time, the destinations rail without a chevron, Search', (tester) async {
     await _pump(tester);
@@ -192,6 +221,25 @@ void main() {
     expect(PlanWho.everyone.wire, isNull);
   });
 
+}
+
+/// Stand-in place page: pops a spot of Nainital at once.
+class _SpotPop extends StatefulWidget {
+  const _SpotPop();
+
+  @override
+  State<_SpotPop> createState() => _SpotPopState();
+}
+
+class _SpotPopState extends State<_SpotPop> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => Get.back(result: const SpotPick(city: nainital, name: 'Naini Lake')));
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
 }
 
 /// Stand-in place page: pops Nainital at once.
