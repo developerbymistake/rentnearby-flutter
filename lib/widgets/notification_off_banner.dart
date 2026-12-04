@@ -21,6 +21,7 @@ class NotificationOffBanner extends StatefulWidget {
   static const String enquiriesBody = 'You will miss new enquiries until notifications are on.';
   static const String requestsBody = 'You will miss new requests until notifications are on.';
   static const String leadsBody = 'You will miss new leads until notifications are on.';
+  static const String travellerBody = 'You will miss replies and plan updates until notifications are on.';
   static const String action = 'Open settings';
 
   @override
@@ -55,7 +56,10 @@ class _NotificationOffBannerState extends State<NotificationOffBanner> with Widg
   }
 
   Future<void> _check() async {
-    final denied = await _ask();
+    var denied = false;
+    try {
+      denied = await _ask();
+    } catch (_) {}
     if (mounted && denied != _denied) setState(() => _denied = denied);
   }
 

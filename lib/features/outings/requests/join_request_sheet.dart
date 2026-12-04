@@ -9,6 +9,7 @@ import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_strings.dart';
 import 'requests_strings.dart';
+import '../../../services/notification_service.dart';
 
 /// Optional note before a join request. NOT referenced: the approved flow is one tap with `note: null` (R-U6); this sheet is
 /// kept (spec 2.7) for frame J1 if the owner approves it (OPEN 7). The caller passes the send call with the note.
@@ -53,6 +54,7 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
     switch (r) {
       case OutingOk<JoinResult>(:final value):
         Navigator.of(context).pop(value);
+        NotificationService.askAtGoodMoment();
       case OutingErr<JoinResult>(:final failure):
         setState(() => _error = failure is OutingOffline ? OutingStrings.offlineAction : OutingStrings.couldNotSend);
     }

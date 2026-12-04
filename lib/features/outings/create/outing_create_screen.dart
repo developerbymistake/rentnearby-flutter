@@ -28,6 +28,7 @@ import 'steps/size_step.dart';
 import 'steps/visibility_step.dart';
 import 'steps/when_step.dart';
 import 'steps/who_step.dart';
+import '../../../services/notification_service.dart';
 
 /// The create flow of plans and events (frames 1-9, E1-E9): the moved post wizard shell on the create kit.
 class OutingCreateScreen extends StatefulWidget {
@@ -128,6 +129,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     if (!mounted) return;
     unawaited(OutingNav.replaceWithPage<void>(tripId));
     if (invite == true) unawaited(OutingNav.openInviteFriends<void>(tripId));
+    NotificationService.askAtGoodMoment();
   }
 
   Future<void> _refused(OutingFailure f, JoinGender wanted) async {

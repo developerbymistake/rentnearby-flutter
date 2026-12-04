@@ -36,6 +36,7 @@ abstract final class StayOwnerSession {
     NotificationTypeKeys.stayApprovedWire,
     NotificationTypeKeys.stayRejectedWire,
     NotificationTypeKeys.planLimitsChangedWire,
+    NotificationTypeKeys.stayRemovedByAdminWire,
   };
 
   static String? _uid() => Get.isRegistered<AuthController>() ? Get.find<AuthController>().user.value?.id : null;
@@ -93,6 +94,11 @@ abstract final class StayOwnerSession {
     OwnerPushSync.register('${name}_home', (type, args) => StayOwnerHomeController.maybe?.reload());
     // end A2
     // A3 session
+    OwnerPushSync.register('${name}_jobs', (type, args) {
+      if (NotificationTypeKeys.jobsByAdmin.contains(type) && Get.isRegistered<MyJobsController>(tag: StayJobsTab.tag)) {
+        Get.find<MyJobsController>(tag: StayJobsTab.tag).load();
+      }
+    });
     StayOwnerDeps.reminderRow = () => const StayReminderRow();
     StayOwnerDeps.quietWeekBanner = () => const StayQuietWeekBanner();
     StayNoticeCopy.register();

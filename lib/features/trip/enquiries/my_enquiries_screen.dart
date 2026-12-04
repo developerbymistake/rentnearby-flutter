@@ -13,6 +13,7 @@ import '../utils/trip_format.dart';
 import 'my_enquiries_controller.dart';
 import 'similar_stays.dart';
 import 'traveller_enquiry_card.dart';
+import '../../../widgets/notification_off_banner.dart';
 
 class MyEnquiriesScreen extends StatefulWidget {
   const MyEnquiriesScreen({super.key});
@@ -130,6 +131,7 @@ class _MyEnquiriesScreenState extends State<MyEnquiriesScreen> {
               onBack: () => Get.back(),
               trailing: const ExcludeSemantics(child: Art3D(asset: ListingArt.clipboard, size: 52)),
             ),
+            const NotificationOffBanner(body: NotificationOffBanner.travellerBody),
             _pills(),
             Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: Obx(_body))),
           ],

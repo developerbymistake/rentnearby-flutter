@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
+import '../../../services/notification_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../data/outing_errors.dart';
@@ -96,6 +97,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
     setState(() => _busy = false);
     switch (r) {
       case OutingOk<JoinResult>(:final value):
+        NotificationService.askAtGoodMoment();
         SocialMeController.maybe?.invalidate();
         if (value.joined) {
           AppToast.success(OutingStrings.youJoined(p.outing.kind));

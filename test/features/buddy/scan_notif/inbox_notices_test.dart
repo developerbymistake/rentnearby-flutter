@@ -271,7 +271,7 @@ void main() {
     final c = Get.find<NotificationController>();
     final calls = repo.unreadCalls;
     repo.unread = 2;
-    c.applyLiveNotification({'id': 'p1', 'type': 'buddy_request_received', 'title': 'Push title', 'body': 'Push body'});
+    c.applyLiveNotification({'id': 'p1', 'type': 'friend_request_received', 'title': 'Push title', 'body': 'Push body'});
     await t.pump();
     expect(c.notifications.length, 1);
     expect(find.text('Push title'), findsNothing);

@@ -36,6 +36,7 @@ import '../utils/app_date_format.dart';
 import '../utils/app_toast.dart';
 import '../utils/notification_visuals.dart';
 import '../widgets/empty_section_line.dart';
+import '../widgets/notification_off_banner.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -333,6 +334,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           onSettings: () => Get.toNamed(AppRoutes.notificationSettings),
           onMarkAll: _markAll,
         ),
+        const NotificationOffBanner(body: NotificationOffBanner.travellerBody),
         _TravellerChips(chip: chip, onPick: _pick),
         if (switch (chip) {
           NoticeChip.all => merged.isNotEmpty,

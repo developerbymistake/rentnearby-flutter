@@ -159,9 +159,9 @@ class NotificationHubService extends GetxService implements TaxiRequestRealtime 
         Get.find<AuthController>().refreshProfile();
       } else if (data['type'] == NotificationTypeKeys.profilePhotoRemoved) {
         Get.find<AuthController>().refreshProfile();
-      } else if (data['type'] == NotificationTypeKeys.stayApproved || data['type'] == NotificationTypeKeys.stayRejected) {
+      } else if (NotificationTypeKeys.refreshesStayStatus(data['type'])) {
         StayStatusSync.onReviewResult();
-      } else if (data['type'] == NotificationTypeKeys.taxiApproved || data['type'] == NotificationTypeKeys.taxiRejected) {
+      } else if (NotificationTypeKeys.refreshesTaxiStatus(data['type'])) {
         TaxiStatusSync.onReviewResult();
       }
     } catch (_) {}

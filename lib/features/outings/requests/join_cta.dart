@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../config/app_routes.dart';
 import '../../../design/design.dart';
+import '../../../services/notification_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../data/outing_errors.dart';
@@ -147,6 +148,7 @@ class _JoinCtaState extends State<JoinCta> {
     setState(() => _busy = false);
     switch (r) {
       case OutingOk<JoinResult>(:final value):
+        NotificationService.askAtGoodMoment();
         _clientRequestId = const Uuid().v4();
         if (value.joined) {
           AppToast.success(OutingStrings.youJoined(_kind));

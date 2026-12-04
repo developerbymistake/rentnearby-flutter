@@ -41,7 +41,7 @@ void main() {
       final s = BuddyLive.sharedTrips.value;
       final e = BuddyLive.expenses(trip).value;
       final v = BuddyLive.tripView(trip).value;
-      BuddyPushSync.onPush('buddy_request_received', '/buddies', {'tab': 'requests'});
+      BuddyPushSync.onPush('friend_request_received', '/buddies', {'tab': 'requests'});
       BuddyPushSync.onPush('trip_payment_said_paid', '/trip-expenses', {'tripId': trip, 'tab': 'balances'});
       BuddyPushSync.onPush('trip_expenses_updated', '/trip-expenses', {'tripId': trip});
       BuddyPushSync.onPush('chat_message', null, null);

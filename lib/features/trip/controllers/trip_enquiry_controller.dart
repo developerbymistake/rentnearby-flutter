@@ -12,6 +12,7 @@ import '../models/trip_shortlist_model.dart';
 import '../trip_strings.dart';
 import '../trip_strings_enquiry_simple.dart';
 import '../trip_strings_v2_find.dart';
+import '../../../services/notification_service.dart';
 
 class TripEnquiryController extends GetxController {
   static TripEnquiryController get to =>
@@ -178,6 +179,7 @@ class TripEnquiryController extends GetxController {
     if (batch != null) {
       _applyToPlan(batch.items);
       _changed(batch.items);
+      NotificationService.askAtGoodMoment();
     }
     return batch;
   }
@@ -222,6 +224,7 @@ class TripEnquiryController extends GetxController {
     if (batch != null) {
       _applyToPlan(batch.items);
       _changed(batch.items);
+      NotificationService.askAtGoodMoment();
     }
     return batch;
   }

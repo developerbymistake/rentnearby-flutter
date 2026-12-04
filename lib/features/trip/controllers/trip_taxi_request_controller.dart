@@ -11,6 +11,7 @@ import '../data/trip_enquiry_repository.dart';
 import '../models/taxi_request_models.dart';
 import '../utils/taxi_request_form.dart';
 import '../utils/taxi_result.dart';
+import '../../../services/notification_service.dart';
 
 enum TaxiAction { places, send, cancelLegacy, load, loadTrip, cancel, changePickup, askMore, select, notAgreed, endTrip, rate }
 
@@ -192,6 +193,7 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
         paused.value = false;
         legacyRows.clear();
         apply(value);
+        NotificationService.askAtGoodMoment();
       case TaxiAlreadyActive<TaxiRequest>(:final requestId):
         _clientRequestId = null;
         if (requestId != null) await _fetch(requestId);

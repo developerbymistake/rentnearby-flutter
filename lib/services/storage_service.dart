@@ -23,6 +23,9 @@ class StorageService {
 
   static String? getToken() => _cachedToken;
 
+  /// Straight from secure storage: a long lived background isolate holds a stale cache.
+  static Future<String?> readSessionToken() => _secureStorage.read(key: AppConstants.tokenKey);
+
   static Future<void> saveToken(String token) async {
     _cachedToken = token;
     await _secureStorage.write(key: AppConstants.tokenKey, value: token);
@@ -235,6 +238,18 @@ class StorageService {
 
   static void clearNotifPromptDismissedAt() =>
       _box.remove(AppConstants.notifPromptDismissedKey);
+
+  static const String _permissionAskCountKey = 'notif_permission_asks';
+  static const String _permissionAskedAtKey = 'notif_permission_asked_at';
+
+  static int getPermissionAskCount() => _box.read<int>(_permissionAskCountKey) ?? 0;
+
+  static DateTime? getPermissionAskedAt() => DateTime.tryParse(_box.read<String>(_permissionAskedAtKey) ?? '');
+
+  static void savePermissionAsk(int count, DateTime at) {
+    _box.write(_permissionAskCountKey, count);
+    _box.write(_permissionAskedAtKey, at.toIso8601String());
+  }
 
   static void saveInstallReferrerConsumed() =>
       _box.write(AppConstants.installReferrerConsumedKey, true);

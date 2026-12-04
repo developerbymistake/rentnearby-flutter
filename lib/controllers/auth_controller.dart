@@ -9,6 +9,7 @@ import '../models/user_model.dart';
 import '../repositories/user_repository.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
+import '../services/pending_logout.dart';
 import '../services/storage_service.dart';
 import '../config/app_routes.dart';
 import '../config/app_tabs.dart';
@@ -503,12 +504,16 @@ class AuthController extends GetxController {
     final buddyUserId = user.value?.id;
     final bearer = StorageService.getToken();
     final explicit = reason == LogoutReason.explicitLogout;
-    try {
-      NotificationService.to.clearToken(unregister: explicit, bearer: bearer);
-    } catch (_) {}
+    // Stored before any network call, then retried until the server answers.
     if (explicit && bearer != null) {
-      unawaited(ApiService.sendAs('POST', '/auth/logout', bearer: bearer, data: const {}).catchError((_) {}));
+      try {
+        await PendingLogout.instance.add(bearer, buddyUserId).timeout(hubDisconnectTimeout);
+      } catch (_) {}
+      unawaited(PendingLogout.instance.flush());
     }
+    try {
+      NotificationService.to.clearToken();
+    } catch (_) {}
     try {
       unawaited(NotificationService.to.clearDistrictTopic().catchError((_) {}));
     } catch (_) {}

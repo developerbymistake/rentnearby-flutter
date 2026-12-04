@@ -54,6 +54,8 @@ const _driverTypes = [
   'taxi_rings_missed',
   'TaxiTripEnded',
   'taxi_trip_ended',
+  'TaxiSelectionMissed',
+  'taxi_selection_missed',
 ];
 
 Map<String, dynamic> _sample(String name) =>

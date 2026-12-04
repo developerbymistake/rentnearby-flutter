@@ -76,8 +76,12 @@ void main() {
     final handler = src.substring(start, src.indexOf('\n}\n', start));
     expect(handler, contains('TaxiRingPush.tryParse(message.data)'));
     expect(handler, contains('createNotificationChannel(TaxiRingNotification.ringChannelFor(ring.role))'));
-    expect(handler, contains('TaxiRingService.withPlugin(plugin).handle(message.data)'));
-    expect(handler.indexOf('TaxiRingPush.tryParse'), lessThan(handler.indexOf('EnquiryNudgePush.tryParse')));
+    expect(handler, contains('PushDraw.background(message.data'));
+    expect(handler, contains('rings: () => TaxiRingService.withPlugin(plugin)'));
+    // The ring branch comes before the nudge in the shared background draw.
+    final draw = _read('lib/services/push_draw.dart');
+    expect(draw, contains('await rings().handle(data)'));
+    expect(draw.indexOf('TaxiRingPush.tryParse'), lessThan(draw.indexOf('EnquiryNudgePush.tryParse')));
   });
 
   test('the native lock screen launch accepts both ring payloads and nothing else', () {

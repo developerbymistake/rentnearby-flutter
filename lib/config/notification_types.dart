@@ -30,6 +30,8 @@ class NotificationTypeKeys {
   static const String taxiRateDriverWire = 'taxi_rate_driver';
   static const String taxiTripEnded = 'TaxiTripEnded';
   static const String taxiTripEndedWire = 'taxi_trip_ended';
+  static const String taxiChooseDriver = 'TaxiChooseDriver';
+  static const String taxiChooseDriverWire = 'taxi_choose_driver';
 
   // Hub events carry the type constant, FCM pushes the wire value.
   static const Set<String> travellerTaxi = {
@@ -47,6 +49,8 @@ class NotificationTypeKeys {
     taxiRateDriverWire,
     taxiTripEnded,
     taxiTripEndedWire,
+    taxiChooseDriver,
+    taxiChooseDriverWire,
   };
 
   static bool isTravellerTaxi(String? type) => type != null && travellerTaxi.contains(type);
@@ -63,6 +67,8 @@ class NotificationTypeKeys {
   static const String taxiBookingCancelledWire = 'taxi_booking_cancelled';
   static const String taxiRingsMissed = 'TaxiRingsMissed';
   static const String taxiRingsMissedWire = 'taxi_rings_missed';
+  static const String taxiSelectionMissed = 'TaxiSelectionMissed';
+  static const String taxiSelectionMissedWire = 'taxi_selection_missed';
 
   static const Set<String> driverTaxi = {
     taxiRequestRingWire,
@@ -79,6 +85,8 @@ class NotificationTypeKeys {
     taxiRingsMissedWire,
     taxiTripEnded,
     taxiTripEndedWire,
+    taxiSelectionMissed,
+    taxiSelectionMissedWire,
   };
 
   static bool isDriverTaxi(String? type) => type != null && driverTaxi.contains(type);
@@ -96,6 +104,10 @@ class NotificationTypeKeys {
   static const String ownerMorningReminderWire = 'owner_morning_reminder';
   static const String plansStartingWire = 'plans_starting';
   static const String ownerBookingTomorrowWire = 'owner_booking_tomorrow';
+  static const String driverPhotoRemovedWire = 'driver_photo_removed';
+  static const String stayRemovedByAdminWire = 'stay_removed_by_admin';
+  static const String taxiRemovedByAdminWire = 'taxi_removed_by_admin';
+  static const Set<String> jobsByAdmin = {'stay_job_closed_by_admin', 'stay_job_removed_by_admin'};
 
   static const Set<String> ownerShared = {
     festivalReminderWire,
@@ -112,14 +124,25 @@ class NotificationTypeKeys {
     stayApprovedWire,
     stayRejectedWire,
     stayEnquiryRingMissedWire,
+    stayRemovedByAdminWire,
+    ...jobsByAdmin,
   };
 
   static const Set<String> ownerTaxi = {
     ...ownerShared,
     taxiApprovedWire,
     taxiRejectedWire,
+    driverPhotoRemovedWire,
+    taxiRemovedByAdminWire,
     ...driverTaxi,
   };
+
+  static const Set<String> _stayStatus = {stayApprovedWire, stayRejectedWire, stayRemovedByAdminWire};
+  static const Set<String> _taxiStatus = {taxiApprovedWire, taxiRejectedWire, driverPhotoRemovedWire, taxiRemovedByAdminWire};
+
+  // Takes the FCM wire value or the hub's type constant.
+  static bool refreshesStayStatus(Object? type) => type is String && _stayStatus.contains(toWire(type));
+  static bool refreshesTaxiStatus(Object? type) => type is String && _taxiStatus.contains(toWire(type));
 
   static const Set<String> opensOwnerHome = {
     stayApprovedWire,

@@ -169,9 +169,15 @@ void main() {
 
     test('background_end_is_recorded_before_returning', () {
       final source = File('lib/services/notification_service.dart').readAsStringSync();
-      final record = source.indexOf('await TaxiRingEndedLog.record(ring.offerId');
-      expect(record, greaterThan(source.indexOf('await GetStorage.init();')));
-      expect(record, lessThan(source.indexOf('final result = await TaxiRingService.withPlugin(plugin).handle')));
+      // Storage is ready before the shared draw, which records the end (handle) before it draws it.
+      expect(source.indexOf('await GetStorage.init();'), greaterThan(-1));
+      expect(source.indexOf('await GetStorage.init();'), lessThan(source.indexOf('await PushDraw.background(')));
+      final draw = File('lib/services/push_draw.dart').readAsStringSync();
+      final handle = draw.indexOf('await rings().handle(data)');
+      expect(handle, greaterThan(-1));
+      expect(handle, lessThan(draw.indexOf('await generic(notifier, data);')));
+      final service = File('lib/services/taxi_ring_service.dart').readAsStringSync();
+      expect(service, contains('await TaxiRingEndedLog.record(push.offerId, now);'));
       expect(source, contains('case TaxiRingOutcome.alreadyEnded:'));
     });
   });
@@ -501,8 +507,11 @@ void main() {
     final a = TaxiRingNotification.endDetails(push).android!;
     expect(a.channelId, 'taxi_request_updates_v1');
     expect(a.tag, (sample['android'] as Map)['tag']);
+    // The foreground path draws through the shared PushDraw, which uses those details for a ring end.
     final source = File('lib/services/notification_service.dart').readAsStringSync();
-    expect(source, contains('notificationDetails: TaxiRingNotification.endDetails(ring)'));
+    expect(source, contains('await PushDraw.generic(_notifier, data);'));
+    final draw = File('lib/services/push_draw.dart').readAsStringSync();
+    expect(draw, contains('TaxiRingNotification.endDetails(ring)'));
   });
 
   test('background_ack_is_capped', () async {
@@ -511,8 +520,11 @@ void main() {
     await TaxiRingAckClient.within(never.future, limit: const Duration(milliseconds: 50));
     expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
     expect(TaxiRingAckClient.overallTimeout, const Duration(seconds: 9));
+    // The background handler hands the ring to the shared draw, which waits for the capped ack.
     final source = File('lib/services/notification_service.dart').readAsStringSync();
-    expect(source, contains('await TaxiRingAckClient.within(result.ack);'));
+    expect(source, contains('await PushDraw.background('));
+    final draw = File('lib/services/push_draw.dart').readAsStringSync();
+    expect(draw, contains('await TaxiRingAckClient.within(result.ack);'));
   });
 
   test('chat_pushes_are_untouched', () async {
@@ -524,11 +536,16 @@ void main() {
     expect(result.outcome, TaxiRingOutcome.ignored);
     expect(h.events, isEmpty);
 
+    // Ring first, chat only with a conversation id, in the background draw and in the foreground path.
+    final draw = File('lib/services/push_draw.dart').readAsStringSync();
+    final conversation = draw.indexOf('final conversationId = conversationOf(data);');
+    expect(draw.indexOf('TaxiRingPush.tryParse(data)'), greaterThan(-1));
+    expect(draw.indexOf('TaxiRingPush.tryParse(data)'), lessThan(conversation));
+    expect(draw.indexOf('if (conversationId != null) {'), greaterThan(conversation));
     final source = File('lib/services/notification_service.dart').readAsStringSync();
-    expect(source, contains("final conversationId = message.data['conversation_id'] as String?;"));
-    expect(source, contains('if (conversationId == null) return; // not a chat push'));
-    expect(source.indexOf('TaxiRingPush.tryParse(message.data)'),
-        lessThan(source.indexOf("final conversationId = message.data['conversation_id']")));
+    final ring = source.indexOf('await _handleForegroundRing(data)');
+    expect(ring, greaterThan(-1));
+    expect(ring, lessThan(source.indexOf('final conversationId = PushDraw.conversationOf(data);')));
   });
 
   test('unknown_kind_is_ignored', () async {

@@ -52,4 +52,10 @@ void main() {
     expect(channel.contains('addJavascriptInterface'), isFalse);
     expect(channel.contains('enableSlowWholeDocumentDraw'), isFalse);
   });
+
+  test('the base FirebaseMessagingService is not declared, so it cannot shadow the plugin service', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, isNot(contains('com.google.firebase.messaging.FirebaseMessagingService')));
+    expect(manifest, isNot(contains('com.google.firebase.MESSAGING_EVENT')));
+  });
 }

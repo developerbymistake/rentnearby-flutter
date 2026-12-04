@@ -1,8 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:get/get.dart';
-import '../controllers/report_controller.dart';
+import '../features/buddy/buddies/data/buddies_api.dart';
+import '../features/buddy/buddies/models/buddy_models.dart';
+import '../features/buddy/shared/buddy_result.dart';
 import '../features/trip/data/trip_enquiry_repository.dart';
 import '../features/trip/models/trip_enquiry_model.dart';
 import '../features/trip/trip_strings.dart';
@@ -11,34 +12,35 @@ import '../utils/dio_error_mapper.dart';
 import '../utils/input_formatters.dart';
 
 class TripReportTravellerSheet {
-  static Future<bool> show(BuildContext context, {required TripEnquiryModel enquiry}) async {
-    final sent = await SheetFrame.show<bool>(context, builder: (_) => _ReportBody(enquiry: enquiry));
+  static Future<bool> show(BuildContext context, {required TripEnquiryModel enquiry, BuddiesApi api = const BuddiesApi()}) async {
+    final sent = await SheetFrame.show<bool>(context, builder: (_) => _ReportBody(enquiry: enquiry, api: api));
     return sent == true;
   }
 }
 
 class _ReportBody extends StatefulWidget {
-  const _ReportBody({required this.enquiry});
+  const _ReportBody({required this.enquiry, required this.api});
 
   final TripEnquiryModel enquiry;
+  final BuddiesApi api;
 
   @override
   State<_ReportBody> createState() => _ReportBodyState();
 }
 
 class _ReportBodyState extends State<_ReportBody> {
-  final _ctrl = Get.isRegistered<ReportController>() ? Get.find<ReportController>() : Get.put(ReportController());
   static const int _detailsMax = 500;
 
   final _details = TextEditingController();
   String? _reasonId;
+  List<ReportReason> _reasons = const [];
   bool _loading = false;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    if (_ctrl.reportReasons.isEmpty) _loadReasons();
+    _loadReasons();
   }
 
   @override
@@ -49,8 +51,13 @@ class _ReportBodyState extends State<_ReportBody> {
 
   Future<void> _loadReasons() async {
     setState(() => _loading = true);
-    await _ctrl.loadReportReasons();
-    if (mounted) setState(() => _loading = false);
+    // Person reasons (scope=User): the report is about the traveller, not a listing.
+    final result = await widget.api.reportReasons();
+    if (!mounted) return;
+    setState(() {
+      if (result is BuddyOk<List<ReportReason>>) _reasons = result.value;
+      _loading = false;
+    });
   }
 
   Future<void> _submit() async {
@@ -92,39 +99,33 @@ class _ReportBodyState extends State<_ReportBody> {
       tone: _tone,
       grip: true,
       footnote: _reasonId == null ? TripStrings.pickReason : TripStrings.reportFooter,
-      footer: Obx(() {
-        final hasReasons = _ctrl.reportReasons.isNotEmpty;
-        return GradientPillButton(
-          tone: _tone,
-          label: TripStrings.sendReport,
-          loading: _saving,
-          enabled: _reasonId != null && hasReasons,
-          offColor: DesignColors.progressTrack,
-          offLabelColor: Form3D.todoText,
-          onTap: _reasonId == null || _saving || !hasReasons ? null : _submit,
-        );
-      }),
+      footer: GradientPillButton(
+        tone: _tone,
+        label: TripStrings.sendReport,
+        loading: _saving,
+        enabled: _reasonId != null && _reasons.isNotEmpty,
+        offColor: DesignColors.progressTrack,
+        offLabelColor: Form3D.todoText,
+        onTap: _reasonId == null || _saving || _reasons.isEmpty ? null : _submit,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ArtSheetBody(title: TripStrings.reportTraveller, art: ListingArt.roundPushpin, body: name == null || name.isEmpty ? null : name),
           Gap.v(12),
-          Obx(() {
-            final reasons = _ctrl.reportReasons;
-            if (reasons.isEmpty) return _reasonsEmpty();
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (var i = 0; i < reasons.length; i++)
-                BigOptionRow(
-                  title: reasons[i].name,
-                  leading: ExcludeSemantics(child: Art3D(asset: _arts[i % _arts.length], size: 32, shadowBlur: 3, shadowOffset: const Offset(2, 3))),
-                  compact: true,
-                  outlined: true,
-                  check: true,
-                  selected: _reasonId == reasons[i].id,
-                  onTap: _saving ? null : () => setState(() => _reasonId = reasons[i].id),
-                ),
-            ]);
-          }),
+          if (_reasons.isEmpty)
+            _reasonsEmpty()
+          else
+            for (var i = 0; i < _reasons.length; i++)
+              BigOptionRow(
+                title: _reasons[i].name,
+                leading: ExcludeSemantics(child: Art3D(asset: _arts[i % _arts.length], size: 32, shadowBlur: 3, shadowOffset: const Offset(2, 3))),
+                compact: true,
+                outlined: true,
+                check: true,
+                selected: _reasonId == _reasons[i].id,
+                onTap: _saving ? null : () => setState(() => _reasonId = _reasons[i].id),
+              ),
           PillField(
             tone: _tone,
             controller: _details,

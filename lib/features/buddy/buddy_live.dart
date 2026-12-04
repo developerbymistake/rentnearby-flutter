@@ -35,8 +35,8 @@ abstract final class BuddyLive {
 }
 
 abstract final class BuddyWireTypes {
-  static const String buddyRequestReceived = 'buddy_request_received';
-  static const String buddyRequestAccepted = 'buddy_request_accepted';
+  static const String buddyRequestReceived = 'friend_request_received';
+  static const String buddyRequestAccepted = 'friend_request_accepted';
   static const String tripInvite = 'trip_invite';
   static const String tripMemberJoined = 'trip_member_joined';
   static const String tripPlanUpdated = 'trip_plan_updated';

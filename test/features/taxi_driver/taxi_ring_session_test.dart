@@ -244,9 +244,11 @@ void main() {
     final ring = File('lib/services/taxi_ring_service.dart').readAsStringSync();
     expect(ring, contains('driverSession: TaxiRingSession.accepts,'));
     final source = File('lib/services/notification_service.dart').readAsStringSync();
+    // Background: the session is loaded before the shared draw gets the ring service (a ring end is drawn there too).
     final init = source.indexOf('await StorageService.init();');
-    expect(init, greaterThan(source.indexOf('if (ring.kind == TaxiRingKind.end)')));
-    expect(init, lessThan(source.indexOf('final result = await TaxiRingService.withPlugin(plugin).handle')));
+    expect(init, greaterThan(-1));
+    expect(init, lessThan(source.indexOf('await PushDraw.background(')));
+    expect(source, contains('rings: () => TaxiRingService.withPlugin(plugin)'));
     expect(source, contains('final result = await TaxiRingService.withPlugin(_localNotifications).handle(data);'));
   });
 }

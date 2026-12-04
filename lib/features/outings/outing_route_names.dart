@@ -43,4 +43,7 @@ abstract final class OutingRouteArgs {
   static const String chip = 'chip';
   static const String code = 'code';
   static const String purpose = 'purpose';
+
+  // Server push args carry "true" as a string, in-app navigation a bool.
+  static bool opensRequests(Map<dynamic, dynamic>? args) => args?[openRequests] == true || args?[openRequests] == 'true';
 }
