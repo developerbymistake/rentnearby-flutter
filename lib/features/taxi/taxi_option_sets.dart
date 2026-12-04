@@ -118,7 +118,6 @@ class TaxiOptionSets {
 
   static String tripReplyLabelText(String label) => switch (label) {
         'new' => 'New to trips',
-        'app' => 'Replies in app',
         'phone' => 'Mostly on phone',
         _ => '',
       };

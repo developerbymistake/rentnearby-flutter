@@ -533,6 +533,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 600));
       await _snap(t, 'my_close');
       expect(find.text('Close this job?'), findsOneWidget);
+      expect(find.descendant(of: find.byType(Dialog3D), matching: find.byType(Art3D)), findsNothing);
       await t.tap(find.text('Cancel'));
       await t.pump(const Duration(milliseconds: 600));
       debugDisableShadows = true;

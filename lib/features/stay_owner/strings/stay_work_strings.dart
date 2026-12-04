@@ -145,7 +145,7 @@ abstract final class StayWorkStrings {
   static const foodAndStay = 'Food and stay given';
   static const shownOnJobCard = 'Shown on the job card';
   static const closeJobTitle = 'Close this job?';
-  static const closeJobBody = 'A closed job cannot be opened again. It frees a slot for a new post.';
+  static const closeJobBody = "It will stop showing. You can't reopen it.";
   static const closeJob = 'Close job';
   static const jobSaved = 'Saved';
   static const noJobs = 'No jobs yet';

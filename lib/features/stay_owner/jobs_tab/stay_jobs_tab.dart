@@ -81,7 +81,7 @@ class _StayJobsTabState extends State<StayJobsTab> {
         primaryLabel: StayWorkStrings.closeJob,
         onPrimary: () => Navigator.of(c).pop(true),
         primaryDanger: true,
-        secondaryLabel: StayWorkStrings.keep,
+        secondaryLabel: 'Cancel',
         onSecondary: () => Navigator.of(c).pop(false),
         familyCorner: true,
         tight: true,

@@ -187,10 +187,10 @@ void main() {
     await t.tap(find.text('Close'));
     await _settle(t);
     expect(find.text('Close this job?'), findsOneWidget);
-    expect(find.text('A closed job cannot be opened again. It frees a slot for a new post.'), findsOneWidget);
+    expect(find.text("It will stop showing. You can't reopen it."), findsOneWidget);
     expect(find.text('Close job'), findsOneWidget);
     expect(find.descendant(of: find.byType(Dialog3D), matching: find.byType(Art3D)), findsNothing);
-    await t.tap(find.text('Keep'));
+    await t.tap(find.text('Cancel'));
     await _settle(t);
     expect(find.text('Close this job?'), findsNothing);
   });

@@ -25,6 +25,7 @@ class MyJobCard extends StatelessWidget {
         content: "It will stop showing. You can't reopen it.",
         cancelLabel: 'Cancel',
         confirmLabel: 'Close job',
+        art: null,
       );
 
   @override

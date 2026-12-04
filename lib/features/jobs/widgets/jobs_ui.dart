@@ -305,7 +305,7 @@ Future<bool> showJobsConfirm(
   required String content,
   required String cancelLabel,
   required String confirmLabel,
-  String art = ListingArt.luggage,
+  String? art = ListingArt.luggage,
 }) async {
   final ok = await Dialog3D.show<bool>(
     context,

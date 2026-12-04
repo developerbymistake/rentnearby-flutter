@@ -261,7 +261,7 @@ class DeepLinkService extends GetxService {
     }
   }
 
-  /// Same searchPinOverride mechanism `ExploreLocationSearchMixin.beginSearchOverride()`
+  /// Same searchPinOverride mechanism `LocationController.beginSearchOverride()`
   /// uses for manual location search, so Explore's map is already centered on the shared
   /// listing without the user having to search for it again. Fire-and-forget relative to
   /// navigation above — a failure here must never block opening the listing itself.

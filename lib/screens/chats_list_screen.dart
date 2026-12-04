@@ -333,10 +333,17 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         final states = [for (final l in lists) l.state.value];
         final hasMore = convMore || lists.any((l) => l.hasMore);
         final failedPages = [for (final l in lists) if (l.hasMore && l.moreFailed.value) l];
-        final moreFailed = convFailed || failedPages.isNotEmpty;
+        // A filtered source whose first page failed while others answered is a failed page too.
+        final downLists = [for (final l in lists) if (searching && _down(l.state.value)) l];
+        final convMissing = searching && convDown;
+        final moreFailed = convFailed || failedPages.isNotEmpty || convMissing || downLists.isNotEmpty;
         final loadingMore = convBusy || [for (final l in lists) l.loadingMore.value].contains(true);
         void retry() {
           if (convFailed) searching ? _ctrl.loadMoreFound() : _ctrl.loadMoreConversations();
+          if (convMissing) _ctrl.loadFound();
+          for (final l in downLists) {
+            rooms!.load(l.bucket);
+          }
           for (final l in failedPages) {
             searching ? rooms!.loadMoreFound(l.bucket) : rooms!.loadMore(l.bucket);
           }

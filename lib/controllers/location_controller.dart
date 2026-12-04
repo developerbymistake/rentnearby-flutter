@@ -188,7 +188,7 @@ class LocationController extends GetxController {
   }
 
   // ── Location-search session API ─────────────────────────────────────────
-  // Used by ExploreLocationSearchMixin (Stay and Taxi) — kept here so all
+  // Used by the Nearby place search and shared links — kept here so all
   // screens share one session, one snapshot, and one generation counter,
   // rather than each screen tracking its own (which would let cancelling
   // from one screen fail to restore a manual browse made from the other).

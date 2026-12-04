@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// The one and only "is this tour step's target actually showing right now"
-/// check — mounted alone isn't enough (LocationPill
-/// renders zero-size while its data is still resolving).
+/// check — mounted alone isn't enough (a target can
+/// render zero-size while its data is still resolving).
 bool isTourTargetReady(GlobalKey key) {
   final ctx = key.currentContext;
   if (ctx == null) return false;

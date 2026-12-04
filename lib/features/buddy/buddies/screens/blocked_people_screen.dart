@@ -86,7 +86,7 @@ class _BlockedSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(12), const PersonListCard(children: [SkeletonListRow()])],
+          for (var i = 0; i < 4; i++) ...[if (i > 0) Gap.v(12), const PersonListCard(children: [SkeletonListRow()])],
         ],
       );
 }

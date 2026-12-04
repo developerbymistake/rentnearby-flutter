@@ -203,8 +203,8 @@ class TaxiPayBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
-        padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(12), DS.s(18), DS.s(14) + MediaQuery.paddingOf(context).bottom),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(16))), boxShadow: DS.shadows(TaxiOwnerLook.bar)),
+        padding: EdgeInsets.fromLTRB(DS.s(16), DS.s(12), DS.s(16), DS.s(14) + MediaQuery.paddingOf(context).bottom),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(24))), boxShadow: DS.shadows(const [BoxShadow(color: Color(0x1F1E3A8A), offset: Offset(0, -4), blurRadius: 16)])),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,9 +212,9 @@ class TaxiPayBar extends StatelessWidget {
             const ToastDock(),
             Row(
               children: [
-                Image.asset(ListingArt.moneyBag, width: DS.s(40), height: DS.s(40)),
-                Gap.h(12),
-                Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w600, Ink3D.sub, height: 1.4, letterSpacing: 0))),
+                Image.asset(ListingArt.moneyBag, width: DS.s(34), height: DS.s(34)),
+                Gap.h(10),
+                Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w600, Ink3D.body, height: 1.4, letterSpacing: 0))),
               ],
             ),
           ],

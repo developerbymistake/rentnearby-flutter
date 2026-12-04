@@ -570,7 +570,9 @@ class StayEntryFormState extends State<StayEntryForm> {
     );
   }
 
-  Widget _blockBody() {
+  Widget _blockBody() => PillFieldOutline(child: _blockColumn());
+
+  Widget _blockColumn() {
     final red = blockError != StayBlockError.none && !datesChangedSinceError;
     final blocks = c.meter(StayMeterKeys.blocks);
     final editMode = widget.existingBlock != null;
