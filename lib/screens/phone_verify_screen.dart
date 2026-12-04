@@ -146,7 +146,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
         title: _isChange ? 'Number Changed!' : 'Phone Verified!',
         body: _isChange
             ? 'Your mobile number has been updated to +91 ${_phoneCtrl.text}. All future OTPs will be sent to this number.'
-            : 'Your mobile number +91 ${_phoneCtrl.text} is now verified. You can post listings on RentNearby.',
+            : 'Your mobile number +91 ${_phoneCtrl.text} is now verified.',
         primaryLabel: 'Continue',
         onPrimary: () => Navigator.pop(dialogContext),
       ),
@@ -240,7 +240,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
             tone: _tone,
             art: ListingArt.key,
             title: _isChange ? 'Change Number' : 'Verify Mobile',
-            subtitle: _isChange ? 'Enter your new mobile number' : 'Required to post listings',
+            subtitle: _isChange ? 'Enter your new mobile number' : 'Add your mobile number',
             smallTitle: true,
             onBack: _back,
           ),

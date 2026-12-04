@@ -338,7 +338,9 @@ void main() {
     });
 
     testWidgets('frame V2', (t) async {
-      kit.t.when('GET', OutingPaths.inviteLink(tripId), (_) => envelope(sample('invite_link.json')));
+      // The sheet prints days left from today, so the sample's fixed date would change the picture.
+      final expiry = DateTime.now().toUtc().add(const Duration(days: 6, hours: -1)).toIso8601String();
+      kit.t.when('GET', OutingPaths.inviteLink(tripId), (_) => envelope({...sample('invite_link.json'), 'expiresAt': expiry}));
       await pumpRequests(t, SheetHost(open: (c) => InviteLinkSheet.show(c, tripId, seats: 6, repo: kit.reads)));
       await openHost(t);
       await expectLater(find.byKey(InviteLinkSheet.sheetKey), matchesGoldenFile(golden('V2')));

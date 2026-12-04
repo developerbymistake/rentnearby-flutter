@@ -109,7 +109,7 @@ void main() {
 
         for (final change in [false, true]) {
           final name = change ? 'Change Number' : 'Verify Mobile';
-          final sub = change ? 'Enter your new mobile number' : 'Required to post listings';
+          final sub = change ? 'Enter your new mobile number' : 'Add your mobile number';
 
           testWidgets('$name phone card below band $tag', (t) async {
             await _open(t, const PhoneVerifyScreen(), size, scale, args: {'isChange': change});

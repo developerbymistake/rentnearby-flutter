@@ -113,6 +113,14 @@ Future<void> _settle(WidgetTester t) async {
   }
 }
 
+// The picked file is read and checked with real I/O, which a loaded machine finishes after the fixed settle.
+Future<void> _settleUntil(WidgetTester t, bool Function() done) async {
+  for (var i = 0; i < 40 && !done(); i++) {
+    await _settle(t);
+  }
+  await _settle(t);
+}
+
 void main() {
   late Directory dir;
   late ImagePickerPlatform before;
@@ -180,7 +188,7 @@ void main() {
     await t.tap(find.text(TaxiPhotoStrings.change).first);
     await _settle(t);
     await t.tap(find.text('Choose from Gallery'));
-    await _settle(t);
+    await _settleUntil(t, () => find.text(TaxiPhotoStrings.meter(4, 4)).evaluate().isNotEmpty);
     expect(find.text(TaxiPhotoStrings.meter(4, 4)), findsOneWidget);
     await t.tap(find.text('Save'));
     await _settle(t);
@@ -266,7 +274,7 @@ void main() {
     final c = install(_live(3), uploadLimit: true);
     await pumpHubButton(t, 3);
     await t.tap(find.text('Choose from Gallery'));
-    await _settle(t);
+    await _settleUntil(t, () => c.calls.isNotEmpty);
     expect(c.calls, ['upload']);
     expect(find.text(TaxiPhotoStrings.limitTitle), findsOneWidget);
     expect(find.text(TaxiPhotoStrings.uploadFailedTitle), findsNothing);

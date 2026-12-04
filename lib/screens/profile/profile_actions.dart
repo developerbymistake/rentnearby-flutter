@@ -57,11 +57,7 @@ abstract final class ProfileActions {
           tone: tone,
           art: ListingArt.star,
           title: turningOn ? 'Show your contact details?' : 'Hide your contact details?',
-          body: seeker
-              ? (turningOn ? 'Your phone number may be shown where the app allows.' : 'Your phone number will not be shown.')
-              : (turningOn
-                  ? 'Owners and renters will be able to see your phone number on your listings.'
-                  : "Owners and renters won't see your phone number on your listings anymore."),
+          body: turningOn ? 'Your phone number may be shown where the app allows.' : 'Your phone number will not be shown.',
           primaryLabel: turningOn ? 'Yes, show it' : 'Yes, hide it',
           onPrimary: () async {
             Navigator.pop(sheetCtx);
