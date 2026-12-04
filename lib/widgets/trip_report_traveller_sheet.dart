@@ -1,20 +1,18 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/ext_trip_replies.dart';
 import 'package:get/get.dart';
 import '../controllers/report_controller.dart';
 import '../features/trip/data/trip_enquiry_repository.dart';
 import '../features/trip/models/trip_enquiry_model.dart';
 import '../features/trip/trip_strings.dart';
-import '../features/trip/widgets/trip_sheet_frame.dart';
 import '../utils/app_toast.dart';
 import '../utils/dio_error_mapper.dart';
 import '../utils/input_formatters.dart';
 
 class TripReportTravellerSheet {
   static Future<bool> show(BuildContext context, {required TripEnquiryModel enquiry}) async {
-    final sent = await TripSheetFrame.show<bool>(context, _ReportBody(enquiry: enquiry));
+    final sent = await SheetFrame.show<bool>(context, builder: (_) => _ReportBody(enquiry: enquiry));
     return sent == true;
   }
 }
@@ -90,12 +88,9 @@ class _ReportBodyState extends State<_ReportBody> {
   @override
   Widget build(BuildContext context) {
     final name = widget.enquiry.traveller.name?.trim();
-    return TripSheetFrame(
+    return Sheet3D(
       tone: _tone,
-      art: ListingArt.roundPushpin,
-      size: SheetSize.list,
-      title: TripStrings.reportTraveller,
-      description: name == null || name.isEmpty ? null : name,
+      grip: true,
       footnote: _reasonId == null ? TripStrings.pickReason : TripStrings.reportFooter,
       footer: Obx(() {
         final hasReasons = _ctrl.reportReasons.isNotEmpty;
@@ -104,38 +99,46 @@ class _ReportBodyState extends State<_ReportBody> {
           label: TripStrings.sendReport,
           loading: _saving,
           enabled: _reasonId != null && hasReasons,
+          offColor: DesignColors.progressTrack,
+          offLabelColor: Form3D.todoText,
           onTap: _reasonId == null || _saving || !hasReasons ? null : _submit,
         );
       }),
-      children: [
-        Obx(() {
-          final reasons = _ctrl.reportReasons;
-          if (reasons.isEmpty) return _reasonsEmpty();
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (var i = 0; i < reasons.length; i++)
-              ProblemOption3D(
-                tone: ListingTone.at(i),
-                art: _arts[i % _arts.length],
-                label: reasons[i].name,
-                selected: _reasonId == reasons[i].id,
-                onTap: _saving ? null : () => setState(() => _reasonId = reasons[i].id),
-              ),
-          ]);
-        }),
-        PillField(
-          tone: _tone,
-          controller: _details,
-          enabled: !_saving,
-          label: TripStrings.note,
-          firstLabel: false,
-          leadingArt: ListingArt.speechBalloon,
-          maxLength: _detailsMax,
-          counterText: '',
-          minLines: 2,
-          maxLines: 4,
-          inputFormatters: noEmojiInputFormatters,
-        ),
-      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ArtSheetBody(title: TripStrings.reportTraveller, art: ListingArt.roundPushpin, body: name == null || name.isEmpty ? null : name),
+          Gap.v(12),
+          Obx(() {
+            final reasons = _ctrl.reportReasons;
+            if (reasons.isEmpty) return _reasonsEmpty();
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = 0; i < reasons.length; i++)
+                BigOptionRow(
+                  title: reasons[i].name,
+                  leading: ExcludeSemantics(child: Art3D(asset: _arts[i % _arts.length], size: 32, shadowBlur: 3, shadowOffset: const Offset(2, 3))),
+                  compact: true,
+                  outlined: true,
+                  check: true,
+                  selected: _reasonId == reasons[i].id,
+                  onTap: _saving ? null : () => setState(() => _reasonId = reasons[i].id),
+                ),
+            ]);
+          }),
+          PillField(
+            tone: _tone,
+            controller: _details,
+            enabled: !_saving,
+            label: TripStrings.note,
+            firstLabel: false,
+            maxLength: _detailsMax,
+            counterText: '',
+            minLines: 2,
+            maxLines: 4,
+            inputFormatters: noEmojiInputFormatters,
+          ),
+        ],
+      ),
     );
   }
 

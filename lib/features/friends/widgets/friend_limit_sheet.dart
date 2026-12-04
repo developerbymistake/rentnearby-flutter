@@ -116,22 +116,17 @@ class FriendLimitSheet extends StatelessWidget {
       else
         GradientPillButton(key: closeKey, tone: _tone, label: FriendsStrings.ok, onTap: () => _close(context)),
       if (free || waiting)
-        Padding(
-          padding: DS.gapInsets(t: 6),
-          child: Center(
-            child: TextLink(key: free ? closeKey : null, label: free ? FriendsStrings.notNow : FriendsStrings.ok, onTap: () => _close(context)),
-          ),
-        ),
+        SheetLinkButton(key: free ? closeKey : null, tone: _tone, label: free ? FriendsStrings.notNow : FriendsStrings.ok, onTap: () => _close(context)),
     ];
     return Semantics(
       liveRegion: true,
-      child: Sheet3D(
+      child: ArtSheet(
         key: sheetKey,
         tone: _tone,
         art: ListingArt.alarmClock,
         title: waiting ? FriendsStrings.waitingTitle : FriendsStrings.limitTitle,
-        footer: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: buttons),
-        child: Column(
+        actions: buttons,
+        extra: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -143,6 +138,8 @@ class FriendLimitSheet extends StatelessWidget {
               if (sell) ...[
                 _line(FriendsStrings.trySooner),
                 Gap.v(10),
+                Divider(height: DS.s(1), thickness: DS.s(1), color: Ink3D.line),
+                Gap.v(6),
                 ..._perks(),
               ],
             ],

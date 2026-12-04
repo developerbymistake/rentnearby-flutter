@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:pinput/pinput.dart';
 
 import '../tokens/listing_palette.dart';
+import 'account_kit.dart';
 import 'art_3d.dart';
 import 'motion_kit.dart';
 import 'pill_buttons_3d.dart';
@@ -28,6 +29,12 @@ abstract final class AuthInk {
   static const Color badText = Color(0xFFB83A40);
   static const Color laterBg = Color(0xFFFFF1DE);
   static const Color laterText = Color(0xFFA55B00);
+  static const Color stripRed = Color(0xFFFDE8E9);
+  static const Color stripAmber = Color(0xFFFFF2D6);
+  static const Color stripGrey = Color(0xFFE8EBF3);
+  static const Color rowOn = Color(0xFFF3F7FF);
+  static const Color rowCurrent = Color(0xFFECEFF6);
+  static const Color rowRing = Color(0xFFC3CADF);
   static const Color bone = Color(0xFFE3E6EE);
   static const Color boneLight = Color(0xFFEEF0F5);
   static const Color boneLine = Color(0xFFF4F5F9);
@@ -170,8 +177,8 @@ class AuthHero extends StatelessWidget {
                   child: Container(
                     width: DS.s(46),
                     height: DS.s(46),
-                    decoration: BoxDecoration(color: AuthInk.white(0.25), shape: BoxShape.circle),
-                    child: Icon(Icons.chevron_left_rounded, size: DS.s(30), color: Colors.white),
+                    decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: AuthInk.chipShadow),
+                    child: Icon(Icons.chevron_left_rounded, size: DS.s(30), color: tone.text),
                   ),
                 ),
               ),
@@ -254,8 +261,10 @@ class AuthCard extends StatelessWidget {
 }
 
 class AuthHeading extends StatelessWidget {
-  const AuthHeading(this.title, {super.key, required this.tone, this.onBack});
+  const AuthHeading(this.title, {super.key, required this.tone, this.onBack, this.required = false});
 
+  /// Red star after the title (a field that must be filled).
+  final bool required;
   final String title;
   final ListingTone tone;
   final VoidCallback? onBack;
@@ -278,9 +287,9 @@ class AuthHeading extends StatelessWidget {
                   height: DS.s(44),
                   child: Center(
                     child: Container(
-                      width: DS.s(36),
-                      height: DS.s(36),
-                      decoration: const BoxDecoration(color: AuthInk.page, shape: BoxShape.circle),
+                      width: DS.s(40),
+                      height: DS.s(40),
+                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: AuthInk.chipShadow),
                       child: Icon(Icons.chevron_left_rounded, size: DS.s(24), color: tone.text),
                     ),
                   ),
@@ -290,14 +299,17 @@ class AuthHeading extends StatelessWidget {
             Gap.h(4),
           ],
           Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(title, style: Ink3D.text(19, FontWeight.w700, Ink3D.title, height: 1.3)),
-            ),
+            child: Semantics(header: true, child: _title()),
           ),
         ],
       ),
     );
+  }
+
+  Widget _title() {
+    final style = Ink3D.text(19, FontWeight.w700, Ink3D.title, height: 1.3);
+    final text = Text(title, style: style);
+    return required ? RequiredMark(style: style, child: text) : text;
   }
 }
 
@@ -330,7 +342,8 @@ class AuthWarnLine extends StatelessWidget {
       padding: EdgeInsets.only(top: DS.s(4)),
       child: SizedBox(
         height: h,
-        child: Text(text ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w600, AuthInk.warn, height: 1.5)),
+        width: double.infinity,
+        child: Text(text ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w700, AuthInk.badText, height: 1.5)),
       ),
     );
   }
@@ -502,12 +515,22 @@ class _AuthPillInputState extends State<AuthPillInput> {
 }
 
 class AuthCountryCode extends StatelessWidget {
-  const AuthCountryCode({super.key, required this.tone});
+  const AuthCountryCode({super.key, required this.tone, this.flat = false});
 
   final ListingTone tone;
 
+  /// Plain "+91" with a divider instead of the white chip.
+  final bool flat;
+
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => flat
+      ? Container(
+          margin: DS.insets(l: 10),
+          padding: DS.insets(t: 6, r: 12, b: 6),
+          decoration: BoxDecoration(border: Border(right: BorderSide(color: AuthInk.rowRing, width: DS.s(1.5)))),
+          child: Text('+91', style: Ink3D.text(14, FontWeight.w700, tone.text, letterSpacing: 0)),
+        )
+      : Container(
         padding: EdgeInsets.symmetric(horizontal: DS.s(12), vertical: DS.s(9)),
         decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(20), boxShadow: AuthInk.chipShadow),
         child: Text('+91', style: Ink3D.text(14, FontWeight.w700, tone.text, letterSpacing: 0)),
@@ -728,7 +751,10 @@ abstract final class AuthPins {
 }
 
 class AuthDialogNumber extends StatelessWidget {
-  const AuthDialogNumber({super.key, required this.tone, required this.text, this.viaArt, this.viaText});
+  const AuthDialogNumber({super.key, required this.tone, required this.text, this.viaArt, this.viaText, this.block = false});
+
+  /// One full width box holding the number and the "via" line.
+  final bool block;
 
   final ListingTone tone;
   final String text;
@@ -737,30 +763,39 @@ class AuthDialogNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final number = Text(text, textAlign: block ? TextAlign.center : null, style: Ink3D.text(19, FontWeight.w700, block ? Ink3D.title : tone.text, letterSpacing: block ? 0.5 : 1.5));
+    final via = viaText == null
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (viaArt != null) ...[Image.asset(viaArt!, width: DS.s(22), height: DS.s(22)), Gap.h(6)],
+              Flexible(child: Text(viaText!, style: Ink3D.text(13, FontWeight.w600, Ink3D.sub))),
+            ],
+          );
+    if (block) {
+      return Container(
+        width: double.infinity,
+        padding: DS.all(12),
+        decoration: BoxDecoration(color: AuthInk.page, borderRadius: DS.circular(20)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [number, if (via != null) ...[Gap.v(4), via]]),
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           padding: EdgeInsets.symmetric(horizontal: DS.s(22), vertical: DS.s(10)),
           decoration: BoxDecoration(color: AuthInk.page, borderRadius: DS.circular(16)),
-          child: Text(text, style: Ink3D.text(19, FontWeight.w700, tone.text, letterSpacing: 1.5)),
+          child: number,
         ),
-        if (viaText != null) ...[
-          Gap.v(8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (viaArt != null) ...[Image.asset(viaArt!, width: DS.s(22), height: DS.s(22)), Gap.h(6)],
-              Text(viaText!, style: Ink3D.text(13, FontWeight.w600, Ink3D.sub)),
-            ],
-          ),
-        ],
+        if (via != null) ...[Gap.v(8), via],
       ],
     );
   }
 }
 
-/// Role card (`.rc`): gradient card, art over a halo hanging 32 above, badge slot, name, three-line description slot.
+/// Role row: white card, art, name and description, then the radio tick or the [badge] of the current role.
 class AuthRoleCard extends StatelessWidget {
   const AuthRoleCard({
     super.key,
@@ -783,131 +818,83 @@ class AuthRoleCard extends StatelessWidget {
   final bool dimmed;
   final VoidCallback? onTap;
 
-  static const double topRoom = 32;
-  static TextStyle get _descStyle => Ink3D.text(12.5, FontWeight.w500, AuthInk.white(0.95), height: 1.35);
+  static TextStyle get _descStyle => Ink3D.text(13, FontWeight.w400, Ink3D.sub, height: 1.4, letterSpacing: 0);
+
+  // Everything of the row that is not text: padding, border, art, gaps and the end slot.
+  static double get _chrome => DS.s(16) * 2 + DS.s(2) * 2 + DS.s(48) + DS.s(14) + DS.s(10) + DS.s(62);
 
   @override
   Widget build(BuildContext context) {
     final scope = AuthRoleDescLines.maybeOf(context);
     if (scope == null) return _build(context, 3);
-    return LayoutBuilder(builder: (context, box) {
-      final narrow = MediaQuery.sizeOf(context).width < 340;
-      final textW = box.maxWidth - DS.s(narrow ? 116.0 : 134.0) - DS.s(58);
-      return _build(context, scope.linesFor(textW, MediaQuery.textScalerOf(context)));
-    });
+    return LayoutBuilder(builder: (context, box) => _build(context, scope.linesFor(box.maxWidth - _chrome, MediaQuery.textScalerOf(context))));
   }
 
   Widget _build(BuildContext context, int descLines) {
-    final narrow = MediaQuery.sizeOf(context).width < 340;
-    final artSize = narrow ? 96.0 : 112.0;
-    final left = DS.s(narrow ? 116.0 : 134.0);
     final scaler = MediaQuery.textScalerOf(context);
-    final descH = (scaler.scale(DS.f(12.5)) * 1.35 * descLines).ceilToDouble() + DS.s(2);
+    final descH = (scaler.scale(DS.f(13)) * 1.4 * descLines).ceilToDouble();
+    final blue = ListingTone.indigo;
     final b = badge;
-    final text = Padding(
-      padding: EdgeInsets.fromLTRB(left, DS.s(12), DS.s(58), DS.s(10)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+    final Widget end = b != null
+        ? FittedBox(fit: BoxFit.scaleDown, child: Text(b, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, Ink3D.grey)))
+        : Container(
+            width: DS.s(28),
+            height: DS.s(28),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? blue.g2 : Colors.white,
+              border: selected ? null : Border.all(color: AuthInk.rowRing, width: DS.s(2)),
+            ),
+            child: selected ? Icon(Icons.check_rounded, size: DS.s(18), color: Colors.white) : null,
+          );
+    final card = Container(
+      width: double.infinity,
+      constraints: BoxConstraints(minHeight: DS.s(96)),
+      padding: DS.sym(h: 16, v: 16),
+      decoration: BoxDecoration(
+        color: selected ? AuthInk.rowOn : (dimmed ? AuthInk.rowCurrent : Colors.white),
+        borderRadius: DS.circular(24),
+        border: Border.all(color: selected ? blue.g2 : Colors.transparent, width: DS.s(2)),
+        boxShadow: dimmed ? null : AuthInk.cardShadow,
+      ),
+      child: Row(
         children: [
-          SizedBox(
-            height: scaler.scale(DS.f(10.5)) * 1.75,
-            child: b == null
-                ? null
-                : Align(
+          ExcludeSemantics(child: Art3D(asset: art, size: 48, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
+          Gap.h(14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: scaler.scale(DS.f(17)) * 1.35,
+                  child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: DS.s(9), vertical: DS.s(1)),
-                      decoration: BoxDecoration(color: AuthInk.white(0.3), borderRadius: DS.circular(9)),
-                      child: Text(b, style: Ink3D.text(10.5, FontWeight.w700, Colors.white, letterSpacing: 0.8)),
-                    ),
+                    child: FitLine3D(text: title, stretch: 1.5, style: Ink3D.text(17, FontWeight.w700, Ink3D.title, height: 1.3)),
                   ),
-          ),
-          SizedBox(
-            height: scaler.scale(DS.f(20)) * 1.3,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FitLine3D(text: title, stretch: 1.5, style: Ink3D.text(20, FontWeight.w700, Colors.white, height: 1.3)),
+                ),
+                Gap.v(2),
+                ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: descH),
+                  child: Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: _descStyle),
+                ),
+              ],
             ),
           ),
-          Gap.v(3),
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: descH),
-            child: Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: _descStyle),
-          ),
+          Gap.h(10),
+          SizedBox(width: DS.s(62), child: Align(alignment: Alignment.centerRight, child: end)),
         ],
       ),
     );
-    final card = Opacity(
-      opacity: dimmed ? 0.82 : 1,
-      child: Container(
-        width: double.infinity,
-        constraints: BoxConstraints(minHeight: DS.s(116)),
-        decoration: BoxDecoration(gradient: tone.gradient, borderRadius: AuthInk.roleRadius, boxShadow: selected ? tone.glow(blur: 16, dy: 8) : tone.glow()),
-        child: text,
-      ),
-    );
-    final ringR = DS.br(const BorderRadius.all(Radius.circular(CardRadius.uniformValue + 6)));
     return Semantics(
       button: onTap != null,
       selected: selected,
       label: '$title. $description${b != null ? '. $b' : ''}',
       excludeSemantics: true,
+      onTap: onTap,
       child: PressScale(
         enabled: onTap != null,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.only(top: DS.s(topRoom)),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                if (selected)
-                  Positioned(
-                    left: DS.s(-6),
-                    top: DS.s(-6),
-                    right: DS.s(-6),
-                    bottom: DS.s(-6),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: ringR,
-                        border: Border.all(color: tone.g2, width: DS.s(3)),
-                      ),
-                      child: Padding(
-                        padding: DS.all(3),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: DS.br(const BorderRadius.all(Radius.circular(CardRadius.uniformValue + 3))),
-                            border: Border.all(color: Colors.white, width: DS.s(3)),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                card,
-                Positioned(
-                  left: DS.s(narrow ? 8 : 10),
-                  top: DS.s(-topRoom),
-                  child: IgnorePointer(
-                    child: Art3D(asset: art, size: artSize, halo: artSize, haloColor: AuthInk.white(0.24)),
-                  ),
-                ),
-                if (selected)
-                  Positioned(
-                    right: DS.s(18),
-                    top: DS.s(24),
-                    child: Container(
-                      width: DS.s(28),
-                      height: DS.s(28),
-                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: AuthInk.artShadow),
-                      child: Icon(Icons.check_rounded, size: DS.s(18), color: tone.g2),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: card),
       ),
     );
   }
@@ -941,10 +928,36 @@ class AuthRoleDescLines extends InheritedWidget {
 }
 
 class AuthRoleSkeleton extends StatelessWidget {
-  const AuthRoleSkeleton({super.key});
+  static const double topRoom = 32;
+  const AuthRoleSkeleton({super.key, this.plain = false});
+
+  /// White row (circle and two lines) of the role change and correction pages.
+  final bool plain;
+
+  Widget _plainRow() {
+    Widget bar(double f) => FractionallySizedBox(
+          widthFactor: f,
+          child: Container(height: DS.s(12), margin: DS.sym(v: 4), decoration: BoxDecoration(color: AuthInk.bone, borderRadius: DS.circular(6))),
+        );
+    return ExcludeSemantics(
+      child: Container(
+        constraints: BoxConstraints(minHeight: DS.s(96)),
+        padding: DS.sym(h: 16, v: 16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), boxShadow: AuthInk.cardShadow),
+        child: Row(
+          children: [
+            Container(width: DS.s(48), height: DS.s(48), decoration: const BoxDecoration(color: AuthInk.bone, shape: BoxShape.circle)),
+            Gap.h(14),
+            Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [bar(0.7), bar(0.4)])),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (plain) return _plainRow();
     final narrow = MediaQuery.sizeOf(context).width < 340;
     final left = DS.s(narrow ? 116.0 : 134.0);
     Widget line(double f) => FractionallySizedBox(
@@ -953,7 +966,7 @@ class AuthRoleSkeleton extends StatelessWidget {
         );
     return ExcludeSemantics(
       child: Padding(
-        padding: EdgeInsets.only(top: DS.s(AuthRoleCard.topRoom)),
+        padding: EdgeInsets.only(top: DS.s(AuthRoleSkeleton.topRoom)),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -976,7 +989,7 @@ class AuthRoleSkeleton extends StatelessWidget {
             ),
             Positioned(
               left: DS.s(8),
-              top: DS.s(-AuthRoleCard.topRoom),
+              top: DS.s(-AuthRoleSkeleton.topRoom),
               child: Container(width: DS.s(narrow ? 96 : 112), height: DS.s(narrow ? 96 : 112), decoration: const BoxDecoration(color: AuthInk.bone, shape: BoxShape.circle)),
             ),
           ],
@@ -1044,29 +1057,25 @@ class AuthStatusStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (kind) {
-      AuthStripKind.pending => (AuthInk.pendBg, AuthInk.pendText),
-      AuthStripKind.bad => (AuthInk.badBg, AuthInk.badText),
-      AuthStripKind.later => (AuthInk.laterBg, AuthInk.laterText),
+    final bg = switch (kind) {
+      AuthStripKind.pending => AuthInk.stripAmber,
+      AuthStripKind.bad => AuthInk.stripRed,
+      AuthStripKind.later => AuthInk.stripGrey,
     };
     return Container(
-      constraints: BoxConstraints(minHeight: DS.s(58)),
-      padding: EdgeInsets.fromLTRB(DS.s(10), DS.s(6), DS.s(16), DS.s(6)),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: DS.br(CardRadius.card),
-      ),
+      padding: DS.sym(h: 14, v: 10),
+      decoration: BoxDecoration(color: bg, borderRadius: DS.circular(18)),
       child: Row(
         children: [
-          ExcludeSemantics(child: Art3D(asset: art, size: 46, shadowBlur: 3, shadowOffset: const Offset(2, 4), shadowAlpha: 0.22)),
-          Gap.h(10),
+          ExcludeSemantics(child: Art3D(asset: art, size: 30, shadowBlur: 2, shadowOffset: const Offset(1, 2), shadowAlpha: 0.22)),
+          Gap.h(12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: Ink3D.text(14, FontWeight.w700, fg, height: 1.35)),
-                if (message.isNotEmpty) Padding(padding: EdgeInsets.only(top: DS.s(2)), child: Text(message, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, height: 1.35))),
+                Text(title, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, height: 1.35)),
+                if (message.isNotEmpty) Text(message, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, height: 1.35)),
               ],
             ),
           ),
@@ -1125,76 +1134,6 @@ class AuthRoleHeader extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Scrollable list that spreads its children evenly over the free height (`.rlist`); fades the bottom edge only while more content is below.
-class AuthEvenList extends StatefulWidget {
-  const AuthEvenList({super.key, required this.children, this.padding});
-
-  final List<Widget> children;
-  final EdgeInsets? padding;
-
-  static const double _fade = 22;
-
-  @override
-  State<AuthEvenList> createState() => _AuthEvenListState();
-}
-
-class _AuthEvenListState extends State<AuthEvenList> {
-  bool _more = false;
-
-  bool _onMetrics(ScrollMetricsNotification n) {
-    final more = n.metrics.extentAfter > 12;
-    if (more != _more) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _more != more) setState(() => _more = more);
-      });
-    }
-    return false;
-  }
-
-  bool _onScroll(ScrollNotification n) {
-    final more = n.metrics.extentAfter > 12;
-    if (more != _more) setState(() => _more = more);
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final padding = widget.padding ?? EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.s(10));
-    return Padding(
-      padding: EdgeInsets.only(bottom: DS.gv(14)),
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (r) => LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: _more ? const [Colors.white, Colors.white, Colors.transparent] : const [Colors.white, Colors.white, Colors.white],
-          stops: [0, r.height <= DS.s(AuthEvenList._fade) ? 0 : 1 - DS.s(AuthEvenList._fade) / r.height, 1],
-        ).createShader(r),
-        child: NotificationListener<ScrollMetricsNotification>(
-          onNotification: _onMetrics,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: padding,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: math.max(0, box.maxHeight - padding.vertical)),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: widget.children,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

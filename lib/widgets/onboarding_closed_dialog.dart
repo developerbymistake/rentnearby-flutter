@@ -10,9 +10,12 @@ class OnboardingClosedDialog {
         context,
         builder: (ctx) => Dialog3D(
           tone: ListingTone.indigo,
+          artInside: true,
           art: ListingArt.worldMap,
           title: 'Not open here yet',
+          titleSize: 22,
           body: body,
+          stacked: onChangeRole != null,
           primaryLabel: 'OK',
           onPrimary: () => Navigator.of(ctx).pop(),
           secondaryLabel: onChangeRole == null ? null : 'Change role',

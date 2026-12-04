@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/account_kit.dart';
 import 'package:bakhli/design/extra/ext_plans.dart';
 import '../config/app_insets.dart';
-import '../controllers/auth_controller.dart';
 import '../controllers/plan_controller.dart';
 import '../models/plan_purchase_result.dart';
 import '../utils/money_format.dart';
@@ -33,32 +33,20 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
         lightIcons: false,
         child: Scaffold(
           backgroundColor: PlanLook.pageOf(key),
-          body: SafeArea(
-            bottom: false,
-            child: Column(children: [
-              if (_ownerHeader(key))
-                PageHeader3D(
-                  tone: tone,
-                  title: 'History',
-                  subtitle: 'Your plan payments',
-                  art: ListingArt.calendar,
-                  artSize: 83,
-                  onBack: () => Get.back(),
-                )
-              else
-                PlainHeader(safeTop: false, tone: tone, title: 'History', subtitle: 'Your plan payments', onBack: () => Get.back()),
-              Expanded(child: _body(tone)),
-            ]),
+          body: DecoratedBox(
+            decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+            child: SafeArea(
+              bottom: false,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                StackedPageHeader(title: 'History', subtitle: 'Your plan payments', onBack: () => Get.back()),
+                Gap.v(8),
+                Expanded(child: _body(tone)),
+              ]),
+            ),
           ),
         ),
       );
     });
-  }
-
-  bool _ownerHeader(String? key) {
-    if (key != null || !Get.isRegistered<AuthController>()) return key == 'Stay' || key == 'Taxi';
-    final auth = Get.find<AuthController>();
-    return auth.canListStays.value || auth.canListTaxis.value;
   }
 
   Widget _body(ListingTone tone) {

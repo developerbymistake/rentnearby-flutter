@@ -444,14 +444,24 @@ abstract final class TaxiRouteActions {
       AppToast.info(TaxiHubStrings.lastRoute);
       return;
     }
-    final ok = await TaxiConfirm.ask(
+    final ok = await Dialog3D.show<bool>(
       context,
-      title: TaxiHubStrings.deleteRouteTitle,
-      body: TaxiHubStrings.deleteRouteBody,
-      confirm: TaxiHubStrings.deleteRouteConfirm,
-      cancel: TaxiHubStrings.keep,
+      builder: (c) => Dialog3D(
+        tone: ListingTone.indigo,
+        artInside: true,
+        art: ListingArt.warning,
+        title: TaxiHubStrings.deleteRouteTitle,
+        titleSize: 22,
+        body: TaxiHubStrings.deleteRouteBody,
+        stacked: true,
+        primaryDanger: true,
+        primaryLabel: TaxiHubStrings.deleteRouteConfirm,
+        onPrimary: () => Navigator.of(c).pop(true),
+        secondaryLabel: TaxiHubStrings.keep,
+        onSecondary: () => Navigator.of(c).pop(false),
+      ),
     );
-    if (!ok) return;
+    if (ok != true) return;
     await ctrl.saveRoutes([for (final x in taxi.routes) if (x.id != route.id) x.toPayload()], TaxiHubStrings.routeDeleted);
   }
 }

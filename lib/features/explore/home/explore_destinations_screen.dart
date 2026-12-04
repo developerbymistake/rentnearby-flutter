@@ -6,7 +6,7 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../utils/input_formatters.dart';
-import '../../../widgets/empty_section_line.dart';
+import '../../../widgets/centered_empty_line.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/outing_strings.dart';
 import '../../trip/data/trip_city_catalog.dart';
@@ -103,13 +103,14 @@ class _ExploreDestinationsScreenState extends State<ExploreDestinationsScreen> {
               constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
               child: Column(
                 children: [
-                  TopBar3D(tone: ListingTone.indigo, title: ExploreStrings.destinationsTitle, onBack: () => Navigator.of(context).maybePop()),
+                  PageHeader3D(tone: ListingTone.indigo, title: ExploreStrings.destinationsTitle, onBack: () => Navigator.of(context).maybePop()),
                   Gap.v(10),
                   SheetSearchField(
                     key: ExploreDestinationsScreen.searchKey,
                     tone: ListingTone.indigo,
                     controller: _search,
                     hint: OutingStrings.searchCity,
+                    leadingArt: ListingArt.search,
                     margin: EdgeInsets.fromLTRB(DS.s(13), 0, DS.s(13), DS.gv(8)),
                     inputFormatters: noEmojiInputFormatters,
                     onChanged: _onSearch,
@@ -152,7 +153,7 @@ class _ExploreDestinationsScreenState extends State<ExploreDestinationsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (items.isEmpty && _q.isNotEmpty)
-          SliverToBoxAdapter(child: EmptySectionLine(OutingStrings.noCityTitle, padding: DS.gapInsets(l: 18, t: 8, r: 18)))
+          const SliverToBoxAdapter(child: CenteredEmptyLine(OutingStrings.noCityTitle))
         else if (items.isEmpty)
           SliverToBoxAdapter(child: _state(st == FeedLoad.ready && _popularLoading ? FeedLoad.loading : st, w, h))
         else
@@ -212,7 +213,7 @@ class _ExploreDestinationsScreenState extends State<ExploreDestinationsScreen> {
           ),
         );
       case FeedLoad.ready || FeedLoad.locationRequired:
-        return EmptySectionLine(ExploreStrings.destinationsEmpty, padding: DS.gapInsets(l: 18, t: 8, r: 18));
+        return const CenteredEmptyLine(ExploreStrings.destinationsEmpty);
     }
   }
 }

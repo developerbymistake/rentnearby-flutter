@@ -3,6 +3,7 @@ import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/outings/requests/banned_members_screen.dart';
 import 'package:bakhli/features/outings/requests/outing_members_sheet.dart';
+import 'package:bakhli/features/outings/requests/person_row.dart';
 import 'package:bakhli/features/outings/requests/requests_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +70,15 @@ void main() {
     expect(find.byKey(OutingMembersSheet.removeKey('u-dev')), findsNothing);
     expect(find.text('Traveller'), findsOneWidget);
     expect(find.text(OutingStrings.remove), findsNWidgets(2));
+  });
+
+  testWidgets('only a row that opens a profile is a card; my own row and a hidden member are flat', (t) async {
+    await pumpRequests(t, host());
+    await openHost(t);
+    PersonRowLook look(String key) => t.widget<OutingPersonRow>(find.descendant(of: find.byKey(OutingMembersSheet.rowKey(key)), matching: find.byType(OutingPersonRow))).look;
+    expect(look('u-aman'), PersonRowLook.card);
+    expect(look('u-dev'), PersonRowLook.flat);
+    expect(look('hidden_Traveller_T'), PersonRowLook.flat);
   });
 
   testWidgets('Remove asks first, then deletes the member and drops the row', (t) async {

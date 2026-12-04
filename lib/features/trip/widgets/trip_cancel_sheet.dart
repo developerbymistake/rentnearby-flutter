@@ -78,23 +78,23 @@ class _CancelBodyState extends State<_CancelBody> {
     final a = e.checkIn;
     final b = e.checkOut;
     final dates = e.isTaxi || a == null || b == null ? e.datesLabel : TripFormat.dayMonthRange(a, b);
+    if (owner) {
+      return _ownerSheet(
+        context,
+        who: who.isEmpty ? e.listingName : who,
+        line: [if (dates.isNotEmpty) dates, e.countLabel].join(' · '),
+        amount: total != null && total > 0 ? BrowseItem.inr(total) : null,
+      );
+    }
     return TripSheetFrame(
       tone: tone,
       large: stay,
       art: stay ? null : ListingArt.calendar,
-      size: owner ? SheetSize.confirm : SheetSize.hug,
+      size: SheetSize.hug,
       title: TripStrings.cancelBookingQuestion,
-      description: owner ? TripStrings.cancelGuestTold : (e.isTaxi ? TripStrings.cancelDriverTold : TripStrings.cancelHostTold),
-      footnote: owner ? _Copy.ownerPayLine : (e.isTaxi ? TripStrings.taxiPayLine : TripStrings.noPaymentLine),
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GradientPillButton(tone: tone, label: TripStrings.cancelBooking, danger: true, loading: _saving, onTap: _saving ? null : _cancel),
-          Gap.v(10),
-          WhitePillButton(tone: tone, label: TripStrings.keepBooking, onTap: _saving ? null : () => Navigator.pop(context, false)),
-        ],
-      ),
+      description: e.isTaxi ? TripStrings.cancelDriverTold : TripStrings.cancelHostTold,
+      footnote: e.isTaxi ? TripStrings.taxiPayLine : TripStrings.noPaymentLine,
+      footer: _buttons(context, tone),
       children: [
         if (stay)
           TripSheetBox(children: [
@@ -108,21 +108,65 @@ class _CancelBodyState extends State<_CancelBody> {
             subtitle: [if (dates.isNotEmpty) dates, e.countLabel].join(' · '),
             value: total != null && total > 0 ? BrowseItem.inr(total) : '',
           ),
-        if (owner)
+        if (_pastCheckIn)
+          RepliesBanner(art: ListingArt.roundPushpin, text: TripStrings.tellHostBeforeLeaving, margin: EdgeInsets.only(top: DS.gv(14))),
+      ],
+    );
+  }
+
+  Widget _buttons(BuildContext context, ListingTone tone) => StackedActions(
+        children: [
+          GradientPillButton(tone: tone, label: TripStrings.cancelBooking, danger: true, loading: _saving, onTap: _saving ? null : _cancel),
+          WhitePillButton(tone: tone, label: TripStrings.keepBooking, onTap: _saving ? null : () => Navigator.pop(context, false)),
+        ],
+      );
+
+  Widget _ownerSheet(BuildContext context, {required String who, required String line, String? amount}) {
+    final tone = ListingTone.indigo;
+    return Sheet3D(
+      tone: tone,
+      grip: true,
+      footnote: _Copy.ownerPayLine,
+      footer: _buttons(context, tone),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ArtSheetBody(title: TripStrings.cancelBookingQuestion, art: ListingArt.calendar, body: TripStrings.cancelGuestTold),
+          Gap.v(12),
+          TripSheetBox(children: [_guestRow(who, line, amount)]),
           PillField(
             tone: tone,
             controller: _reason,
             label: TripStrings.reasonOptional,
             firstLabel: false,
-            leadingArt: ListingArt.clipboard,
             minLines: 1,
             maxLines: 3,
             textCapitalization: TextCapitalization.sentences,
             inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(TripConstants.cancelReasonMax)],
           ),
-        if (_pastCheckIn)
-          RepliesBanner(art: ListingArt.roundPushpin, text: owner ? _Copy.tellGuest : TripStrings.tellHostBeforeLeaving, margin: EdgeInsets.only(top: DS.gv(14))),
-      ],
+          if (_pastCheckIn) RepliesBanner(art: ListingArt.roundPushpin, text: _Copy.tellGuest, margin: EdgeInsets.only(top: DS.gv(14))),
+          Gap.v(4),
+        ],
+      ),
     );
   }
+
+  Widget _guestRow(String who, String line, String? amount) => Padding(
+        padding: DS.sym(h: 4, v: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(who, style: Ink3D.text(14, FontWeight.w600, Ink3D.title)),
+                  if (line.isNotEmpty) Text(line, style: Ink3D.text(12.5, FontWeight.w500, Ink3D.grey)),
+                ],
+              ),
+            ),
+            if (amount != null) ...[Gap.h(14), Text(amount, style: Ink3D.text(15, FontWeight.w700, Ink3D.title))],
+          ],
+        ),
+      );
 }

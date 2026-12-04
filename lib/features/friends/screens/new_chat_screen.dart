@@ -3,10 +3,10 @@ import 'package:get/get.dart';
 
 import '../../../design/design.dart';
 import '../../../utils/input_formatters.dart';
+import '../../../widgets/centered_empty_line.dart';
 import '../../buddy/shared/buddy_look.dart';
 import '../../buddy/shared/widgets/buddy_page.dart';
 import '../../social/c/chat/chats_strings.dart';
-import '../../social/c/widgets/icon_title_header.dart';
 import '../../social/shared/social_nav.dart';
 import '../controllers/friends_controller.dart';
 import '../friends_strings.dart';
@@ -61,14 +61,10 @@ class _NewChatScreenState extends State<NewChatScreen> {
         final list = c.friends;
         final items = list.items.toList();
         final searching = c.searching;
-        final state = PeopleStates.of(
-          list.state.value,
-          empty: items.isEmpty,
-          emptyTitle: null,
-          emptyLine: searching ? FriendsStrings.noMatch : FriendsStrings.noFriends,
-          heading: searching ? null : FriendsStrings.friends,
-          onRetry: c.refreshList,
-        );
+        final load = list.state.value;
+        final state = load == ListLoad.ready && items.isEmpty
+            ? _empty(searching)
+            : PeopleStates.of(load, empty: items.isEmpty, emptyTitle: null, onRetry: c.refreshList);
         final more = list.loadingMore.value;
         final label = searching || items.isEmpty ? null : PeopleLabel(FriendsStrings.friendsCount(c.count.value));
         return NotificationListener<ScrollNotification>(
@@ -99,6 +95,15 @@ class _NewChatScreenState extends State<NewChatScreen> {
         );
       });
 
+  Widget _empty(bool searching) => Column(
+        key: PeopleStates.emptyLineKey,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!searching) const TitleRow3D(title: FriendsStrings.friends),
+          CenteredEmptyLine(searching ? FriendsStrings.noMatch : FriendsStrings.noFriends),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     return BuddyPage(
@@ -107,7 +112,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
         bottom: false,
         child: Padding(
           padding: DS.gapInsets(b: 4),
-          child: IconTitleHeader(tone: ListingTone.indigo, title: ChatsStrings.newChat, onBack: () => Navigator.of(context).maybePop()),
+          child: PageHeader3D(tone: ListingTone.indigo, title: ChatsStrings.newChat, onBack: () => Navigator.of(context).maybePop()),
         ),
       ),
       scroll: false,

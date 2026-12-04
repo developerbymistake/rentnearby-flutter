@@ -37,6 +37,7 @@ class Sheet3D extends StatelessWidget {
     this.showClose = true,
     this.closeEnabled = true,
     this.largeTitle = false,
+    this.grip = false,
   });
 
   final ListingTone tone;
@@ -61,6 +62,9 @@ class Sheet3D extends StatelessWidget {
   final bool closeEnabled;
 
   final bool largeTitle;
+
+  /// Small drag handle at the top of the panel; it overlays the top padding, so the layout does not change.
+  final bool grip;
 
   static const panelKey = ValueKey<String>('sheet3d.panel');
   static double get artRoom => DS.s(70);
@@ -313,7 +317,7 @@ class Sheet3D extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 children: [
                   panel,
-                  if (artRight)
+                  if (artRight || grip)
                     Positioned(
                       top: DS.s(10),
                       child: IgnorePointer(child: Container(width: DS.s(40), height: DS.s(4), decoration: BoxDecoration(color: Ink3D.line, borderRadius: DS.circular(2)))),

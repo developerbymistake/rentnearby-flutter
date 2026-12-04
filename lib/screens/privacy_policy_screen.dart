@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../design/design.dart';
 import '../widgets/legal_page_3d.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
@@ -10,7 +9,6 @@ class PrivacyPolicyScreen extends StatelessWidget {
     return LegalPage3D(
       title: 'Privacy Policy',
       updated: 'Last updated: December 2, 2026',
-      art: ListingArt.key,
       intro: 'This Privacy Policy explains what information Bakhli collects, how it is used, and the choices available to you.',
       caption: '© 2026 Bakhli. All rights reserved.',
       sections: [

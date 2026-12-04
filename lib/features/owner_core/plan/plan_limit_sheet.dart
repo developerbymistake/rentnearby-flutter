@@ -44,14 +44,11 @@ class PlanLimitSheet extends StatelessWidget {
     ];
     return KeyedSubtree(
       key: GateKeys.sheet,
-      // artRight with no art draws the grab handle; the title scrolls with the body so large text is never cut.
       child: Sheet3D(
         tone: OwnerLook.blue.tone,
-        artRight: true,
+        grip: true,
         showClose: false,
-        footer: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        footer: StackedActions(
           children: [
             PrimaryButton(
               key: GateKeys.seePlus,
@@ -62,39 +59,33 @@ class PlanLimitSheet extends StatelessWidget {
                 PlanGate.seePlus();
               },
             ),
-            Gap.v(6),
-            Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(OwnerSharedStrings.notNow, style: Ink3D.text(14, FontWeight.w600, Ink3D.grey)),
-              ),
-            ),
+            SheetLinkButton(label: OwnerSharedStrings.notNow, onTap: () => Navigator.of(context).pop()),
           ],
         ),
+        // The title scrolls with the body so large text is never cut.
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(header: true, child: Text(spec.title, style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.2))),
-            Gap.v(6),
-            Text(spec.body, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, height: 1.45)),
-            Gap.v(14),
-            Center(child: ExcludeSemantics(child: Art3D(asset: spec.art ?? ListingArt.locked, size: 72))),
-            Gap.v(14),
-            Container(
-              padding: DS.sym(h: 14),
-              decoration: BoxDecoration(border: Border.all(color: Ink3D.line), borderRadius: DS.br(CardRadius.tile)),
-              child: Column(
-                children: [
-                  for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0) Divider(height: 1, thickness: 1, color: Ink3D.line),
-                    rows[i],
+            ArtSheetBody(
+              title: spec.title,
+              art: spec.art ?? ListingArt.locked,
+              body: spec.body,
+              extra: Container(
+                padding: DS.sym(h: 14),
+                decoration: BoxDecoration(border: Border.all(color: Ink3D.line), borderRadius: DS.br(CardRadius.tile)),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0) Divider(height: 1, thickness: 1, color: Ink3D.line),
+                      rows[i],
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             if (spec.tip != null) ...[
               Gap.v(12),
-              Text(spec.tip!, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, height: 1.45, letterSpacing: 0)),
+              Text(spec.tip!, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, height: 1.45, letterSpacing: 0)),
             ],
             Gap.v(8),
           ],

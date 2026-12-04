@@ -30,12 +30,14 @@ class JoinRequestSheet extends StatefulWidget {
 
 class _JoinRequestSheetState extends State<JoinRequestSheet> {
   final _note = TextEditingController();
+  final _focus = FocusNode();
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
     _note.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -65,8 +67,9 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
       tone: tone,
       title: OutingStrings.requestToJoin,
       centerTitle: false,
+      largeTitle: true,
       size: SheetSize.form,
-      footer: GradientPillButton(key: JoinRequestSheet.sendKey, tone: tone, label: OutingStrings.sendRequest, loading: _busy, onTap: _busy ? null : _send),
+      footer: GradientPillButton(key: JoinRequestSheet.sendKey, tone: tone, label: OutingStrings.sendRequest, height: 56, loading: _busy, onTap: _busy ? null : _send),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,19 +83,34 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
             ]),
           ),
           Gap.v(8),
-          Container(
-            padding: DS.sym(h: 14, v: 10),
-            constraints: BoxConstraints(minHeight: DS.s(84)),
-            decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), border: Border.all(color: Form3D.outline, width: DS.s(1.5))),
-            child: TextField(
-              key: JoinRequestSheet.noteKey,
-              controller: _note,
-              enabled: !_busy,
-              maxLines: 4,
-              minLines: 3,
-              inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(RequestsStrings.noteMax)],
-              style: Ink3D.text(14.5, FontWeight.w400, Ink3D.body, height: 1.45, letterSpacing: 0),
-              decoration: const InputDecoration(isCollapsed: true, filled: false, contentPadding: EdgeInsets.zero, border: InputBorder.none),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _focus.requestFocus,
+            child: ListenableBuilder(
+              listenable: _focus,
+              builder: (_, field) => Container(
+                padding: DS.sym(h: 16, v: 14),
+                constraints: BoxConstraints(minHeight: DS.s(150)),
+                decoration: BoxDecoration(
+                  color: DesignColors.surface,
+                  borderRadius: DS.circular(18),
+                  border: Border.all(color: _focus.hasFocus ? tone.g2 : DesignColors.brandButton, width: DS.s(2)),
+                  boxShadow: FlowLook.input(),
+                ),
+                child: field,
+              ),
+              child: TextField(
+                key: JoinRequestSheet.noteKey,
+                controller: _note,
+                focusNode: _focus,
+                enabled: !_busy,
+                maxLines: 6,
+                minLines: 4,
+                inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(RequestsStrings.noteMax)],
+                style: Ink3D.text(14.5, FontWeight.w400, Ink3D.body, height: 1.45, letterSpacing: 0),
+                decoration: const InputDecoration(isCollapsed: true, filled: false, contentPadding: EdgeInsets.zero, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, disabledBorder: InputBorder.none),
+              ),
             ),
           ),
           Gap.v(6),

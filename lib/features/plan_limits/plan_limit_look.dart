@@ -14,6 +14,12 @@ abstract final class PlanLimitLook {
 
   static ListingTone get action => ListingTone.indigo;
 
+  // Plans & Billing cards of the Seeker (mock lf3): the dark offer card and the current-plan card per state.
+  static const LinearGradient billingHero = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF131A3A), Color(0xFF2A3466)]);
+  static const LinearGradient billingOver = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF59617F), Color(0xFF7E86A6)]);
+  static const LinearGradient billingIssue = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFB4531F), Color(0xFFE08A2F)]);
+  static const Color flatBorder = Color(0xFFE3E8F5);
+
   static const Color gold = Color(0xFFFFD66B);
   static const Color goldCell = Color(0xFFFFF8DE);
   static const Color goldHead = Color(0xFFB28A00);

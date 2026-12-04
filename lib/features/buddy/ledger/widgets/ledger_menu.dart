@@ -51,7 +51,8 @@ class LedgerMenu extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final it in items)
+                    for (final (i, it) in items.indexed) ...[
+                      if (i > 0) Divider(height: DS.s(1), thickness: DS.s(1), color: BuddyLook.hairline),
                       Tap3D(
                         tapKey: rowKey(it.label),
                         label: it.label,
@@ -74,6 +75,7 @@ class LedgerMenu extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),

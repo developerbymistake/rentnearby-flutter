@@ -26,6 +26,10 @@ MyPlanModel _grantWhileOff(String key) => MyPlanModel(
       limits: key == 'Taxi' ? taxiPlusLimits : stayPlusLimits,
     );
 
+// The choose action only: the compare table has its own "Special prices" row.
+Finder _action(String label) => find.byElementPredicate(
+    (e) => e.widget is Text && (e.widget as Text).data == label && e.findAncestorWidgetOfExactType<PlanCompareCard3D>() == null);
+
 // A plan with no Google Play subscription (revoked grant, payment just turned on): Free limits, rows hidden.
 MyPlanModel _freeHidden(String key, PlanHiddenModel hidden, {int paused = 0}) => MyPlanModel(
       paymentEnabled: true,
@@ -58,7 +62,7 @@ void main() {
     testWidgets('stay with hidden photos and no subscription: Choose what stays', (t) async {
       await _pump(t, _freeHidden('Stay', const PlanHiddenModel(photos: 3)));
       expect(find.text('Choose what stays'), findsOneWidget);
-      expect(find.text('Special prices'), findsNothing);
+      expect(_action('Special prices'), findsNothing);
     });
 
     testWidgets('taxi with hidden routes and no subscription: Choose your route', (t) async {
@@ -68,14 +72,14 @@ void main() {
 
     testWidgets('stay with only special prices paused: Special prices, not Choose what stays', (t) async {
       await _pump(t, _freeHidden('Stay', const PlanHiddenModel(specialPrices: 2)));
-      expect(find.text('Special prices'), findsOneWidget);
+      expect(_action('Special prices'), findsOneWidget);
       expect(find.text('Choose what stays'), findsNothing);
     });
 
     testWidgets('nothing hidden: no choose action (it would open an empty screen)', (t) async {
       await _pump(t, _freeHidden('Stay', const PlanHiddenModel()));
       expect(find.text('Choose what stays'), findsNothing);
-      expect(find.text('Special prices'), findsNothing);
+      expect(_action('Special prices'), findsNothing);
       await _pump(t, _freeHidden('Taxi', const PlanHiddenModel(), paused: 3));
       expect(find.text('Choose your route'), findsNothing);
     });

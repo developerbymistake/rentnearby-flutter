@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:bakhli/design/tokens/design_colors.dart';
 
 import '../tokens/listing_palette.dart';
+import 'account_kit.dart';
 import 'art_3d.dart';
 import 'pill_buttons_3d.dart';
 import 'skeleton_3d.dart';
@@ -44,7 +45,9 @@ class PlanInk {
   static const Color chipRing = DesignColors.brandRoyal;
   static const Color chipText = DesignColors.brandNavy;
   static const Color testPill = Color(0x29000000);
-  static const Color newFill = Color(0xFFFDE6E8);
+  static const Color border = Color(0xFFE3E8F5);
+  static const Color tagFill = Color(0xFFE6EEFD);
+  static const Color cross = Color(0xFFB4BACB);
 }
 
 class PlanLook {
@@ -70,7 +73,7 @@ class PlanLook {
   static double narrowness(BuildContext context) => MediaQuery.sizeOf(context).width;
 }
 
-BorderRadius get _barButtonRadius => BorderRadius.all(Radius.circular(DS.radius(20)));
+BorderRadius get _barButtonRadius => BorderRadius.all(Radius.circular(DS.s(27)));
 
 class PlanBarButton extends StatelessWidget {
   const PlanBarButton({super.key, required this.tone, required this.label, required this.onTap, this.white = false, this.loading = false, this.width, this.mutedWhenOff = false});
@@ -97,8 +100,8 @@ class PlanBarButton extends StatelessWidget {
           constraints: BoxConstraints(minHeight: DS.s(54)),
           padding: EdgeInsets.symmetric(horizontal: DS.s(16), vertical: DS.s(8)),
           alignment: Alignment.center,
-          decoration: BoxDecoration(borderRadius: DS.circular(16), color: PlanInk.bone),
-          child: FitLine3D(text: label, style: Ink3D.text(16, FontWeight.w700, PlanInk.muted)),
+          decoration: BoxDecoration(borderRadius: _barButtonRadius, color: DesignColors.progressTrack),
+          child: FitLine3D(text: label, style: Ink3D.text(16, FontWeight.w700, Form3D.todoText)),
         ),
       );
     }
@@ -138,24 +141,19 @@ class PlanHistoryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(12), DS.s(18), 0),
-        child: Tap3D(
-          onTap: onTap,
-          label: 'History',
-          exclude: true,
-          child: Container(
-            padding: EdgeInsets.fromLTRB(DS.s(8), DS.s(6), DS.s(16), DS.s(6)),
-            decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(22), boxShadow: tone.glow(blur: 8, dy: 4)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Art3D(asset: art, size: 26, shadowBlur: 2, shadowOffset: const Offset(1, 2), shadowAlpha: 0.3),
-              Gap.h(6),
-              Text('History', style: Ink3D.text(14, FontWeight.w700, Colors.white)),
-            ]),
-          ),
-        ),
+    return Tap3D(
+      onTap: onTap,
+      label: 'History',
+      exclude: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: DS.s(46)),
+        padding: DS.insets(l: 14, t: 6, r: 18, b: 6),
+        decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(23), boxShadow: tone.glow(blur: 8, dy: 4)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Art3D(asset: art, size: 26, shadowBlur: 2, shadowOffset: const Offset(1, 2), shadowAlpha: 0.3),
+          Gap.h(8),
+          Flexible(child: Text('History', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w700, Colors.white))),
+        ]),
       ),
     );
   }
@@ -180,6 +178,15 @@ class PlanHeroMeter {
   final double fraction;
   final List<String> notes;
 }
+
+/// The flat bordered white card of the owner plan blocks.
+BoxDecoration _planFlatCard() => BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), border: Border.all(color: PlanInk.border, width: DS.s(1.5)));
+
+Widget _planTag(String label) => Container(
+      padding: DS.sym(h: 10, v: 2),
+      decoration: BoxDecoration(color: PlanInk.tagFill, borderRadius: DS.circular(10)),
+      child: Text(label, style: Ink3D.text(12, FontWeight.w700, PlanInk.chipText)),
+    );
 
 class PlanHeroCard3D extends StatelessWidget {
   const PlanHeroCard3D({
@@ -207,47 +214,39 @@ class PlanHeroCard3D extends StatelessWidget {
 
   List<PlanHeroLine> get _all => [for (final l in lines) PlanHeroLine(l), ...items];
 
-  Widget _item(PlanHeroLine l) => Padding(
-        padding: EdgeInsets.symmetric(vertical: DS.gv(3)),
-        child: Semantics(
-          label: l.text,
-          excludeSemantics: true,
+  Widget _item(PlanHeroLine l) => Semantics(
+        label: l.text,
+        excludeSemantics: true,
+        child: Container(
+          padding: DS.sym(v: 9),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: PlanInk.line))),
           child: Row(children: [
-            Container(
-              width: DS.s(20),
-              height: DS.s(20),
-              decoration: BoxDecoration(color: l.on ? Colors.white : PlanInk.pillFill, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: l.on
-                  ? Icon(Icons.check_rounded, size: DS.s(14), color: tone.g2)
-                  : Text('−', style: Ink3D.text(13, FontWeight.w700, Colors.white, height: 1)),
-            ),
+            Icon(l.on ? Icons.check_rounded : Icons.close_rounded, size: DS.s(17), color: l.on ? PlanInk.good : PlanInk.cross),
             Gap.h(10),
-            Expanded(child: Text(l.text, style: Ink3D.text(14, FontWeight.w500, l.on ? Colors.white : Colors.white.withValues(alpha: 0.78)))),
+            Expanded(child: Text(l.text, style: Ink3D.text(13.5, FontWeight.w400, l.on ? Ink3D.title : PlanInk.number))),
           ]),
         ),
       );
 
-  Widget _meter(PlanHeroMeter m) => Container(
-        margin: EdgeInsets.only(top: DS.gv(12)),
-        padding: EdgeInsets.fromLTRB(DS.s(12), DS.s(10), DS.s(12), DS.s(10)),
-        decoration: BoxDecoration(color: PlanInk.pillFill, borderRadius: DS.circular(12)),
+  Widget _meter(PlanHeroMeter m) => Padding(
+        padding: DS.gapInsets(t: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text(m.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w700, Colors.white, letterSpacing: 0))),
-            Text(m.value, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, Colors.white, letterSpacing: 0)),
+            Expanded(child: Text(m.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.sub, letterSpacing: 0))),
+            Gap.h(8),
+            Text(m.value, maxLines: 1, style: Ink3D.text(13, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
           ]),
-          Gap.v(6),
+          Gap.v(5),
           ClipRRect(
-            borderRadius: DS.circular(3),
+            borderRadius: DS.circular(4),
             child: SizedBox(
-              height: DS.s(5),
+              height: DS.s(8),
               child: Stack(children: [
-                Positioned.fill(child: ColoredBox(color: PlanInk.onCardFill)),
+                const Positioned.fill(child: ColoredBox(color: PlanInk.bone)),
                 Positioned.fill(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(widthFactor: m.fraction.clamp(0.0, 1.0), heightFactor: 1, child: const ColoredBox(color: Colors.white)),
+                    child: FractionallySizedBox(widthFactor: m.fraction.clamp(0.0, 1.0), heightFactor: 1, child: DecoratedBox(decoration: BoxDecoration(gradient: tone.gradient))),
                   ),
                 ),
               ]),
@@ -255,75 +254,42 @@ class PlanHeroCard3D extends StatelessWidget {
           ),
           for (final n in m.notes)
             Padding(
-              padding: EdgeInsets.only(top: DS.gv(6)),
-              child: Text(n, style: Ink3D.text(11.5, FontWeight.w500, Colors.white.withValues(alpha: 0.92), height: 1.35, letterSpacing: 0)),
+              padding: DS.gapInsets(t: 6),
+              child: Text(n, style: Ink3D.text(12, FontWeight.w400, PlanInk.copy, height: 1.4, letterSpacing: 0)),
             ),
         ]),
       );
 
-  static const double topRoom = 52;
-
   @override
   Widget build(BuildContext context) {
-    final narrow = PlanLook.narrowness(context) < Form3D.narrow;
-    final artSize = narrow ? 104.0 : 130.0;
-    final clear = DS.s(narrow ? 100.0 : 124.0);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(topRoom), DS.s(18), 0),
-      child: Stack(clipBehavior: Clip.none, children: [
-        Container(
-          constraints: BoxConstraints(minHeight: DS.s(170)),
-          width: double.infinity,
-          padding: EdgeInsets.fromLTRB(DS.s(22), DS.s(20), DS.s(22), DS.s(20)),
-          decoration: BoxDecoration(
-            gradient: tone.gradient,
-            borderRadius: DS.br(CardRadius.hero),
-            boxShadow: tone.glow(),
+    return Container(
+      width: double.infinity,
+      margin: DS.gapInsets(l: 18, t: 16, r: 18),
+      padding: DS.all(16),
+      decoration: _planFlatCard(),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Wrap(spacing: DS.gh(6), runSpacing: DS.gv(6), children: [for (final p in pills) _planTag(p.label)]),
+              Gap.v(4),
+              Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(20, FontWeight.w700, Ink3D.title, height: 1.35)),
+              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w400, Ink3D.sub, height: 1.4)),
+            ]),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: DS.s(24)),
-              child: Padding(
-                padding: EdgeInsets.only(right: clear),
-                child: Wrap(spacing: DS.gh(6), runSpacing: DS.gv(6), children: [
-                  for (final p in pills)
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: DS.s(11), vertical: DS.s(3)),
-                      decoration: BoxDecoration(color: p.filled ? Colors.white : PlanInk.pillFill, borderRadius: DS.circular(12)),
-                      child: Text(p.label, style: Ink3D.text(11.5, FontWeight.w700, p.filled ? tone.g2 : Colors.white)),
-                    ),
-                ]),
-              ),
-            ),
-            Gap.v(6),
-            Padding(
-              padding: EdgeInsets.only(right: clear),
-              child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(24, FontWeight.w700, Colors.white, height: 1.15)),
-            ),
-            Gap.v(2),
-            Padding(
-              padding: EdgeInsets.only(right: clear),
-              child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Colors.white.withValues(alpha: 0.92), height: 1.35)),
-            ),
-            if (_all.isNotEmpty) ...[
-              Gap.v(12),
-              for (final l in _all) _item(l),
-            ],
-            if (meter != null) _meter(meter!),
-            if (pausedLabel != null)
-              Container(
-                margin: EdgeInsets.only(top: DS.gv(10)),
-                padding: EdgeInsets.symmetric(horizontal: DS.s(11), vertical: DS.s(3)),
-                decoration: BoxDecoration(color: PlanInk.pillFill, borderRadius: DS.circular(12)),
-                child: Text(pausedLabel!, style: Ink3D.text(11.5, FontWeight.w700, Colors.white)),
-              ),
-          ]),
-        ),
-        Positioned(
-          right: DS.s(14),
-          top: DS.s(narrow ? -34 : -44),
-          child: ExcludeSemantics(child: Art3D(asset: art, size: artSize, halo: artSize + 6, haloColor: Colors.white.withValues(alpha: 0.2), haloDy: 6, shadowAlpha: 0.3)),
-        ),
+          Gap.h(10),
+          ExcludeSemantics(child: Art3D(asset: art, size: 48, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
+        ]),
+        if (_all.isNotEmpty) ...[
+          Gap.v(10),
+          for (final l in _all) _item(l),
+        ],
+        if (meter != null) _meter(meter!),
+        if (pausedLabel != null)
+          Padding(
+            padding: DS.gapInsets(t: 10),
+            child: Align(alignment: Alignment.centerLeft, child: _planTag(pausedLabel!)),
+          ),
       ]),
     );
   }
@@ -338,11 +304,11 @@ class PlanSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(28), DS.s(18), DS.gv(10)),
+      padding: EdgeInsets.fromLTRB(DS.s(20), DS.gv(18), DS.s(20), DS.gv(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: Ink3D.text(18, FontWeight.w600, Ink3D.body, letterSpacing: 0.4)),
-        Gap.v(4),
-        Text(subtitle, style: Ink3D.text(13, FontWeight.w400, PlanInk.muted, letterSpacing: 0)),
+        Text(title, style: Ink3D.text(17, FontWeight.w700, Ink3D.title)),
+        Gap.v(2),
+        Text(subtitle, style: Ink3D.text(13, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
       ]),
     );
   }
@@ -366,24 +332,23 @@ class PlanRowData {
 }
 
 class PlanCompareCard3D extends StatelessWidget {
-  const PlanCompareCard3D({super.key, required this.tone, required this.paidNames, required this.rows, this.showBest = true, this.headLabel});
+  const PlanCompareCard3D({super.key, required this.tone, required this.paidNames, required this.rows, this.headLabel});
 
   final ListingTone tone;
   final List<String> paidNames;
   final List<PlanRowData> rows;
-  final bool showBest;
 
   /// First head cell (Seeker S1 "What you get"); null keeps the owner tables' empty cell.
   final String? headLabel;
 
-  List<int> get _flex => paidNames.length > 1 ? const [15, 6, 9, 9] : const [21, 7, 10];
+  List<int> get _flex => paidNames.length > 1 ? const [15, 8, 9, 9] : const [19, 8, 9];
 
-  Widget _row(List<Widget> cells, {required double minHeight, Color? color, bool top = true}) {
+  Widget _row(List<Widget> cells, {required double minHeight, bool top = true}) {
     final f = _flex;
     return Container(
       constraints: BoxConstraints(minHeight: DS.s(minHeight)),
-      padding: EdgeInsets.symmetric(horizontal: DS.s(14), vertical: DS.s(6)),
-      decoration: BoxDecoration(color: color, border: top ? const Border(top: BorderSide(color: PlanInk.line)) : null),
+      padding: DS.sym(v: 6),
+      decoration: BoxDecoration(border: top ? const Border(top: BorderSide(color: PlanInk.line)) : null),
       child: Row(children: [
         for (var i = 0; i < cells.length; i++) Expanded(flex: f[math.min(i, f.length - 1)], child: cells[i]),
       ]),
@@ -394,73 +359,43 @@ class PlanCompareCard3D extends StatelessWidget {
 
   Widget _cell(PlanCellData c, bool paid) => Center(
         child: switch (c.kind) {
-          PlanCellKind.yes => Container(
-              width: DS.s(24),
-              height: DS.s(24),
-              decoration: const BoxDecoration(gradient: PlanInk.check, shape: BoxShape.circle),
-              child: Icon(Icons.check_rounded, size: DS.s(15), color: Colors.white),
-            ),
-          PlanCellKind.no => Text('−', style: Ink3D.text(15, FontWeight.w700, PlanInk.number)),
-          PlanCellKind.number => FitLine3D(text: c.text, style: Ink3D.text(c.text.length > 3 ? 12.5 : 15, FontWeight.w700, paid ? tone.g2 : PlanInk.number)),
+          PlanCellKind.yes => Icon(Icons.check_rounded, size: DS.s(18), color: PlanInk.good),
+          PlanCellKind.no => Icon(Icons.close_rounded, size: DS.s(16), color: PlanInk.cross),
+          PlanCellKind.number => FitLine3D(text: c.text, style: Ink3D.text(13, paid ? FontWeight.w700 : FontWeight.w400, paid ? tone.text : Ink3D.title)),
         },
+      );
+
+  Widget _tag(String text) => Container(
+        margin: DS.gapInsets(t: 2),
+        padding: DS.sym(h: 6, v: 1),
+        decoration: BoxDecoration(color: PlanInk.tagFill, borderRadius: DS.circular(8)),
+        child: Text(text, style: Ink3D.text(10.5, FontWeight.w700, PlanInk.chipText, height: 1.3)),
       );
 
   @override
   Widget build(BuildContext context) {
     final label = headLabel;
+    final headStyle = Ink3D.text(13, FontWeight.w700, Ink3D.sub);
     final head = _row([
-      if (label == null) const SizedBox() else Align(alignment: Alignment.centerLeft, child: FitLine3D(text: label, style: Ink3D.text(13, FontWeight.w600, PlanInk.muted))),
-      Center(child: FitLine3D(text: 'Free', style: Ink3D.text(13, FontWeight.w600, PlanInk.muted))),
-      for (var k = 0; k < paidNames.length; k++)
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          FittedBox(fit: BoxFit.scaleDown, child: Text(paidNames[k], maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w700, tone.g2, height: 1.2))),
-          if (showBest && k == paidNames.length - 1)
-            Container(
-              margin: EdgeInsets.only(top: DS.gv(2)),
-              padding: EdgeInsets.symmetric(horizontal: DS.s(8), vertical: DS.s(1)),
-              decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(9)),
-              child: Text('BEST', style: Ink3D.text(10, FontWeight.w700, Colors.white, letterSpacing: 0.6)),
-            ),
-        ]),
-    ], minHeight: 58, color: PlanInk.headRow, top: false);
+      if (label == null) const SizedBox() else Align(alignment: Alignment.centerLeft, child: FitLine3D(text: label, style: headStyle)),
+      Center(child: FitLine3D(text: 'Free', style: headStyle)),
+      for (final name in paidNames)
+        Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: headStyle))),
+    ], minHeight: 40, top: false);
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: DS.s(18)),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: DS.br(CardRadius.tile),
-        boxShadow: PlanInk.cardSoft,
-      ),
+      margin: DS.sym(h: 18),
+      padding: DS.sym(h: 14, v: 4),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), boxShadow: PlanInk.cardSoft),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         head,
         for (final r in rows)
           _semantic(r, _row([
-            Row(children: [
-              Art3D(asset: r.art, size: 34, shadowBlur: 2, shadowOffset: const Offset(2, 3), shadowAlpha: 0.22),
-              Gap.h(10),
-              Expanded(
-                child: r.tag == null
-                    ? Text(r.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w500, Ink3D.title, height: 1.25))
-                    : Text.rich(
-                        TextSpan(children: [
-                          TextSpan(text: '${r.label} '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Container(
-                              padding: EdgeInsets.symmetric(horizontal: DS.s(5), vertical: DS.s(1)),
-                              decoration: BoxDecoration(color: PlanInk.newFill, borderRadius: DS.circular(6)),
-                              child: Text(r.tag!, style: Ink3D.text(8.5, FontWeight.w700, PlanInk.bad, letterSpacing: 0.4, height: 1.2)),
-                            ),
-                          ),
-                        ]),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: Ink3D.text(14, FontWeight.w500, Ink3D.title, height: 1.25),
-                      ),
-              ),
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(r.label, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.title, height: 1.35)),
+              if (r.tag != null) _tag(r.tag!),
             ]),
             for (var i = 0; i < r.cells.length; i++) _cell(r.cells[i], i > 0),
-          ], minHeight: 56)),
+          ], minHeight: 46)),
       ]),
     );
   }
@@ -518,26 +453,23 @@ class PlanLinkChips extends StatelessWidget {
   Widget build(BuildContext context) {
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(20), DS.s(18), 0),
+      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(8), DS.s(18), 0),
       child: Wrap(
         alignment: WrapAlignment.center,
-        spacing: DS.s(10),
-        runSpacing: DS.s(8),
+        spacing: DS.s(22),
         children: [
           for (final c in chips)
             Tap3D(
               onTap: c.$2,
               label: c.$1,
               exclude: true,
-              child: Container(
-                constraints: BoxConstraints(minHeight: DS.s(32)),
-                padding: EdgeInsets.symmetric(horizontal: DS.s(14), vertical: DS.s(6)),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: DS.circular(16),
-                  border: Border.all(color: PlanInk.chipRing, width: DS.s(1.5)),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: DS.s(44)),
+                child: Align(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, PlanInk.chipText, letterSpacing: 0)),
                 ),
-                child: Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w700, PlanInk.chipText, letterSpacing: 0)),
               ),
             ),
         ],
@@ -560,20 +492,18 @@ class PlanCouponRow3D extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(20), DS.s(18), 0),
       child: Row(children: [
+        Art3D(asset: art, size: 34, shadowBlur: 3, shadowOffset: const Offset(2, 4)),
+        Gap.h(8),
         Expanded(
           child: Container(
             constraints: BoxConstraints(minHeight: DS.s(54)),
-            padding: EdgeInsets.fromLTRB(DS.s(10), 0, DS.s(16), 0),
+            padding: DS.sym(h: 18),
             decoration: BoxDecoration(
               color: applied ? PlanInk.headRow : Colors.white,
-              borderRadius: DS.circular(38),
-              boxShadow: applied ? null : PlanInk.whiteButton,
+              borderRadius: DS.circular(28),
+              border: Border.all(color: applied ? PlanInk.border : tone.g2, width: DS.s(2)),
             ),
-            child: Row(children: [
-              Art3D(asset: art, size: 38, shadowBlur: 3, shadowOffset: const Offset(2, 4)),
-              Gap.h(10),
-              Expanded(child: field),
-            ]),
+            child: Row(children: [Expanded(child: field)]),
           ),
         ),
         Gap.h(10),
@@ -636,9 +566,10 @@ class PlanBar3D extends StatelessWidget {
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
         style: muted
             ? Ink3D.text(13, FontWeight.w500, PlanInk.muted)
-            : Ink3D.text(16, FontWeight.w700, good ? PlanInk.good : Ink3D.title),
+            : Ink3D.text(22, FontWeight.w700, good ? PlanInk.good : Ink3D.title),
       );
 
   static Widget get placeholder => SkeletonBox(width: DS.s(84), height: DS.s(18), radius: DS.radius(6));
@@ -663,32 +594,22 @@ class PlanBar3D extends StatelessWidget {
         boxShadow: PlanInk.barShadow,
       ),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(minHeight: DS.s(52)),
-          child: Row(children: [
-            Expanded(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(left, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w600, PlanInk.label, height: 1.5, letterSpacing: 0))),
-                if (n != null)
-                  Padding(
-                    padding: EdgeInsets.only(top: DS.gv(2)),
-                    child: LayoutBuilder(builder: (context, box) {
-                      final text = _glue(n);
-                      final style = Ink3D.text(12, FontWeight.w600, _noteColor, height: 1.33, letterSpacing: 0);
-                      final w = _textWidth(text, style, MediaQuery.textScalerOf(context));
-                      if (w > box.maxWidth && w <= box.maxWidth / 0.85) {
-                        return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(text, maxLines: 1, softWrap: false, style: style));
-                      }
-                      return Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: style);
-                    }),
-                  ),
-              ]),
-            ),
-            Gap.h(12),
-            Flexible(child: Align(alignment: Alignment.centerRight, child: right)),
-          ]),
-        ),
-        Gap.v(12),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(left, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w400, Ink3D.sub, height: 1.5, letterSpacing: 0))),
+        Center(child: right),
+        if (n != null)
+          Padding(
+            padding: EdgeInsets.only(top: DS.gv(4)),
+            child: LayoutBuilder(builder: (context, box) {
+              final text = _glue(n);
+              final style = Ink3D.text(12, FontWeight.w600, _noteColor, height: 1.33, letterSpacing: 0);
+              final w = _textWidth(text, style, MediaQuery.textScalerOf(context));
+              if (w > box.maxWidth && w <= box.maxWidth / 0.85) {
+                return FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, softWrap: false, style: style));
+              }
+              return Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style);
+            }),
+          ),
+        Gap.v(10),
         PlanBarButton(tone: tone, label: ctaLabel, onTap: onCta, loading: ctaLoading, mutedWhenOff: true),
         if (trialLabel != null) ...[
           Gap.v(10),
@@ -742,113 +663,65 @@ class PlanSubscriptionCard3D extends StatelessWidget {
   final String footer;
   final String footerArt;
 
-  static const double topRoom = 60;
-
-  Widget _pill(String label, Color fill) => Container(
-        padding: EdgeInsets.symmetric(horizontal: DS.s(9), vertical: DS.s(1)),
-        decoration: BoxDecoration(color: fill, borderRadius: DS.circular(10)),
-        child: Text(label, style: Ink3D.text(11, FontWeight.w700, Colors.white)),
-      );
-
-  Widget _button(PlanSubAction a, {required bool primary, double size = 12}) => Tap3D(
-        onTap: a.onTap,
-        label: a.label,
-        exclude: true,
-        child: Container(
-          constraints: BoxConstraints(minHeight: DS.s(44)),
-          padding: EdgeInsets.symmetric(horizontal: DS.s(6), vertical: DS.s(6)),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: primary ? Colors.white : PlanInk.onCardFill,
-            borderRadius: DS.circular(22),
-            border: primary ? null : Border.all(color: PlanInk.onCardRing, width: 1.5),
-            boxShadow: primary ? PlanInk.onCardButton : null,
+  Widget _button(PlanSubAction a, {required bool primary}) => primary
+      ? PlanBarButton(tone: tone, label: a.label, onTap: a.onTap)
+      : Tap3D(
+          onTap: a.onTap,
+          label: a.label,
+          exclude: true,
+          child: Container(
+            constraints: BoxConstraints(minHeight: DS.s(54)),
+            padding: DS.sym(h: 14, v: 8),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: Colors.white, borderRadius: _barButtonRadius, border: Border.all(color: PlanInk.border, width: DS.s(2))),
+            child: FitLine3D(text: a.label, style: Ink3D.text(15, FontWeight.w700, tone.text)),
           ),
-          child: FittedBox(fit: BoxFit.scaleDown, child: Text(a.label, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: Ink3D.text(size, FontWeight.w700, primary ? tone.g2 : Colors.white, height: 1.25))),
-        ),
-      );
+        );
 
   @override
   Widget build(BuildContext context) {
-    final narrow = PlanLook.narrowness(context) < Form3D.narrow;
-    final artSize = narrow ? 92.0 : 116.0;
-    final left = DS.s(narrow ? 104.0 : 130.0);
     final a = action;
     final second = secondary ?? (a == null ? null : manage);
     final only = a ?? manage;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(topRoom), DS.s(18), 0),
-      child: Stack(clipBehavior: Clip.none, children: [
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: tone.gradient,
-            borderRadius: DS.br(CardRadius.hero),
-            boxShadow: tone.glow(),
-          ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: DS.s(112)),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(left, DS.s(12), DS.s(18), DS.s(8)),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: DS.s(20)),
-                    child: Wrap(spacing: DS.gh(6), runSpacing: DS.gv(4), crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Text(eyebrow, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w600, Colors.white.withValues(alpha: 0.95))),
-                      for (final p in pills) _pill(p, PlanInk.onCardFill),
-                      if (testPill != null) _pill(testPill!, PlanInk.testPill),
-                    ]),
-                  ),
-                  Gap.v(2),
-                  Text(title, style: Ink3D.text(17, FontWeight.w700, Colors.white, height: 1.3)),
-                  if (body != null && body!.isNotEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(top: DS.gv(2)),
-                      child: Text(body!, style: Ink3D.text(12.5, FontWeight.w500, Colors.white.withValues(alpha: 0.96), height: 1.44)),
-                    ),
-                  for (final n in notes)
-                    Padding(
-                      padding: EdgeInsets.only(top: DS.gv(2)),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Padding(padding: EdgeInsets.only(top: DS.gv(1)), child: Art3D(asset: n.$1, size: 18, shadowBlur: 2, shadowOffset: const Offset(1, 2), shadowAlpha: 0.3)),
-                        Gap.h(6),
-                        Expanded(child: Text(n.$2, style: Ink3D.text(12.5, FontWeight.w500, Colors.white.withValues(alpha: 0.96), height: 1.44))),
-                      ]),
-                    ),
-                ]),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(4), DS.s(14), 0),
-              child: a != null && second != null
-                  ? IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Expanded(child: _button(a, primary: true, size: 11.5)),
-                        Gap.h(8),
-                        Expanded(child: _button(second, primary: false, size: 11.5)),
-                      ]),
-                    )
-                  : only == null
-                      ? const SizedBox.shrink()
-                      : _button(only, primary: a != null),
-            ),
-            Container(
-              margin: EdgeInsets.only(top: DS.gv(14)),
-              padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(9), DS.s(18), DS.s(9)),
-              decoration: BoxDecoration(color: PlanInk.footStrip, borderRadius: BorderRadius.vertical(bottom: Radius.circular(DS.radius(8)))),
-              child: Row(children: [
-                Art3D(asset: footerArt, size: 22, shadowBlur: 2, shadowOffset: const Offset(1, 2), shadowAlpha: 0.3),
-                Gap.h(8),
-                Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(footer, maxLines: 1, softWrap: false, style: Ink3D.text(12, FontWeight.w500, Colors.white, letterSpacing: 0))))),
+    return Container(
+      width: double.infinity,
+      margin: DS.gapInsets(l: 18, t: 12, r: 18),
+      padding: DS.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), boxShadow: PlanInk.cardSoft),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(spacing: DS.gh(6), runSpacing: DS.gv(4), crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(eyebrow, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w700, PlanInk.chipText)),
+                for (final p in pills) _planTag(p),
+                if (testPill != null) _planTag(testPill!),
               ]),
-            ),
-          ]),
-        ),
-        Positioned(
-          left: DS.s(6),
-          top: DS.s(narrow ? -36 : -48),
-          child: ExcludeSemantics(child: Art3D(asset: art, size: artSize, halo: artSize + 4, haloColor: Colors.white.withValues(alpha: 0.22), shadowBlur: 6, shadowOffset: const Offset(5, 8), shadowAlpha: 0.28)),
+              Gap.v(2),
+              Text(title, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.35)),
+              if (body != null && body!.isNotEmpty) Text(body!, style: Ink3D.text(13.5, FontWeight.w400, Ink3D.sub, height: 1.4)),
+            ]),
+          ),
+          Gap.h(10),
+          ExcludeSemantics(child: Art3D(asset: art, size: 44, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
+        ]),
+        if (notes.isNotEmpty)
+          Container(
+            margin: DS.gapInsets(t: 10),
+            padding: DS.sym(h: 12, v: 10),
+            decoration: BoxDecoration(color: PlanInk.headRow, borderRadius: DS.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(4), children: [
+              for (final n in notes) Text(n.$2, style: Ink3D.text(13, FontWeight.w400, Ink3D.title, height: 1.5)),
+            ]),
+          ),
+        if (only != null) ...[
+          Gap.v(10),
+          _button(only, primary: a != null),
+          if (a != null && second != null) ...[Gap.v(10), _button(second, primary: false)],
+        ],
+        Padding(
+          padding: DS.gapInsets(t: 8),
+          child: Text(footer, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w400, PlanInk.copy, letterSpacing: 0)),
         ),
       ]),
     );
@@ -856,7 +729,7 @@ class PlanSubscriptionCard3D extends StatelessWidget {
 }
 
 class PlanStateCard3D extends StatelessWidget {
-  const PlanStateCard3D({super.key, required this.tone, required this.art, required this.title, this.message, this.actionLabel, this.onAction});
+  const PlanStateCard3D({super.key, required this.tone, required this.art, required this.title, this.message, this.actionLabel, this.onAction, this.card = false});
 
   final ListingTone tone;
   final String art;
@@ -865,41 +738,22 @@ class PlanStateCard3D extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Bordered card under other blocks; otherwise the block stands alone low on an empty page.
+  final bool card;
+
   @override
   Widget build(BuildContext context) {
-    final narrow = PlanLook.narrowness(context) < Form3D.narrow;
-    final artSize = narrow ? 136.0 : 166.0;
-    final m = message;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(66), DS.s(18), 0),
-      child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.fromLTRB(DS.s(24), (m == null || m.isEmpty) ? DS.s(artSize - 34) : DS.s(artSize - 26), DS.s(24), DS.s(26)),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: DS.br(CardRadius.hero),
-            boxShadow: [BoxShadow(color: Color(0x4D9E9E9E), offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(12))],
-          ),
-          child: Column(children: [
-            Text(title, textAlign: TextAlign.center, style: Ink3D.text(22, FontWeight.w700, Ink3D.title, height: 1.25)),
-            if (m != null && m.isNotEmpty)
-              Padding(
-                padding: EdgeInsets.only(top: DS.gv(6)),
-                child: Text(m, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w400, PlanInk.copy, height: 1.4, letterSpacing: 0)),
-              ),
-            if (actionLabel != null && onAction != null)
-              Padding(
-                padding: EdgeInsets.only(top: DS.gv(22)),
-                child: PlanBarButton(tone: tone, label: actionLabel!, onTap: onAction, width: 200),
-              ),
-          ]),
-        ),
-        Positioned(
-          top: DS.s(narrow ? -38 : -48),
-          child: ExcludeSemantics(child: Art3D(asset: art, size: artSize, halo: artSize + 6, haloColor: tone.halo, shadowBlur: 8, shadowOffset: const Offset(6, 10))),
-        ),
-      ]),
+    final block = PlainStateBlock(art: art, title: title, message: message, actionLabel: actionLabel, onAction: onAction);
+    if (!card) {
+      final height = MediaQuery.sizeOf(context).height;
+      return Padding(padding: EdgeInsets.only(top: height < 700 ? DS.gv(24) : height * 0.14), child: block);
+    }
+    return Container(
+      width: double.infinity,
+      margin: DS.gapInsets(l: 18, t: 12, r: 18),
+      padding: DS.sym(v: 12),
+      decoration: _planFlatCard(),
+      child: block,
     );
   }
 }
@@ -1122,86 +976,37 @@ class PlanHistoryCard3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = PlanLook.narrowness(context) < Form3D.narrow;
-    final artSize = narrow ? 72.0 : 100.0;
-    final left = DS.s(narrow ? 84.0 : 132.0);
     return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(46), DS.s(14), DS.s(8)),
+      padding: DS.gapInsets(l: 16, t: 10, r: 16),
       child: Semantics(
         container: true,
         label: '$title, $date, $amount, $status',
         excludeSemantics: true,
-        child: Stack(clipBehavior: Clip.none, children: [
-          Container(
-            width: double.infinity,
-            constraints: BoxConstraints(minHeight: DS.s(112)),
-            padding: EdgeInsets.fromLTRB(left, DS.s(16), narrow ? DS.s(14) : DS.s(20), DS.s(16)),
-            decoration: BoxDecoration(
-              gradient: tone.gradient,
-              borderRadius: DS.br(CardRadius.hero),
-              boxShadow: [BoxShadow(color: tone.shadow, offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(10))],
+        child: Container(
+          width: double.infinity,
+          padding: DS.sym(h: 16, v: 14),
+          decoration: _planFlatCard(),
+          child: Row(children: [
+            Art3D(asset: art, size: 36, shadowBlur: 2, shadowOffset: const Offset(2, 3), shadowAlpha: 0.22),
+            Gap.h(14),
+            Expanded(
+              flex: 3,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15.5, FontWeight.w700, Ink3D.title, height: 1.35)),
+                Text(date, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.sub, height: 1.4)),
+              ]),
             ),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, Colors.white, height: 1.2)),
-              Gap.v(2),
-              Text(date, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w500, Colors.white.withValues(alpha: 0.96))),
-              Gap.v(8),
-              LayoutBuilder(builder: (context, box) {
-                final scaler = MediaQuery.textScalerOf(context);
-                final amountStyle = Ink3D.text(24, FontWeight.w600, Colors.white, height: 1);
-                final statusStyle = Ink3D.text(12, FontWeight.w700, statusColor);
-                final padX = DS.s(narrow ? 10.0 : 12.0);
-                final pill = Container(
-                  padding: EdgeInsets.symmetric(horizontal: padX, vertical: DS.s(4)),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(12), boxShadow: PlanInk.pillShadow),
-                  child: Text(status, maxLines: 1, style: statusStyle),
-                );
-                final need = _textWidth(amount, amountStyle, scaler) + DS.gh(8) + _textWidth(status, statusStyle, scaler) + padX * 2;
-                if (need <= box.maxWidth) {
-                  return Row(children: [
-                    Expanded(child: FitLine3D(text: amount, style: amountStyle)),
-                    Gap.h(8),
-                    pill,
-                  ]);
-                }
-                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-                  FitLine3D(text: amount, style: amountStyle),
-                  Gap.v(8),
-                  Align(alignment: Alignment.centerRight, child: pill),
-                ]);
-              }),
-            ]),
-          ),
-          Positioned(
-            left: DS.s(12),
-            top: DS.s(narrow ? -18 : -24),
-            child: Art3D(asset: art, size: artSize, halo: artSize + 8, haloColor: Colors.white.withValues(alpha: 0.24)),
-          ),
-        ]),
+            Gap.h(10),
+            Expanded(
+              flex: 2,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                FittedBox(fit: BoxFit.scaleDown, child: Text(amount, maxLines: 1, style: Ink3D.text(17, FontWeight.w700, Ink3D.title))),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(status, maxLines: 1, style: Ink3D.text(13, FontWeight.w700, statusColor))),
+              ]),
+            ),
+          ]),
+        ),
       ),
-    );
-  }
-}
-
-class LegalCard3D extends StatelessWidget {
-  const LegalCard3D({super.key, required this.children, this.continued = false});
-
-  final List<Widget> children;
-  final bool continued;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(6), DS.s(18), 0),
-      padding: EdgeInsets.fromLTRB(DS.s(20), DS.s(20), DS.s(20), DS.s(24)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: continued
-            ? DS.circular(8)
-            : DS.br(CardRadius.hero),
-        boxShadow: [BoxShadow(color: Color(0x339E9E9E), offset: DS.shadowOffset(const Offset(1.1, 1.1)), blurRadius: DS.shadowBlur(10))],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }
 }
@@ -1212,59 +1017,35 @@ class LegalIntro3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(right: DS.s(24)),
+        padding: DS.gapInsets(l: 20, t: 16, r: 20),
         child: Text(text, style: Ink3D.text(14, FontWeight.w400, PlanInk.label, height: 1.6, letterSpacing: 0)),
       );
 }
 
+/// One legal section as its own white card.
 class LegalSection3D extends StatelessWidget {
-  const LegalSection3D({super.key, required this.tone, required this.art, required this.title, this.body, this.bullets = const [], this.first = false});
+  const LegalSection3D({super.key, required this.title, this.body, this.bullets = const []});
 
-  final ListingTone tone;
-  final String art;
   final String title;
   final String? body;
   final List<String> bullets;
-  final bool first;
 
   @override
   Widget build(BuildContext context) {
     final style = Ink3D.text(13.5, FontWeight.w400, PlanInk.label, height: 1.6, letterSpacing: 0);
     return Container(
-      margin: EdgeInsets.only(top: first ? 0 : DS.gv(16)),
-      padding: EdgeInsets.only(top: first ? DS.s(4) : DS.s(18), bottom: DS.s(6)),
-      decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: PlanInk.line))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          SizedBox(
-            width: DS.s(44),
-            height: DS.s(44),
-            child: Stack(clipBehavior: Clip.none, children: [
-              Container(width: DS.s(44), height: DS.s(44), decoration: BoxDecoration(color: tone.haloBase.withValues(alpha: 0.14), borderRadius: DS.circular(14))),
-              Positioned(left: DS.s(-4), top: DS.s(-9), child: ExcludeSemantics(child: Art3D(asset: art, size: 54, shadowBlur: 3, shadowOffset: const Offset(2, 4)))),
-            ]),
-          ),
-          Gap.h(12),
-          Expanded(child: Semantics(header: true, child: Text(title, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, height: 1.25)))),
-        ]),
-        if (body != null && body!.isNotEmpty) Padding(padding: EdgeInsets.only(top: DS.gv(10)), child: Text(body!, style: style)),
-        if (bullets.isNotEmpty)
+      margin: DS.gapInsets(l: 16, t: 12, r: 16),
+      padding: DS.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), boxShadow: PlanInk.cardSoft),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(header: true, child: Text(title, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, height: 1.35))),
+        if (body != null && body!.isNotEmpty) Padding(padding: DS.gapInsets(t: 6), child: Text(body!, style: style)),
+        for (final b in bullets)
           Padding(
-            padding: EdgeInsets.only(top: DS.gv(6)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final b in bullets)
-                Padding(
-                  padding: EdgeInsets.only(top: DS.gv(7)),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      margin: EdgeInsets.fromLTRB(DS.s(2), DS.gv(8), DS.s(9), 0),
-                      width: DS.s(9),
-                      height: DS.s(9),
-                      decoration: BoxDecoration(gradient: tone.gradient, shape: BoxShape.circle),
-                    ),
-                    Expanded(child: Text(b, style: style.copyWith(height: 1.55))),
-                  ]),
-                ),
+            padding: DS.gapInsets(t: 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ExcludeSemantics(child: SizedBox(width: DS.s(14), child: Text('\u2022', style: style))),
+              Expanded(child: Text(b, style: style)),
             ]),
           ),
       ]),
@@ -1278,7 +1059,7 @@ class LegalCaption3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: DS.gv(26)),
+        padding: DS.gapInsets(l: 18, t: 18, r: 18),
         child: Text(text, textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w400, PlanInk.number, letterSpacing: 0)),
       );
 }
@@ -1331,30 +1112,30 @@ class PlanWeekCard3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: DS.s(18)),
-      padding: EdgeInsets.symmetric(vertical: DS.s(14)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: DS.br(CardRadius.card),
-        boxShadow: PlanInk.cardSoft,
-      ),
-      child: Row(children: [
+    return Padding(
+      padding: DS.sym(h: 18),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (var i = 0; i < cells.length; i++) ...[
-            if (i > 0) Container(width: DS.s(1), height: DS.s(40), color: PlanInk.line),
+            if (i > 0) Gap.h(8),
             Expanded(
               child: Semantics(
                 label: '${cells[i].$1} ${cells[i].$2}',
                 excludeSemantics: true,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  FitLine3D(text: cells[i].$1, style: Ink3D.text(20, FontWeight.w700, tone.g2)),
-                  Gap.v(4),
-                  Text(cells[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w400, PlanInk.muted, letterSpacing: 0)),
-                ]),
+                child: Container(
+                  padding: DS.sym(h: 6, v: 14),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(20), boxShadow: PlanInk.cardSoft),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(cells[i].$1, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: Ink3D.text(19, FontWeight.w700, Ink3D.title, height: 1.3)),
+                    Gap.v(2),
+                    Text(cells[i].$2, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w400, Ink3D.sub, height: 1.4, letterSpacing: 0)),
+                  ]),
+                ),
               ),
             ),
           ],
         ]),
+      ),
     );
   }
 }

@@ -201,18 +201,17 @@ class _AccountBlockersSheetState extends State<AccountBlockersSheet> with Widget
   Widget build(BuildContext context) {
     return SheetFrame(
       tone: ListingTone.indigo,
-      art: ListingArt.warning,
-      title: AccountBlockerStrings.title,
-      subtitle: AccountBlockerStrings.subtitle,
-      footer: SecondaryButton(
+      grip: true,
+      footer: WhitePillButton(
+        tone: ListingTone.indigo,
         label: AccountBlockerStrings.close,
-        neutral: true,
-        onPressed: () => Navigator.of(context).pop(),
+        onTap: () => Navigator.of(context).pop(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Gap.v(8),
+          const ArtSheetBody(art: ListingArt.warning, title: AccountBlockerStrings.title, body: AccountBlockerStrings.subtitle),
+          Gap.v(12),
           Container(
             decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.card), boxShadow: DS.shadows(ShadowTokens.elev1)),
             child: Column(
@@ -237,7 +236,7 @@ class _AccountBlockersSheetState extends State<AccountBlockersSheet> with Widget
                   ),
                   if (_rows[i].code == AccountBlockerActions.activeSubscription)
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: Alignment.center,
                       child: TextButton(
                         onPressed: ProfileActions.contactSupport,
                         child: Text(AccountBlockerStrings.cannotCancel, style: Ink3D.text(12, FontWeight.w600, ListingTone.indigo.text, letterSpacing: 0)),
@@ -268,20 +267,14 @@ class _BlockRow extends StatelessWidget {
     final button = AccountBlockerActions.buttonOf(block);
     return Padding(
       padding: DS.sym(h: 14, v: 12),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: Ink3D.text(13.5, FontWeight.w700, Ink3D.title, height: 1.35, letterSpacing: 0)),
-                if (sub != null) Text(sub, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, height: 1.4, letterSpacing: 0)),
-              ],
-            ),
-          ),
+          Text(title, style: Ink3D.text(13.5, FontWeight.w700, Ink3D.title, height: 1.35, letterSpacing: 0)),
+          if (sub != null) Text(sub, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, height: 1.4, letterSpacing: 0)),
           if (button != null) ...[
-            Gap.h(10),
-            PrimaryButton(label: button, compact: true, expand: false, loading: busy, onPressed: onPressed),
+            Gap.v(10),
+            PrimaryButton(label: button, compact: true, loading: busy, onPressed: onPressed),
           ],
         ],
       ),

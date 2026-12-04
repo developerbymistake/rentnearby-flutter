@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import '../config/user_roles.dart';
 import '../design/design.dart';
+import '../design/extra/account_kit.dart';
 import '../design/extra/ext_auth.dart';
 import '../models/role_model.dart';
 
@@ -193,10 +194,16 @@ class _OnbRoleCard extends StatelessWidget {
 class RoleLoadError extends StatelessWidget {
   final VoidCallback onRetry;
 
-  const RoleLoadError({super.key, required this.onRetry});
+  /// Bare art and button (role change and correction pages) instead of the onboarding card.
+  final bool plain;
+
+  const RoleLoadError({super.key, required this.onRetry, this.plain = false});
 
   @override
   Widget build(BuildContext context) {
+    if (plain) {
+      return PlainStateBlock(art: ListingArt.compass, title: 'Could not load roles.', actionLabel: 'Retry', onAction: onRetry);
+    }
     return AuthStateCard(
       tone: ListingTone.indigo,
       art: ListingArt.compass,

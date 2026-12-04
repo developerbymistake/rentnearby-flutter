@@ -42,6 +42,9 @@ abstract final class EditAmountsSheet {
       look: look,
       title: words.title,
       dirty: dirty,
+      size: SheetSize.hug,
+      largeTitle: true,
+      grip: true,
       child: (_) => SheetDisposables(notifiers: [controller], child: MoneyNotesFields(controller: controller, look: look, finalHint: words.finalHint)),
       footer: (c) => ListenableBuilder(
         listenable: controller,

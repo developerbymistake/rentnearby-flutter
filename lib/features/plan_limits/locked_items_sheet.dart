@@ -89,6 +89,8 @@ class _LockedItemsSheetBodyState extends State<LockedItemsSheetBody> {
       tone: PlanLimitLook.action,
       title: ItemLimitStrings.lockedSheetTitle,
       centerTitle: false,
+      largeTitle: true,
+      grip: true,
       size: SheetSize.list,
       footer: canUpgrade && anyPlanLock
           ? GradientPillButton(
@@ -135,7 +137,7 @@ class _LockedItemsSheetBodyState extends State<LockedItemsSheetBody> {
       key: ValueKey('locked_row_${i.tripId}'),
       margin: DS.insets(b: 10),
       padding: DS.insets(l: 14, t: 12, r: 14, b: 12),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(18), boxShadow: PlanLimitLook.softCard),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(20), boxShadow: PlanLimitLook.softCard),
       child: Row(
         children: [
           Container(
@@ -163,10 +165,10 @@ class _LockedItemsSheetBodyState extends State<LockedItemsSheetBody> {
             label: '${ItemLimitStrings.delete} ${i.title}',
             exclude: true,
             child: Container(
-              constraints: BoxConstraints(minHeight: DS.s(ControlSizes.smallPill), minWidth: DS.s(64)),
+              constraints: BoxConstraints(minHeight: DS.s(50), minWidth: DS.s(64)),
               padding: DS.sym(h: 12, v: 6),
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: PlanLimitLook.redFill, borderRadius: DS.circular(14)),
+              decoration: BoxDecoration(color: PlanLimitLook.redFill, borderRadius: DS.circular(25), border: Border.all(color: PlanLimitLook.deleteRing, width: DS.s(1.5))),
               child: busy
                   ? SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: PlanLimitLook.deleteInk))
                   : Text(ItemLimitStrings.delete, style: Ink3D.text(12.5, FontWeight.w700, PlanLimitLook.deleteInk, letterSpacing: 0)),

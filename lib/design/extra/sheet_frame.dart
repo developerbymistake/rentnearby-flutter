@@ -21,6 +21,7 @@ class SheetFrame extends StatelessWidget {
     this.showClose = true,
     this.closeEnabled = true,
     this.largeTitle = false,
+    this.grip = false,
   });
 
   final Widget child;
@@ -36,6 +37,7 @@ class SheetFrame extends StatelessWidget {
   final bool showClose;
   final bool closeEnabled;
   final bool largeTitle;
+  final bool grip;
 
   static Future<T?> show<T>(
     BuildContext context, {
@@ -71,6 +73,7 @@ class SheetFrame extends StatelessWidget {
       showClose: showClose,
       closeEnabled: closeEnabled,
       largeTitle: largeTitle,
+      grip: grip,
       footer: footer,
       scrollable: scrollable,
       padding: footer == null ? pad.copyWith(bottom: 0) : pad,

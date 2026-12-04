@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../design/design.dart';
 import '../widgets/legal_page_3d.dart';
 
 class TermsOfServiceScreen extends StatelessWidget {
@@ -10,7 +9,6 @@ class TermsOfServiceScreen extends StatelessWidget {
     return LegalPage3D(
       title: 'Terms of Service',
       updated: 'Last updated: December 2, 2026',
-      art: ListingArt.clipboard,
       intro: 'By using Bakhli, you agree to these Terms of Service. If you do not agree, please do not use Bakhli.',
       caption: '© 2026 Bakhli. All rights reserved.',
       sections: [

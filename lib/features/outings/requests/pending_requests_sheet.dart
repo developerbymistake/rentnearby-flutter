@@ -95,6 +95,7 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
     return Padding(
       padding: DS.gapInsets(b: 12),
       child: OutingPersonRow(
+        look: PersonRowLook.card,
         initial: p.initial,
         seed: p.userId,
         photoUrl: p.photoUrl,
@@ -105,27 +106,30 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
           if (row.viaLink) const OutingRowChip(label: OutingStrings.viaLink),
         ],
         onTap: p.userId.isEmpty ? null : () => SocialNav.openTraveller(p.userId),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+        below: PillButtonRow(
+          gap: 10,
+          stackUnder: 200,
           children: [
-            OutingRowPill(key: PendingRequestsSheet.declineKey(id), label: OutingStrings.decline, kind: RowPillKind.light, onTap: () => _run(row, c.decline)),
-            Gap.h(8),
-            OutingRowPill(key: PendingRequestsSheet.acceptKey(id), label: OutingStrings.accept, onTap: () => _run(row, c.accept)),
+            WhitePillButton(key: PendingRequestsSheet.declineKey(id), tone: ListingTone.indigo, label: OutingStrings.decline, neutral: true, height: 52, fontSize: GradientPillButton.pairFont, onTap: () => _run(row, c.decline)),
+            GradientPillButton(key: PendingRequestsSheet.acceptKey(id), tone: ListingTone.indigo, label: OutingStrings.accept, height: 52, fontSize: GradientPillButton.pairFont, onTap: () => _run(row, c.accept)),
           ],
         ),
       ),
     );
   }
 
-  Widget _empty() => const Align(
+  Widget _empty() => Center(
         key: PendingRequestsSheet.emptyKey,
-        alignment: Alignment.topLeft,
-        child: EmptySectionLine(OutingStrings.noRequests, padding: EdgeInsets.zero),
+        child: DefaultTextStyle.merge(
+          textAlign: TextAlign.center,
+          child: EmptySectionLine(OutingStrings.noRequests, padding: DS.sym(h: 20)),
+        ),
       );
 
   Widget _loading() => ListView(
         physics: const NeverScrollableScrollPhysics(),
-        children: [for (var i = 0; i < 3; i++) Padding(padding: DS.gapInsets(b: 12), child: SkeletonBox(height: DS.s(74), borderRadius: DS.circular(18)))],
+        padding: DS.insets(l: 20, r: 20),
+        children: [for (var i = 0; i < 3; i++) Padding(padding: DS.gapInsets(b: 12), child: SkeletonBox(height: DS.s(128), borderRadius: DS.circular(18)))],
       );
 
   Widget _body() {
@@ -147,7 +151,7 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
               : ListView.builder(
                   key: const ValueKey('pending_requests_list'),
                   controller: _scroll,
-                  padding: EdgeInsets.zero,
+                  padding: DS.insets(l: 20, r: 20),
                   itemCount: items.length,
                   itemBuilder: (_, i) => _row(items[i]),
                 ),
@@ -163,6 +167,7 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
       size: SheetSize.list,
       showClose: false,
       scrollable: false,
+      padding: EdgeInsets.zero,
       child: Obx(() {
         c.busy.length;
         final n = c.waiting;
@@ -172,23 +177,26 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
           children: [
             Center(child: Container(width: DS.s(46), height: DS.s(5), decoration: BoxDecoration(color: Ink3D.line, borderRadius: DS.circular(3)))),
             Gap.v(14),
-            Semantics(
-              header: true,
-              child: Row(
-                children: [
-                  const ExcludeSemantics(child: Art3D(asset: ListingArt.clipboard, size: 26, shadowBlur: 2, shadowOffset: Offset(1, 2))),
-                  Gap.h(10),
-                  Expanded(
-                    child: Text(OutingStrings.pendingRequests(n), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(20, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                  ),
-                ],
+            Padding(
+              padding: DS.insets(l: 20, r: 20),
+              child: Semantics(
+                header: true,
+                child: Row(
+                  children: [
+                    const ExcludeSemantics(child: Art3D(asset: ListingArt.clipboard, size: 26, shadowBlur: 2, shadowOffset: Offset(1, 2))),
+                    Gap.h(10),
+                    Expanded(
+                      child: Text(OutingStrings.pendingRequests(n), maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(20, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                    ),
+                  ],
+                ),
               ),
             ),
             Gap.v(14),
             Expanded(child: _body()),
             if (ready && n > 0)
               Padding(
-                padding: DS.gapInsets(t: 4),
+                padding: DS.insets(l: 20, t: 4, r: 20),
                 child: Text(OutingStrings.acceptedJoinChat, textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
               ),
           ],

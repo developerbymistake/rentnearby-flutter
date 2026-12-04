@@ -173,6 +173,9 @@ abstract class _PillSpec {
 }
 
 class GradientPillButton extends StatelessWidget implements _PillSpec {
+  /// Label size of a side-by-side pair in a dialog or card (scaled inside the button).
+  static const double pairFont = 15;
+
   const GradientPillButton({
     super.key,
     required this.tone,

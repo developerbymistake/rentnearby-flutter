@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/account_kit.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
 import '../config/user_roles.dart';
 import '../controllers/auth_controller.dart';
@@ -101,74 +102,66 @@ class _RoleChangeScreenState extends State<RoleChangeScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final tone = ListingTone.indigo;
-    final pad = MediaQuery.paddingOf(context);
-    return Scaffold(
-      backgroundColor: AuthInk.page,
-      body: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: pad.top + DS.s(MediaQuery.sizeOf(context).height < 820 ? 40 : 64)),
-            FadeTransition(
-              opacity: _barAnim,
-              child: TopBar3D(tone: tone, title: 'Change role', onBack: () => Get.back()),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(8), DS.s(18), 0),
-              child: Text(
-                'Needs admin approval.',
-                textAlign: TextAlign.center,
-                style: Ink3D.text(13, FontWeight.w600, Ink3D.sub, height: 1.5),
-              ),
-            ),
-            Expanded(
-              child: Obx(() {
-                final currentKey = _auth.roleKey.value;
-                final u = _auth.user.value;
-                final isLoading = _auth.isLoading.value;
-                final pending = u?.hasPendingRoleRequest ?? false;
-                final rejected = u?.hasRejectedRoleRequest ?? false;
-                final blockedUntil = u?.roleRequestBlockedUntil;
-                final targets = _roles
-                    .where((r) => r.key != currentKey)
-                    .map((r) => r.key)
-                    .toList();
-                final targetKey = targets.contains(_targetKey)
-                    ? _targetKey
-                    : targets.firstOrNull;
-                final deletionLine = RoleCapabilities.of(currentKey).deletionLine;
-                final cards = _roles.any((r) => r.key == currentKey)
-                    ? _roles
-                    : [
-                        RoleModel(
-                          key: currentKey,
-                          name: RoleVisuals.displayName(currentKey),
-                          description: 'Paused',
-                          sortOrder: -1,
-                        ),
-                        ..._roles,
-                      ];
-                final count = cards.length + 4;
-                var i = 0;
-                Widget item(Widget child) => StaggerItem(index: i++, child: child);
+    return KitStatusBar(
+      lightIcons: false,
+      child: Scaffold(
+        backgroundColor: AuthInk.page,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FadeTransition(
+                  opacity: _barAnim,
+                  child: SafeArea(
+                    bottom: false,
+                    child: StackedPageHeader(title: 'Change role', subtitle: 'Needs admin approval.', onBack: () => Get.back()),
+                  ),
+                ),
+                Expanded(
+                  child: Obx(() {
+                    final currentKey = _auth.roleKey.value;
+                    final u = _auth.user.value;
+                    final isLoading = _auth.isLoading.value;
+                    final pending = u?.hasPendingRoleRequest ?? false;
+                    final rejected = u?.hasRejectedRoleRequest ?? false;
+                    final blockedUntil = u?.roleRequestBlockedUntil;
+                    final targets = _roles
+                        .where((r) => r.key != currentKey)
+                        .map((r) => r.key)
+                        .toList();
+                    final targetKey = targets.contains(_targetKey)
+                        ? _targetKey
+                        : targets.firstOrNull;
+                    final deletionLine = RoleCapabilities.of(currentKey).deletionLine;
+                    final cards = _roles.any((r) => r.key == currentKey)
+                        ? _roles
+                        : [
+                            RoleModel(
+                              key: currentKey,
+                              name: RoleVisuals.displayName(currentKey),
+                              description: 'Paused',
+                              sortOrder: -1,
+                            ),
+                            ..._roles,
+                          ];
+                    final count = cards.length + 4;
+                    var i = 0;
+                    Widget item(Widget child) => StaggerItem(index: i++, child: child);
 
-                final Widget body;
-                var strips = <Widget>[];
-                if (_loading) {
-                  body = const AuthEvenList(children: [AuthRoleSkeleton(), AuthRoleSkeleton(), AuthRoleSkeleton()]);
-                } else if (_roles.isEmpty) {
-                  body = Padding(padding: EdgeInsets.only(bottom: DS.gv(16)), child: RoleLoadError(onRetry: _retry));
-                } else if (targetKey == null) {
-                  body = Padding(
-                    padding: EdgeInsets.only(bottom: DS.gv(16)),
-                    child: AuthStateCard(tone: tone, art: ListingArt.profile, title: 'No other role available'),
-                  );
-                } else {
-                  body = AuthRoleDescLines(
-                    descriptions: [for (final role in cards) role.description],
-                    child: AuthEvenList(
-                      children: [
+                    var rows = <Widget>[];
+                    Widget? state;
+                    var strips = <Widget>[];
+                    if (_loading) {
+                      rows = const [AuthRoleSkeleton(plain: true), AuthRoleSkeleton(plain: true), AuthRoleSkeleton(plain: true)];
+                    } else if (_roles.isEmpty) {
+                      state = RoleLoadError(onRetry: _retry, plain: true);
+                    } else if (targetKey == null) {
+                      state = const PlainStateBlock(art: ListingArt.profile, title: 'No other role available');
+                    } else {
+                      rows = [
                         for (final role in cards)
                           item(RoleOptionCard(
                             role: role,
@@ -178,69 +171,94 @@ class _RoleChangeScreenState extends State<RoleChangeScreen> with SingleTickerPr
                                 ? null
                                 : () => setState(() => _targetKey = role.key),
                           )),
-                      ],
-                    ),
-                  );
-                  strips = [
-                    if (deletionLine != null)
-                      item(AuthStatusStrip(kind: AuthStripKind.bad, art: ListingArt.clipboard, title: deletionLine)),
-                    if (pending)
-                      item(const AuthStatusStrip(
-                        kind: AuthStripKind.pending,
-                        art: ListingArt.calendar,
-                        title: 'Request pending',
-                        message: 'Waiting for admin approval.',
-                      ))
-                    else if (rejected)
-                      item(AuthStatusStrip(
-                        kind: AuthStripKind.bad,
-                        art: ListingArt.clipboard,
-                        title: 'Request rejected',
-                        message: u!.roleRequestReason ?? '',
-                      )),
-                    if (!pending && blockedUntil != null)
-                      item(AuthStatusStrip(
-                        kind: AuthStripKind.later,
-                        art: ListingArt.calendar,
-                        title: 'Try again later',
-                        message: 'Next request after ${AppDateFormat.dateTime(blockedUntil)}',
-                      )),
-                  ];
-                }
+                      ];
+                      strips = [
+                        if (deletionLine != null)
+                          item(AuthStatusStrip(kind: AuthStripKind.bad, art: ListingArt.clipboard, title: deletionLine)),
+                        if (pending)
+                          item(const AuthStatusStrip(
+                            kind: AuthStripKind.pending,
+                            art: ListingArt.calendar,
+                            title: 'Request pending',
+                            message: 'Waiting for admin approval.',
+                          ))
+                        else if (rejected)
+                          item(AuthStatusStrip(
+                            kind: AuthStripKind.bad,
+                            art: ListingArt.clipboard,
+                            title: 'Request rejected',
+                            message: u!.roleRequestReason ?? '',
+                          )),
+                        if (!pending && blockedUntil != null)
+                          item(AuthStatusStrip(
+                            kind: AuthStripKind.later,
+                            art: ListingArt.calendar,
+                            title: 'Try again later',
+                            message: 'Next request after ${AppDateFormat.dateTime(blockedUntil)}',
+                          )),
+                      ];
+                    }
 
-                return StaggerHost(
-                  key: ValueKey(_loading),
-                  count: count,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: body),
-                      if (strips.isNotEmpty)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.gv(14)),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: DS.gv(8),
-                            children: strips,
+                    return StaggerHost(
+                      key: ValueKey(_loading),
+                      count: count,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: state != null
+                                ? Center(child: SingleChildScrollView(child: state))
+                                : AuthRoleDescLines(
+                                    descriptions: [for (final role in cards) role.description],
+                                    child: LayoutBuilder(
+                                      builder: (context, box) {
+                                        final pad = DS.insets(l: 18, t: 16, r: 18, b: 12);
+                                        return SingleChildScrollView(
+                                          physics: const BouncingScrollPhysics(),
+                                          padding: pad,
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(minHeight: box.maxHeight > pad.vertical ? box.maxHeight - pad.vertical : 0),
+                                            child: Column(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: [
+                                                Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(12), children: rows),
+                                                if (strips.isNotEmpty)
+                                                  Padding(
+                                                    padding: DS.gapInsets(t: 14),
+                                                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(8), children: strips),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
                           ),
-                        ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.s(22) + pad.bottom),
-                        child: GradientPillButton(
-                          tone: tone,
-                          label: 'Send request',
-                          loading: isLoading,
-                          onTap: _loading || targetKey == null || pending || blockedUntil != null
-                              ? null
-                              : () => _send(targetKey),
-                        ),
+                          PinnedBar(
+                            dock: false,
+                            children: [
+                              GradientPillButton(
+                                tone: tone,
+                                label: 'Send request',
+                                loading: isLoading,
+                                offColor: DesignColors.progressTrack,
+                                offLabelColor: Form3D.todoText,
+                                onTap: _loading || targetKey == null || pending || blockedUntil != null
+                                    ? null
+                                    : () => _send(targetKey),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              }),
+                    );
+                  }),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

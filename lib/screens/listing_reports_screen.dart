@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/ext_jobs.dart' show JobsStateBlock;
 import 'package:bakhli/design/extra/ext_reports.dart';
 import '../config/app_insets.dart';
 import '../config/app_routes.dart';
@@ -36,23 +37,27 @@ class _ListingReportsScreenState extends State<ListingReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tone = Report3D.tone(_listingType);
+    final tone = ListingTone.indigo;
     return Scaffold(
-      backgroundColor: Report3D.page(_listingType),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            ReportHeader3D(tone: tone, title: 'Reports on $_title', subtitle: 'Reason, status and filed date only', onBack: () => Get.back()),
-            ToastSlot(margin: EdgeInsets.fromLTRB(DS.s(16), DS.gv(10), DS.s(16), 0)),
-            Expanded(
-              child: KitSwitcher(
-                child: _loading
-                    ? KeyedSubtree(key: const ValueKey('kit_skeleton'), child: _buildShimmer())
-                    : KeyedSubtree(key: const ValueKey('kit_content'), child: _content(context, tone)),
+      backgroundColor: Report3D.indigoPage,
+      body: KitStatusBar(
+        lightIcons: false,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageHeader3D(tone: tone, title: 'Reports on $_title', subtitle: 'Reason, status and filed date only', onBack: () => Get.back()),
+              ToastSlot(margin: EdgeInsets.fromLTRB(DS.s(16), DS.gv(10), DS.s(16), 0)),
+              Expanded(
+                child: KitSwitcher(
+                  child: _loading
+                      ? KeyedSubtree(key: const ValueKey('kit_skeleton'), child: _buildShimmer())
+                      : KeyedSubtree(key: const ValueKey('kit_content'), child: _content(context, tone)),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -64,13 +69,9 @@ class _ListingReportsScreenState extends State<ListingReportsScreen> {
             builder: (context, box) => SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + AppInsets.bottomViewPadding(context)),
-              child: StateCard3D(
-                tone: tone,
-                art: ListingArt.clipboard,
-                title: 'No reports found',
-                layout: StateLayout.tall,
-                artInside: true,
-                minHeight: (box.maxHeight - DS.s(200)).clamp(DS.s(300), DS.s(540)),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: (box.maxHeight - DS.s(200)).clamp(DS.s(300), DS.s(540))),
+                child: Center(child: JobsStateBlock(tone: tone, art: ListingArt.clipboard, title: 'No reports found')),
               ),
             ),
           )
@@ -94,6 +95,9 @@ class _ListingReportsScreenState extends State<ListingReportsScreen> {
           );
   }
 
-  Widget _buildShimmer() =>
-      ListView(physics: const NeverScrollableScrollPhysics(), children: [const ReportCountLabel(' '), for (var i = 0; i < 4; i++) const ReportCardSkeleton()]);
+  Widget _buildShimmer() => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        children: [for (var i = 0; i < 4; i++) const ReportRowSkeleton()],
+      );
 }

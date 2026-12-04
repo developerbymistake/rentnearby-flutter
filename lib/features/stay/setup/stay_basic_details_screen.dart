@@ -23,6 +23,7 @@ import '../../../utils/photo_upload/app_photo_pick.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_stay_owner.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
+import '../../../widgets/photo_permission_dialog.dart';
 import '../models/stay_owner_model.dart';
 import '../models/stay_registration_type_model.dart';
 import '../stay_registration_types_controller.dart';
@@ -448,22 +449,15 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     );
   }
 
-  void _showPermissionDeniedDialog(String type) {
-    showDialog(
-      context: context,
-      builder: (_) => StayConfirmDialog(
-        title: '$type Permission Required',
-        body: 'Please enable $type access in your device Settings to add photos.',
-        cancelLabel: 'Cancel',
-        confirmLabel: 'Open Settings',
-        art: ListingArt.camera,
-        onCancel: () => Navigator.pop(context),
-        onConfirm: () {
-          Navigator.pop(context);
-          openAppSettings();
-        },
-      ),
+  Future<void> _showPermissionDeniedDialog(String type) async {
+    final ok = await showPhotoPermissionDialog(
+      context,
+      title: '$type Permission Required',
+      body: 'Please enable $type access in your device Settings to add photos.',
+      cancelLabel: 'Cancel',
+      confirmLabel: 'Open Settings',
     );
+    if (ok == true) openAppSettings();
   }
 
   Future<void> _pickPhoto() async {

@@ -16,7 +16,6 @@ import '../outing_strings.dart';
 import '../page/sections/outing_cover.dart';
 import '../page/sections/outing_facts_card.dart';
 import '../page/states/outing_page_states.dart';
-import '../requests/join_cta.dart';
 import '../requests/outing_limit_prompt.dart';
 import '../requests/requests_strings.dart';
 
@@ -169,7 +168,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
     final o = p.outing;
     final tone = OutingLook.tone(o.kind);
     if (o.myState == OutingMyState.member || o.myState == OutingMyState.owner) {
-      return GradientPillButton(key: InvitePreviewScreen.buttonKey, tone: tone, label: RequestsStrings.openItem, height: OutingLook.fab, expand: false, onTap: () => OutingNav.replaceWithPage(o.tripId));
+      return GradientPillButton(key: InvitePreviewScreen.buttonKey, tone: tone, label: RequestsStrings.openItem, height: OutingLook.fab, onTap: () => OutingNav.replaceWithPage(o.tripId));
     }
     final pending = _requested || o.myState == OutingMyState.requested || p.reason == 'requested';
     final open = p.canRedeem && !pending;
@@ -177,13 +176,10 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
     final note = pending ? OutingStrings.ownerWillAnswer : (p.canRedeem ? null : RequestsStrings.cannotJoinReason(p.reason, o.kind, o.joinGender));
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (note != null) ...[
-          Container(
-            padding: DS.sym(h: 14, v: 6),
-            decoration: BoxDecoration(color: JoinCtaLook.noteFill, borderRadius: DS.circular(14), boxShadow: JoinCtaLook.noteShadow),
-            child: Text(note, textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w600, JoinCtaLook.noteInk, letterSpacing: 0)),
-          ),
+          Text(note, textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
           Gap.v(8),
         ],
         GradientPillButton(
@@ -191,35 +187,34 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
           tone: tone,
           label: open ? label : (pending ? label : OutingStrings.cannotJoin),
           height: OutingLook.fab,
-          expand: false,
           enabled: open,
           loading: _busy,
           onTap: open ? _redeem : null,
-          offColor: JoinCtaLook.offFill,
-          offLabelColor: JoinCtaLook.offInk,
-          shadows: OutingLook.fabGlow(tone),
+          offColor: DesignColors.progressTrack,
+          offLabelColor: Form3D.todoText,
         ),
       ],
     );
   }
 
-  Widget _page(InvitePreview p, double cover) => Stack(
+  Widget _page(InvitePreview p, double cover) => Column(
         children: [
-          CustomScrollView(
-            key: InvitePreviewScreen.scrollKey,
-            controller: _scroll,
-            slivers: [
-              SliverToBoxAdapter(child: _header(p, cover)),
-              SliverToBoxAdapter(child: SizedBox(height: DS.s(140) + MediaQuery.paddingOf(context).bottom)),
-            ],
+          Expanded(
+            child: Stack(
+              children: [
+                CustomScrollView(
+                  key: InvitePreviewScreen.scrollKey,
+                  controller: _scroll,
+                  slivers: [
+                    SliverToBoxAdapter(child: _header(p, cover)),
+                    SliverToBoxAdapter(child: SizedBox(height: DS.s(16))),
+                  ],
+                ),
+                Positioned(left: 0, right: 0, top: 0, child: OutingTopBar(solid: _solid, actions: (_) => const [], onBack: _back)),
+              ],
+            ),
           ),
-          Positioned(left: 0, right: 0, top: 0, child: OutingTopBar(solid: _solid, actions: (_) => const [], onBack: _back)),
-          Positioned(
-            left: DS.s(20),
-            right: DS.s(20),
-            bottom: DS.s(22) + MediaQuery.paddingOf(context).bottom,
-            child: Center(child: _button(p)),
-          ),
+          PinnedBar(dock: false, children: [_button(p)]),
         ],
       );
 

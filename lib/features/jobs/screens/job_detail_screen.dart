@@ -176,10 +176,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Semantics(header: true, child: Text('About this job', style: Ink3D.text(16, FontWeight.w700, Ink3D.title))),
             Gap.v(8),
-            if (j.description.isEmpty)
-              const EmptySectionLine('No description yet', padding: EdgeInsets.zero)
-            else
-              Text(j.description, style: Ink3D.text(14, FontWeight.w400, JobsLook.about, letterSpacing: 0, height: 1.6)),
+            _about(j),
           ]),
         ),
       Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: JobsArtLine(art: ListingArt.calendar, text: j.postedAgoLong)),
@@ -251,71 +248,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
-  Widget _ownerTitleRow(JobDetailModel j) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Wrap(spacing: DS.gh(8), runSpacing: DS.gv(8), children: [
-        JobsTagPill(tone: _look, label: 'JOB', solid: true),
-        JobsTagPill(tone: _look, label: j.experienceLabel),
-      ]),
-      Gap.v(12),
-      LayoutBuilder(builder: (context, constraints) {
-        final scaler = MediaQuery.textScalerOf(context);
-        final titleStyle = Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.25);
-        final salaryMax = constraints.maxWidth * 0.45;
-        final salaryText = _salaryText(j);
-        final salaryW = (KitText.widthOf(salaryText, Ink3D.text(19, FontWeight.w700, _look.text, letterSpacing: 0), scaler) +
-                KitText.widthOf(j.salaryUnit, Ink3D.text(12, FontWeight.w500, Ink3D.grey, letterSpacing: 0), scaler))
-            .clamp(0.0, salaryMax);
-        var longest = 0.0;
-        for (final w in j.title.split(RegExp(r'\s+'))) {
-          final x = KitText.widthOf(w, titleStyle, scaler);
-          if (x > longest) longest = x;
-        }
-        final artW = DS.s(52) + DS.gh(8);
-        final titleMax = constraints.maxWidth - artW - DS.gh(18);
-        final salaryBox = (titleMax - longest * 0.9).clamp(salaryW * 0.85, salaryW).toDouble();
-        final stacked = longest * 0.8 > titleMax - salaryBox;
-        final salary = Column(crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end, children: [
-          Text('SALARY', maxLines: 1, style: Ink3D.text(11, FontWeight.w600, Ink3D.grey, letterSpacing: 0.6)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: stacked ? Alignment.centerLeft : Alignment.centerRight,
-            child: Text.rich(
-              TextSpan(children: [
-                TextSpan(text: salaryText),
-                if (j.salaryUnit.isNotEmpty) TextSpan(text: j.salaryUnit, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
-              ]),
-              maxLines: 1,
-              softWrap: false,
-              style: Ink3D.text(19, FontWeight.w700, _look.text, letterSpacing: 0),
-            ),
-          ),
-        ]);
-        final title = LayoutBuilder(
-          builder: (context, box) => Semantics(
-            header: true,
-            child: Text(j.title, style: KitText.wholeWords(j.title, titleStyle, box.maxWidth - 2, scaler)),
-          ),
-        );
-        const art = ExcludeSemantics(child: Art3D(asset: ListingArt.briefcase, size: 52, shadowBlur: 3, shadowOffset: Offset(2, 4), shadowAlpha: 0.25));
-        if (stacked) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [art, Gap.h(8), Expanded(child: title)]),
-            Padding(padding: EdgeInsets.only(top: DS.gv(10), left: artW), child: salary),
-          ]);
-        }
-        return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Expanded(child: Row(children: [art, Gap.h(8), Expanded(child: title)])),
-          Gap.h(18),
-          ConstrainedBox(constraints: BoxConstraints(maxWidth: salaryBox), child: salary),
-        ]);
-      }),
-    ]);
-  }
-
-  // The job's owner keeps the earlier layout.
   Widget _titleRow(JobDetailModel j) {
-    if (_isOwner) return _ownerTitleRow(j);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: DS.gh(8), runSpacing: DS.gv(8), children: [
         JobsTagPill(tone: _look, label: 'JOB', solid: true),
@@ -350,6 +283,16 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         ),
       ),
     ]);
+  }
+
+  // The owner reads the description on a white card.
+  Widget _about(JobDetailModel j) {
+    if (j.description.isEmpty) {
+      const line = EmptySectionLine('No description yet', padding: EdgeInsets.zero);
+      return _isOwner ? DefaultTextStyle.merge(textAlign: TextAlign.center, child: line) : line;
+    }
+    final text = Text(j.description, style: Ink3D.text(14, FontWeight.w400, JobsLook.about, letterSpacing: 0, height: 1.6));
+    return _isOwner ? PlainCard(margin: EdgeInsets.zero, padding: DS.all(16), child: SizedBox(width: double.infinity, child: text)) : text;
   }
 
   static String _unitUpper(int n) {
@@ -420,19 +363,19 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   Widget _infoCard(JobDetailModel j) {
     final jobTypeShift = [j.jobTypeName, j.shiftTypeName].where((e) => e.isNotEmpty).join(' · ');
     return JobsInfoCard(children: [
-      JobsInfoRow(tone: _look, art: ListingArt.briefcase, label: 'Job role', value: j.roleName, divider: false, tile: _isOwner),
+      JobsInfoRow(tone: _look, art: ListingArt.briefcase, label: 'Job role', value: j.roleName, divider: false, tile: false),
       JobsInfoRow(
         tone: _look,
         art: ListingArt.stay,
         label: 'Stay',
         value: j.stayName,
-        tile: _isOwner,
+        tile: false,
         onTap: j.stayListingId.isEmpty ? null : () => _openStay(j),
       ),
-      JobsInfoRow(tone: _look, art: ListingArt.roundPushpin, label: 'Location', value: j.placeLabel, tile: _isOwner),
-      JobsInfoRow(tone: _look, art: ListingArt.seedling, label: 'Experience', value: j.experienceDetail, tile: _isOwner),
-      JobsInfoRow(tone: _look, art: ListingArt.alarmClock, label: 'Job type · Shift', value: jobTypeShift, tile: _isOwner),
-      JobsInfoRow(tone: _look, art: ListingArt.moneyBag, label: 'Salary type', value: j.salaryTypeName, tile: _isOwner),
+      JobsInfoRow(tone: _look, art: ListingArt.roundPushpin, label: 'Location', value: j.placeLabel, tile: false),
+      JobsInfoRow(tone: _look, art: ListingArt.seedling, label: 'Experience', value: j.experienceDetail, tile: false),
+      JobsInfoRow(tone: _look, art: ListingArt.alarmClock, label: 'Job type · Shift', value: jobTypeShift, tile: false),
+      JobsInfoRow(tone: _look, art: ListingArt.moneyBag, label: 'Salary type', value: j.salaryTypeName, tile: false),
     ]);
   }
 

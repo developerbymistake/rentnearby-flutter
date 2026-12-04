@@ -187,6 +187,9 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (_) => Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.key,
+        artInside: true,
+        artSize: 86,
+        titleSize: 20,
         title: 'Too Many Attempts',
         body: 'Please try again with your phone number.',
         primaryLabel: 'Go Back',

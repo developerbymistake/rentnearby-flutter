@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/account_kit.dart';
 import 'package:bakhli/design/extra/ext_plans.dart';
 import '../config/app_insets.dart';
 import '../config/app_routes.dart';
@@ -221,8 +222,8 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         child: Scaffold(
           resizeToAvoidBottomInset: false,
           backgroundColor: PlanLook.pageOf(key),
-          body: SafeArea(
-            bottom: false,
+          body: DecoratedBox(
+            decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
             child: Column(children: [
               // Keyboard page rule: the header stays fixed, only the list viewport shrinks and the bar rides the keyboard.
               _header(tone, _plans.myPlan.value.featureKey),
@@ -254,27 +255,15 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
 
   Widget _header(ListingTone tone, String? key) {
     final subtitle = key == null ? null : PlanCopies.of(key)?.subtitle;
-    final look = _lookKey();
-    if (look == 'Stay' || look == 'Taxi') {
-      return PageHeader3D(
-        key: const ValueKey('plans_header'),
-        tone: tone,
+    return SafeArea(
+      key: const ValueKey('plans_header'),
+      bottom: false,
+      child: StackedPageHeader(
         title: PlanWords.title,
         subtitle: subtitle,
-        art: ListingArt.moneyBag,
-        artSize: MediaQuery.sizeOf(context).width < 380 ? 108 : 128,
         onBack: () => Get.back(),
-        bottom: key == null ? null : _historyButton(tone),
-      );
-    }
-    return Column(
-      key: const ValueKey('plans_header'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PlainHeader(safeTop: false, tone: tone, title: PlanWords.title, subtitle: subtitle, onBack: () => Get.back()),
-        if (key != null) _historyButton(tone),
-      ],
+        trailing: key == null ? null : _historyButton(tone),
+      ),
     );
   }
 
@@ -323,7 +312,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         if (state == PlanCardState.adminGrant && !me.paymentEnabled)
           const SizedBox.shrink()
         else if (!me.paymentEnabled)
-          _comingSoon(copy, tone)
+          _comingSoon(copy, tone, card: true)
         else if (PlanCardStates.showsBuy(state) || PlanCardStates.showsCompare(state)) ...[
           if (paidPlans.isEmpty)
             _plansPlaceholder(catalogLoading, tone)
@@ -398,7 +387,6 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
               accent: PlanAccent.of(me.featureKey),
               featureKey: me.featureKey,
               headLabel: ItemLimitStrings.whatYouGetHead,
-              showBest: false,
             ),
           ),
         const UsageMeters(),
@@ -409,12 +397,13 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         const UsageMeters(),
         if (PlanCardStates.plusValues(state) && state != PlanCardState.cancelled && state != PlanCardState.grace) PlusHaveList(lines: SeekerPlanCopy.haveLines(values)),
         if (state == PlanCardState.cancelled && endsAt != null && limits != null && !limits.isUnknown)
-          PlanNoteBox(text: ItemLimitStrings.afterEnd(ItemLimitStrings.date(endsAt), limits.plans.freeLimit, limits.events.freeLimit), tone: PlanNoteTone.amber),
-        if (state == PlanCardState.grace) const PlanNoteBox(text: ItemLimitStrings.graceNote, tone: PlanNoteTone.red),
+          PlanNoteBox(text: ItemLimitStrings.afterEnd(ItemLimitStrings.date(endsAt), limits.plans.freeLimit, limits.events.freeLimit), tone: PlanNoteTone.amber, showIcon: false),
+        if (state == PlanCardState.grace) const PlanNoteBox(text: ItemLimitStrings.graceNote, tone: PlanNoteTone.red, showIcon: false),
         if (state == PlanCardState.onHold)
           PlanNoteBox(
             text: me.play?.paused == true ? ItemLimitStrings.pausedNote(resumes == null ? null : ItemLimitStrings.date(resumes)) : ItemLimitStrings.onHoldNote,
             tone: PlanNoteTone.amber,
+            showIcon: false,
           ),
         ...locked,
       ],
@@ -488,7 +477,8 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
 
   bool get _couponOpen => _showCoupon.value || _appliedCoupon.value != null;
 
-  Widget _comingSoon(PlanRoleCopy? copy, ListingTone tone) => PlanStateCard3D(
+  Widget _comingSoon(PlanRoleCopy? copy, ListingTone tone, {bool card = false}) => PlanStateCard3D(
+        card: card,
         tone: tone,
         art: ListingArt.star,
         title: PlanWords.paidPlansComing,
@@ -513,15 +503,18 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     };
   }
 
-  Widget _seekerFoot(String label) => Container(
+  Widget _seekerFoot(String label) => KeyedSubtree(
         key: const ValueKey('plans_seeker_foot'),
-        padding: EdgeInsets.fromLTRB(DS.s(20), DS.s(12), DS.s(20), DS.s(22) + MediaQuery.paddingOf(context).bottom),
-        child: GradientPillButton(
-          key: const ValueKey('plans_seeker_cta'),
-          tone: PlanLimitLook.action,
-          label: label,
-          height: 60,
-          onTap: _plans.openManageSubscription,
+        child: PinnedBar(
+          dock: false,
+          children: [
+            GradientPillButton(
+              key: const ValueKey('plans_seeker_cta'),
+              tone: PlanLimitLook.action,
+              label: label,
+              onTap: _plans.openManageSubscription,
+            ),
+          ],
         ),
       );
 
@@ -680,7 +673,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
 
   Widget _plansPlaceholder(bool loading, ListingTone tone) => loading
       ? const PlanSkeleton3D(hero: false, rows: 2)
-      : PlanStateCard3D(tone: tone, art: ListingArt.star, title: 'No paid plans yet.');
+      : PlanStateCard3D(card: true, tone: tone, art: ListingArt.star, title: 'No paid plans yet.');
 
   static String _date(DateTime d) => PlanStateCopy.date(d);
 

@@ -135,7 +135,7 @@ class LimitView {
 abstract final class ItemLimitSheet {
   static Future<void> show(BuildContext context, LimitData data, {LimitFacts? facts, ItemLimitActions actions = const DefaultItemLimitActions()}) {
     final view = LimitView.of(data, facts ?? LimitFacts.read());
-    return Sheet3D.show<void>(context, builder: (c) => LimitSheetBody(view: view, onAction: (a) => _run(c, a, data.kind, actions)));
+    return Sheet3D.show<void>(context, builder: (c) => LimitSheetBody(view: view, kind: data.kind, onAction: (a) => _run(c, a, data.kind, actions)));
   }
 
   static void _run(BuildContext c, LimitAction a, ItemKind kind, ItemLimitActions actions) {
@@ -157,31 +157,52 @@ abstract final class ItemLimitSheet {
   }
 }
 
-/// The drawn sheet (`.sh4`): art, heading, one body paragraph, the pill CTA and one text action under it.
+/// The drawn sheet (lf2 item limit): handle, art, heading, one body paragraph, the pill CTA and one text action under it.
 class LimitSheetBody extends StatelessWidget {
-  const LimitSheetBody({super.key, required this.view, required this.onAction});
+  const LimitSheetBody({super.key, required this.view, required this.onAction, this.kind = ItemKind.plan});
 
   final LimitView view;
   final ValueChanged<LimitAction> onAction;
 
+  /// Events draw their main button orange; the text action stays blue.
+  final ItemKind kind;
+
   @override
   Widget build(BuildContext context) {
     final primary = view.primary;
-    return PlanSheet(
-        key: ValueKey('limit_sheet_${view.variant.name}'),
-        art: view.art,
-        title: view.title,
-        body: view.body,
-        primaryLabel: primary == null ? null : LimitView.label(primary),
-        primaryEnabled: primary != LimitAction.priceUnavailable,
-        onPrimary: primary == null ? null : () => onAction(primary),
-        secondaryLabel: view.secondary == null ? null : LimitView.label(view.secondary!),
-        onSecondary: view.secondary == null ? null : () => onAction(view.secondary!),
-      );
+    final secondary = view.secondary;
+    final live = primary != LimitAction.priceUnavailable;
+    return ArtSheet(
+      key: ValueKey('limit_sheet_${view.variant.name}'),
+      tone: PlanLimitLook.action,
+      art: view.art,
+      title: view.title,
+      showClose: primary == null && secondary == null,
+      extra: Text(view.body, key: const ValueKey('plan_sheet_body'), textAlign: TextAlign.center, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.copy, height: 1.5)),
+      actions: [
+        if (primary != null)
+          GradientPillButton(
+            key: const ValueKey('plan_sheet_primary'),
+            tone: kind == ItemKind.event ? ListingTone.sunrise : PlanLimitLook.action,
+            label: LimitView.label(primary),
+            enabled: live,
+            offColor: DesignColors.progressTrack,
+            offLabelColor: Form3D.todoText,
+            onTap: live ? () => onAction(primary) : null,
+          ),
+        if (secondary != null)
+          SheetLinkButton(
+            key: const ValueKey('plan_sheet_secondary'),
+            tone: PlanLimitLook.action,
+            label: LimitView.label(secondary),
+            onTap: () => onAction(secondary),
+          ),
+      ],
+    );
   }
 }
 
-/// Shared layout of every limit and Plus sheet of this lane, on the existing [Sheet3D] and [GradientPillButton].
+/// Layout of the Plus feature sheets, on the existing [Sheet3D] and [GradientPillButton].
 class PlanSheet extends StatelessWidget {
   const PlanSheet({
     super.key,

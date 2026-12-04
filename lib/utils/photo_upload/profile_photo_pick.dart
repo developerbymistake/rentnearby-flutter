@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../../design/design.dart';
-import '../../design/extra/ext_taxi_owner.dart';
+import '../../widgets/photo_permission_dialog.dart';
 import '../app_toast.dart';
 import 'add_photo_sheet.dart';
 import 'app_photo_pick.dart';
@@ -49,9 +48,8 @@ abstract final class ProfilePhotoPick {
   }
 
   static Future<void> _showPermissionDeniedDialog(BuildContext context, String type) async {
-    final ok = await showTaxiOwnerDialog(
+    final ok = await showPhotoPermissionDialog(
       context,
-      art: ListingArt.camera,
       title: PhotoPickStrings.permissionTitle(type),
       body: PhotoPickStrings.permissionBody(type),
       cancelLabel: PhotoPickStrings.permissionCancel,

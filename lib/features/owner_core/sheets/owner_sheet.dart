@@ -15,6 +15,8 @@ abstract final class OwnerSheet {
     WidgetBuilder? footer,
     bool Function()? dirty,
     SheetSize size = SheetSize.form,
+    bool largeTitle = false,
+    bool grip = false,
   }) {
     return SheetFrame.show<T>(
       context,
@@ -27,6 +29,8 @@ abstract final class OwnerSheet {
           title: title,
           subtitle: subtitle,
           size: size,
+          largeTitle: largeTitle,
+          grip: grip,
           footer: footer?.call(c),
           child: child(c),
         ),

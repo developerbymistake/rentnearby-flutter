@@ -52,7 +52,7 @@ void main() {
     expect(find.text(FriendsStrings.rowViews), findsOneWidget);
     expect(find.byKey(FriendLimitSheet.plusKey), findsOneWidget);
     expect(find.text(FriendsStrings.notNow), findsOneWidget);
-    expect(t.widget<Sheet3D>(find.byKey(FriendLimitSheet.sheetKey)).art, ListingArt.alarmClock);
+    expect(t.widget<ArtSheet>(find.byKey(FriendLimitSheet.sheetKey)).art, ListingArt.alarmClock);
   });
 
   group('X1-23 P7 button through PlusEntry', () {

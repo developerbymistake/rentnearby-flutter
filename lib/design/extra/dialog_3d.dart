@@ -50,6 +50,8 @@ class Dialog3D extends StatelessWidget {
     this.tight = false,
     this.secondaryNeutral = false,
     this.titleSize = 21,
+    this.artInside = false,
+    this.artSize = 88,
   });
 
   final ListingTone tone;
@@ -85,6 +87,10 @@ class Dialog3D extends StatelessWidget {
   final bool secondaryNeutral;
   final double titleSize;
 
+  /// Art drawn inside the card above the title (no halo) instead of floating over its top edge.
+  final bool artInside;
+  final double artSize;
+
   static double get artRoom => DS.s(66);
 
   static Future<T?> show<T>(BuildContext context, {required WidgetBuilder builder, bool barrierDismissible = true}) =>
@@ -114,7 +120,7 @@ class Dialog3D extends StatelessWidget {
         ],
       );
     }
-    final h = stacked ? 48.0 : 50.0;
+    final h = artInside ? 54.0 : (stacked ? 48.0 : 50.0);
     final primary = primaryLabel == null
         ? null
         : GradientPillButton(
@@ -150,13 +156,22 @@ class Dialog3D extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final a = art;
-    final simple = lines.isEmpty && content == null && !stacked && a != null && !leftAlign;
+    final floating = artInside ? null : a;
+    final simple = lines.isEmpty && content == null && !stacked && floating != null && !leftAlign;
     final align = leftAlign ? TextAlign.left : TextAlign.center;
     final buttons = _buttons();
     final top = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (artInside && a != null)
+          Padding(
+            padding: EdgeInsets.only(bottom: DS.s(10)),
+            child: Align(
+              alignment: leftAlign ? Alignment.centerLeft : Alignment.center,
+              child: ExcludeSemantics(child: Art3D(asset: a, size: artSize, shadowBlur: 5, shadowOffset: const Offset(3, 6))),
+            ),
+          ),
         if (label != null)
           Padding(
             padding: EdgeInsets.only(bottom: DS.s(2)),
@@ -213,7 +228,7 @@ class Dialog3D extends StatelessWidget {
     final card = Container(
       width: double.infinity,
       constraints: BoxConstraints(minHeight: simple && !tight ? DS.s(300) : 0),
-      padding: EdgeInsets.fromLTRB(DS.s(22), DS.s(a != null ? 84 : 26), DS.s(22), DS.s(22)),
+      padding: EdgeInsets.fromLTRB(DS.s(22), DS.s(floating != null ? 84 : 26), DS.s(22), DS.s(22)),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: familyCorner ? BusyOverlay3D.radius : DS.circular(28),
@@ -238,19 +253,19 @@ class Dialog3D extends StatelessWidget {
             child: Material(
               type: MaterialType.transparency,
               child: Padding(
-                padding: EdgeInsets.only(top: a != null ? artRoom : 0),
+                padding: EdgeInsets.only(top: floating != null ? artRoom : 0),
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.topCenter,
                   children: [
                     card,
-                    if (a != null)
+                    if (floating != null)
                       Positioned(
                         top: -artRoom,
                         left: leftAlign ? DS.s(4) : null,
                         child: IgnorePointer(
                           child: ExcludeSemantics(
-                            child: Art3D(asset: a, size: 128, halo: 136, haloColor: (artDanger ? const Color(0xFFE0525C) : tone.haloBase).withValues(alpha: 0.18), shadowBlur: 7, shadowOffset: const Offset(5, 9), shadowAlpha: 0.3),
+                            child: Art3D(asset: floating, size: 128, halo: 136, haloColor: (artDanger ? const Color(0xFFE0525C) : tone.haloBase).withValues(alpha: 0.18), shadowBlur: 7, shadowOffset: const Offset(5, 9), shadowAlpha: 0.3),
                           ),
                         ),
                       ),

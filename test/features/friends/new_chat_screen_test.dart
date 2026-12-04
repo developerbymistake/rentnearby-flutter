@@ -1,7 +1,6 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/friends/screens/new_chat_screen.dart';
-import 'package:bakhli/features/social/c/widgets/icon_title_header.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/friends/widgets/friend_list_parts.dart';
 import 'package:bakhli/features/friends/widgets/friend_row.dart';
@@ -131,7 +130,7 @@ void main() {
     await pumpAtSize(t, const NewChatScreen(), const Size(360, 640));
     await settle(t);
     final search = t.getRect(field());
-    await probeKeyboard(t, header: find.byType(IconTitleHeader), cta: find.byKey(NewChatScreen.bodyKey), field: field());
+    await probeKeyboard(t, header: find.byType(PageHeader3D), cta: find.byKey(NewChatScreen.bodyKey), field: field());
     expect(t.getRect(field()), search);
   });
 

@@ -41,6 +41,9 @@ void main() {
     expect(find.text(OutingStrings.friendsTitle), findsOneWidget);
     expect(find.text(OutingStrings.acceptedJoinChat), findsOneWidget);
     expect(find.byKey(PendingRequestsSheet.acceptKey('r1')), findsOneWidget);
+    final accept = t.getRect(find.byKey(PendingRequestsSheet.acceptKey('r1')));
+    expect(accept.top, greaterThan(t.getRect(find.text('Aman, 26')).bottom), reason: 'the buttons sit under the person');
+    expect(accept.left, greaterThan(t.getRect(find.byKey(PendingRequestsSheet.declineKey('r1'))).left));
   });
 
   testWidgets('11b: no requests keeps the title with one line under it', (t) async {

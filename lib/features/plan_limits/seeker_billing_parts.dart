@@ -34,32 +34,31 @@ class PlusHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 360;
-    final art = narrow ? 76.0 : 92.0;
     final p = price;
     return Semantics(
       container: true,
       label: [ItemLimitStrings.plusName, ItemLimitStrings.plusTagline, if (p != null) ItemLimitStrings.perMonth(p)].join('. '),
       excludeSemantics: true,
       child: Padding(
-        padding: DS.insets(l: 20, t: 34, r: 20),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              key: const ValueKey('plus_hero'),
-              width: double.infinity,
-              constraints: BoxConstraints(minHeight: DS.s(132)),
-              padding: DS.insets(l: narrow ? 96 : 112, t: 18, r: 18, b: 16),
-              decoration: BoxDecoration(gradient: PlanLimitLook.plus.gradient, borderRadius: PlanLimitLook.notched(40), boxShadow: PlanLimitLook.glow(PlanLimitLook.plus)),
+        padding: DS.insets(l: 18, t: 16, r: 18),
+        child: Container(
+          key: const ValueKey('plus_hero'),
+          width: double.infinity,
+          padding: DS.insets(l: 16, t: 18, r: 16, b: 18),
+          decoration: BoxDecoration(gradient: PlanLimitLook.billingHero, borderRadius: DS.circular(28)),
+          child: Row(children: [
+            Art3D(asset: ListingArt.crown, size: narrow ? 52 : 64, shadowAlpha: 0.4),
+            Gap.h(12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(ItemLimitStrings.plusName, style: Ink3D.text(21, FontWeight.w700, PlanLimitLook.gold, letterSpacing: 0)),
-                  Gap.v(3),
-                  Text(ItemLimitStrings.plusTagline, style: Ink3D.text(12.5, FontWeight.w400, Colors.white.withValues(alpha: Alpha.v92), height: 1.4, letterSpacing: 0)),
+                  Gap.v(2),
+                  Text(ItemLimitStrings.plusTagline, style: Ink3D.text(13, FontWeight.w400, Colors.white.withValues(alpha: Alpha.v92), height: 1.45, letterSpacing: 0)),
                   if (p != null) ...[
-                    Gap.v(8),
+                    Gap.v(6),
                     Text.rich(
                       TextSpan(children: [
                         TextSpan(text: p, style: Ink3D.text(26, FontWeight.w700, Colors.white, letterSpacing: 0)),
@@ -70,8 +69,7 @@ class PlusHeroCard extends StatelessWidget {
                 ],
               ),
             ),
-            Positioned(left: DS.s(12), top: DS.s(-18), child: ExcludeSemantics(child: Art3D(asset: ListingArt.crown, size: art, shadowAlpha: 0.4))),
-          ],
+          ]),
         ),
       ),
     );
@@ -121,6 +119,12 @@ class PlusCurrentCard extends StatelessWidget {
 
   final PlusCardView view;
 
+  LinearGradient get _fill {
+    if (identical(view.tone, PlanLimitLook.plus)) return ListingTone.indigo.gradient;
+    if (identical(view.tone, PlanLimitLook.issue)) return PlanLimitLook.billingIssue;
+    return PlanLimitLook.billingOver;
+  }
+
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 360;
@@ -129,23 +133,23 @@ class PlusCurrentCard extends StatelessWidget {
       label: '${ItemLimitStrings.plusName}. ${view.sub}. ${view.tag}',
       excludeSemantics: true,
       child: Padding(
-        padding: DS.insets(l: 20, t: 28, r: 20),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              key: ValueKey('plus_current_${view.tag}'),
-              width: double.infinity,
-              constraints: BoxConstraints(minHeight: DS.s(116)),
-              padding: DS.insets(l: narrow ? 92 : 108, t: 16, r: 18, b: 16),
-              decoration: BoxDecoration(gradient: view.tone.gradient, borderRadius: PlanLimitLook.notched(36), boxShadow: PlanLimitLook.glow(view.tone)),
+        padding: DS.insets(l: 18, t: 16, r: 18),
+        child: Container(
+          key: ValueKey('plus_current_${view.tag}'),
+          width: double.infinity,
+          padding: DS.insets(l: 16, t: 18, r: 16, b: 18),
+          decoration: BoxDecoration(gradient: _fill, borderRadius: DS.circular(28)),
+          child: Row(children: [
+            Art3D(asset: ListingArt.crown, size: narrow ? 48 : 58, shadowAlpha: 0.35),
+            Gap.h(14),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(ItemLimitStrings.plusName, style: Ink3D.text(19, FontWeight.w700, Colors.white, letterSpacing: 0)),
-                  Gap.v(3),
-                  Text(view.sub, style: Ink3D.text(13, FontWeight.w400, Colors.white.withValues(alpha: Alpha.v93), height: 1.35, letterSpacing: 0)),
+                  Gap.v(2),
+                  Text(view.sub, style: Ink3D.text(13, FontWeight.w400, Colors.white.withValues(alpha: Alpha.v93), height: 1.45, letterSpacing: 0)),
                   Gap.v(8),
                   Container(
                     padding: DS.sym(h: 12, v: 3),
@@ -155,8 +159,7 @@ class PlusCurrentCard extends StatelessWidget {
                 ],
               ),
             ),
-            Positioned(left: DS.s(12), top: DS.s(-14), child: ExcludeSemantics(child: Art3D(asset: ListingArt.crown, size: narrow ? 72 : 86, shadowAlpha: 0.35))),
-          ],
+          ]),
         ),
       ),
     );
@@ -180,11 +183,11 @@ class PlusPerkCards extends StatelessWidget {
                 label: [p.title, ?p.subtitle].join('. '),
                 excludeSemantics: true,
                 child: Container(
-                  margin: DS.insets(l: 20, r: 20, b: 10),
-                  padding: DS.insets(l: 14, t: 12, r: 14, b: 12),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: PlanLimitLook.softCard),
+                  margin: DS.insets(l: 18, r: 18, b: 10),
+                  padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), border: Border.all(color: PlanLimitLook.flatBorder, width: DS.s(1.5))),
                   child: Row(children: [
-                    Art3D(asset: p.art, size: 58, shadowAlpha: 0.25),
+                    Art3D(asset: p.art, size: 40, shadowAlpha: 0.25),
                     Gap.h(14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

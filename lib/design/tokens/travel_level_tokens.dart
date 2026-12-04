@@ -75,6 +75,10 @@ abstract final class LevelSizes {
   static const double kingGlowBlur = 10;
   static const double kingGlowSpread = 1;
   static const double rowLine = 1;
+  // Level up sheet art.
+  static const double sheetArt = 84;
+  static const double sheetArtShadowBlur = 5;
+  static const Offset sheetArtShadowOffset = Offset(3, 6);
   static const Alignment medalLightCentre = Alignment(0, -0.3);
   // Hard drop shadow offsets: the level panel and the profile stat tiles.
   static const Offset panelShadowOffset = Offset(0, 4);

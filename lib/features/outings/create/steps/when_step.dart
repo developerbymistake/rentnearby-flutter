@@ -170,7 +170,7 @@ class ValueRow extends StatelessWidget {
       );
 }
 
-/// Frame R1: chips 1 to 6 months, the current one selected, Save.
+/// Frame R1: a two column grid of 1 to 6 months, the current one selected, Save.
 class MonthsSheet extends StatefulWidget {
   const MonthsSheet({super.key, required this.initial});
 
@@ -188,27 +188,67 @@ class MonthsSheet extends StatefulWidget {
 class _MonthsSheetState extends State<MonthsSheet> {
   late int _n = widget.initial.clamp(OutingRules.windowMonthsMin, OutingRules.windowMonthsMax);
 
+  Widget _month(ListingTone tone, int n) {
+    final on = n == _n;
+    return Tap3D(
+      key: MonthsSheet.chipKey(n),
+      onTap: () => setState(() => _n = n),
+      label: OutingStrings.months(n),
+      selected: on,
+      exclude: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: DS.s(58)),
+        padding: DS.sym(h: 8, v: 8),
+        decoration: BoxDecoration(
+          color: on ? null : DesignColors.scaffold,
+          gradient: on ? tone.gradient : null,
+          borderRadius: DS.circular(20),
+          border: Border.all(color: on ? Colors.transparent : DesignColors.brandButton, width: DS.s(1.5)),
+          boxShadow: on ? DS.shadows([BoxShadow(color: tone.shadow, offset: const Offset(1.1, 4), blurRadius: 10)]) : null,
+        ),
+        child: Center(
+          heightFactor: 1,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(OutingStrings.months(n), maxLines: 1, style: Ink3D.text(16, FontWeight.w700, on ? DesignColors.onPrimary : tone.text, letterSpacing: 0)),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tone = OutingLook.plan;
+    const min = OutingRules.windowMonthsMin;
+    const max = OutingRules.windowMonthsMax;
     return Sheet3D(
       tone: tone,
       title: OutingStrings.withinTheNext,
       subtitle: OutingStrings.upToSixMonths,
       centerTitle: false,
+      largeTitle: true,
+      padding: DS.insets(l: 20, t: 8, r: 20),
       footer: GradientPillButton(
         key: MonthsSheet.saveKey,
         tone: tone,
         label: OutingStrings.save,
-        height: 54,
+        height: 56,
         onTap: () => Navigator.of(context).pop(_n),
       ),
-      child: Wrap(
-        spacing: DS.gh(8),
-        runSpacing: DS.gv(8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (var n = OutingRules.windowMonthsMin; n <= OutingRules.windowMonthsMax; n++)
-            ChoicePill(key: MonthsSheet.chipKey(n), tone: tone, label: OutingStrings.months(n), selected: n == _n, onTap: () => setState(() => _n = n)),
+          for (var n = min; n <= max; n += 2) ...[
+            if (n > min) Gap.v(10),
+            Row(
+              children: [
+                Expanded(child: _month(tone, n)),
+                Gap.h(10),
+                Expanded(child: n + 1 <= max ? _month(tone, n + 1) : const SizedBox.shrink()),
+              ],
+            ),
+          ],
         ],
       ),
     );

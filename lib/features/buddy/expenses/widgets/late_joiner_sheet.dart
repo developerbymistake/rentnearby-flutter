@@ -16,9 +16,10 @@ abstract final class LateJoinerSheet {
   static Widget box(LatePrompt p, {VoidCallback? onKeep, VoidCallback? onChoose}) => Dialog3D(
         tone: BuddyLook.indigo,
         art: ExpenseLook.panda,
+        artInside: true,
+        titleSize: 22,
         title: ExpenseStrings.lateTitle(p.name),
         body: ExpenseStrings.lateBody(p.name),
-        tight: true,
         content: Container(
           padding: DS.sym(h: 14, v: 10),
           decoration: BoxDecoration(color: ExpenseLook.accentTint, borderRadius: ExpenseShape.corner(24)),

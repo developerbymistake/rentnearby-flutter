@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../design/design.dart';
-import '../../widgets/empty_section_line.dart';
+import '../../widgets/centered_empty_line.dart';
 import '../../widgets/profile_avatar.dart';
 import '../buddy/shared/widgets/buddy_page.dart';
 import '../friends/friends_strings.dart';
@@ -140,7 +140,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
         if (!ready)
           SliverToBoxAdapter(child: _states(s))
         else if (empty)
-          SliverToBoxAdapter(child: EmptySectionLine(ProfileViewsStrings.noViews, padding: DS.gapInsets(l: 20, r: 20, b: 8)))
+          const SliverToBoxAdapter(child: CenteredEmptyLine(ProfileViewsStrings.noViews))
         else ...[
           _grid(rows, plus),
           if (c.loadingMore.value) SliverToBoxAdapter(child: Padding(padding: DS.gapInsets(b: 16), child: const LoadMoreFooter(loading: true))),

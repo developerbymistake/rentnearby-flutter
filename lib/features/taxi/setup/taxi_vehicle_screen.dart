@@ -19,6 +19,7 @@ import '../../../screens/add_listing_location_mixin.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
+import '../../../widgets/photo_permission_dialog.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
 import '../../owner_core/onboarding/owner_city_search.dart';
 import '../models/taxi_owner_model.dart';
@@ -422,9 +423,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   }
 
   Future<void> _showPermissionDeniedDialog(String type) async {
-    final ok = await showTaxiSetupDialog(
+    final ok = await showPhotoPermissionDialog(
       context,
-      art: ListingArt.camera,
       title: '$type Permission Required',
       body: 'Please enable $type access in your device Settings to add photos.',
       cancelLabel: 'Cancel',

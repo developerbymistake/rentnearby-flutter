@@ -25,6 +25,8 @@ class SoftUpdateDialog extends StatelessWidget {
       return Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.airplane,
+        artInside: true,
+        titleSize: 22,
         title: 'Update Available',
         body: body,
         secondaryLabel: 'Later',

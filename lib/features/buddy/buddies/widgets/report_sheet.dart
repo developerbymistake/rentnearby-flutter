@@ -6,7 +6,6 @@ import '../../shared/buddy_look.dart';
 import '../../shared/buddy_result.dart';
 import '../../shared/models/person_models.dart';
 import '../../shared/strings_shared.dart';
-import '../../shared/widgets/buddy_confirm_box.dart';
 import '../buddies_strings.dart';
 import '../buddy_feedback.dart';
 import '../data/buddies_api.dart';
@@ -81,22 +80,24 @@ class _ReportDialogState extends State<ReportDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => BuddyConfirmBox.box(
+  Widget build(BuildContext context) => Dialog3D(
+        tone: BuddyLook.indigo,
         art: BuddyArt.warning,
+        artInside: true,
+        titleSize: 22,
         title: BuddiesStrings.reportTitle(widget.person.name),
-        cancelLabel: BuddySharedStrings.cancel,
-        confirmLabel: BuddiesStrings.report,
-        confirmKind: ConfirmKind.danger,
-        busy: _busy,
-        onCancel: () => Navigator.of(context).pop(),
-        onConfirm: _send,
+        actionsHorizontal: true,
+        actions: [
+          WhitePillButton(tone: BuddyLook.indigo, label: BuddySharedStrings.cancel, fontSize: GradientPillButton.pairFont, onTap: _busy ? null : () => Navigator.of(context).pop()),
+          GradientPillButton(tone: BuddyLook.danger, label: BuddiesStrings.report, fontSize: GradientPillButton.pairFont, loading: _busy, onTap: _busy ? null : _send),
+        ],
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(BuddiesStrings.reportBody, textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w400, BuddyLook.subText, height: 1.5, letterSpacing: 0)),
             Gap.v(14),
-            ReasonChips(reasons: widget.reasons, selectedId: _reasonId, onPick: _busy ? null : (id) => setState(() => _reasonId = id)),
+            ReasonChips(grid: true, reasons: widget.reasons, selectedId: _reasonId, onPick: _busy ? null : (id) => setState(() => _reasonId = id)),
             if (widget.reasons.any((r) => r.id == _reasonId && r.isOther)) ...[Gap.v(10), ReportNoteField(controller: _note)],
             Gap.v(12),
             TickRow(label: BuddiesStrings.alsoBlock, checked: _alsoBlock, onTap: _busy ? null : () => setState(() => _alsoBlock = !_alsoBlock)),

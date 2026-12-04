@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../config/app_routes.dart';
-import '../../../design/design.dart';
-import '../../../design/extra/ext_taxi_owner.dart';
 import '../../../utils/app_toast.dart';
+import '../../../widgets/photo_permission_dialog.dart';
 import '../../taxi/setup/taxi_photo_pick.dart';
 import '../../taxi/setup/taxi_setup_controller.dart';
 import '../../taxi/setup/taxi_vehicle_screen.dart';
@@ -75,9 +74,8 @@ abstract final class TaxiDisplayPhotoAction {
 
   static Future<void> _denied(BuildContext context, String type) async {
     if (!context.mounted) return;
-    final ok = await showTaxiOwnerDialog(
+    final ok = await showPhotoPermissionDialog(
       context,
-      art: ListingArt.camera,
       title: '$type Permission Required',
       body: 'Please enable $type access in your device Settings to add photos.',
       cancelLabel: 'Cancel',

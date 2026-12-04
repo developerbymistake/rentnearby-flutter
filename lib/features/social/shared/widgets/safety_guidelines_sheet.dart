@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
 import '../../../../utils/app_toast.dart';
-import '../../../buddy/shared/widgets/buddy_sheet.dart';
 import '../social_safety_strings.dart';
 
 class SafetyGuidelinesSheet extends StatefulWidget {
@@ -62,11 +61,9 @@ class _SafetyGuidelinesSheetState extends State<SafetyGuidelinesSheet> {
   Widget build(BuildContext context) {
     final readOnly = widget.readOnly;
     final title = readOnly ? SocialSafetyStrings.tipsRow : (widget.group ? SocialSafetyStrings.groupTitle : SocialSafetyStrings.title(widget.firstName));
-    return BuddySheet.frame(
-      art: ListingArt.shield,
-      title: title,
-      subtitle: SocialSafetyStrings.intro,
+    return SheetFrame(
       tone: ListingTone.indigo,
+      grip: true,
       closeEnabled: !_busy,
       footer: Column(
         mainAxisSize: MainAxisSize.min,
@@ -83,21 +80,45 @@ class _SafetyGuidelinesSheetState extends State<SafetyGuidelinesSheet> {
           ),
         ],
       ),
-      child: WhiteCard3D(
-        key: SafetyGuidelinesSheet.rowsKey,
-        margin: EdgeInsets.zero,
-        child: Column(
+      child: ArtSheetBody(
+        art: ListingArt.shield,
+        title: title,
+        body: SocialSafetyStrings.intro,
+        extra: Column(
+          key: SafetyGuidelinesSheet.rowsKey,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (var i = 0; i < SafetyGuidelinesSheet.rows.length; i++)
-              IconRow3D(
-                art: SafetyGuidelinesSheet.rows[i].art,
-                title: SafetyGuidelinesSheet.rows[i].title,
-                divider: i > 0,
-                trailing: const SizedBox.shrink(),
-                subtitleChild: Text(SafetyGuidelinesSheet.rows[i].line, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0, height: 1.35)),
-              ),
+            for (var i = 0; i < SafetyGuidelinesSheet.rows.length; i++) _row(i),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _row(int i) {
+    final r = SafetyGuidelinesSheet.rows[i];
+    return Container(
+      padding: DS.sym(v: 10),
+      decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: Ink3D.line, width: DS.s(1)))),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(child: Art3D(asset: r.art, size: 40, shadowBlur: 3, shadowOffset: const Offset(2, 3))),
+          Gap.h(14),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r.title, style: Ink3D.text(16, FontWeight.w500, Ink3D.title, letterSpacing: 0, height: 1.3)),
+                Padding(
+                  padding: DS.insets(t: 3),
+                  child: Text(r.line, style: Ink3D.text(13, FontWeight.w400, Ink3D.grey, letterSpacing: 0, height: 1.35)),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

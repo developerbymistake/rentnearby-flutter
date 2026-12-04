@@ -382,12 +382,14 @@ class LevelUpSheet extends StatelessWidget {
     final next = TravelLevels.next(l.index);
     return Sheet3D(
       tone: tone,
-      art: l.asset,
+      grip: true,
       showClose: false,
       footer: GradientPillButton(key: buttonKey, tone: base, label: SocialStrings.keepExploring, onTap: () => Navigator.of(context).maybePop()),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          ExcludeSemantics(child: Art3D(asset: l.asset, size: LevelSizes.sheetArt, shadowBlur: LevelSizes.sheetArtShadowBlur, shadowOffset: LevelSizes.sheetArtShadowOffset)),
+          Gap.v(10),
           Text(SocialStrings.levelEyebrow(l.index), textAlign: TextAlign.center, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, Ink3D.grey, letterSpacing: 0.8)),
           Gap.v(4),
           Semantics(

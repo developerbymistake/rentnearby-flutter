@@ -6,7 +6,6 @@ import '../../shared/buddy_format.dart';
 import '../../shared/buddy_look.dart';
 import '../../shared/models/person_models.dart';
 import '../../shared/widgets/buddy_avatar.dart';
-import '../../shared/widgets/buddy_bottom_bar.dart';
 import '../../shared/widgets/check_line.dart';
 import '../controllers/share_earlier_controller.dart';
 import '../data/expenses_api.dart';
@@ -92,8 +91,16 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Center(
+                child: Container(
+                  width: DS.s(44),
+                  height: DS.s(5),
+                  margin: DS.insets(t: 10),
+                  decoration: BoxDecoration(color: Ink3D.line, borderRadius: DS.circular(3)),
+                ),
+              ),
               Padding(
-                padding: DS.insets(l: 20, t: 18, r: 12, b: 2),
+                padding: DS.insets(l: 20, t: 6, r: 12, b: 2),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -101,8 +108,8 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Semantics(header: true, child: Text(ExpenseStrings.shareWithTitle(name), style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0))),
-                          Text(ExpenseStrings.shareWithSub(name), style: Ink3D.text(12.5, FontWeight.w400, ExpenseLook.copy, height: 1.5, letterSpacing: 0)),
+                          Semantics(header: true, child: Text(ExpenseStrings.shareWithTitle(name), style: Ink3D.text(22, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0))),
+                          Text(ExpenseStrings.shareWithSub(name), style: Ink3D.text(14, FontWeight.w400, ExpenseLook.copy, height: 1.5, letterSpacing: 0)),
                         ],
                       ),
                     ),
@@ -116,8 +123,8 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                         height: DS.s(44),
                         child: Center(
                           child: Container(
-                            width: DS.s(30),
-                            height: DS.s(30),
+                            width: DS.s(36),
+                            height: DS.s(36),
                             decoration: const BoxDecoration(color: BuddyLook.closeBg, shape: BoxShape.circle),
                             child: Icon(Icons.close_rounded, size: DS.s(18), color: BuddyLook.closeX),
                           ),
@@ -151,10 +158,9 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                   ),
                 ),
               ),
-              BuddyBottomBar(children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              Padding(
+                padding: DS.insets(l: 20, t: 10, r: 20, b: 12).copyWith(bottom: DS.s(12) + MediaQuery.paddingOf(context).bottom),
+                child: StackedActions(
                   children: [
                     GradientPillButton(
                       key: ShareEarlierSheet.submitKey,
@@ -162,24 +168,19 @@ class _ShareEarlierSheetState extends State<ShareEarlierSheet> {
                       label: ExpenseStrings.shareCount(ticked.isEmpty ? 1 : ticked.length),
                       enabled: ticked.isNotEmpty,
                       loading: c.busy.value,
-                      offColor: ExpenseLook.pillDisabled,
+                      offColor: DesignColors.progressTrack,
+                      offLabelColor: Form3D.todoText,
                       onTap: _submit,
                     ),
-                    Tap3D(
-                      tapKey: ShareEarlierSheet.cancelKey,
-                      onTap: () => Navigator.of(context).pop(),
+                    SheetLinkButton(
+                      key: ShareEarlierSheet.cancelKey,
+                      tone: BuddyLook.indigo,
                       label: ExpenseStrings.cancel,
-                      exclude: true,
-                      child: Container(
-                        constraints: BoxConstraints(minHeight: DS.s(40)),
-                        margin: DS.insets(t: 6),
-                        alignment: Alignment.center,
-                        child: Text(ExpenseStrings.cancel, style: Ink3D.text(13, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
-                      ),
+                      onTap: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
-              ]),
+              ),
               const AppSheetSpacer(),
             ],
           );

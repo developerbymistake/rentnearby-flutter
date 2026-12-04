@@ -14,7 +14,6 @@ import '../../../widgets/notification_off_banner.dart';
 import '../../trip/widgets/trip_status.dart';
 import '../../stay/stay_strings_fin_c1.dart';
 import '../setup/taxi_setup_controller.dart';
-import '../setup/taxi_setup_dialog.dart';
 import 'journey_leg_tag.dart';
 import 'trip_lead_card.dart';
 import 'trip_fare_sheet.dart';
@@ -164,7 +163,7 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
           bottom: false,
           child: Column(children: [
             _enter(0, 3, _header()),
-            const NotificationOffBanner(),
+            const NotificationOffBanner(owner: true),
             _enter(1, 3, _chips()),
             Obx(() => Get.find<AuthController>().taxisEnabled ? const SizedBox.shrink() : _pausedNote()),
             Expanded(child: Obx(_body)),
@@ -424,14 +423,21 @@ class _LeadCard extends StatelessWidget {
     required String action,
     bool danger = false,
   }) async {
-    final ok = await showTaxiSetupDialog(
+    final ok = await Dialog3D.show<bool>(
       context,
-      art: art,
-      title: title,
-      body: body,
-      cancelLabel: TripStrings.cancelAction,
-      confirmLabel: action,
-      destructive: danger,
+      builder: (c) => Dialog3D(
+        tone: ListingTone.indigo,
+        artInside: true,
+        art: art,
+        title: title,
+        titleSize: 22,
+        body: body,
+        secondaryLabel: TripStrings.cancelAction,
+        onSecondary: () => Navigator.of(c).pop(false),
+        primaryLabel: action,
+        primaryDanger: danger,
+        onPrimary: () => Navigator.of(c).pop(true),
+      ),
     );
     return ok == true;
   }

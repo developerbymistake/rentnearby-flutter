@@ -115,6 +115,8 @@ class _InviteLinkSheetState extends State<InviteLinkSheet> {
         onPrimary: () => Navigator.of(c).pop(true),
         secondaryLabel: OutingStrings.cancel,
         onSecondary: () => Navigator.of(c).pop(false),
+        secondaryNeutral: true,
+        titleSize: 22,
       ),
     );
     if (ok != true || !mounted) return;
@@ -138,30 +140,27 @@ class _InviteLinkSheetState extends State<InviteLinkSheet> {
     return h <= 0 ? 0 : (h / 24).ceil();
   }
 
-  Widget _tile(String label, String value, Key key) => Expanded(
-        child: Container(
-          key: key,
-          padding: DS.sym(h: 14, v: 10),
-          decoration: BoxDecoration(color: InviteLinkLook.tileFill, borderRadius: DS.circular(16)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-            ],
-          ),
+  Widget _fact(String label, String value, Key key) => Padding(
+        key: key,
+        padding: DS.sym(h: 12, v: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+          ],
         ),
       );
 
   Widget _linkBox(String text) => Container(
-        constraints: BoxConstraints(minHeight: DS.s(54)),
+        constraints: BoxConstraints(minHeight: DS.s(58)),
         padding: DS.sym(h: 16, v: 10),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(18), border: Border.all(color: InviteLinkLook.border, width: DS.s(2))),
+        decoration: BoxDecoration(color: InviteLinkLook.boxFill, borderRadius: DS.circular(16)),
         child: Row(
           children: [
             Icon(Icons.link_rounded, size: DS.s(20), color: OutingLook.tone(widget.kind).g2),
-            Gap.h(12),
+            Gap.h(11),
             Expanded(
               child: Text(text, key: InviteLinkSheet.linkKey, maxLines: 1, softWrap: false, overflow: TextOverflow.fade, style: Ink3D.text(14, FontWeight.w500, Ink3D.title, letterSpacing: 0)),
             ),
@@ -189,37 +188,27 @@ class _InviteLinkSheetState extends State<InviteLinkSheet> {
       children: [
         _linkBox(l.display),
         Gap.v(12),
-        Row(
-          children: [
-            _tile(RequestsStrings.expiresIn, RequestsStrings.days(_daysLeft(l)), const ValueKey('invite_link_expiry')),
-            Gap.h(10),
-            _tile(RequestsStrings.usesLeftLabel, RequestsStrings.usesOf(l.usesLeft, seats < l.usesLeft ? l.usesLeft : seats), const ValueKey('invite_link_uses')),
-          ],
-        ),
-        Gap.v(12),
-        FitOrWrapRow(
-          spacing: 10,
-          minChildWidth: 110,
-          children: [
-            WhitePillButton(key: InviteLinkSheet.copyKey, tone: tone, label: OutingStrings.copyLink, height: InviteLinkLook.pillHeight, fontSize: InviteLinkLook.copyFont, onTap: _busy ? null : _copy),
-            GradientPillButton(key: InviteLinkSheet.shareKey, tone: tone, label: OutingStrings.share, height: InviteLinkLook.pillHeight, fontSize: InviteLinkLook.shareFont, onTap: _busy ? null : _share),
-          ],
-        ),
-        Gap.v(12),
-        Center(
-          child: Tap3D(
-            tapKey: InviteLinkSheet.newLinkKey,
-            onTap: _busy ? null : _rotate,
-            label: OutingStrings.makeNewLink,
-            exclude: true,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: DS.s(44)),
-              child: Center(
-                widthFactor: 1,
-                child: Text(OutingStrings.makeNewLink, style: Ink3D.text(14, FontWeight.w700, tone.text, letterSpacing: 0)),
+        Padding(
+          padding: DS.sym(h: 4),
+          child: Row(
+            children: [
+              Expanded(child: _fact(RequestsStrings.expiresIn, RequestsStrings.days(_daysLeft(l)), const ValueKey('invite_link_expiry'))),
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(border: Border(left: BorderSide(color: DesignColors.progressTrack, width: DS.s(1)))),
+                  child: _fact(RequestsStrings.usesLeftLabel, RequestsStrings.usesOf(l.usesLeft, seats < l.usesLeft ? l.usesLeft : seats), const ValueKey('invite_link_uses')),
+                ),
               ),
-            ),
+            ],
           ),
+        ),
+        Gap.v(18),
+        StackedActions(
+          children: [
+            GradientPillButton(key: InviteLinkSheet.shareKey, tone: tone, label: OutingStrings.share, height: InviteLinkLook.pillHeight, onTap: _busy ? null : _share),
+            WhitePillButton(key: InviteLinkSheet.copyKey, tone: tone, label: OutingStrings.copyLink, height: InviteLinkLook.pillHeight, onTap: _busy ? null : _copy),
+            SheetLinkButton(key: InviteLinkSheet.newLinkKey, tone: tone, label: OutingStrings.makeNewLink, onTap: _busy ? null : _rotate),
+          ],
         ),
       ],
     );
@@ -231,29 +220,18 @@ class _InviteLinkSheetState extends State<InviteLinkSheet> {
       key: InviteLinkSheet.sheetKey,
       tone: OutingLook.tone(widget.kind),
       showClose: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(child: Container(width: DS.s(46), height: DS.s(5), decoration: BoxDecoration(color: Ink3D.line, borderRadius: DS.circular(3)))),
-          Gap.v(14),
-          Semantics(header: true, child: Text(OutingStrings.inviteLink, style: Ink3D.text(21, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
-          Gap.v(4),
-          Text(_genderLimited ? OutingStrings.linkAnyoneAsk(widget.kind) : OutingStrings.linkAnyoneJoin(widget.kind),
-              style: Ink3D.text(13.5, FontWeight.w400, InviteLinkLook.sub, height: 1.45, letterSpacing: 0)),
-          Gap.v(12),
-          _content(),
-        ],
-      ),
+      grip: true,
+      centerTitle: false,
+      largeTitle: true,
+      title: OutingStrings.inviteLink,
+      subtitle: _genderLimited ? OutingStrings.linkAnyoneAsk(widget.kind) : OutingStrings.linkAnyoneJoin(widget.kind),
+      padding: DS.insets(l: 20, t: 8, r: 20),
+      child: _content(),
     );
   }
 }
 
 abstract final class InviteLinkLook {
-  static const Color tileFill = Color(0xFFF5F6FD);
-  static const Color border = Color(0xFFD5D8E8);
-  static const Color sub = Color(0xFF5E6E75);
-  static const double pillHeight = 46;
-  static const double copyFont = 14;
-  static const double shareFont = 15;
+  static const Color boxFill = Color(0xFFF3F5FC);
+  static const double pillHeight = 56;
 }

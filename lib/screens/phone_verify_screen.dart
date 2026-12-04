@@ -143,6 +143,9 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
       builder: (dialogContext) => Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.star,
+        artInside: true,
+        artSize: 86,
+        titleSize: 20,
         title: _isChange ? 'Number Changed!' : 'Phone Verified!',
         body: _isChange
             ? 'Your mobile number has been updated to +91 ${_phoneCtrl.text}. All future OTPs will be sent to this number.'
@@ -159,9 +162,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
       builder: (dialogContext) => Dialog3D(
         tone: _tone,
         art: ListingArt.speechBalloon,
+        artInside: true,
+        artSize: 86,
+        titleSize: 20,
         title: 'Confirm your number',
         body: 'We will send an OTP on WhatsApp to',
-        content: AuthDialogNumber(tone: _tone, text: '+91 $phone', viaArt: ListingArt.speechBalloon, viaText: 'via WhatsApp'),
+        content: AuthDialogNumber(tone: _tone, text: '+91 $phone', viaArt: ListingArt.speechBalloon, viaText: 'via WhatsApp', block: true),
         secondaryLabel: 'Edit',
         onSecondary: () => Navigator.pop(dialogContext, false),
         primaryLabel: 'Confirm',
@@ -176,6 +182,9 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
       builder: (dialogContext) => Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.pushpin,
+        artInside: true,
+        artSize: 86,
+        titleSize: 20,
         title: 'Number Not Available',
         body: 'This number is already registered in our system.\n\nPlease use a different number.',
         primaryLabel: 'Use Different Number',
@@ -195,6 +204,9 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
       builder: (dialogContext) => Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.key,
+        artInside: true,
+        artSize: 86,
+        titleSize: 20,
         title: 'Too many attempts',
         body: 'Please go back and try again later.',
         primaryLabel: 'Go Back',
@@ -260,7 +272,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
   Widget _phoneSection() => AuthCard(
         key: const ValueKey('phone'),
         children: [
-          AuthHeading(_isChange ? 'Enter your new number' : 'Enter your mobile number', tone: _tone),
+          AuthHeading(_isChange ? 'Enter your new number' : 'Enter your mobile number', tone: _tone, required: true),
           AuthCaption(
             _isChange ? 'Your old number will be replaced after verification' : 'You\'ll receive an OTP on WhatsApp',
             lines: 2,
@@ -270,7 +282,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
             tone: _tone,
             focusNode: _phoneFocus,
             bad: _phoneBad,
-            prefix: AuthCountryCode(tone: _tone),
+            prefix: AuthCountryCode(tone: _tone, flat: true),
             child: TextFormField(
               controller: _phoneCtrl,
               focusNode: _phoneFocus,
@@ -302,6 +314,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
         AuthHeading(
           'Enter OTP',
           tone: _tone,
+          required: true,
           onBack: () {
             FocusScope.of(context).unfocus();
             _otpCtrl.clear();

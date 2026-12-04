@@ -13,11 +13,12 @@ IconData _icon(NoteIcon i) => switch (i) {
 
 /// The tinted note of the frames (`.warnb`): icon, text, optional text actions under it.
 class PlanNoteBox extends StatelessWidget {
-  const PlanNoteBox({super.key, required this.text, required this.tone, this.icon = NoteIcon.warn, this.actions = const [], this.margin});
+  const PlanNoteBox({super.key, required this.text, required this.tone, this.icon = NoteIcon.warn, this.showIcon = true, this.actions = const [], this.margin});
 
   final String text;
   final PlanNoteTone tone;
   final NoteIcon icon;
+  final bool showIcon;
   final List<(String, VoidCallback?)> actions;
   final EdgeInsets? margin;
 
@@ -31,8 +32,10 @@ class PlanNoteBox extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(padding: DS.insets(t: 1), child: ExcludeSemantics(child: Icon(_icon(icon), size: DS.s(18), color: ink))),
-          Gap.h(10),
+          if (showIcon) ...[
+            Padding(padding: DS.insets(t: 1), child: ExcludeSemantics(child: Icon(_icon(icon), size: DS.s(18), color: ink))),
+            Gap.h(10),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

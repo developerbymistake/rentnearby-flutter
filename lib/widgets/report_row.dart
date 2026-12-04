@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/chat_kit.dart';
 import 'package:bakhli/design/extra/ext_reports.dart';
 import '../models/listing_report_model.dart';
 import '../utils/app_date_format.dart';
@@ -10,37 +9,13 @@ class ReportRow extends StatelessWidget {
   final ListingReportModel report;
   final bool showKind;
   final VoidCallback onTap;
-  final bool plain;
 
-  const ReportRow({super.key, required this.report, required this.onTap, this.showKind = true, this.plain = false});
+  const ReportRow({super.key, required this.report, required this.onTap, this.showKind = true});
 
-  static KitTone toneOf(String listingType) {
-    final kind = ChatKindStyle.of(listingType);
-    return KitTone(
-      accent: kind.accent,
-      accentDark: kind.dark,
-      tint: kind.tint,
-      gradient: kind.gradient,
-      glow: kind.dark,
-    );
-  }
-
-  static String iconOf(String listingType) => Report3D.art(listingType);
+  static String iconOf(String listingType) => listingType == 'Job' ? ListingArt.briefcase : Report3D.art(listingType);
 
   @override
-  Widget build(BuildContext context) {
-    final r = report;
-    if (plain) return _plainCard(r);
-    return ReportCard3D(
-      tone: Report3D.tone(r.listingType),
-      art: iconOf(r.listingType),
-      eyebrow: showKind ? '${ListingKindVisuals.labelOf(r.listingType)} REPORT' : null,
-      title: r.reasonName,
-      subtitle: 'Filed ${AppDateFormat.date(r.createdAt)}',
-      status: r.status,
-      onTap: onTap,
-    );
-  }
+  Widget build(BuildContext context) => _plainCard(report);
 
   Widget _plainCard(ListingReportModel r) {
     final tone = ListingTone.indigo;
@@ -63,11 +38,7 @@ class ReportRow extends StatelessWidget {
                 Gap.v(2),
                 Text('Filed ${AppDateFormat.date(r.createdAt)}', style: Ink3D.text(13, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
                 Gap.v(8),
-                Container(
-                  padding: DS.sym(h: 10, v: 3),
-                  decoration: BoxDecoration(color: DesignColors.tint(Report3D.statusDot(r.status), Alpha.soft), borderRadius: DS.circular(14)),
-                  child: ReportStatusPill(status: r.status, plain: true),
-                ),
+                ReportStatusPill(status: r.status, plain: true),
               ],
             ),
           ),
@@ -82,4 +53,33 @@ class ReportRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Loading rows of the report lists: a round dot and two lines on a white card.
+class ReportRowSkeleton extends StatelessWidget {
+  const ReportRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: PlainCard(
+          padding: DS.all(16),
+          child: Row(
+            children: [
+              SkeletonBox(width: DS.s(48), height: DS.s(48), radius: DS.radius(24)),
+              Gap.h(14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FractionallySizedBox(widthFactor: 0.7, child: SkeletonBox(height: DS.s(12), radius: DS.radius(6))),
+                    Gap.v(10),
+                    FractionallySizedBox(widthFactor: 0.4, child: SkeletonBox(height: DS.s(12), radius: DS.radius(6))),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }

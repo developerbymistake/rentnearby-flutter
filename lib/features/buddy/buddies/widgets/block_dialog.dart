@@ -9,7 +9,6 @@ import '../../shared/buddy_look.dart';
 import '../../shared/buddy_result.dart';
 import '../../shared/models/person_models.dart';
 import '../../shared/strings_shared.dart';
-import '../../shared/widgets/buddy_confirm_box.dart';
 import '../buddies_strings.dart';
 import '../buddy_feedback.dart';
 import '../data/buddies_api.dart';
@@ -103,15 +102,17 @@ class _BlockDialogState extends State<BlockDialog> {
   Widget build(BuildContext context) {
     final lines = BlockDialog.tripLines(widget.person, widget.blockContext);
     final reasons = widget.reasons;
-    return BuddyConfirmBox.box(
+    return Dialog3D(
+      tone: BuddyLook.indigo,
       art: BuddyArt.shield,
+      artInside: true,
+      titleSize: 22,
       title: BuddiesStrings.blockTitle(widget.person.name),
-      cancelLabel: BuddySharedStrings.cancel,
-      confirmLabel: BuddiesStrings.block,
-      confirmKind: ConfirmKind.danger,
-      busy: _busy,
-      onCancel: () => Navigator.of(context).pop(false),
-      onConfirm: _block,
+      actionsHorizontal: true,
+      actions: [
+        WhitePillButton(tone: BuddyLook.indigo, label: BuddySharedStrings.cancel, fontSize: GradientPillButton.pairFont, onTap: _busy ? null : () => Navigator.of(context).pop(false)),
+        GradientPillButton(tone: BuddyLook.danger, label: BuddiesStrings.block, fontSize: GradientPillButton.pairFont, loading: _busy, onTap: _busy ? null : _block),
+      ],
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,7 +124,7 @@ class _BlockDialogState extends State<BlockDialog> {
             TickRow(label: BuddiesStrings.alsoReport, checked: _tick, onTap: _busy ? null : () => setState(() => _tick = !_tick)),
             if (_tick) ...[
               Gap.v(12),
-              ReasonChips(reasons: reasons, selectedId: _reasonId, onPick: _busy ? null : (id) => setState(() => _reasonId = id)),
+              ReasonChips(grid: true, reasons: reasons, selectedId: _reasonId, onPick: _busy ? null : (id) => setState(() => _reasonId = id)),
               if (reasons.any((r) => r.id == _reasonId && r.isOther)) ...[Gap.v(10), ReportNoteField(controller: _note)],
             ],
           ],
@@ -143,7 +144,7 @@ class TripLineBox extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: DS.sym(h: 16, v: 12),
         decoration: BoxDecoration(color: BuddyLook.note[NoteToneColor.danger]!.$1, borderRadius: DS.circular(16)),
-        child: Text(text, style: Ink3D.text(13, FontWeight.w500, BuddyLook.dangerText, height: 1.5, letterSpacing: 0)),
+        child: Text(text, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w500, BuddyLook.dangerText, height: 1.5, letterSpacing: 0)),
       );
 }
 
@@ -202,8 +203,10 @@ class TickRow extends StatelessWidget {
 }
 
 class ReasonChips extends StatelessWidget {
-  const ReasonChips({super.key, required this.reasons, required this.selectedId, required this.onPick});
+  const ReasonChips({super.key, required this.reasons, required this.selectedId, required this.onPick, this.grid = false});
 
+  /// Two equal columns of outlined chips (person and message report); false keeps the wrapping shadow chips.
+  final bool grid;
   final List<ReportReason> reasons;
   final String? selectedId;
   final ValueChanged<String>? onPick;
@@ -211,8 +214,51 @@ class ReasonChips extends StatelessWidget {
   static BorderRadius get radius =>
       DS.br(CardRadius.card);
 
+  Widget _cell(ReportReason r) {
+    final on = r.id == selectedId;
+    return Tap3D(
+      onTap: onPick == null ? null : () => onPick!(r.id),
+      selected: on,
+      label: r.name,
+      exclude: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: DS.s(ControlSizes.chip)),
+        padding: DS.sym(h: 8, v: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? null : DesignColors.surface,
+          gradient: on ? BuddyLook.danger.gradient : null,
+          borderRadius: DS.circular(14),
+          border: Border.all(color: on ? Colors.transparent : Form3D.outline, width: DS.s(1.5)),
+        ),
+        child: Text(r.name,
+            textAlign: TextAlign.center, maxLines: 3, style: Ink3D.text(12.5, FontWeight.w700, on ? DesignColors.onPrimary : BuddyLook.subText, letterSpacing: 0)),
+      ),
+    );
+  }
+
+  Widget _grid() => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < reasons.length; i += 2) ...[
+            if (i > 0) Gap.v(8),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _cell(reasons[i])),
+                  Gap.h(8),
+                  Expanded(child: i + 1 < reasons.length ? _cell(reasons[i + 1]) : const SizedBox.shrink()),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+
   @override
-  Widget build(BuildContext context) => Wrap(
+  Widget build(BuildContext context) => grid ? _grid() : Wrap(
         spacing: DS.s(8),
         runSpacing: DS.s(8),
         children: [

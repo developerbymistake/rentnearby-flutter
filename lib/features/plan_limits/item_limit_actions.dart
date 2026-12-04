@@ -52,6 +52,8 @@ class DefaultItemLimitActions extends ItemLimitActions {
       context,
       builder: (c) => Dialog3D(
         tone: PlanLimitLook.action,
+        artInside: true,
+        titleSize: 22,
         title: ItemLimitStrings.deleteTitle(kind),
         body: ItemLimitStrings.deleteBody(kind),
         primaryLabel: ItemLimitStrings.delete,

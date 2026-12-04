@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/account_kit.dart';
 import 'package:bakhli/design/extra/ext_plans.dart';
 
 class LegalSectionData {
@@ -14,7 +15,6 @@ class LegalPage3D extends StatefulWidget {
     super.key,
     required this.title,
     required this.updated,
-    required this.art,
     required this.intro,
     required this.sections,
     required this.caption,
@@ -22,17 +22,9 @@ class LegalPage3D extends StatefulWidget {
 
   final String title;
   final String updated;
-  final String art;
   final String intro;
   final List<LegalSectionData> sections;
   final String caption;
-
-  static const List<String> sectionArt = [
-    ListingArt.clipboard, ListingArt.key, ListingArt.compass, ListingArt.worldMap, ListingArt.speechBalloon,
-    ListingArt.star, ListingArt.calendar, ListingArt.pushpin, ListingArt.moneyBag, ListingArt.backpack,
-    ListingArt.roundPushpin, ListingArt.luggage, ListingArt.camera, ListingArt.bed, ListingArt.sunrise,
-    ListingArt.mountain,
-  ];
 
   @override
   State<LegalPage3D> createState() => _LegalPage3DState();
@@ -66,46 +58,40 @@ class _LegalPage3DState extends State<LegalPage3D> {
       lightIcons: false,
       child: Scaffold(
         backgroundColor: ListingPalette.indigo.page,
-        body: SafeArea(
-          bottom: false,
-          child: Stack(children: [
-            ListView(
-              controller: _scroll,
-              physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.only(bottom: DS.s(40) + MediaQuery.paddingOf(context).bottom),
-              children: [
-                PageHeader3D(tone: tone, title: w.title, subtitle: w.updated, art: w.art, artSize: 83, onBack: _back),
-                LegalCard3D(children: [
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: SafeArea(
+            bottom: false,
+            child: Stack(children: [
+              SingleChildScrollView(
+                controller: _scroll,
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.only(bottom: DS.s(40) + MediaQuery.paddingOf(context).bottom),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  StackedPageHeader(title: w.title, subtitle: w.updated, onBack: _back),
                   LegalIntro3D(w.intro),
-                  for (var i = 0; i < w.sections.length; i++)
-                    LegalSection3D(
-                      tone: tone,
-                      art: LegalPage3D.sectionArt[i % LegalPage3D.sectionArt.length],
-                      title: w.sections[i].title,
-                      body: w.sections[i].body,
-                      bullets: w.sections[i].bullets,
-                    ),
+                  for (final s in w.sections) LegalSection3D(title: s.title, body: s.body, bullets: s.bullets),
                   LegalCaption3D(w.caption),
                 ]),
-              ],
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: ValueListenableBuilder<bool>(
-                valueListenable: _compact,
-                builder: (_, on, _) => IgnorePointer(
-                  ignoring: !on,
-                  child: AnimatedOpacity(
-                    opacity: on ? 1 : 0,
-                    duration: KitMotion.reduce(context) ? Duration.zero : const Duration(milliseconds: 180),
-                    child: LegalCompactBar3D(tone: tone, title: w.title, onBack: _back),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _compact,
+                  builder: (_, on, _) => IgnorePointer(
+                    ignoring: !on,
+                    child: AnimatedOpacity(
+                      opacity: on ? 1 : 0,
+                      duration: KitMotion.reduce(context) ? Duration.zero : const Duration(milliseconds: 180),
+                      child: LegalCompactBar3D(tone: tone, title: w.title, onBack: _back),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
       ),
     );

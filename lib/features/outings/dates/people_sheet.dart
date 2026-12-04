@@ -37,15 +37,18 @@ class _PeopleSheetState extends State<PeopleSheet> {
         tone: widget.tone,
         title: OutingStrings.whoIsGoing,
         centerTitle: false,
-        padding: DS.sym(h: 20),
+        largeTitle: true,
+        padding: DS.insets(l: 20, t: 8, r: 20),
         footer: GradientPillButton(
           key: PeopleSheet.saveKey,
           tone: widget.tone,
           label: OutingStrings.save,
-          height: 54,
+          height: 56,
           onTap: () => Navigator.pop<Party>(context, (adults: _adults, children: _children)),
         ),
         child: PeopleSteppers(
+          stacked: true,
+          large: true,
           tone: widget.tone,
           adults: _adults,
           children: _children,
@@ -57,10 +60,13 @@ class _PeopleSheetState extends State<PeopleSheet> {
 
 /// The two steppers and the cap line (R2, 14k); a row that stacks at 320 dp or large text.
 class PeopleSteppers extends StatelessWidget {
-  const PeopleSteppers({super.key, required this.tone, required this.adults, required this.children, required this.onAdults, required this.onChildren, this.enabled = true, this.stacked = false});
+  const PeopleSteppers({super.key, required this.tone, required this.adults, required this.children, required this.onAdults, required this.onChildren, this.enabled = true, this.stacked = false, this.large = false});
 
   /// One full-width row per stepper (Find stay).
   final bool stacked;
+
+  /// Taller stacked rows with bigger buttons (the Who is going sheet only).
+  final bool large;
 
   final ListingTone tone;
   final int adults;
@@ -73,6 +79,7 @@ class PeopleSteppers extends StatelessWidget {
         tone: tone,
         filled: stacked,
         raised: stacked,
+        large: large,
         label: OutingStrings.adults,
         value: adults,
         min: OutingRules.adultsMin,
@@ -87,6 +94,7 @@ class PeopleSteppers extends StatelessWidget {
         tone: tone,
         filled: stacked,
         raised: stacked,
+        large: large,
         label: OutingStrings.children,
         value: children,
         min: 0,

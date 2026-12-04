@@ -1,3 +1,4 @@
+import 'package:bakhli/design/extra/account_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -26,13 +27,13 @@ void main() {
     Get.put<AuthController>(_FakeAuth());
   });
 
-  testWidgets('role change: top bar is compact and body is tappable', (t) async {
+  testWidgets('role change: header is compact and body is tappable', (t) async {
     await t.pumpWidget(const MaterialApp(home: RoleChangeScreen()));
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 300));
     }
     expect(t.takeException(), isNull);
-    expect(t.getSize(find.byType(TopBar3D)).height, lessThan(120));
+    expect(t.getSize(find.byType(StackedPageHeader)).height, lessThan(180));
     expect(find.text('Stay Owner').hitTestable(), findsWidgets);
     expect(find.text('Send request').hitTestable(), findsOneWidget);
   });

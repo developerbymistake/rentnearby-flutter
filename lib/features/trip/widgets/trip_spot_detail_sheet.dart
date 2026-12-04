@@ -9,7 +9,6 @@ import '../models/trip_spot_category.dart';
 import '../models/trip_spot_model.dart';
 import '../trip_strings_spots_x.dart';
 import '../utils/spot_gallery_cache.dart';
-import '../utils/trip_format.dart';
 import '../utils/trip_spots_cache.dart';
 import 'spot_gallery_collage.dart';
 import 'spot_photo_viewer.dart';
@@ -353,21 +352,17 @@ class _TripSpotDetailSheetState extends State<TripSpotDetailSheet>
                                       if (spot.isFeatured) _meta(TripStringsSpotsX.featured),
                                       _meta(TripSpotCategory.label(spot.category)),
                                       if (area != null && area.isNotEmpty) _meta(area),
-                                      _meta('~${TripFormat.visit(spot.visitMinutes)}'),
                                     ],
                                   ),
                                 ],
                               ),
                             ),
                             Gap.h(10),
-                            Transform.translate(
-                              offset: Offset(0, DS.s(-10)),
-                              child: Art3D(
-                                asset: TripSpotLook.assetOf(spot.category),
-                                size: 92,
-                                halo: 96,
-                                haloColor: ListingTone.indigo.tint,
-                              ),
+                            Art3D(
+                              asset: TripSpotLook.assetOf(spot.category),
+                              size: 80,
+                              shadowBlur: 5,
+                              shadowOffset: const Offset(3, 5),
                             ),
                           ],
                         ),
@@ -403,8 +398,8 @@ class _TripSpotDetailSheetState extends State<TripSpotDetailSheet>
         return Column(
           children: [
             Expanded(child: scroll),
-            ColoredBox(
-              color: DesignColors.surface,
+            DecoratedBox(
+              decoration: BoxDecoration(color: DesignColors.surface, boxShadow: DS.shadows(Ink3D.topEdge)),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(DS.s(20), DS.gv(12), DS.s(20), DS.gv(16)),
                 child: wrap(count - 1, _action()),
@@ -435,8 +430,8 @@ class _TripSpotDetailSheetState extends State<TripSpotDetailSheet>
         : null;
     final tone = ListingTone.indigo;
     final button = outlined
-        ? WhitePillButton(tone: tone, label: label, onTap: onTap)
-        : GradientPillButton(tone: tone, label: label, onTap: onTap);
+        ? WhitePillButton(tone: tone, label: label, height: 56, onTap: onTap)
+        : GradientPillButton(tone: tone, label: label, height: 56, onTap: onTap, offColor: DesignColors.progressTrack, offLabelColor: Form3D.todoText);
     return widget.locked && !widget.selected ? Opacity(opacity: Alpha.v45, child: button) : button;
   }
 

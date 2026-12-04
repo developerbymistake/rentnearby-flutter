@@ -96,9 +96,9 @@ class _SimilarOutingsSheetState extends State<SimilarOutingsSheet> {
                   header: true,
                   child: Text(
                     SimilarStrings.title(widget.kind, widget.cityName),
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: Ink3D.text(20, FontWeight.w700, Ink3D.title, height: 1.25, letterSpacing: 0),
+                    style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.25),
                   ),
                 ),
                 Gap.v(6),

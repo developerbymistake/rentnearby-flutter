@@ -16,6 +16,7 @@ class StepperField extends StatelessWidget {
     this.leadingArt,
     this.filled = false,
     this.raised = false,
+    this.large = false,
     this.minusKey,
     this.plusKey,
     this.semanticsLabel,
@@ -32,6 +33,9 @@ class StepperField extends StatelessWidget {
 
   /// The [filled] row as a white card on a page background.
   final bool raised;
+
+  /// The [filled] row as a taller card with bigger buttons (Who is going).
+  final bool large;
   final Key? minusKey;
   final Key? plusKey;
   final String? semanticsLabel;
@@ -71,16 +75,16 @@ class StepperField extends StatelessWidget {
     final Widget body;
     if (filled) {
       body = Container(
-        constraints: BoxConstraints(minHeight: DS.s(58)),
-        padding: EdgeInsets.fromLTRB(DS.s(a == null ? 18 : 10), DS.s(8), DS.s(10), DS.s(8)),
-        decoration: BoxDecoration(color: raised ? Colors.white : Form3D.fill, borderRadius: DS.circular(30), boxShadow: raised ? DS.shadows(Ink3D.softShadow) : null),
+        constraints: BoxConstraints(minHeight: DS.s(large ? 76 : 58)),
+        padding: EdgeInsets.fromLTRB(DS.s(a == null ? 18 : 10), DS.s(8), DS.s(large ? 12 : 10), DS.s(8)),
+        decoration: BoxDecoration(color: raised ? Colors.white : Form3D.fill, borderRadius: DS.circular(large ? 22 : 30), boxShadow: raised ? DS.shadows(Ink3D.softShadow) : null),
         child: Row(
           children: [
             if (a != null) ...[Art3D(asset: a, size: 40, shadowBlur: 3, shadowOffset: const Offset(2, 4), shadowAlpha: 0.22), SizedBox(width: DS.s(12))],
             Expanded(child: Text(l ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.body, letterSpacing: 0))),
-            _button(false, 38),
+            _button(false, large ? 48 : 38),
             SizedBox(width: DS.s(46), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: _value()))),
-            _button(true, 38),
+            _button(true, large ? 48 : 38),
           ],
         ),
       );

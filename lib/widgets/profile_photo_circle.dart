@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import '../config/profile_photo_strings.dart';
 import '../controllers/profile_photo_controller.dart';
 import '../design/design.dart';
+import '../design/extra/account_kit.dart';
 import '../design/extra/ext_auth.dart';
 import 'profile_avatar.dart';
 
@@ -161,7 +162,10 @@ class ProfileRoundButton extends StatelessWidget {
 
 // Onboarding and gate page: circle 96 + label + helper (or the upload error line). Tap = [onTap].
 class ProfilePhotoBlock extends StatelessWidget {
-  const ProfilePhotoBlock({super.key, required this.controller, required this.bad, required this.onTap, this.tapRetries = true, this.optional = false});
+  const ProfilePhotoBlock({super.key, required this.controller, required this.bad, required this.onTap, this.tapRetries = true, this.optional = false, this.large = false});
+
+  /// The gate page look: 150 circle, blue camera badge, red star after the label.
+  final bool large;
 
   final ProfilePhotoController controller;
   final bool bad;
@@ -173,12 +177,29 @@ class ProfilePhotoBlock extends StatelessWidget {
   static final ListingTone _tone = ListingTone.indigo;
 
   Widget _fallback(bool bad) => ColoredBox(
-        color: bad ? DesignColors.onPrimary : AuthInk.page,
-        child: Center(child: ExcludeSemantics(child: Art3D(asset: ListingArt.camera, size: 56, shadowBlur: 3, shadowOffset: const Offset(2, 4)))),
+        color: bad || large ? DesignColors.onPrimary : AuthInk.page,
+        child: Center(child: ExcludeSemantics(child: Art3D(asset: ListingArt.camera, size: large ? 80 : 56, shadowBlur: 3, shadowOffset: const Offset(2, 4)))),
       );
+
+  Widget _label() {
+    if (!large) return Text(ProfilePhotoStrings.label, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, Ink3D.sub));
+    final style = Ink3D.text(17, FontWeight.w700, Ink3D.title);
+    return RequiredMark(style: style, center: true, child: Text(ProfilePhotoStrings.label, textAlign: TextAlign.center, style: style));
+  }
+
+  Widget _badge() {
+    if (!large) return ProfileRoundButton(icon: Icons.photo_camera_rounded, color: _tone.g2);
+    return Container(
+      width: DS.s(44),
+      height: DS.s(44),
+      decoration: BoxDecoration(color: _tone.g2, shape: BoxShape.circle, border: Border.all(color: DesignColors.onPrimary, width: DS.s(3))),
+      child: Icon(Icons.photo_camera_rounded, size: DS.s(20), color: DesignColors.onPrimary),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final side = DS.s(large ? 150 : 96);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -197,14 +218,15 @@ class ProfilePhotoBlock extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: busy ? null : onTap,
                 child: SizedBox.square(
-                  dimension: DS.s(96),
+                  dimension: side,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       DecoratedBox(
-                        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: ringBad ? AuthInk.focusShadow(AuthInk.ringBad) : null),
+                        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: ringBad ? AuthInk.focusShadow(AuthInk.ringBad) : (large ? AuthInk.cardShadow : null)),
                         child: ProfilePhotoCircle(
-                          size: DS.s(96),
+                          size: side,
+                          ring: !large || ringBad || failed || busy,
                           localPath: local,
                           busy: busy,
                           progress: busy ? controller.progress.value : null,
@@ -215,7 +237,7 @@ class ProfilePhotoBlock extends StatelessWidget {
                         ),
                       ),
                       if (!busy && !(failed && tapRetries))
-                        Positioned(right: -DS.s(2), bottom: -DS.s(2), child: ProfileRoundButton(icon: Icons.photo_camera_rounded, color: _tone.g2)),
+                        Positioned(right: large ? DS.s(2) : -DS.s(2), bottom: large ? DS.s(2) : -DS.s(2), child: _badge()),
                     ],
                   ),
                 ),
@@ -224,12 +246,12 @@ class ProfilePhotoBlock extends StatelessWidget {
           );
         }),
         Gap.v(9),
-        ExcludeSemantics(child: Text(ProfilePhotoStrings.label, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, Ink3D.sub))),
+        ExcludeSemantics(child: _label()),
         Obx(() {
           final failed = controller.failed.value && controller.localPath.value != null;
           return failed
               ? Text(ProfilePhotoStrings.uploadFailed, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, AuthInk.badText, height: 1.5))
-              : Text(optional ? ProfilePhotoStrings.optionalHint : ProfilePhotoStrings.helper, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0));
+              : Text(optional ? ProfilePhotoStrings.optionalHint : ProfilePhotoStrings.helper, textAlign: TextAlign.center, style: Ink3D.text(large ? 14 : 12, FontWeight.w400, Ink3D.grey, letterSpacing: 0));
         }),
       ],
     );
@@ -248,7 +270,15 @@ class ProfilePhotoSubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = GradientPillButton(tone: tone, label: label, onTap: loading ? null : onTap, loading: loading, enabled: ready || loading);
+    final button = GradientPillButton(
+      tone: tone,
+      label: label,
+      onTap: loading ? null : onTap,
+      loading: loading,
+      enabled: ready || loading,
+      offColor: DesignColors.progressTrack,
+      offLabelColor: Form3D.todoText,
+    );
     if (ready || loading) return button;
     return Semantics(
       button: true,

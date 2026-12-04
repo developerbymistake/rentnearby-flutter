@@ -153,10 +153,14 @@ void main() {
     ];
     await tester.pumpWidget(GetMaterialApp(home: _host(rows)));
     await _open(tester);
+    await tester.ensureVisible(find.text('Turn off').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Turn off').last);
     await tester.pump();
     bool loading(PrimaryButton b) => b.loading;
     expect(find.byWidgetPredicate((w) => w is PrimaryButton && loading(w)), findsOneWidget);
+    await tester.ensureVisible(find.text('Turn off').first);
+    await tester.pump();
     await tester.tap(find.text('Turn off').first);
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));

@@ -158,7 +158,7 @@ class _PurchaseStatusSheetState extends State<PurchaseStatusSheet> with SingleTi
             }
             return KeyedSubtree(
               key: ValueKey('$title|$body'),
-              child: PlanStatusSheet3D(
+              child: _StatusPanel(
                 tone: tone,
                 art: asset,
                 status: color,
@@ -176,4 +176,79 @@ class _PurchaseStatusSheetState extends State<PurchaseStatusSheet> with SingleTi
           }),
     );
   }
+}
+
+/// lf2 purchase status: art in a status coloured circle inside the sheet, a turning ring while the app is waiting.
+class _StatusPanel extends StatelessWidget {
+  const _StatusPanel({required this.tone, required this.art, required this.status, required this.title, required this.body, required this.waiting, required this.ring, required this.doneLabel, required this.onDone});
+
+  final ListingTone tone;
+  final String art;
+  final Color status;
+  final String title;
+  final String body;
+  final bool waiting;
+  final Animation<double>? ring;
+  final String doneLabel;
+  final VoidCallback onDone;
+
+  Widget _halo() {
+    final turn = ring;
+    final arc = CircularProgressIndicator(value: 0.3, strokeWidth: DS.s(4), strokeCap: StrokeCap.round, color: status, backgroundColor: status.withValues(alpha: Alpha.v22));
+    return SizedBox(
+      width: DS.s(124),
+      height: DS.s(124),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: status.withValues(alpha: Alpha.v16))),
+          if (waiting) turn == null ? arc : RotationTransition(turns: turn, child: arc),
+          Center(child: ExcludeSemantics(child: Art3D(asset: art, size: 78, shadowBlur: 5, shadowOffset: const Offset(3, 6)))),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: DesignColors.surface,
+          borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(32))),
+          boxShadow: PlanInk.sheetShadow,
+        ),
+        child: SingleChildScrollView(
+          padding: DS.insets(l: 22, t: 22, r: 22, b: 20).copyWith(bottom: DS.s(20) + MediaQuery.paddingOf(context).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: _halo()),
+              Gap.v(14),
+              Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.25))),
+              Gap.v(6),
+              Text(body, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w400, PlanInk.copy, height: 1.45, letterSpacing: 0)),
+              Gap.v(18),
+              if (waiting)
+                SizedBox(
+                  height: DS.s(54),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final a in const [Alpha.v40, Alpha.v55, Alpha.full])
+                        Container(
+                          margin: DS.sym(h: 4),
+                          width: DS.s(9),
+                          height: DS.s(9),
+                          decoration: BoxDecoration(color: status.withValues(alpha: a), shape: BoxShape.circle),
+                        ),
+                    ],
+                  ),
+                )
+              else
+                GradientPillButton(tone: tone, label: doneLabel, onTap: onDone),
+            ],
+          ),
+        ),
+      );
 }

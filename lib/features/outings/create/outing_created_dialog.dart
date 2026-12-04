@@ -25,28 +25,24 @@ class OutingCreatedDialog extends StatelessWidget {
     return Dialog3D(
       tone: tone,
       art: artOf(kind),
+      artInside: true,
+      artSize: 132,
       title: OutingStrings.created(kind),
       body: OutingStrings.createdLine(kind),
-      tight: true,
       titleSize: 22,
       actions: [
         GradientPillButton(
           key: inviteKey,
           tone: tone,
           label: OutingStrings.inviteFriends,
-          height: FlowLook.ctaHeight,
+          height: 56,
           onTap: () => Navigator.of(context).pop(true),
         ),
-        Center(
-          child: Tap3D(
-            key: openKey,
-            onTap: () => Navigator.of(context).pop(false),
-            label: OutingStrings.openMy(kind),
-            child: Padding(
-              padding: DS.sym(h: 12, v: 8),
-              child: Text(OutingStrings.openMy(kind), style: Ink3D.text(14, FontWeight.w700, tone.text, letterSpacing: 0)),
-            ),
-          ),
+        SheetLinkButton(
+          key: openKey,
+          tone: tone,
+          label: OutingStrings.openMy(kind),
+          onTap: () => Navigator.of(context).pop(false),
         ),
       ],
     );

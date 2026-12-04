@@ -4,12 +4,11 @@ import 'package:get/get.dart';
 import '../../../../config/app_insets.dart';
 import '../../../../design/design.dart';
 import '../../../../design/extra/ext_chat.dart';
-import '../../../../widgets/empty_section_line.dart';
+import '../../../../widgets/centered_empty_line.dart';
 import '../../../buddy/shared/buddy_look.dart';
 import '../../shared/social_strings.dart';
 import '../social_bindings_c.dart';
 import 'chat_strings_outing.dart';
-import '../widgets/icon_title_header.dart';
 import 'chats_strings.dart';
 import 'models/chat_models.dart';
 import 'rooms_controller.dart';
@@ -61,7 +60,7 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
             bottom: false,
             child: Column(
               children: [
-                IconTitleHeader(tone: _tone, title: ChatsStrings.requestsTitle, onBack: () => Get.back()),
+                PageHeader3D(tone: _tone, title: ChatsStrings.requestsTitle, onBack: () => Get.back()),
                 Gap.v(14),
                 Expanded(child: _list()),
               ],
@@ -78,13 +77,7 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
           return ListView.builder(physics: const NeverScrollableScrollPhysics(), itemCount: 4, itemBuilder: (_, _) => const ChatThreadCard.skeleton());
         }
         if (items.isEmpty && (state == RoomsLoad.failed || state == RoomsLoad.offline)) {
-          return ListView(physics: const NeverScrollableScrollPhysics(), children: [
-            StateCard.error(
-              title: state == RoomsLoad.offline ? SocialStrings.offline : SocialStrings.failed,
-              actionLabel: SocialStrings.retry,
-              onAction: () => _rooms.load(RoomBucket.requests),
-            ),
-          ]);
+          return _error(state == RoomsLoad.offline ? SocialStrings.offline : SocialStrings.failed);
         }
         return RefreshIndicator(
           color: _tone.g2,
@@ -95,7 +88,7 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + AppInsets.bottomViewPadding(context)),
             children: [
-              if (items.isEmpty) const EmptySectionLine(ChatsStrings.noRequests),
+              if (items.isEmpty) const CenteredEmptyLine(ChatsStrings.noRequests),
               if (items.isNotEmpty) ...[
                 Padding(
                   padding: DS.gapInsets(l: 18, r: 18, b: 10),
@@ -113,4 +106,13 @@ class _ChatRequestsScreenState extends State<ChatRequestsScreen> {
           ),
         );
       });
+
+  Widget _error(String title) => ListView(
+        padding: EdgeInsets.fromLTRB(DS.s(30), MediaQuery.sizeOf(context).height * 0.2, DS.s(30), DS.s(24)),
+        children: [
+          Text(title, textAlign: TextAlign.center, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.35, letterSpacing: 0)),
+          Gap.v(16),
+          Center(child: GradientPillButton(tone: _tone, label: SocialStrings.retry, expand: false, height: 50, onTap: () => _rooms.load(RoomBucket.requests))),
+        ],
+      );
 }

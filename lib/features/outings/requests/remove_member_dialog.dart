@@ -58,6 +58,8 @@ class _RemoveMemberDialogState extends State<RemoveMemberDialog> {
       title: OutingStrings.removeTitle(_first),
       body: OutingStrings.removeLine(widget.kind),
       note: n > 0 ? SharingStrings.removeShares(_first, n) : null,
+      titleSize: 22,
+      secondaryNeutral: true,
       primaryLabel: OutingStrings.remove,
       primaryDanger: true,
       primaryKey: RemoveMemberDialog.confirmKey,

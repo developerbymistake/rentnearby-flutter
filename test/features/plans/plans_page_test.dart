@@ -42,7 +42,7 @@ void main() {
       await _pump(t, Fx.free('Taxi'));
       _has([
         'Plans & Billing', 'Taxi plan', 'History', 'Your plan', 'Free', 'No end date', '1 route', 'Normal turn for requests',
-        'Routes', '1 of 1', 'Free plan: 1 route. Plus allows up to 5.', 'What you get', 'Free vs Plus', 'BEST',
+        'Routes', '1 of 1', 'Free plan: 1 route. Plus allows up to 5.', 'What you get', 'Free vs Plus',
         'Your turn for requests', 'Normal', '2x', 'Featured in taxi lists', 'Requests, bookings, rating', 'Upcoming list', '15 days',
         '6 months', 'Month calendar', 'This month', '+6 months', 'Trips you add', '50', 'Morning reminder', 'Month money summary',
         'Money notes on each trip', 'Have a coupon?', 'Restore purchases', 'Plus · ₹150 a month', '₹150 today', 'Continue with Plus',

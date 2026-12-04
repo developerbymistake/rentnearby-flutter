@@ -250,7 +250,7 @@ void main() {
   testWidgets('detail resolved', (t) async {
     await _openPage(t, const ReportDetailScreen(),
         args: _r('4', 'Taxi', 'Rude behaviour', DateTime(2026, 10, 28), 'Resolved', details: 'Driver shouted at us and left us halfway.', resolved: DateTime(2026, 10, 31)));
-    expect(find.text('RESOLVED ON'), findsOneWidget);
+    expect(find.text('Resolved on'), findsOneWidget);
     await _snap(t, 'det_resolved');
     debugDisableShadows = true;
   });

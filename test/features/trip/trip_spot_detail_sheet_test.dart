@@ -379,8 +379,9 @@ void main() {
       await _open(t, _spot(area: null));
       expect(find.text('Featured'), findsOneWidget);
       expect(find.text('Mallital'), findsNothing);
-      expect(find.text('~1.5 h'), findsOneWidget);
-      expect(t.getTopLeft(find.text('Featured')).dx, lessThan(t.getTopLeft(find.text('~1.5 h')).dx + 1));
+      expect(find.textContaining('~'), findsNothing, reason: 'no visit time chip');
+      expect(find.textContaining(' km'), findsNothing);
+      expect(t.getTopLeft(find.text('Featured')).dx, lessThan(t.getTopLeft(find.text('Lake')).dx));
     });
 
     testWidgets('short description: no pill', (t) async {

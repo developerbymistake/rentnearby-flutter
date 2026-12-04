@@ -168,14 +168,14 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
     final tone = OutingLook.tone(_kind);
     return Container(
       padding: DS.sym(h: 14, v: 12),
-      decoration: BoxDecoration(color: MembersLook.headFill, borderRadius: DS.circular(16)),
+      decoration: BoxDecoration(color: MembersLook.headFill, borderRadius: DS.circular(18)),
       child: Row(
         children: [
           Container(
-            width: DS.s(48),
-            height: DS.s(48),
+            width: DS.s(54),
+            height: DS.s(54),
             alignment: Alignment.center,
-            decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(12)),
+            decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(15)),
             child: Text(OutingMembersSheet.initialsOf(title), maxLines: 1, textScaler: TextScaler.noScaling, style: Ink3D.text(15, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
           ),
           Gap.h(12),
@@ -202,23 +202,27 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
     final removing = id != null && _removing.contains(id);
     final canRemove = _iAmOwner && !m.isAdmin && !me && id != null;
     final sub = me ? OutingStrings.you : (m.homeCity ?? '');
+    final opens = id != null && !me;
     return AnimatedOpacity(
       key: OutingMembersSheet.rowKey(id ?? 'hidden_${m.name}_${m.initial}'),
       opacity: removing ? 0.45 : 1,
       duration: const Duration(milliseconds: 150),
-      child: OutingPersonRow(
-        look: PersonRowLook.plain,
-        initial: m.initial,
-        seed: id ?? m.name,
-        photoUrl: m.photoUrl,
-        title: PersonLines.title(m.name, m.age),
-        sub: sub,
-        onTap: id == null || me ? null : () => SocialNav.openTraveller(id),
-        trailing: m.isAdmin
-            ? const OutingRowChip(label: OutingStrings.admin)
-            : canRemove
-                ? OutingRowPill(key: OutingMembersSheet.removeKey(id), label: OutingStrings.remove, kind: RowPillKind.dangerText, busy: removing, onTap: () => _remove(m))
-                : null,
+      child: Padding(
+        padding: DS.gapInsets(b: 10),
+        child: OutingPersonRow(
+          look: opens ? PersonRowLook.card : PersonRowLook.flat,
+          initial: m.initial,
+          seed: id ?? m.name,
+          photoUrl: m.photoUrl,
+          title: PersonLines.title(m.name, m.age),
+          sub: sub,
+          onTap: opens ? () => SocialNav.openTraveller(id) : null,
+          trailing: m.isAdmin
+              ? Text(OutingStrings.admin, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, Ink3D.grey, letterSpacing: 0))
+              : canRemove
+                  ? OutingRowPill(key: OutingMembersSheet.removeKey(id), label: OutingStrings.remove, kind: RowPillKind.dangerText, busy: removing, onTap: () => _remove(m))
+                  : null,
+        ),
       ),
     );
   }
@@ -228,7 +232,8 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
       case _Load.loading:
         return ListView(
           physics: const NeverScrollableScrollPhysics(),
-          children: [for (var i = 0; i < 3; i++) Padding(padding: DS.gapInsets(b: 10), child: SkeletonBox(height: DS.s(58), borderRadius: DS.circular(16)))],
+          padding: DS.insets(l: 20, r: 20),
+          children: [for (var i = 0; i < 3; i++) Padding(padding: DS.gapInsets(b: 10), child: SkeletonBox(height: DS.s(68), borderRadius: DS.circular(18)))],
         );
       case _Load.gone:
         return Center(child: StateCard(title: OutingStrings.notAvailableTitle(_kind), message: OutingStrings.notAvailableLine, asset: ListingArt.luggage));
@@ -240,7 +245,7 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
       case _Load.ready:
         return ListView.builder(
           controller: _scroll,
-          padding: EdgeInsets.zero,
+          padding: DS.insets(l: 20, r: 20),
           itemCount: _rows.length,
           itemBuilder: (_, i) => _row(_rows[i]),
         );
@@ -255,15 +260,16 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
       size: SheetSize.list,
       showClose: false,
       scrollable: false,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(child: Container(width: DS.s(46), height: DS.s(5), decoration: BoxDecoration(color: Ink3D.line, borderRadius: DS.circular(3)))),
           Gap.v(14),
-          _header(),
+          Padding(padding: DS.insets(l: 20, r: 20), child: _header()),
           Gap.v(12),
           Padding(
-            padding: DS.insets(l: 4, t: 4, r: 4, b: 2),
+            padding: DS.insets(l: 24, t: 4, r: 24, b: 8),
             child: Semantics(
               header: true,
               child: Text(OutingStrings.membersCaps, style: Ink3D.text(12, FontWeight.w700, MembersLook.capsInk, letterSpacing: 0.7)),
@@ -277,6 +283,6 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
 }
 
 abstract final class MembersLook {
-  static const Color headFill = Color(0xFFF5F6FD);
+  static const Color headFill = Color(0xFFF3F5FC);
   static const Color capsInk = Color(0xFF6B7A80);
 }

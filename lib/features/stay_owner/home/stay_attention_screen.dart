@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../design/design.dart';
+import '../../../widgets/centered_empty_line.dart';
+import '../../owner_core/ui/owner_attention_card.dart';
 import '../../owner_core/ui/owner_ui.dart';
 import '../../stay/setup/stay_setup_controller.dart';
 import '../strings/stay_home_strings.dart';
@@ -24,7 +26,7 @@ class StayAttentionScreen extends StatelessWidget {
         children: [
           SafeArea(
             bottom: false,
-            child: PageHeader3D(tone: OwnerUi.tone, title: StayHomeStrings.attentionPageTitle, art: ListingArt.bell, artSize: 65, onBack: () => Get.back()),
+            child: PageHeader3D(tone: OwnerUi.tone, title: StayHomeStrings.attentionPageTitle, onBack: () => Get.back()),
           ),
           Expanded(
             child: c == null
@@ -42,14 +44,30 @@ class StayAttentionScreen extends StatelessWidget {
                       child: ListView.builder(
                         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                         padding: EdgeInsets.only(bottom: DS.s(24) + MediaQuery.viewPaddingOf(context).bottom),
-                        itemCount: views.length,
-                        itemBuilder: (_, i) => StayRowsCard(rows: [views[i]]),
+                        itemCount: views.isEmpty ? 1 : views.length,
+                        itemBuilder: (_, i) => views.isEmpty ? const CenteredEmptyLine(StayHomeStrings.nothingNeedsAttention) : _card(views[i]),
                       ),
                     );
                   }),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _card(StayRowData row) {
+    final pill = row.trailing is StayPill ? row.trailing as StayPill : null;
+    return OwnerAttentionCard(
+      art: row.art,
+      tint: row.tint,
+      title: row.title,
+      sub: row.sub,
+      onTap: row.onTap,
+      semantics: row.semantics,
+      buttonKey: pill?.key,
+      buttonLabel: pill?.label,
+      onButton: pill?.onTap,
+      busy: pill?.busy ?? false,
     );
   }
 }

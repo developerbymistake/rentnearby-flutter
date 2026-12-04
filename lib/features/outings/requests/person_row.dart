@@ -5,7 +5,7 @@ import '../../buddy/shared/widgets/buddy_avatar.dart';
 import '../models/outing_models.dart';
 
 /// Row looks of the mock: `.rqc` (tinted, requests sheet 11), `.frw` (white card, V1 and N1b), `.mrow3` (plain, members C2 / C3).
-enum PersonRowLook { tinted, card, plain }
+enum PersonRowLook { tinted, card, plain, flat }
 
 /// Text of a person line: "Aman, 26" and the home city with the active line.
 abstract final class PersonLines {
@@ -32,8 +32,11 @@ class OutingPersonRow extends StatelessWidget {
     this.look = PersonRowLook.tinted,
     this.onTap,
     this.semanticsLabel,
+    this.below,
   });
 
+  /// Full width actions under the person; only the person above them opens [onTap].
+  final Widget? below;
   final String initial;
   final String seed;
   final String? photoUrl;
@@ -50,7 +53,7 @@ class OutingPersonRow extends StatelessWidget {
   BoxDecoration? get _box => switch (look) {
         PersonRowLook.tinted => BoxDecoration(color: OutingRowLook.tint, borderRadius: DS.circular(18)),
         PersonRowLook.card => BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(20), boxShadow: OutingRowLook.cardShadow),
-        PersonRowLook.plain => null,
+        PersonRowLook.plain || PersonRowLook.flat => null,
       };
 
   EdgeInsets get _pad => switch (look) {
@@ -81,10 +84,27 @@ class OutingPersonRow extends StatelessWidget {
     final body = wrap
         ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [head, Gap.v(10), Align(alignment: Alignment.centerRight, child: trailing!)])
         : head;
+    final label = semanticsLabel ?? [title, if ((sub ?? '').isNotEmpty) sub!].join('. ');
+    final under = below;
+    if (under != null) {
+      return Container(
+        padding: _pad,
+        decoration: _box,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(container: true, label: label, child: onTap == null ? body : Tap3D(onTap: onTap, child: body)),
+            Gap.v(12),
+            under,
+          ],
+        ),
+      );
+    }
     final row = Container(padding: _pad, decoration: _box, child: body);
     return Semantics(
       container: true,
-      label: semanticsLabel ?? [title, if ((sub ?? '').isNotEmpty) sub!].join('. '),
+      label: label,
       child: onTap == null ? row : Tap3D(onTap: onTap, child: row),
     );
   }
@@ -115,7 +135,7 @@ class OutingRowPill extends StatelessWidget {
       RowPillKind.light => BoxDecoration(color: OutingRowLook.lightFill, borderRadius: DS.circular(18)),
       RowPillKind.gradient => BoxDecoration(gradient: t.gradient, borderRadius: DS.circular(18), boxShadow: OutingRowLook.pillGlow(t)),
       RowPillKind.outline => BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(18), border: Border.all(color: t.g2, width: DS.s(1.5))),
-      RowPillKind.dangerText => null,
+      RowPillKind.dangerText => BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(22), border: Border.all(color: OutingRowLook.dangerLine, width: DS.s(1.5))),
     };
     final enabled = onTap != null && !busy;
     return Tap3D(
@@ -127,7 +147,7 @@ class OutingRowPill extends StatelessWidget {
         child: Center(
           widthFactor: 1,
           child: Container(
-            padding: kind == RowPillKind.dangerText ? DS.sym(h: 4, v: 8) : DS.sym(h: 14, v: 8),
+            padding: DS.sym(h: 14, v: kind == RowPillKind.dangerText ? 11 : 8),
             decoration: deco,
             child: busy
                 ? SizedBox(width: DS.s(14), height: DS.s(14), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: fg))
@@ -159,6 +179,7 @@ abstract final class OutingRowLook {
   static const Color lightFill = Color(0xFFEEF0FB);
   static const Color lightInk = Color(0xFF5E6E75);
   static const Color danger = Color(0xFFC23B45);
+  static const Color dangerLine = Color(0xFFE9B3B7);
   static List<BoxShadow> get cardShadow => DS.shadows(const [BoxShadow(color: Color(0x1A3C4696), offset: Offset(0, 5), blurRadius: 14)]);
   static List<BoxShadow> pillGlow(ListingTone t) => DS.shadows([BoxShadow(color: t.g2.withValues(alpha: Alpha.v30), offset: const Offset(0, 5), blurRadius: 10)]);
 }

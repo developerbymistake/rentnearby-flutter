@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../config/user_roles.dart';
 import '../controllers/auth_controller.dart';
 import '../design/design.dart';
+import '../design/extra/account_kit.dart';
 import '../design/extra/ext_auth.dart';
 import '../features/social/a/onboarding/onboarding_steps.dart';
 import '../controllers/location_controller.dart';
@@ -83,8 +84,76 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
     });
   }
 
+  // The one-time correction (before submit): plain page; the first-time pick keeps the onboarding look.
+  Widget _correctionPage() {
+    final List<Widget> rows;
+    if (_loading) {
+      rows = const [AuthRoleSkeleton(plain: true), AuthRoleSkeleton(plain: true)];
+    } else {
+      rows = [
+        for (final role in _roles)
+          RoleOptionCard(
+            role: role,
+            selected: role.key == _selectedKey,
+            onTap: () => setState(() => _selectedKey = role.key),
+          ),
+      ];
+    }
+    return KitStatusBar(
+      lightIcons: false,
+      child: Scaffold(
+        backgroundColor: AuthInk.page,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SafeArea(
+                  bottom: false,
+                  child: StackedPageHeader(title: 'Select your role', subtitle: 'One-time change.', onBack: () => Get.back()),
+                ),
+                Expanded(
+                  child: !_loading && _roles.isEmpty
+                      ? Center(child: SingleChildScrollView(child: RoleLoadError(onRetry: _retry, plain: true)))
+                      : AuthRoleDescLines(
+                          descriptions: [for (final role in _roles) role.description],
+                          child: SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: DS.insets(l: 18, t: 16, r: 18, b: 12),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(12), children: rows),
+                          ),
+                        ),
+                ),
+                PinnedBar(
+                  dock: false,
+                  children: [
+                    Obx(() {
+                      final busy = _auth.isLoading.value;
+                      return GradientPillButton(
+                        key: OnbBottom.buttonKey,
+                        tone: ListingTone.indigo,
+                        label: 'Continue',
+                        loading: busy,
+                        offColor: DesignColors.progressTrack,
+                        offLabelColor: Form3D.todoText,
+                        onTap: _loading || _roles.isEmpty || busy ? null : _choose,
+                      );
+                    }),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_correction) return _correctionPage();
     final Widget list;
     if (_loading) {
       list = const Column(children: [AuthRoleSkeleton(), AuthRoleSkeleton(), AuthRoleSkeleton()]);
@@ -107,7 +176,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
       );
     }
     return PopScope(
-      canPop: _correction,
+      canPop: false,
       child: OnbShell.hero(
         art: HubArt.travelingCouple,
         artHeight: 132,
@@ -116,15 +185,13 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
         titleSize: 22,
         side: 18,
         sheetColor: OnbLook.tint,
-        segments: _correction ? 0 : ObLook.travellerSegments,
+        segments: ObLook.travellerSegments,
         segment: ObLook.segRole,
         title: 'Select your role',
-        sub: _correction
-            ? 'One-time change.'
-            : _selectedKey == UserRoleKeys.seeker
+        sub: _selectedKey == UserRoleKeys.seeker
                 ? 'A later change needs approval.'
                 : 'You can change this once, before you submit.',
-        onBack: _correction ? () => Get.back() : null,
+        onBack: null,
         body: list,
         footer: Obx(() {
           final busy = _auth.isLoading.value;
