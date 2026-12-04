@@ -43,20 +43,17 @@ class ReadyCheckRow extends StatelessWidget {
           ]),
           if (!done && onFix != null) ...[
             Gap.v(10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Tap3D(
-                tapKey: actionKey,
-                onTap: () => onFix!(),
-                label: RingReadyStrings.openSettings,
-                exclude: true,
-                child: Container(
-                  constraints: BoxConstraints(minHeight: DS.s(36)),
-                  padding: EdgeInsets.symmetric(horizontal: DS.s(18), vertical: DS.s(6)),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(18), boxShadow: DS.shadows(Form3D.glow(tone))),
-                  child: Text(RingReadyStrings.openSettings, maxLines: 1, softWrap: false, style: Ink3D.text(13.5, FontWeight.w700, Colors.white)),
-                ),
+            Tap3D(
+              tapKey: actionKey,
+              onTap: () => onFix!(),
+              label: RingReadyStrings.openSettings,
+              exclude: true,
+              child: Container(
+                constraints: BoxConstraints(minHeight: DS.s(44)),
+                padding: EdgeInsets.symmetric(horizontal: DS.s(18), vertical: DS.s(6)),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(22), boxShadow: DS.shadows(Form3D.glow(tone))),
+                child: Text(RingReadyStrings.openSettings, textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w700, Colors.white)),
               ),
             ),
           ],

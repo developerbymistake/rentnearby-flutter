@@ -58,7 +58,7 @@ class _ChatSchedulePickerSheetState extends State<ChatSchedulePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final selectedDate = _dates[_selectedDateIndex];
-    final tone = widget.tone ?? ListingTone.forest;
+    final tone = widget.tone ?? ListingTone.indigo;
     return Sheet3D(
       tone: tone,
       art: ListingArt.calendar,
@@ -119,7 +119,7 @@ class _ChatSchedulePickerSheetState extends State<ChatSchedulePickerSheet> {
   Widget _slot(DateTime selectedDate, TimeOfDay slot) {
     final sel = _selectedSlots.contains(slot);
     return ChatSlotPill3D(
-      tone: widget.tone ?? ListingTone.forest,
+      tone: widget.tone ?? ListingTone.indigo,
       label: slot.format(context),
       selected: sel,
       off: _isPast(selectedDate, slot),

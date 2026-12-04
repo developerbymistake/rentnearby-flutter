@@ -50,7 +50,10 @@ class OwnerBlueFrame extends StatelessWidget {
 }
 
 class OwnerPlainFrame extends StatelessWidget {
-  const OwnerPlainFrame({super.key, required this.title, required this.child, this.subtitle, this.onBack, this.showIcons = true, this.trailing});
+  const OwnerPlainFrame({super.key, required this.title, required this.child, this.subtitle, this.onBack, this.showIcons = true, this.trailing, this.keepTrailing = false});
+
+  /// A small art [trailing] stays beside the title on narrow screens and the subtitle wraps.
+  final bool keepTrailing;
 
   static const Key backKey = ValueKey('owner_header_back');
 
@@ -81,7 +84,7 @@ class OwnerPlainFrame extends StatelessWidget {
         children: [
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3,
-            child: _BackHeader(title: title, subtitle: subtitle, onBack: back, showIcons: showIcons, trailing: trailing),
+            child: _BackHeader(title: title, subtitle: subtitle, onBack: back, showIcons: showIcons, trailing: trailing, keepTrailing: keepTrailing),
           ),
           Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: page)),
         ],
@@ -91,7 +94,9 @@ class OwnerPlainFrame extends StatelessWidget {
 }
 
 class _BackHeader extends StatelessWidget {
-  const _BackHeader({required this.title, required this.subtitle, required this.onBack, required this.showIcons, this.trailing});
+  const _BackHeader({required this.title, required this.subtitle, required this.onBack, required this.showIcons, this.trailing, this.keepTrailing = false});
+
+  final bool keepTrailing;
 
   final String title;
   final String? subtitle;
@@ -103,7 +108,7 @@ class _BackHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final line = subtitle;
     final end = trailing;
-    final drop = end != null && (MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(10) > 11.5);
+    final drop = end != null && !keepTrailing && (MediaQuery.sizeOf(context).width < 360 || MediaQuery.textScalerOf(context).scale(10) > 11.5);
     return ColoredBox(
       color: OwnerUi.headerFill,
       child: SafeArea(
@@ -129,7 +134,7 @@ class _BackHeader extends StatelessWidget {
                         child: Text(title, maxLines: 1, style: Ink3D.text(28, FontWeight.w700, Ink3D.title, height: 1.25, scaled: false)),
                       ),
                     ),
-                    if (line != null) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: TabHeader.subtitleStyle),
+                    if (line != null) Text(line, maxLines: keepTrailing ? 3 : 1, overflow: TextOverflow.ellipsis, style: TabHeader.subtitleStyle),
                   ],
                 ),
               ),

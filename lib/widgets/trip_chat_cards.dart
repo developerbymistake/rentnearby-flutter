@@ -129,7 +129,7 @@ class TripChatCards {
   static Widget bubble(MessageModel m, String text, [ListingTone? tone]) => Padding(
         padding: EdgeInsets.symmetric(vertical: DS.gv(3)),
         child: ChatBubble3D(
-          tone: tone ?? ListingTone.forest,
+          tone: tone ?? ListingTone.indigo,
           text: text,
           mine: m.isMine,
           ticks: m.isMine ? (m.readAt != null ? ChatTicks.read : ChatTicks.sent) : ChatTicks.none,

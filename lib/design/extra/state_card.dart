@@ -7,11 +7,8 @@ import 'travel_icon.dart';
 
 enum StateTone { empty, error }
 
-ListingTone listingToneOf(KitTone kit) {
-  if (identical(kit, KitTone.stay) || identical(kit, KitTone.stayOwner)) return ListingTone.forest;
-  if (identical(kit, KitTone.taxi) || identical(kit, KitTone.taxiDriver)) return ListingTone.coral;
-  return ListingTone.indigo;
-}
+// Every kit shows the primary blue; the module only picks the art.
+ListingTone listingToneOf(KitTone kit) => ListingTone.indigo;
 
 class StateCard extends StatelessWidget {
   const StateCard({

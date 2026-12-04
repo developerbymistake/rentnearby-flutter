@@ -91,6 +91,7 @@ class _DriverReadyScreenState extends State<DriverReadyScreen> with WidgetsBindi
       subtitle: DriverReadyStrings.subtitle,
       onBack: () => Get.back(),
       trailing: const ExcludeSemantics(child: Art3D(asset: TravelIcon.bell, size: 46, shadowAlpha: 0)),
+      keepTrailing: true,
       child: Column(children: [
         Expanded(child: Obx(_body)),
         Obx(_bar),

@@ -6,7 +6,9 @@ import '../../owner_core/ui/owner_ui.dart';
 
 /// Pushed driver page: plain back header over the owner page gradient.
 class TaxiPlainPage extends StatelessWidget {
-  const TaxiPlainPage({super.key, required this.title, required this.child, this.subtitle, this.onBack, this.trailing});
+  const TaxiPlainPage({super.key, required this.title, required this.child, this.subtitle, this.onBack, this.trailing, this.keepTrailing = false});
+
+  final bool keepTrailing;
 
   final String title;
   final String? subtitle;
@@ -23,6 +25,7 @@ class TaxiPlainPage extends StatelessWidget {
           onBack: onBack ?? () => Navigator.of(context).maybePop(),
           showIcons: false,
           trailing: trailing,
+          keepTrailing: keepTrailing,
           child: child,
         ),
       );

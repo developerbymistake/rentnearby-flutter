@@ -112,7 +112,7 @@ class _QuoteTemplateScreenState extends State<QuoteTemplateScreen> {
             decoration: BoxDecoration(
               color: DesignColors.surface,
               borderRadius: DS.br(CardRadius.tile),
-              border: Border.all(color: on ? ListingTone.forest.g2 : Colors.transparent, width: DS.s(2)),
+              border: Border.all(color: on ? ListingTone.indigo.g2 : Colors.transparent, width: DS.s(2)),
               boxShadow: DS.shadows(Ink3D.softShadow),
             ),
             child: Row(children: [
@@ -125,7 +125,7 @@ class _QuoteTemplateScreenState extends State<QuoteTemplateScreen> {
                   Text(t.sub, style: QuoteText.small),
                 ]),
               ),
-              Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: on ? ListingTone.forest.g2 : Ink3D.hint, size: DS.s(24)),
+              Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: on ? ListingTone.indigo.g2 : Ink3D.hint, size: DS.s(24)),
             ]),
           ),
         ),

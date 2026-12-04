@@ -62,7 +62,7 @@ class SeePlusButton extends StatelessWidget {
               label: label,
               compact: compact,
               expand: false,
-              tone: taxi ? OwnerLook.taxi.kit : OwnerLook.stay.kit,
+              tone: OwnerLook.blue.kit,
               onPressed: onPressed ?? PlanGate.seePlus,
             ),
     );
@@ -131,7 +131,7 @@ class _SoftLockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!PlanGate.canUpgrade) return unlocked ?? const SizedBox.shrink();
-    final look = taxi ? OwnerLook.taxi : OwnerLook.stay;
+    final look = OwnerLook.blue;
     return InkWell(
       key: GateKeys.softRow,
       onTap: onTap ?? PlanGate.seePlus,
@@ -204,7 +204,7 @@ class _PlanStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!PlanGate.canUpgrade) return const SizedBox.shrink();
-    final look = taxi ? OwnerLook.taxi : OwnerLook.stay;
+    final look = OwnerLook.blue;
     final tap = onTap ?? PlanGate.seePlus;
     return InkWell(
       key: GateKeys.planStrip,

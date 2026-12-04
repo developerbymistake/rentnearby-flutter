@@ -71,7 +71,7 @@ class _CancelBodyState extends State<_CancelBody> {
   Widget build(BuildContext context) {
     final e = widget.enquiry;
     final owner = widget.ownerSide;
-    final tone = e.isTaxi ? ListingTone.coral : (owner ? ListingTone.forest : ListingTone.indigo);
+    final tone = ListingTone.indigo;
     final stay = !owner && !e.isTaxi;
     final who = owner ? (e.traveller.name ?? '') : e.listingName;
     final total = e.isTaxi ? (e.taxi?.agreedFare ?? e.agreedTotal) : e.agreedTotal;

@@ -36,7 +36,7 @@ class StayContactShareCard extends StatelessWidget {
     final wa = _value('whatsAppNumber') ?? _value('whatsApp');
     final stay = _value('stayName');
     if (upi == null && wa == null) return ChatSystemNote(_value('text') ?? StayShareStrings.previewText);
-    final tone = ListingTone.forest;
+    final tone = ListingTone.indigo;
     final first = _myFirstName;
     final sub = message.isMine ? StayShareStrings.sharedByYou : stay;
     return Padding(

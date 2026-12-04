@@ -15,6 +15,7 @@ class StepperField extends StatelessWidget {
     this.label,
     this.leadingArt,
     this.filled = false,
+    this.raised = false,
     this.minusKey,
     this.plusKey,
     this.semanticsLabel,
@@ -28,6 +29,9 @@ class StepperField extends StatelessWidget {
   final String? label;
   final String? leadingArt;
   final bool filled;
+
+  /// The [filled] row as a white card on a page background.
+  final bool raised;
   final Key? minusKey;
   final Key? plusKey;
   final String? semanticsLabel;
@@ -69,7 +73,7 @@ class StepperField extends StatelessWidget {
       body = Container(
         constraints: BoxConstraints(minHeight: DS.s(58)),
         padding: EdgeInsets.fromLTRB(DS.s(a == null ? 18 : 10), DS.s(8), DS.s(10), DS.s(8)),
-        decoration: BoxDecoration(color: Form3D.fill, borderRadius: DS.circular(30)),
+        decoration: BoxDecoration(color: raised ? Colors.white : Form3D.fill, borderRadius: DS.circular(30), boxShadow: raised ? DS.shadows(Ink3D.softShadow) : null),
         child: Row(
           children: [
             if (a != null) ...[Art3D(asset: a, size: 40, shadowBlur: 3, shadowOffset: const Offset(2, 4), shadowAlpha: 0.22), SizedBox(width: DS.s(12))],

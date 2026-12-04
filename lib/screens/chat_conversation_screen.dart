@@ -34,10 +34,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
   late final String _conversationId;
   late final String _listingType;
   ChatKindStyle get _kind => ChatKindStyle.of(_listingType);
-  // The traveller's stay enquiry chat has the plain blue look; the owner and taxi chats keep theirs.
+  // The traveller's stay enquiry chat has the plain header; the owner and taxi chats keep their header.
   bool get _plain => _isStay && !_isOwner;
   Color get _accent => _plain ? DesignColors.brandNavy : _kind.dark;
-  ListingTone get _tone => _plain ? ListingTone.indigo : ChatLook3D.toneFor(_listingType);
+  ListingTone get _tone => ListingTone.indigo;
   late final String _otherPartyId;
   late final String _otherPartyName;
   late final String? _otherPartyPhotoUrl;

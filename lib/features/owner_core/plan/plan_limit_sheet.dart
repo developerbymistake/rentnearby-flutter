@@ -14,18 +14,8 @@ class PlanLimitSheet extends StatelessWidget {
   static Future<void> show(BuildContext context, GateSpec spec) =>
       SheetFrame.show<void>(context, builder: (_) => PlanLimitSheet(spec: spec));
 
-  OwnerLook get _look => spec.taxi ? OwnerLook.taxi : OwnerLook.stay;
-
-  static final KitTone _stayButton = KitTone(
-    accent: ListingTone.forest.g1,
-    accentDark: ListingTone.forest.g2,
-    tint: ListingTone.forest.tint,
-    gradient: ListingTone.forest.gradient,
-    glow: ListingTone.forest.g2,
-  );
-
-  Widget _kv(String label, String value, {String? sub, bool highlight = false}) => Padding(
-        padding: DS.sym(v: 8),
+  Widget _kv(String label, String value, {String? sub}) => Padding(
+        padding: DS.sym(v: 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -37,7 +27,7 @@ class PlanLimitSheet extends StatelessWidget {
                 children: [
                   Text(value,
                       textAlign: TextAlign.end,
-                      style: Ink3D.text(13, FontWeight.w700, highlight ? OwnerLook.plus : Ink3D.title, letterSpacing: 0)),
+                      style: Ink3D.text(13, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
                   if (sub != null) Text(sub, textAlign: TextAlign.end, style: Ink3D.text(11, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
                 ],
               ),
@@ -48,43 +38,57 @@ class PlanLimitSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rows = [
+      for (final r in spec.rows) _kv(r.label, r.value, sub: r.sub),
+      _kv(OwnerSharedStrings.plusPrice, PlanGate.priceLine(taxi: spec.taxi)),
+    ];
     return KeyedSubtree(
       key: GateKeys.sheet,
-      child: SheetFrame(
-        tone: _look.tone,
-        art: spec.art ?? ListingArt.locked,
-        title: spec.title,
-        subtitle: spec.body,
+      // artRight with no art draws the grab handle; the title scrolls with the body so large text is never cut.
+      child: Sheet3D(
+        tone: OwnerLook.blue.tone,
+        artRight: true,
+        showClose: false,
         footer: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PrimaryButton(
               key: GateKeys.seePlus,
               label: OwnerSharedStrings.seePlus,
-              tone: spec.taxi ? _look.kit : _stayButton,
+              tone: OwnerLook.blue.kit,
               onPressed: () {
                 Navigator.of(context).pop();
                 PlanGate.seePlus();
               },
             ),
             Gap.v(6),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(OwnerSharedStrings.notNow, style: Ink3D.text(14, FontWeight.w600, Ink3D.grey)),
+            Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(OwnerSharedStrings.notNow, style: Ink3D.text(14, FontWeight.w600, Ink3D.grey)),
+              ),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Gap.v(12),
+            Semantics(header: true, child: Text(spec.title, style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.2))),
+            Gap.v(6),
+            Text(spec.body, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, height: 1.45)),
+            Gap.v(14),
+            Center(child: ExcludeSemantics(child: Art3D(asset: spec.art ?? ListingArt.locked, size: 72))),
+            Gap.v(14),
             Container(
-              padding: DS.sym(h: 16, v: 4),
-              decoration: BoxDecoration(color: OwnerLook.gateBox, borderRadius: DS.br(CardRadius.tile)),
+              padding: DS.sym(h: 14),
+              decoration: BoxDecoration(border: Border.all(color: Ink3D.line), borderRadius: DS.br(CardRadius.tile)),
               child: Column(
                 children: [
-                  for (final r in spec.rows) _kv(r.label, r.value, sub: r.sub, highlight: r.highlight),
-                  _kv(OwnerSharedStrings.plusPrice, PlanGate.priceLine(taxi: spec.taxi)),
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: Ink3D.line),
+                    rows[i],
+                  ],
                 ],
               ),
             ),

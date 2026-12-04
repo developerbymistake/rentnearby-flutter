@@ -43,7 +43,7 @@ class LocationSearchSheet extends StatefulWidget {
 class _LocationSearchSheetState extends State<LocationSearchSheet>
     with TickerProviderStateMixin {
   final _searchCtrl = TextEditingController();
-  late final ListingTone _tone = moduleToneFor(widget.palette);
+  final ListingTone _tone = ListingTone.indigo;
   late final PlaceSearchSession _session = PlaceSearchSession(widget.search ??
       (q, token) => PhotonService.search(q,
           bias: widget.bias, preferState: widget.preferState, cancelToken: token));

@@ -674,7 +674,7 @@ class PhotoTile3D extends StatelessWidget {
                       child: Container(
                         padding: DS.sym(h: 6, v: 3),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(8), boxShadow: DS.shadows(StayOwnerInk.tileShadow)),
-                        child: Text(changeLabel, maxLines: 1, style: Ink3D.text(10, FontWeight.w700, ListingPalette.forest.text)),
+                        child: Text(changeLabel, maxLines: 1, style: Ink3D.text(10, FontWeight.w700, DesignColors.brandNavy)),
                       ),
                     ),
                   ),
@@ -817,7 +817,7 @@ class HintLine3D extends StatelessWidget {
             Expanded(child: Text(text, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, height: 1.4))),
             if (busy) ...[
               Gap.h(6),
-              SizedBox(width: DS.s(14), height: DS.s(14), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: (tone ?? ListingTone.forest).g2)),
+              SizedBox(width: DS.s(14), height: DS.s(14), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: (tone ?? ListingTone.indigo).g2)),
             ],
           ],
         ),

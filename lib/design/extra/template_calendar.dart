@@ -666,6 +666,7 @@ class _StackedCalendar extends StatelessWidget {
     return Column(
       children: [
         const _WeekdayRow(),
+        Divider(height: 1, thickness: 1, color: Ink3D.line),
         Expanded(
           child: ListView.builder(
             padding: EdgeInsets.only(bottom: DS.gv(24)),

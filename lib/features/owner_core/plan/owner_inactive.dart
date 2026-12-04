@@ -30,7 +30,7 @@ class OwnerInactive extends StatelessWidget {
                 Expanded(child: Text(reason, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.grey, height: 1.35, letterSpacing: 0))),
                 Gap.h(8),
                 WhitePillButton(
-                  tone: tone ?? (taxi ? OwnerLook.taxi.tone : OwnerLook.stay.tone),
+                  tone: tone ?? OwnerLook.blue.tone,
                   label: OwnerSharedStrings.delete,
                   danger: true,
                   expand: false,
@@ -71,7 +71,7 @@ class OwnerInactiveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = taxi ? OwnerLook.taxi.tone : OwnerLook.stay.tone;
+    final tone = OwnerLook.blue.tone;
     return KeyedSubtree(
       key: GateKeys.inactiveRow,
       child: OwnerManageCard(

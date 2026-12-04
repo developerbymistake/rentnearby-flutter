@@ -17,6 +17,7 @@ import '../../trip/models/trip_city_model.dart';
 import '../../trip/widgets/trip_popular_rail.dart';
 import '../explore_nav.dart';
 import '../home/destinations_store.dart';
+import '../home/explore_strings.dart';
 import 'explore_search_controller.dart';
 import 'search_strings.dart';
 import 'search_widgets.dart';
@@ -200,8 +201,9 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
         return KeyedSubtree(
           key: ExploreSearchScreen.railKey,
           child: items.isEmpty
-              ? const TripPopularRail(
-                  key: ValueKey('search_catalog_rail'),
+              ? TripPopularRail(
+                  key: const ValueKey('search_catalog_rail'),
+                  empty: Padding(padding: DS.gapInsets(l: 18, r: 18, b: 8), child: const SearchEmptyCard(ExploreStrings.destinationsEmpty)),
                   title: SearchStrings.popularDestinations,
                   trailing: SizedBox.shrink(),
                   onTileTap: _openCity,

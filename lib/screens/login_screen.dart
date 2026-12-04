@@ -185,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
       context,
       barrierDismissible: false,
       builder: (_) => Dialog3D(
-        tone: ListingTone.coral,
+        tone: ListingTone.indigo,
         art: ListingArt.key,
         title: 'Too Many Attempts',
         body: 'Please try again with your phone number.',

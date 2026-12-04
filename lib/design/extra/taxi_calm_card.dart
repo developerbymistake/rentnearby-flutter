@@ -55,7 +55,7 @@ class TaxiCalmCard extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticsLabel;
 
-  static const ListingPalette palette = ListingPalette.coral;
+  static const ListingPalette palette = ListingPalette.indigo;
   static const double stickOut = 0.10;
   static const double topSpace = 30;
 
@@ -271,7 +271,7 @@ class TaxiCalmCard extends StatelessWidget {
                   url: photoUrl,
                   art: art,
                   size: c,
-                  tone: ListingTone.coral,
+                  tone: ListingTone.indigo,
                   star: featured,
                   starSize: c * PhotoCircle.starRatio,
                   starOffset: Offset(c * 0.71, -c * 0.15),

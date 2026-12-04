@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/module_palette.dart';
 import '../design/design.dart';
-import 'location_switch_sheet.dart';
 
 class EmptyRadiusHint extends StatefulWidget {
   final String label;
@@ -22,7 +21,7 @@ class _EmptyRadiusHintState extends State<EmptyRadiusHint> with TickerProviderSt
   late final AnimationController _controller;
   late final AnimationController _entrance;
   late final Animation<double> _scale;
-  late final ListingTone _tone = moduleToneFor(widget.palette);
+  final ListingTone _tone = ListingTone.indigo;
 
   @override
   void initState() {

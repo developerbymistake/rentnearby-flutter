@@ -32,7 +32,7 @@ class PlanCapStrip extends StatelessWidget {
       final action = PlanStateCopy.action(me);
       final status = PlanStateCopy.status(me);
       final planLine = status != null && (me.hasPaidPlan || me.play != null) ? '${me.planName} · $status' : me.planName;
-      final tone = accent == PickKit.taxi ? ListingTone.coral : (accent == PickKit.stay ? ListingTone.forest : ListingTone.indigo);
+      final tone = ListingTone.indigo;
       final paused = me.pausedByPlanCount > 0;
       final usageStatus = showUsage && me.play != null && status != null;
       final sub = paused ? '${me.pausedByPlanCount} paused by plan' : (usageStatus ? status : 'Your plan');

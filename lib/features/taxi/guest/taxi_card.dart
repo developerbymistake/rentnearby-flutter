@@ -177,7 +177,7 @@ class TaxiCard extends StatelessWidget {
         child: Text(
           TripStatusVisuals.label(status, taxi: true),
           maxLines: 1,
-          style: TypeTokens.style(11.5, FontWeight.w700, color: ListingPalette.coral.text),
+          style: TypeTokens.style(11.5, FontWeight.w700, color: ListingPalette.indigo.text),
         ),
       );
 

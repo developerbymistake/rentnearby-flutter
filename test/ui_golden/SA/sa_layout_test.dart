@@ -145,7 +145,8 @@ void main() {
       for (final k in ['Stay', 'Taxi', 'Job', 'Trip', '', null]) {
         expect(ChatKindStyle.of(k).gradient, isNotNull);
       }
-      expect(ChatKindStyle.of('Stay').accent, isNot(ChatKindStyle.of('Taxi').accent));
+      // Stay and taxi chats share the primary blue.
+      expect(ChatKindStyle.of('Taxi').accent, ChatKindStyle.of('Stay').accent);
     });
   });
 }

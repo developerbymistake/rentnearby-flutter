@@ -457,9 +457,9 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
 
   // ── Step widgets ─────────────────────────────────────────────────────────
 
-  ListingTone get _tone => _style.tone ?? (_style.pinHintNoun == 'taxi' ? ListingTone.coral : ListingTone.forest);
+  ListingTone get _tone => _style.tone ?? ListingTone.indigo;
 
-  bool get _coral => identical(_tone, ListingTone.coral);
+  bool get _taxiCard => _style.tone == null && _style.pinHintNoun == 'taxi';
 
   String get _pinTitle {
     final t = _style.pinStepTitle.trim();
@@ -470,9 +470,9 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
         tone: _tone,
         art: art,
         title: title,
-        tag: _coral ? null : 'Required',
-        requiredMark: _coral,
-        artSide: _coral ? FormArtSide.right : FormArtSide.left,
+        tag: _taxiCard ? null : 'Required',
+        requiredMark: _taxiCard,
+        artSide: _taxiCard ? FormArtSide.right : FormArtSide.left,
         child: child,
       );
 
@@ -596,7 +596,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
         ]),
       ),
       _card(
-        art: _coral ? ListingArt.taxi : ListingArt.stay,
+        art: _taxiCard ? ListingArt.taxi : ListingArt.stay,
         title: 'Address',
         child: PillField(
           tone: _tone,
@@ -605,7 +605,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
           maxLength: addressMaxLength,
           inputFormatters: noEmojiInputFormatters,
           hint: 'Street, landmark, nearby place...',
-          leadingArt: _coral ? ListingArt.taxi : ListingArt.stay,
+          leadingArt: _taxiCard ? ListingArt.taxi : ListingArt.stay,
           suffix: _isResolvingDistrict
               ? SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: 2, color: _tone.g2))
               : null,

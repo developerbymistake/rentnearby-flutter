@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../design/design.dart';
-import 'location_switch_sheet.dart';
 
 class OnboardingClosedDialog {
   const OnboardingClosedDialog._();
@@ -10,7 +9,7 @@ class OnboardingClosedDialog {
   static Future<void> show(BuildContext context, {VoidCallback? onChangeRole, String body = defaultBody}) => Dialog3D.show<void>(
         context,
         builder: (ctx) => Dialog3D(
-          tone: moduleToneFor(),
+          tone: ListingTone.indigo,
           art: ListingArt.worldMap,
           title: 'Not open here yet',
           body: body,

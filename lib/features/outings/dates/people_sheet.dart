@@ -72,6 +72,7 @@ class PeopleSteppers extends StatelessWidget {
   Widget _adults() => StepperField(
         tone: tone,
         filled: stacked,
+        raised: stacked,
         label: OutingStrings.adults,
         value: adults,
         min: OutingRules.adultsMin,
@@ -85,6 +86,7 @@ class PeopleSteppers extends StatelessWidget {
   Widget _children() => StepperField(
         tone: tone,
         filled: stacked,
+        raised: stacked,
         label: OutingStrings.children,
         value: children,
         min: 0,

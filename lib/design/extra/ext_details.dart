@@ -87,8 +87,8 @@ abstract final class DetailLook {
 
   static ListingPalette paletteOf(ListingTone t) {
     if (identical(t, ListingTone.coral)) return ListingPalette.coral;
-    if (identical(t, ListingTone.indigo)) return ListingPalette.indigo;
-    return ListingPalette.forest;
+    if (identical(t, ListingTone.forest)) return ListingPalette.forest;
+    return ListingPalette.indigo;
   }
 
   static Color get secondary => DesignColors.textSecondaryHigh;
@@ -806,7 +806,7 @@ class DetailAboutCard extends StatelessWidget {
     width: double.infinity,
     margin: DS.sym(h: 18),
     padding: DS.insets(l: 18, t: 16, r: 18, b: 16),
-    decoration: DetailLook.calmCard(DetailLook.paletteOf(tone ?? ListingTone.forest)),
+    decoration: DetailLook.calmCard(DetailLook.paletteOf(tone ?? ListingTone.indigo)),
     child: Text(text, style: DetailLook.calmText(14, FontWeight.w400, Ink3D.sub, height: 1.6)),
   );
 }

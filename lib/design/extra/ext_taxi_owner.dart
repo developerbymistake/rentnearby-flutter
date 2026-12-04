@@ -906,7 +906,7 @@ Future<bool?> showTaxiOwnerDialog(
     context,
     barrierDismissible: barrierDismissible,
     builder: (ctx) => Dialog3D(
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       art: art,
       title: title,
       body: body,

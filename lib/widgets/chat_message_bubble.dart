@@ -69,7 +69,7 @@ class ChatMessageBubble extends StatelessWidget {
     }
   }
 
-  ListingTone get _tone => tone ?? ListingTone.forest;
+  ListingTone get _tone => tone ?? ListingTone.indigo;
 
   ChatTicks _ticks(DateTime? readAt) => readAt != null ? ChatTicks.read : ChatTicks.sent;
 

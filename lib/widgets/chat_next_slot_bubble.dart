@@ -14,7 +14,7 @@ class ChatNextSlotBubble extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: DS.gv(12), bottom: DS.gv(4)),
       child: ChatAskSlot(
-        tone: tone ?? ListingTone.forest,
+        tone: tone ?? ListingTone.indigo,
         label: 'Ask something',
         onTap: sending ? null : onTap,
         enabled: !sending,

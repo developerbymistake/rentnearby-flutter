@@ -1274,9 +1274,28 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
 
   bool get _canSave => _start != null && _end != null && !_tooLong;
 
+  Widget _close() {
+    void close() => Navigator.of(context).maybePop();
+    if (!widget.stacked) return KitRoundButton(icon: Icons.close_rounded, onTap: close);
+    final tip = MaterialLocalizations.of(context).closeButtonTooltip;
+    return Tooltip(
+      message: tip,
+      child: Tap3D(
+        onTap: close,
+        label: tip,
+        child: Container(
+          width: HeaderButton3D.size,
+          height: HeaderButton3D.size,
+          decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
+          child: Icon(Icons.close_rounded, size: DS.s(24), color: ListingTone.indigo.text),
+        ),
+      ),
+    );
+  }
+
   Widget _top(ListingTone t) => Row(
         children: [
-          KitRoundButton(icon: Icons.close_rounded, onTap: () => Navigator.of(context).maybePop()),
+          _close(),
           const Spacer(),
           Tap3D(
             key: RangeCalendarPage.saveKey,
@@ -1295,7 +1314,13 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
         Gap.v(2),
         Semantics(
           liveRegion: true,
-          child: Text(widget.formatRange(_start, _end), style: Ink3D.text(30, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+          child: widget.stacked
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(widget.formatRange(_start, _end), maxLines: 1, style: Ink3D.text(26, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+                )
+              : Text(widget.formatRange(_start, _end), style: Ink3D.text(30, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
         ),
       ];
 
@@ -1363,7 +1388,7 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
     final t = widget.tone;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: DesignColors.scaffold,
+      backgroundColor: widget.stacked ? DesignColors.surface : DesignColors.scaffold,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,

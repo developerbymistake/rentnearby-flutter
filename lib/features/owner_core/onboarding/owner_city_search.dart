@@ -54,7 +54,7 @@ class StayCitySearchSheet extends StatefulWidget {
 }
 
 class _StayCitySearchSheetState extends State<StayCitySearchSheet> {
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
   final _searchCtrl = TextEditingController();
   late final TripCityCatalog _catalog = widget.catalog ?? TripCityCatalog.to;
   List<TripCityModel> _items = const [];

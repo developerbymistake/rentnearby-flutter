@@ -9,17 +9,9 @@ import '../tokens/design_scale.dart';
 import '../tokens/card_tokens.dart';
 
 abstract final class Report3D {
-  static ListingTone tone(String listingType) => switch (listingType) {
-    'Stay' => ListingTone.forest,
-    'Taxi' => ListingTone.coral,
-    _ => ListingTone.indigo,
-  };
+  static ListingTone tone(String listingType) => ListingTone.indigo;
 
-  static Color page(String listingType) => switch (listingType) {
-    'Stay' => ListingPalette.forest.page,
-    'Taxi' => ListingPalette.coral.page,
-    _ => ListingPalette.indigo.page,
-  };
+  static Color page(String listingType) => ListingPalette.indigo.page;
 
   static const Color indigoPage = DesignColors.scaffold;
 

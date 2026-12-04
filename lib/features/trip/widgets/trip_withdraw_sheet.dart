@@ -148,7 +148,7 @@ class _WithdrawBodyState extends State<_WithdrawBody> {
   Widget build(BuildContext context) {
     final named = widget.enquiries.where((e) => e.listingName.isNotEmpty).toList();
     final taxi = widget.enquiries.isNotEmpty && widget.enquiries.every((e) => e.isTaxi);
-    final tone = taxi ? ListingTone.coral : ListingTone.indigo;
+    final tone = ListingTone.indigo;
     return TripSheetFrame(
       tone: tone,
       large: !taxi,

@@ -38,15 +38,8 @@ class _LoadingBody extends StatelessWidget {
   final String message;
   const _LoadingBody({required this.message});
 
-  static String _artFor(ListingTone tone) {
-    if (identical(tone, ListingTone.forest)) return ListingArt.stay;
-    if (identical(tone, ListingTone.coral)) return ListingArt.taxi;
-    return ListingArt.airplane;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final tone = moduleToneFor();
-    return BusyOverlay3D(tone: tone, art: _artFor(tone), message: message);
+    return BusyOverlay3D(tone: ListingTone.indigo, art: moduleArtFor() ?? ListingArt.airplane, message: message);
   }
 }

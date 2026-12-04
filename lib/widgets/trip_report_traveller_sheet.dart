@@ -84,7 +84,7 @@ class _ReportBodyState extends State<_ReportBody> {
     }
   }
 
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
   static const List<String> _arts = [ListingArt.clipboard, ListingArt.roundPushpin, ListingArt.speechBalloon, ListingArt.calendar, ListingArt.moneyBag, ListingArt.compass];
 
   @override

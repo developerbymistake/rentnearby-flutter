@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/location_controller.dart';
 import '../controllers/tab_config_controller.dart';
-import '../design/tokens/listing_palette.dart';
 import '../features/stay/guest/stay_landing_controller.dart';
 import '../features/stay/guest/v2/stay_landing_screen_v2.dart';
 import '../features/happening/happening_controller.dart';
@@ -80,7 +79,6 @@ abstract final class TabShell {
           index: AppTabs.stays,
           label: _tabs.displayNameForIndex(AppTabs.stays, 'Stays'),
           image: '${_t3d}camping.png',
-          activeColor: ListingPalette.forest.text,
           rootTag: 'stays',
           root: () => const StayLandingScreenV2(),
           active: () => !SeekerPlaces.hubActive && _tabs.isActiveForIndex(AppTabs.stays),
@@ -106,7 +104,6 @@ abstract final class TabShell {
           index: AppTabs.taxi,
           label: _tabs.displayNameForIndex(AppTabs.taxi, 'Taxi'),
           image: taxiNavIcon,
-          activeColor: ListingPalette.coral.text,
           rootTag: 'taxi',
           root: () => const TaxiListScreenV2(root: true),
           active: () => !SeekerPlaces.hubActive && _tabs.isActiveForIndex(AppTabs.taxi),

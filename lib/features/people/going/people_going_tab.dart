@@ -53,8 +53,8 @@ class PeopleGoingTab extends StatefulWidget {
   static Key cardKey(String userId) => ValueKey('people_going_card_$userId');
   static Key lockedKey(int i) => ValueKey('people_going_locked_$i');
 
-  static double get pad => DS.gh(13);
-  static double get gap => DS.gh(13);
+  static double get pad => DS.gh(16);
+  static double get gap => DS.gh(12);
 
   /// Grid card width for the content width [w].
   static double cardWidthOf(double w) => (w - pad * 2 - gap) / 2;
@@ -159,7 +159,7 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
             onTap: _openGate,
             label: PeopleStrings.lockedCardLabel,
             exclude: true,
-            child: LockedPersonCard(seed: 'going_$k', radius: 17, lockSize: 52),
+            child: LockedPersonCard(seed: 'going_$k', radius: 22, lockSize: 52),
           );
         },
       ),

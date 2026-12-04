@@ -11,7 +11,8 @@ class RoleCorrectionDialog {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (ctx) => Dialog3D(
-        tone: ListingTone.coral,
+        tone: ListingTone.indigo,
+        primaryDanger: true,
         art: ListingArt.pushpin,
         title: 'Delete draft and change role?',
         body: body,

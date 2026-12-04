@@ -141,7 +141,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
       context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         art: ListingArt.star,
         title: _isChange ? 'Number Changed!' : 'Phone Verified!',
         body: _isChange
@@ -174,7 +174,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
     Dialog3D.show<void>(
       context,
       builder: (dialogContext) => Dialog3D(
-        tone: ListingTone.coral,
+        tone: ListingTone.indigo,
         art: ListingArt.pushpin,
         title: 'Number Not Available',
         body: 'This number is already registered in our system.\n\nPlease use a different number.',
@@ -193,7 +193,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
       context,
       barrierDismissible: false,
       builder: (dialogContext) => Dialog3D(
-        tone: ListingTone.coral,
+        tone: ListingTone.indigo,
         art: ListingArt.key,
         title: 'Too many attempts',
         body: 'Please go back and try again later.',
