@@ -225,6 +225,7 @@ class CalmAction {
     this.icon,
     this.itemKey,
     this.child,
+    this.filled = false,
   });
 
   final CalmActionKind kind;
@@ -235,6 +236,9 @@ class CalmAction {
   final IconData? icon;
   final Key? itemKey;
   final Widget? child;
+
+  /// Gradient fill with white text without marking the action as selected.
+  final bool filled;
 
   bool get enabled => kind != CalmActionKind.disabled && !busy && onTap != null;
 }
@@ -252,7 +256,7 @@ class CalmPillButton extends StatelessWidget {
   static double hitPad() => math.max(0.0, (minTouch - DS.s(height)) / 2);
 
   bool get _filled =>
-      action.kind == CalmActionKind.whatsApp || (action.kind == CalmActionKind.primary && action.selected);
+      action.filled || action.kind == CalmActionKind.whatsApp || (action.kind == CalmActionKind.primary && action.selected);
 
   Color get _fg {
     if (action.kind == CalmActionKind.disabled) return DesignColors.textDisabled;

@@ -17,6 +17,7 @@ import '../services/chat_hub_service.dart';
 import '../services/notification_service.dart';
 import '../utils/app_toast.dart';
 import '../widgets/chat_message_bubble.dart';
+import '../widgets/profile_avatar.dart';
 import '../widgets/trip_chat_cards.dart';
 import '../widgets/trip_offer_cards.dart';
 import '../widgets/trip_report_traveller_sheet.dart';
@@ -33,8 +34,10 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
   late final String _conversationId;
   late final String _listingType;
   ChatKindStyle get _kind => ChatKindStyle.of(_listingType);
-  Color get _accent => _kind.dark;
-  ListingTone get _tone => ChatLook3D.toneFor(_listingType);
+  // The traveller's stay enquiry chat has the plain blue look; the owner and taxi chats keep theirs.
+  bool get _plain => _isStay && !_isOwner;
+  Color get _accent => _plain ? DesignColors.brandNavy : _kind.dark;
+  ListingTone get _tone => _plain ? ListingTone.indigo : ChatLook3D.toneFor(_listingType);
   late final String _otherPartyId;
   late final String _otherPartyName;
   late final String? _otherPartyPhotoUrl;
@@ -467,6 +470,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
       );
     }
     return KitStatusBar(
+      lightIcons: !_plain,
       child: Scaffold(
         backgroundColor: ListingPalette.indigo.page,
         body: StaggerHost(
@@ -514,6 +518,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
     final e = _enquiry.value;
     if (e == null) return const SizedBox.shrink();
     return TripEnquiryStrip(
+      art: _plain ? ListingArt.stay : ListingArt.luggage,
       enquiry: e,
       ownerSide: _isOwner,
       onTap: () => _openStrip(e),
@@ -606,12 +611,68 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
     );
   }
 
+  String get _headerSubtitle => '$_listingTitle${_area != null && _area.isNotEmpty ? ' · $_area' : ''}';
+
+  Widget _buildPlainHeader() {
+    final initial = ChatLook3D.initialOf(_otherPartyName);
+    final side = HeaderButton3D.size;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: DS.insets(l: 18, t: 8, r: 18),
+        child: Row(
+          children: [
+            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: () => Get.back(), tooltip: 'Back', tone: _tone, size: side, scaled: false),
+            Gap.h(10),
+            Container(
+              width: side,
+              height: side,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: _tone.gradient),
+              child: ProfileAvatar(
+                photoUrl: _otherPartyPhotoUrl,
+                size: side,
+                fallback: Text(initial, textScaler: TextScaler.noScaling, style: Ink3D.text(19, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+              ),
+            ),
+            Gap.h(12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(_otherPartyName, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(21, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                  ),
+                  Text(_headerSubtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
+                ],
+              ),
+            ),
+            Gap.h(10),
+            Builder(
+              builder: (c) => ChatRoundButton3D(
+                icon: Icons.more_vert_rounded,
+                onTap: () => _openMoreMenu(chatRectOf(c)),
+                tooltip: 'More',
+                tone: _tone,
+                size: side,
+                scaled: false,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildHeader(BuildContext context) {
+    if (_plain) return _buildPlainHeader();
     return ChatHeader3D(
       tone: _tone,
       initial: ChatLook3D.initialOf(_otherPartyName),
       name: _otherPartyName,
-      subtitle: '$_listingTitle${_area != null && _area.isNotEmpty ? ' · $_area' : ''}',
+      subtitle: _headerSubtitle,
       sticker: ChatLook3D.artFor(_listingType),
       art: ChatLook3D.artFor(_listingType),
       onBack: () => Get.back(),
@@ -734,7 +795,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
       message: m,
       tone: _tone,
       accent: _accent,
-      gradient: _kind.gradient,
+      gradient: _plain ? _tone.gradient : _kind.gradient,
       templates: _chatCtrl.questionTemplates,
       onCall: () {
         final phone = m.payload['phone'] as String?;
@@ -749,6 +810,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
     final e = _enquiry.value;
     return TripChatCallbacks(
       listingTitle: _listingTitle,
+      bubbleTone: _plain ? _tone : null,
       agreedTotal: e?.agreedTotalLocked,
       guestName: e?.traveller.name ?? (_isOwner ? _otherPartyName : null),
       guestPhone: e?.traveller.phone,
@@ -770,6 +832,7 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> with Wi
       _ => 'This conversation is no longer active.',
     };
     return ChatNoticePanel3D(
+      plain: _plain,
       tone: _tone,
       text: text,
       actionLabel: isBlockedByMe ? 'Unblock' : null,

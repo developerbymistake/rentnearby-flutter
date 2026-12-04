@@ -139,13 +139,13 @@ void main() {
   });
 
   group('list', () {
-    _tw('owner empty: one hero cell, suggestion, empty state, no tabs; Skip calls E5', (t) async {
+    _tw('owner empty: both hero cells, suggestion, empty state, no tabs; Skip calls E5', (t) async {
       final f = registerFakes(list: BuddyOk(emptyList()));
       await _pump(t, TripExpensesScreen(tripId: tripId, initial: emptyList()));
       expect(find.text('Spent so far'), findsOneWidget);
-      expect(find.text('₹0'), findsOneWidget);
+      expect(find.text('₹0'), findsNWidgets(2));
       expect(find.text('Travellers'), findsOneWidget);
-      expect(find.text('Your share'), findsNothing);
+      expect(find.text('Your share'), findsOneWidget);
       expect(find.text('Snow View Hotel is booked for ₹8,000'), findsOneWidget);
       expect(find.text('No expenses yet'), findsOneWidget);
       expect(find.text('Add what the group spends, day by day.'), findsOneWidget);
@@ -183,7 +183,7 @@ void main() {
       };
       await _pump(t, TripExpensesScreen(tripId: tripId, initial: ownerList()));
       expect(find.text('Uttarakhand Hills Trip · Day 4'), findsOneWidget);
-      expect(find.text('DAY 4 · 19 MAY'), findsOneWidget);
+      expect(find.text('Day 4 · 19 May'), findsOneWidget);
       expect(find.text('Paid by Rahul · Shared by 2'), findsOneWidget);
       expect(find.text('Your share ₹6,168'), findsOneWidget);
       expect(find.text('Edited'), findsOneWidget);

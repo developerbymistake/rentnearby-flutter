@@ -65,7 +65,10 @@ class _JobsFilterSheetV2State extends State<JobsFilterSheetV2> {
   Widget build(BuildContext context) {
     final departmentSection = Obx(() {
       final departments = widget.controller.lookups.value?.departments ?? const <JobLookupItem>[];
-      if (departments.isEmpty) return const SizedBox(width: double.infinity);
+      final failed = widget.controller.lookupsFailed.value;
+      if (widget.controller.lookups.value == null && !failed) {
+        return _section('DEPARTMENT', SkeletonBox(height: DS.s(36), radius: DS.radius(18)), first: true);
+      }
       return _section(
         'DEPARTMENT',
         JobsChoiceWrap(
@@ -79,14 +82,16 @@ class _JobsFilterSheetV2State extends State<JobsFilterSheetV2> {
     final tone = JobsUi.look;
     return Sheet3D(
       tone: tone,
-      art: ListingArt.luggage,
       title: 'Filter · Jobs',
+      centerTitle: false,
+      largeTitle: true,
       size: SheetSize.list,
       footer: PillButtonRow(
         children: [
           WhitePillButton(
             tone: tone,
             label: 'Reset',
+            height: FlowLook.ctaHeight,
             onTap: () => setState(() {
               _departmentId = null;
               _experience = null;
@@ -96,6 +101,7 @@ class _JobsFilterSheetV2State extends State<JobsFilterSheetV2> {
           GradientPillButton(
             tone: tone,
             label: 'Apply',
+            height: FlowLook.ctaHeight,
             onTap: () {
               _closing = true;
               Navigator.of(context).pop();

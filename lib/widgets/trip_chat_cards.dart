@@ -54,7 +54,11 @@ class TripChatCallbacks {
     this.onAcceptChange,
     this.onEnquiryChanged,
     this.agreedTotal,
+    this.bubbleTone,
   });
+
+  /// Tone of the plain text fallbacks; null keeps the green one.
+  final ListingTone? bubbleTone;
 
   bool get ownerActionsEnabled => onAcceptPrice != null;
 }
@@ -83,7 +87,7 @@ class TripChatCards {
     switch (message.type) {
       case 'trip_enquiry':
         final enquiryId = _str(p, 'enquiryId');
-        if (enquiryId == null || _range(p) == null) return bubble(message, _str(p, 'text') ?? '');
+        if (enquiryId == null || _range(p) == null) return bubble(message, _str(p, 'text') ?? '', cb.bubbleTone);
         return _EnquiryCard(
           key: ValueKey('trip-enquiry-${message.id}'),
           message: message,
@@ -95,7 +99,7 @@ class TripChatCards {
       case 'trip_offer':
         return _offer(context, message, p, isOwner, accent, cb);
       case 'trip_offer_response':
-        return bubble(message, _offerResponseText(p));
+        return bubble(message, _offerResponseText(p), cb.bubbleTone);
       case TripOfferCards.counterType:
         return TripOfferCards.counter(context, message, isOwner: isOwner, accent: accent, callbacks: cb);
       case TripOfferCards.revisedType:
@@ -122,10 +126,10 @@ class TripChatCards {
     );
   }
 
-  static Widget bubble(MessageModel m, String text) => Padding(
+  static Widget bubble(MessageModel m, String text, [ListingTone? tone]) => Padding(
         padding: EdgeInsets.symmetric(vertical: DS.gv(3)),
         child: ChatBubble3D(
-          tone: ListingTone.forest,
+          tone: tone ?? ListingTone.forest,
           text: text,
           mine: m.isMine,
           ticks: m.isMine ? (m.readAt != null ? ChatTicks.read : ChatTicks.sent) : ChatTicks.none,

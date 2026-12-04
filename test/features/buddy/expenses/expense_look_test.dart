@@ -35,14 +35,14 @@ void main() {
     expect(ViewerLook.shareText, DesignColors.brandNavy);
   });
 
-  testWidgets('the money hero is blue with blue cell figures', (t) async {
+  testWidgets('the money hero is blue with white figures on see-through cells', (t) async {
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: MoneyHero(label: 'Spent so far', amount: '₹3,000', cells: [('₹750', 'Your share')]))));
     final gradients = [
       for (final c in t.widgetList<Container>(find.descendant(of: find.byType(MoneyHero), matching: find.byType(Container))))
         if (c.decoration case BoxDecoration(gradient: final LinearGradient g)) g,
     ];
     expect(gradients.single.colors, [DesignColors.brandNavy, DesignColors.brandRoyal]);
-    expect(t.widget<Text>(find.text('₹750')).style?.color, DesignColors.brandNavy);
+    expect(t.widget<Text>(find.text('₹750')).style?.color, DesignColors.onPrimary);
   });
 
   test('no rose accent is left on the expense, ledger and former share screens', () {

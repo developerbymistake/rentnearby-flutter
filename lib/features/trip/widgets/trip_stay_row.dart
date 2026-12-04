@@ -147,7 +147,8 @@ class TripStayRow extends StatelessWidget {
     final locality = stay.locality.trim();
     return EntranceOnce(
       child: StayPhotoCard(
-        palette: CalmCard.stayAt(index),
+        palette: ListingPalette.indigo,
+        banner: CalmCard.stayAt(index),
         photoUrl: stay.thumbnailUrl,
         featured: stay.isFeatured && !_paused,
         title: stay.title,
@@ -194,7 +195,7 @@ class TripStayRow extends StatelessWidget {
         busy: shortlistBusy,
       );
     } else {
-      second = CalmAction(kind: CalmActionKind.plain, icon: Icons.send_rounded, label: TripStringsV2Find.ask, onTap: onAsk);
+      second = CalmAction(kind: CalmActionKind.plain, filled: true, icon: Icons.send_rounded, label: TripStringsV2Find.ask, onTap: onAsk);
     }
     return [call, second];
   }

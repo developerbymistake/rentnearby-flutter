@@ -14,7 +14,10 @@ class TripEnquiryStrip extends StatelessWidget {
     required this.enquiry,
     required this.onTap,
     this.ownerSide = false,
+    this.art = ListingArt.luggage,
   });
+
+  final String art;
 
   final TripEnquiryModel enquiry;
   final VoidCallback onTap;
@@ -56,6 +59,7 @@ class TripEnquiryStrip extends StatelessWidget {
     final status = enquiry.display;
     final revisedNote = status == TripDisplayStatus.confirmedByBoth && enquiry.hasPendingRevised;
     return ChatStripCard3D(
+      art: art,
       barColor: TripStatusVisuals.bar(status),
       title: _title(),
       detail: _detail(),

@@ -119,7 +119,7 @@ class _TripAcceptSheetState extends State<TripAcceptSheet> {
     );
   }
 
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
 
   @override
   Widget build(BuildContext context) {
@@ -130,16 +130,18 @@ class _TripAcceptSheetState extends State<TripAcceptSheet> {
     final dates = cin == null || cout == null ? null : TripFormat.dayMonthRange(cin, cout);
     final nights = offer.nights;
     final rows = <Widget>[
-      KeyValueRow(label: TripStrings.stay, value: enq.listingName),
-      if (dates != null) KeyValueRow(label: TripStrings.dates, value: nights > 0 ? '$dates · ${TripStrings.nights(nights)}' : dates),
-      KeyValueRow(label: TripStrings.total, value: BrowseItem.inr(offer.total), big: true),
+      TripSheetBox(children: [
+        KeyValueRow(label: TripStrings.stay, value: enq.listingName, divider: false),
+        if (dates != null) KeyValueRow(label: TripStrings.dates, value: nights > 0 ? '$dates · ${TripStrings.nights(nights)}' : dates, divider: false),
+        KeyValueRow(label: TripStrings.total, value: BrowseItem.inr(offer.total), big: true, divider: false),
+      ]),
     ];
     if (_revised) {
       final old = offer.oldTotal ?? enq.agreedTotalLocked;
       return TripSheetFrame(
         tone: _tone,
-        art: ListingArt.moneyBag,
-        size: SheetSize.confirm,
+        large: true,
+        size: SheetSize.hug,
         title: TripStrings.acceptNewPriceQ,
         description: old == null ? null : TripStrings.acceptNewPriceBody(BrowseItem.inr(old), BrowseItem.inr(offer.total)),
         footnote: TripStrings.stayPayLine,
@@ -156,8 +158,8 @@ class _TripAcceptSheetState extends State<TripAcceptSheet> {
     }
     return TripSheetFrame(
       tone: _tone,
-      art: ListingArt.key,
-      size: SheetSize.confirm,
+      large: true,
+      size: SheetSize.hug,
       title: TripStrings.acceptQuestion,
       footnote: TripStrings.stayPayLine,
       footer: GradientPillButton(tone: _tone, label: TripStrings.acceptOffer, loading: _busy, onTap: _busy ? null : _submit),

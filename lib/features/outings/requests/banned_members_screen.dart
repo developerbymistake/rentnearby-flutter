@@ -172,6 +172,7 @@ class _BannedMembersScreenState extends State<BannedMembersScreen> {
   Widget build(BuildContext context) => CreateFlowScaffold(
         tone: OutingLook.tone(widget.kind),
         title: OutingStrings.bannedMembers,
+        largeHeader: true,
         body: _body(),
         footer: const SizedBox.shrink(),
       );

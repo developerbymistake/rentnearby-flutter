@@ -5,7 +5,6 @@ import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/stay_photo_card.dart';
-import 'package:bakhli/design/extra/taxi_calm_card.dart';
 import 'package:bakhli/features/nearby/controllers/nearby_centre_controller.dart';
 import 'package:bakhli/features/nearby/models/nearby_models.dart';
 import 'package:bakhli/features/nearby/widgets/place_search_bar.dart';
@@ -143,7 +142,7 @@ void main() {
           await _settle(t);
           expect(t.takeException(), isNull);
           expect(find.byType(PlaceSearchBar), findsOneWidget);
-          expect(find.byType(ChipCPRow), findsOneWidget);
+          expect(find.byType(PlainChipLine), findsOneWidget);
           if (n > 0) {
             expect(find.byType(ListingFilterChip), findsOneWidget);
             expect(find.byType(StayPhotoCard), findsWidgets);
@@ -158,15 +157,15 @@ void main() {
           expect(t.takeException(), isNull);
           expect(find.byType(PlaceSearchBarView), findsNWidgets(3));
           expect(find.text('From'), findsOneWidget);
-          expect(find.text('To'), findsOneWidget);
+          expect(find.text('To *'), findsOneWidget);
           expect(find.text('Date of journey'), findsOneWidget);
           if (n > 0) {
-            expect(find.byType(WorkoutCard), findsOneWidget);
+            expect(find.byType(TaxiFeaturedCard), findsOneWidget);
             expect(find.byType(WideCard), findsNothing);
           }
           if (n > 1) {
             expect(find.byType(TitleRow3D), findsWidgets);
-            expect(find.byType(TaxiCalmCard), findsWidgets);
+            expect(find.byType(TaxiArtTile), findsWidgets);
           }
         });
       }
@@ -183,7 +182,7 @@ void main() {
     final taxiGate = Completer<void>();
     await _openTaxi(t, 3, 360, 1.0, gate: taxiGate);
     expect(find.byType(TaxiCardSkeleton), findsWidgets);
-    expect(find.byType(TaxiCalmCard), findsNothing);
+    expect(find.byType(TaxiFeaturedCard), findsNothing);
     taxiGate.complete();
     await _settle(t);
   });

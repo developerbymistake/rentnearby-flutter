@@ -186,8 +186,9 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TopBar3D(
+                    PlainHeader(
                       key: ExploreSearchScreen.headerKey,
+                      safeTop: false,
                       tone: OutingLook.plan,
                       title: SearchStrings.title,
                       subtitle: SearchStrings.sub,

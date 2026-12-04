@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/controllers/home_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/outings/list/outing_cover_card.dart';
 import 'package:bakhli/features/explore/explore_route_names.dart';
 import 'package:bakhli/features/explore/home/destinations_store.dart';
 import 'package:bakhli/features/explore/home/explore_destinations_screen.dart';
@@ -16,7 +17,6 @@ import 'package:bakhli/features/explore/home/recommended_rail.dart';
 import 'package:bakhli/features/explore/widgets/rail_chevron.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
-import 'package:bakhli/features/outings/feed/feed_card.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/seeker_home/seeker_home_parts.dart';
@@ -289,8 +289,7 @@ void main() {
         testWidgets('$frame at $s', (t) async {
           await pumpList(t, mode, s);
           expect(find.text(title), findsOneWidget);
-          expect(find.byType(FeedCard), findsWidgets);
-          expect(t.widget<FeedCard>(find.byType(FeedCard).first).coverHeight, DS.s(190));
+          expect(find.byType(PlanListCard), findsWidgets);
           expect(find.byType(ChoicePill), findsNothing, reason: 'no chips on the list');
           expectNoSeeAll();
           expect(kit.transport.calls.single.params!['sort'], mode == ExplorePlansMode.trending ? 'popular' : 'start');

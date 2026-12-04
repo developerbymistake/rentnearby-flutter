@@ -41,21 +41,15 @@ import 'stay_guest_controller.dart';
 import 'stay_landing_controller.dart';
 import 'stay_map_load_logic.dart';
 
-final KitTone _forest = KitTone(
-  accent: ListingPalette.forest.g1,
-  accentDark: ListingPalette.forest.g2,
-  tint: ListingPalette.forest.tint,
-  gradient: ListingPalette.forest.gradient,
-  glow: ListingPalette.forest.g2,
+final KitTone _blue = ListingPalette.indigo.tone;
+final ModulePalette _bluePalette = ModulePalette(
+  accent: ListingPalette.indigo.g1,
+  accentDark: ListingPalette.indigo.g2,
+  accentLight: ListingPalette.indigo.button,
+  surface: ListingPalette.indigo.tint,
+  gradient: ListingPalette.indigo.gradient,
 );
-final ModulePalette _forestPalette = ModulePalette(
-  accent: ListingPalette.forest.g1,
-  accentDark: ListingPalette.forest.g2,
-  accentLight: ListingPalette.forest.button,
-  surface: ListingPalette.forest.tint,
-  gradient: ListingPalette.forest.gradient,
-);
-final String _forestHex = DesignHex.of(ListingPalette.forest.g2);
+final String _blueHex = DesignHex.of(ListingPalette.indigo.g2);
 
 class StayMapScreen extends StatefulWidget {
   final bool inTab;
@@ -516,7 +510,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
     NearestConfirmSheet.show(
       context,
       itemLabel: 'stays',
-      palette: _forestPalette,
+      palette: _bluePalette,
       onConfirm: () => _guest.loadNearest(center.latitude, center.longitude),
     );
   }
@@ -527,10 +521,10 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
     _precomputeCircleCache();
     await ctrl.addGeoJsonSource('radius-source', _circleCache[_radius]!);
     // Non-interactive: an interactive feature under a tap swallows onMapClick (spot dot taps, tap-to-close).
-    await ctrl.addFillLayer('radius-source', 'radius-fill', FillLayerProperties(fillColor: _forestHex, fillOpacity: 0.06), enableInteraction: false);
-    await ctrl.addLineLayer('radius-source', 'radius-glow', LineLayerProperties(lineColor: _forestHex, lineWidth: 6.0, lineOpacity: 0.15, lineBlur: 3.0),
+    await ctrl.addFillLayer('radius-source', 'radius-fill', FillLayerProperties(fillColor: _blueHex, fillOpacity: 0.06), enableInteraction: false);
+    await ctrl.addLineLayer('radius-source', 'radius-glow', LineLayerProperties(lineColor: _blueHex, lineWidth: 6.0, lineOpacity: 0.15, lineBlur: 3.0),
         enableInteraction: false);
-    await ctrl.addLineLayer('radius-source', 'radius-border', LineLayerProperties(lineColor: _forestHex, lineWidth: 1.8, lineOpacity: 0.65),
+    await ctrl.addLineLayer('radius-source', 'radius-border', LineLayerProperties(lineColor: _blueHex, lineWidth: 1.8, lineOpacity: 0.65),
         enableInteraction: false);
   }
 
@@ -681,7 +675,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                 decoration: BoxDecoration(
                     color: DesignColors.surface,
                   borderRadius: DS.circular(17),
-                    border: Border.all(color: _forest.accentDark, width: DS.s(2)),
+                    border: Border.all(color: _blue.accentDark, width: DS.s(2)),
                     boxShadow: DS.shadows(ShadowTokens.elev2),
                 ),
                 child: Center(
@@ -691,7 +685,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                         fontFamily: TypeTokens.family,
                         fontSize: DS.f(12),
                         fontWeight: FontWeight.w700,
-                        color: _forest.accentDark,
+                        color: _blue.accentDark,
                       ),
                     ),
                   ),
@@ -710,7 +704,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
             onTap: () => _zoomToCluster(cluster),
             child: _AnimatedPin(
               child: Container(
-                  decoration: BoxDecoration(gradient: _forest.gradient, shape: BoxShape.circle, boxShadow: DS.shadows(ShadowTokens.elev3)),
+                  decoration: BoxDecoration(gradient: _blue.gradient, shape: BoxShape.circle, boxShadow: DS.shadows(ShadowTokens.elev3)),
                 child: Center(
                   child: Text(
                     '$count',
@@ -741,7 +735,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
             child: _AnimatedPin(
               child: Container(
                 decoration: BoxDecoration(
-                    gradient: _forest.gradient,
+                    gradient: _blue.gradient,
                   borderRadius: DS.circular(19),
                     border: Border.all(color: DesignColors.surface, width: DS.s(2.5)),
                     boxShadow: DS.shadows(ShadowTokens.elev3),
@@ -903,7 +897,9 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return KitStatusBar(
+      lightIcons: false,
+      child: Scaffold(
       resizeToAvoidBottomInset: false,
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -973,7 +969,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                                   child: EmptyRadiusHint(
                                     label: 'Could not load stays. Tap to retry.',
                                     circleRadiusPx: radiusPx,
-                                    palette: _forestPalette,
+                                    palette: _bluePalette,
                                   ),
                                 ),
                               ),
@@ -993,7 +989,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                                 child: EmptyRadiusHint(
                                   label: 'No stays in this radius — try Nearest',
                                   circleRadiusPx: radiusPx,
-                                  palette: _forestPalette,
+                                  palette: _bluePalette,
                                 ),
                               ),
                             );
@@ -1013,25 +1009,22 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                       animation: templateInterval(_chromeController, 0, 3),
                       animationController: _chromeController,
                       offset: DS.s(-30),
-                      child: Container(
-                        decoration: BoxDecoration(gradient: _forest.gradient, borderRadius: DS.br(CardRadius.header), boxShadow: DS.shadows(ShadowTokens.elev3)),
                       child: SafeArea(
                         bottom: false,
                         child: Padding(
-                          padding: DS.insets(l: 20, t: 12, r: 20, b: 16),
-                            child: Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    _buildBackButton(),
-                                    Gap.h(10),
-                                    Expanded(child: PlaceSearchBar(controller: _centre, compact: true)),
-                                  ],
-                                ),
-                                Gap.v(10),
-                                _buildRadiusChips(),
-                              ],
-                            ),
+                          padding: DS.insets(l: 20, t: 12, r: 20),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  _buildBackButton(),
+                                  Gap.h(10),
+                                  Expanded(child: PlaceSearchBar(controller: _centre, compact: true)),
+                                ],
+                              ),
+                              Gap.v(10),
+                              _buildRadiusChips(),
+                            ],
                           ),
                         ),
                       ),
@@ -1053,7 +1046,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                   layer: _disc!,
                   placement: DiscoveryPlacement.bottom,
                   map: () => _mapController,
-                  palette: ListingPalette.forest,
+                  palette: ListingPalette.indigo,
                   side: StayMapTopControls.side,
                 ),
               Obx(() {
@@ -1069,7 +1062,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         if (_guest.nearbyStays.isNotEmpty) _buildViewListButton() else const SizedBox.shrink(),
-                          PressScale(child: StayFloatingPill(label: 'Find Nearest', iconAsset: TravelIcon.route, fill: DesignColors.surface, textColor: _forest.accentDark, shadowColor: ListingPalette.forest.g1, onTap: _openNearestConfirm)),
+                          PressScale(child: StayFloatingPill(label: 'Find Nearest', iconAsset: TravelIcon.route, gradient: _blue.gradient, textColor: DesignColors.onPrimary, shadowColor: ListingPalette.indigo.g2, onTap: _openNearestConfirm)),
                       ],
                     ),
                     ),
@@ -1095,7 +1088,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
                       if (idx < total - 1) _guest.nearestFocusIndex.value = idx + 1;
                     },
                     onCancel: () => _guest.nearestActive.value = false,
-                    palette: _forestPalette,
+                    palette: _bluePalette,
                   ),
                 );
               }),
@@ -1111,6 +1104,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
           );
         },
       ),
+      ),
     );
   }
 
@@ -1125,7 +1119,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
         width: HeaderButton3D.size,
         height: HeaderButton3D.size,
           decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.whiteBtn)),
-          child: Icon(Icons.chevron_left_rounded, color: _forest.accentDark, size: HeaderButton3D.art),
+          child: Icon(Icons.chevron_left_rounded, color: _blue.accentDark, size: HeaderButton3D.art),
         ),
       ),
     );
@@ -1138,7 +1132,7 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
       labels: [for (final r in radii) '${r.toInt()} km'],
       semanticLabels: [for (final r in radii) '${r.toInt()} kilometres'],
       selected: radii.indexOf(_radius),
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
       cellHeight: KitMetrics.touch - 8,
       onTap: (i) {
         setState(() => _radius = radii[i]);
@@ -1190,22 +1184,21 @@ class _StayMapScreenState extends State<StayMapScreen> with TickerProviderStateM
         decoration: BoxDecoration(
             color: DesignColors.surface,
             borderRadius: DS.circular(24),
-            border: Border.all(color: _forest.accentDark, width: 1.5),
             boxShadow: DS.shadows(ShadowTokens.elev2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-              Icon(Icons.format_list_bulleted_rounded, color: _forest.accentDark, size: DS.s(18)),
+              Icon(Icons.format_list_bulleted_rounded, color: _blue.accentDark, size: DS.s(18)),
             Gap.h(6),
               Text(
                 'View List',
-                style: TextStyle(fontFamily: TypeTokens.family, fontSize: DS.f(13), fontWeight: FontWeight.w700, color: _forest.accentDark),
+                style: TextStyle(fontFamily: TypeTokens.family, fontSize: DS.f(13), fontWeight: FontWeight.w700, color: _blue.accentDark),
               ),
             Gap.h(6),
             Container(
               padding: DS.sym(h: 6, v: 2),
-                decoration: BoxDecoration(gradient: _forest.gradient, borderRadius: DS.circular(10)),
+                decoration: BoxDecoration(gradient: _blue.gradient, borderRadius: DS.circular(10)),
                 child: Text(
                   '$count',
                   style: TypeTokens.style(11, FontWeight.w800, color: DesignColors.onPrimary),
@@ -1315,13 +1308,22 @@ class _ListSheetBodyState extends State<_ListSheetBody> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Obx(() {
-                  final count = widget.guest.nearbyStays.length;
-                  return Text(
-                    '$count Stay${count == 1 ? '' : 's'} Nearby',
-                    style: TypeTokens.style(18, FontWeight.w700, color: DesignColors.textStrong, letterSpacing: 0.27),
-                  );
-                            }),
+                            Expanded(
+                              child: Obx(() {
+                                final count = widget.guest.nearbyStays.length;
+                                return FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    '$count Stay${count == 1 ? '' : 's'} Nearby',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.2),
+                                  ),
+                                );
+                              }),
+                            ),
+                            Gap.h(8),
                 SheetCloseButton(onTap: () => Navigator.pop(widget.sheetContext)),
                     ],
                   ),

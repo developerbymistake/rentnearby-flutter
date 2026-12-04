@@ -69,6 +69,7 @@ abstract final class ProfileActions {
             if (ok) AppToast.success('Saved');
           },
           secondaryLabel: 'Cancel',
+          linkSecondary: seeker,
           onSecondary: () => Navigator.pop(sheetCtx),
         ),
       ),
@@ -84,7 +85,7 @@ abstract final class ProfileActions {
     if (result == true) await auth.refreshProfile();
   }
 
-  static Future<void> confirmLogout(BuildContext context) async {
+  static Future<void> confirmLogout(BuildContext context, {bool seeker = false}) async {
     if (!await LogoutGuard.check(context)) return;
     if (!context.mounted) return;
     showDialog(
@@ -103,6 +104,7 @@ abstract final class ProfileActions {
               Get.find<AuthController>().logout();
             },
             secondaryLabel: 'Cancel',
+            linkSecondary: seeker,
             onSecondary: () => Navigator.pop(ctx),
           ),
         ),
@@ -110,11 +112,12 @@ abstract final class ProfileActions {
     );
   }
 
-  static void confirmDeleteAccount(BuildContext context) {
+  static void confirmDeleteAccount(BuildContext context, {bool seeker = false}) {
     showDialog(
       context: context,
       barrierDismissible: true,
       builder: (ctx) => _DeleteAccountDialog(
+        seeker: seeker,
         onConfirm: () {
           Navigator.pop(ctx);
           _deleteAccount(context);

@@ -4,12 +4,11 @@ import '../../../../design/design.dart';
 import '../../shared/buddy_format.dart';
 import '../../shared/buddy_look.dart';
 import '../../shared/models/person_models.dart';
-import '../../shared/widgets/section_label.dart';
 import '../data/expense_write_gateway.dart';
 import '../expense_look.dart';
 import '../expense_rules.dart';
+import '../expense_strings.dart';
 import '../models/expense_models.dart';
-import 'expense_form_parts.dart';
 import 'expense_row.dart';
 
 typedef PendingExtras = Widget? Function(BuildContext context, PendingExpense pending);
@@ -72,11 +71,11 @@ class ExpenseDayList extends StatelessWidget {
       final total = info == null ? list.fold<int>(0, (a, r) => a + r.item.amount) : info.total + (extraTotal[d] ?? 0);
       final start = startDate;
       final date = info?.date ?? (start == null ? null : DateTime(start.year, start.month, start.day + d - 1));
-      children.add(SectionLabel(BuddyFormat.dayHeader(d, date), trailing: BuddyFormat.rupees(total), padding: DS.insets(l: 22, t: 16, r: 22)));
-      children.add(Container(
+      children.add(_DayHead(title: ExpenseStrings.dayDate(d, date), total: BuddyFormat.rupees(total)));
+      children.add(PlainCard(
         margin: DS.insets(l: 18, t: 8, r: 18),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: ExpenseShape.corner(28), boxShadow: ExpenseShape.card()),
+        padding: EdgeInsets.zero,
+        clip: true,
         child: Column(
           children: [
             for (var i = 0; i < list.length; i++)
@@ -112,6 +111,28 @@ class ExpenseDayList extends StatelessWidget {
       ));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+  }
+}
+
+class _DayHead extends StatelessWidget {
+  const _DayHead({required this.title, required this.total});
+
+  final String title;
+  final String total;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Ink3D.text(13, FontWeight.w700, Ink3D.grey, letterSpacing: 0);
+    return Padding(
+      padding: DS.insets(l: 24, t: 16, r: 24),
+      child: Row(
+        children: [
+          Expanded(child: Semantics(header: true, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: style))),
+          Gap.h(8),
+          Text(total, maxLines: 1, style: style),
+        ],
+      ),
+    );
   }
 }
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
-import '../../../trip/widgets/trip_plan_header.dart';
 import '../../shared/buddy_look.dart';
+import '../../shared/widgets/money_chrome.dart';
 import '../ledger_strings.dart';
 
 class LedgerMenuItem {
@@ -96,7 +96,7 @@ class LedgerMenu extends StatelessWidget {
             if (box == null || !box.hasSize) return;
             _open(ctx, box.localToGlobal(Offset.zero) & box.size);
           },
-          child: TripMenuDots.box(),
+          child: const MoneyDotsCircle(),
         ),
       );
 }

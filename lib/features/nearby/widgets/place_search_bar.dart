@@ -52,8 +52,10 @@ class PlaceSearchBarView extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.flat = false,
     this.error,
+    this.isRequired = false,
   });
 
+  final bool isRequired;
   final bool flat;
   final String? error;
   final String? label;
@@ -115,7 +117,12 @@ class PlaceSearchBarView extends StatelessWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(cap, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11, FontWeight.w400, Ink3D.hint, letterSpacing: 0, height: 1.15)),
+                                        Text.rich(
+                                          TextSpan(text: cap, children: [if (isRequired) const TextSpan(text: ' *', style: TextStyle(color: DesignColors.error))]),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Ink3D.text(11, FontWeight.w400, Ink3D.hint, letterSpacing: 0, height: 1.15),
+                                        ),
                                         valueText,
                                         if (err != null) Text(err, maxLines: 2, overflow: TextOverflow.ellipsis, style: FieldMessage.errorStyle),
                                       ],

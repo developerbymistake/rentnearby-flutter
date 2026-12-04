@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../../design/design.dart';
 import '../../shared/buddy_look.dart';
 import '../../shared/strings_shared.dart';
+import '../../shared/widgets/money_chrome.dart';
 import '../../shared/widgets/note_banner.dart';
 import '../../shared/widgets/section_label.dart';
 import '../controllers/trip_balances_controller.dart';
@@ -70,20 +71,13 @@ class BalancesBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = balances;
     if (LedgerRules.nothingYet(b)) {
-      return StateCard3D(
-        tone: BuddyLook.indigo,
-        art: LedgerLook.moneyBag,
-        title: LedgerStrings.nothingToSettle,
-        message: LedgerStrings.nothingToSettleLine,
-        layout: StateLayout.tall,
-        margin: DS.insets(l: 18, t: 24, r: 18),
-      );
+      return const MoneyEmpty(art: LedgerLook.moneyBag, title: LedgerStrings.nothingToSettle, line: LedgerStrings.nothingToSettleLine);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (LedgerRules.allSettled(b)) const NoteBanner(art: LedgerLook.flag, text: LedgerStrings.allSettled),
+        if (LedgerRules.allSettled(b)) const NoteBanner(art: LedgerLook.flag, text: LedgerStrings.allSettled, plain: true),
         if (b.isOwner) ...[
           BalancePeopleCard(people: b.people),
           SectionLabel(LedgerStrings.whoPaysWhom, padding: DS.insets(l: 22, t: 20, r: 22)),

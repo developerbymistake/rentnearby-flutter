@@ -6,6 +6,7 @@ import '../../shared/buddy_format.dart';
 import '../../shared/buddy_look.dart';
 import '../../shared/widgets/buddy_bottom_bar.dart';
 import '../../shared/widgets/buddy_page.dart';
+import '../../shared/widgets/money_chrome.dart';
 import '../../shared/widgets/money_hero.dart';
 import '../../shared/widgets/note_banner.dart';
 import '../../shared/widgets/section_label.dart';
@@ -55,13 +56,16 @@ class _SettleUpScreenState extends State<SettleUpScreen> {
         final settled = b != null && LedgerRules.allSettled(b);
         return BuddyPage(
           title: LedgerStrings.settleUpTitle,
-          subtitle: b == null ? null : LedgerStrings.endedLine(b.tripTitle, b.endDate),
-          trailing: [
-            LedgerMenu(items: [
-              LedgerMenuItem(label: LedgerStrings.expensesTitle, art: LedgerLook.moneyBag, onTap: () => LedgerDeps.openExpenses(widget.tripId)),
-              LedgerMenuItem(label: LedgerStrings.summaryTitle, art: LedgerLook.flag, onTap: () => LedgerDeps.openSummary(widget.tripId)),
-            ]),
-          ],
+          header: MoneyHeader(
+            title: LedgerStrings.settleUpTitle,
+            subtitle: b == null ? null : LedgerStrings.endedLine(b.tripTitle, b.endDate),
+            trailing: [
+              LedgerMenu(items: [
+                LedgerMenuItem(label: LedgerStrings.expensesTitle, art: LedgerLook.moneyBag, onTap: () => LedgerDeps.openExpenses(widget.tripId)),
+                LedgerMenuItem(label: LedgerStrings.summaryTitle, art: LedgerLook.flag, onTap: () => LedgerDeps.openSummary(widget.tripId)),
+              ]),
+            ],
+          ),
           scroll: false,
           body: RefreshIndicator(
             color: BuddyLook.indigoText,
@@ -126,10 +130,10 @@ class SettleUpBody extends StatelessWidget {
   }
 
   static Widget _banner(TripBalances b) {
-    if (LedgerRules.allSettled(b)) return const NoteBanner(art: LedgerLook.flag, text: LedgerStrings.allSettled);
+    if (LedgerRules.allSettled(b)) return const NoteBanner(art: LedgerLook.flag, text: LedgerStrings.allSettled, plain: true);
     if (LedgerRules.reopenedNow(b)) {
-      return NoteBanner(art: LedgerLook.warning, text: LedgerStrings.openAgain(LedgerRules.openAgain(b)), tone: NoteTone.amber, margin: DS.insets(l: 18, t: 20, r: 18));
+      return NoteBanner(art: LedgerLook.warning, text: LedgerStrings.openAgain(LedgerRules.openAgain(b)), tone: NoteTone.amber, plain: true);
     }
-    return NoteBanner(art: LedgerLook.flag, text: LedgerStrings.toSettle(LedgerRules.toSettle(b)));
+    return NoteBanner(art: LedgerLook.flag, text: LedgerStrings.toSettle(LedgerRules.toSettle(b)), plain: true);
   }
 }

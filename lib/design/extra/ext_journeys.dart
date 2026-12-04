@@ -37,7 +37,7 @@ abstract final class JourneyInk {
 
   static ListingTone legTone(int legIndex, {bool unavailable = false}) {
     if (unavailable) return ListingTone.cF;
-    return ListingTone.list(ListingTone.coral, (legIndex - 1).abs());
+    return (legIndex - 1).abs().isEven ? ListingTone.coral : ListingTone.indigo;
   }
 
   static Color lineFor(ListingTone t) => identical(t, ListingTone.cF) ? warnLine : t.g1;
@@ -54,7 +54,7 @@ class JourneyHeader3D extends StatelessWidget {
   final ListingTone? tone;
 
   Widget _head(BuildContext context) {
-    final t = tone ?? ListingTone.coral;
+    final t = tone ?? ListingTone.indigo;
     final w = MediaQuery.sizeOf(context).width;
     final narrow = w < 340;
     final size = narrow ? 57.0 : (w < 380 ? 68.0 : 77.0);
@@ -148,7 +148,7 @@ class JourneyChip3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = tone ?? ListingTone.coral;
+    final t = tone ?? ListingTone.indigo;
     final fg = filled ? Colors.white : Ink3D.copy;
     final chip = Container(
       constraints: BoxConstraints(minHeight: DS.s(44)),
@@ -543,7 +543,7 @@ class JourneyEmpty3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = tone ?? ListingTone.coral;
+    final t = tone ?? ListingTone.indigo;
     final size = artSize ?? (compact ? 142.0 : 180.0);
     return Padding(
       padding: EdgeInsets.fromLTRB(DS.s(30), artSize != null ? DS.s(8) : (compact ? DS.s(18) : DS.s(40)), DS.s(30), DS.s(24)),
@@ -595,7 +595,7 @@ class JourneyStop3D extends StatelessWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: change ? Colors.white.withValues(alpha: 0.55) : ListingTone.coral.haloBase.withValues(alpha: 0.14),
+                color: change ? Colors.white.withValues(alpha: 0.55) : ListingTone.indigo.haloBase.withValues(alpha: 0.14),
                 borderRadius: DS.circular(18),
               ),
             ),
@@ -773,7 +773,7 @@ class JourneyBanner3D extends StatelessWidget {
             label: linkLabel,
             child: ConstrainedBox(
               constraints: BoxConstraints(minWidth: DS.s(44), minHeight: DS.s(44)),
-              child: Center(widthFactor: 1, child: Padding(padding: EdgeInsets.only(left: DS.s(8)), child: Text(linkLabel!, style: Ink3D.text(13, FontWeight.w700, ListingTone.coral.text)))),
+              child: Center(widthFactor: 1, child: Padding(padding: EdgeInsets.only(left: DS.s(8)), child: Text(linkLabel!, style: Ink3D.text(13, FontWeight.w700, ListingTone.indigo.text)))),
             ),
           ),
       ],
@@ -852,8 +852,8 @@ class JourneyBookRow3D extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (booked) ...[Icon(Icons.check_circle_rounded, size: DS.s(18), color: ListingTone.coral.text), Gap.h(8)],
-          Flexible(child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w700, ListingTone.coral.text))),
+          if (booked) ...[Icon(Icons.check_circle_rounded, size: DS.s(18), color: ListingTone.indigo.text), Gap.h(8)],
+          Flexible(child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w700, ListingTone.indigo.text))),
         ],
       ),
     );
@@ -969,7 +969,7 @@ class JourneyLegTile3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = ListingTone.coral;
+    final t = ListingTone.indigo;
     final narrow = MediaQuery.sizeOf(context).width < 340;
     return Padding(
       padding: EdgeInsets.only(top: DS.gv(22)),
@@ -1060,7 +1060,7 @@ class JourneyFilterPill3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = ListingTone.coral;
+    final t = ListingTone.indigo;
     return Tap3D(
       onTap: onTap,
       label: label,
@@ -1102,7 +1102,7 @@ class JourneyDriverPick3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = ListingTone.coral;
+    final t = ListingTone.indigo;
     Widget tag(String text, Color bg, Color fg) => Container(
           margin: EdgeInsets.only(top: DS.gv(3), right: DS.s(6)),
           padding: EdgeInsets.symmetric(horizontal: DS.s(8), vertical: DS.s(1)),
@@ -1243,7 +1243,7 @@ class _RoadGutter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final x = DS.s(15.5);
     final mid = size.height / 2;
-    final p = Paint()..strokeWidth = DS.s(5);
+    final p = Paint()..strokeWidth = DS.s(3);
     void line(double a, double b, Color c, bool dashed) {
       p.color = c;
       if (!dashed) {
@@ -1263,14 +1263,19 @@ class _RoadGutter extends CustomPainter {
     final c = Offset(x, mid);
     switch (mark) {
       case RoadMark.start:
+        canvas.drawCircle(c, DS.s(9), Paint()..color = Colors.white);
+        canvas.drawCircle(c, DS.s(8), Paint()
+          ..color = ListingTone.indigo.text
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = DS.s(4));
       case RoadMark.end:
-        canvas.drawCircle(c, DS.s(12), Paint()..color = (below ?? above ?? ListingTone.coral.g1));
+        canvas.drawCircle(c, DS.s(10), Paint()..color = ListingTone.indigo.text);
       case RoadMark.change:
-        canvas.drawCircle(c, DS.s(12), Paint()..color = const Color(0xFFFFE7C2));
-        canvas.drawCircle(c, DS.s(9.5), Paint()
+        canvas.drawCircle(c, DS.s(9), Paint()..color = Colors.white);
+        canvas.drawCircle(c, DS.s(8), Paint()
           ..color = JourneyInk.changeLine
           ..style = PaintingStyle.stroke
-          ..strokeWidth = DS.s(5));
+          ..strokeWidth = DS.s(4));
       case RoadMark.none:
         break;
     }
@@ -1317,28 +1322,29 @@ class JourneyRoadStretch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < 340;
-    final art = narrow ? 92.0 : 122.0;
-    final left = DS.s(narrow ? 100.0 : 128.0);
     final card = Container(
-      constraints: BoxConstraints(minHeight: DS.s(118)),
-      padding: EdgeInsets.fromLTRB(left, DS.s(16), DS.s(16), DS.s(16)),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: tone.gradient,
-        borderRadius: DS.br(kMealsRadius),
-        boxShadow: tone.glow(dy: 4, blur: 8),
+        color: Colors.white,
+        borderRadius: DS.circular(18),
+        boxShadow: DS.shadows(Ink3D.softShadow),
       ),
-      foregroundDecoration: selected ? BoxDecoration(borderRadius: DS.br(kMealsRadius), border: Border.all(color: Colors.white, width: DS.s(3), strokeAlign: BorderSide.strokeAlignOutside)) : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Colors.white, height: 1.25)),
-          for (final l in lines)
-            Padding(padding: EdgeInsets.only(top: DS.gv(2)), child: Text(l, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w500, Colors.white.withValues(alpha: 0.95), height: 1.4))),
-          if (sketch != null) Padding(padding: EdgeInsets.only(top: DS.gv(8)), child: sketch),
-        ],
+      foregroundDecoration: selected ? BoxDecoration(borderRadius: DS.circular(18), border: Border.all(color: ListingTone.indigo.g2, width: DS.s(2.5))) : null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: Border(left: BorderSide(color: tone.g1, width: DS.s(5)))),
+        child: Padding(
+          padding: DS.insets(l: 16, t: 12, r: 14, b: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, height: 1.25)),
+              for (final l in lines)
+                Padding(padding: EdgeInsets.only(top: DS.gv(2)), child: Text(l, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, Ink3D.sub, height: 1.4))),
+              if (sketch != null) Padding(padding: EdgeInsets.only(top: DS.gv(8)), child: sketch),
+            ],
+          ),
+        ),
       ),
     );
     return Semantics(
@@ -1348,15 +1354,8 @@ class JourneyRoadStretch extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.only(top: DS.gv(46), bottom: DS.gv(12)),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              card,
-              Positioned(left: DS.s(4), top: DS.s(-34), child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.22)), child: SizedBox(width: DS.s(art - 6), height: DS.s(art - 6))))),
-              Positioned(left: DS.s(2), top: DS.s(-40), child: IgnorePointer(child: Art3D(asset: this.art, size: art))),
-            ],
-          ),
+          padding: EdgeInsets.symmetric(vertical: DS.gv(6)),
+          child: SizedBox(width: double.infinity, child: card),
         ),
       ),
     );
@@ -1374,7 +1373,7 @@ class JourneyGapCard3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = ListingTone.coral;
+    final t = ListingTone.indigo;
     final narrow = MediaQuery.sizeOf(context).width < 340;
     final art = narrow ? 92.0 : 112.0;
     return Padding(

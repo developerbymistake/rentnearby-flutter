@@ -579,8 +579,10 @@ class ChatStripCard3D extends StatelessWidget {
     this.onMenu,
     this.menuKey,
     this.margin,
+    this.art = ListingArt.luggage,
   });
 
+  final String art;
   final Color barColor;
   final String title;
   final String detail;
@@ -610,8 +612,8 @@ class ChatStripCard3D extends StatelessWidget {
                     padding: EdgeInsets.fromLTRB(DS.s(8), DS.s(10), 0, DS.s(10)),
                     child: Row(
                       children: [
-                        const ExcludeSemantics(
-                          child: Art3D(asset: ListingArt.luggage, size: 42, shadowBlur: 3, shadowOffset: Offset(2, 4), shadowAlpha: 0.25),
+                        ExcludeSemantics(
+                          child: Art3D(asset: art, size: 42, shadowBlur: 3, shadowOffset: const Offset(2, 4), shadowAlpha: 0.25),
                         ),
                         Gap.h(8),
                         Expanded(
@@ -683,7 +685,10 @@ class ChatSafetyNote3D extends StatelessWidget {
 }
 
 class ChatNoticePanel3D extends StatelessWidget {
-  const ChatNoticePanel3D({super.key, required this.tone, required this.text, this.actionLabel, this.onAction});
+  const ChatNoticePanel3D({super.key, required this.tone, required this.text, this.actionLabel, this.onAction, this.plain = false});
+
+  /// No pushpin art above the panel.
+  final bool plain;
 
   final ListingTone tone;
   final String text;
@@ -701,7 +706,7 @@ class ChatNoticePanel3D extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: EdgeInsets.fromLTRB(DS.s(26), DS.s(46), DS.s(26), DS.s(22) + bottom),
+          padding: EdgeInsets.fromLTRB(DS.s(26), DS.s(plain ? 18 : 46), DS.s(26), DS.s(22) + bottom),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(32))),
@@ -725,7 +730,8 @@ class ChatNoticePanel3D extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(
+        if (!plain)
+          Positioned(
           top: DS.s(-overhang),
           child: ExcludeSemantics(
             child: Art3D(

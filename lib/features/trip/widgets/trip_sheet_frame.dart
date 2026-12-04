@@ -16,6 +16,7 @@ class TripSheetFrame extends StatelessWidget {
     this.endNote,
     this.showClose = true,
     this.closeEnabled = true,
+    this.large = false,
   });
 
   final String title;
@@ -30,6 +31,9 @@ class TripSheetFrame extends StatelessWidget {
   final bool showClose;
   final bool closeEnabled;
 
+  /// The big left title of the traveller stay sheets (no [art] there).
+  final bool large;
+
   static Future<T?> show<T>(BuildContext context, Widget child) =>
       SheetFrame.show<T>(context, builder: (_) => child);
 
@@ -41,7 +45,8 @@ class TripSheetFrame extends StatelessWidget {
       art: art,
       title: title,
       subtitle: description,
-      centerTitle: art != null,
+      centerTitle: !large && art != null,
+      largeTitle: large,
       size: size,
       showClose: showClose,
       closeEnabled: closeEnabled,
@@ -62,4 +67,37 @@ class TripSheetFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+class TripSheetBox extends StatelessWidget {
+  const TripSheetBox({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: DS.sym(h: 14, v: 8),
+        decoration: BoxDecoration(color: DesignColors.scaffold, borderRadius: DS.circular(18)),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
+}
+
+class TripNameRow extends StatelessWidget {
+  const TripNameRow({super.key, required this.name, required this.value});
+
+  final String name;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: DS.sym(h: 4, v: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(name, style: Ink3D.text(14, FontWeight.w400, Ink3D.grey))),
+            Gap.h(14),
+            Flexible(child: Text(value, textAlign: TextAlign.right, style: Ink3D.text(14, FontWeight.w600, Ink3D.title))),
+          ],
+        ),
+      );
 }

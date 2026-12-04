@@ -1,7 +1,6 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/sheet_close_button.dart';
 import 'package:bakhli/design/extra/taxi_status_look.dart';
-import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 
 class TaxiReasonSheet<T> extends StatefulWidget {
@@ -42,9 +41,10 @@ class _TaxiReasonSheetState<T> extends State<TaxiReasonSheet<T>> {
   Widget build(BuildContext context) {
     final sub = widget.subtitle;
     final labelOf = widget.labelOf;
-    final panel = Container(
+    return Container(
       width: double.infinity,
-      padding: DS.insets(l: 18, t: 66, r: 18).copyWith(bottom: DS.s(20) + MediaQuery.paddingOf(context).bottom),
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
+      padding: DS.insets(l: 18, t: 10, r: 18).copyWith(bottom: DS.s(20) + MediaQuery.paddingOf(context).bottom),
       decoration: BoxDecoration(
         color: DesignColors.surface,
         borderRadius: DS.br(TaxiStatusLook.sheetRadius),
@@ -54,78 +54,55 @@ class _TaxiReasonSheetState<T> extends State<TaxiReasonSheet<T>> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.title, style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0)),
-          if (sub != null && sub.isNotEmpty) ...[
-            Gap.v(2),
-            Text(sub, style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, height: 1.5, letterSpacing: 0)),
-          ],
-          if (widget.reasons.isNotEmpty && labelOf != null) ...[
-            Gap.v(16),
-            Wrap(
-              spacing: DS.gh(10),
-              runSpacing: DS.gv(10),
-              children: [
-                for (final r in widget.reasons)
-                  _ReasonChip(
-                    key: widget.chipKeyOf?.call(r),
-                    label: labelOf(r),
-                    selected: r == _picked,
-                    onTap: () => setState(() => _picked = r),
-                  ),
-              ],
+          Center(child: Container(width: DS.s(40), height: DS.s(4), decoration: BoxDecoration(color: Ink3D.line, borderRadius: DS.circular(2)))),
+          Gap.v(10),
+          Row(
+            children: [
+              const Art3D(asset: ListingArt.warning, size: 44, shadowBlur: 4, shadowOffset: Offset(2, 4)),
+              Gap.h(12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.title, style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+                    if (sub != null && sub.isNotEmpty) Text(sub, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, height: 1.4, letterSpacing: 0)),
+                  ],
+                ),
+              ),
+              const SheetCloseButton(large: true),
+            ],
+          ),
+          Gap.v(16),
+          if (widget.reasons.isNotEmpty && labelOf != null)
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final r in widget.reasons)
+                      BigOptionRow(
+                        key: widget.chipKeyOf?.call(r),
+                        title: labelOf(r),
+                        compact: true,
+                        selected: r == _picked,
+                        tone: ListingTone.indigo,
+                        onTap: () => setState(() => _picked = r),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ],
-          Gap.v(18),
+          Gap.v(4),
           GradientPillButton(
             key: widget.confirmKey,
-            tone: ListingTone.coral,
+            tone: ListingTone.indigo,
+            danger: true,
             label: widget.confirmLabel,
-            shadows: TaxiStatusLook.redPill,
             onTap: () => widget.onConfirm(context, _picked),
           ),
         ],
-      ),
-    );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        panel,
-        Positioned(
-          top: DS.s(-58),
-          left: 0,
-          right: 0,
-          child: const Center(
-            child: Art3D(asset: ListingArt.warning, size: 110, shadowBlur: 8, shadowOffset: Offset(8, 12), shadowAlpha: 0.22),
-          ),
-        ),
-        Positioned(right: DS.s(12), top: DS.s(12), child: const SheetCloseButton()),
-      ],
-    );
-  }
-}
-
-class _ReasonChip extends StatelessWidget {
-  const _ReasonChip({super.key, required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tap3D(
-      onTap: onTap,
-      label: label,
-      child: Container(
-        height: DS.s(44),
-        padding: DS.sym(h: 18),
-        decoration: BoxDecoration(
-          color: selected ? null : DesignColors.surface,
-          gradient: selected ? ListingTone.indigo.gradient : null,
-          borderRadius: DS.br(TaxiStatusLook.chipRadius),
-          boxShadow: DS.shadows(TaxiStatusLook.chipShadow),
-        ),
-        child: Center(widthFactor: 1, child: Text(label, maxLines: 1, style: Ink3D.text(13, FontWeight.w700, selected ? DesignColors.textInverse : Ink3D.sub, letterSpacing: 0))),
       ),
     );
   }

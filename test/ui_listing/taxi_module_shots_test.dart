@@ -190,7 +190,7 @@ void main() {
     await pumpPhone(t, const TaxiListScreenV2(root: false), size: const Size(360, 900));
     await _settle(t);
     await shot(t, 'pushed_1.0_360');
-    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byKey(FlowHeader.backKey), findsOneWidget);
     expect(t.takeException(), isNull);
     debugDisableShadows = true;
   });

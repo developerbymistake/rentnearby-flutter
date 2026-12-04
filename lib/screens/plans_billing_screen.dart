@@ -252,16 +252,31 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     return null;
   }
 
-  Widget _header(ListingTone tone, String? key) => PageHeader3D(
+  Widget _header(ListingTone tone, String? key) {
+    final subtitle = key == null ? null : PlanCopies.of(key)?.subtitle;
+    final look = _lookKey();
+    if (look == 'Stay' || look == 'Taxi') {
+      return PageHeader3D(
         key: const ValueKey('plans_header'),
         tone: tone,
         title: PlanWords.title,
-        subtitle: key == null ? null : PlanCopies.of(key)?.subtitle,
+        subtitle: subtitle,
         art: ListingArt.moneyBag,
         artSize: MediaQuery.sizeOf(context).width < 380 ? 108 : 128,
         onBack: () => Get.back(),
         bottom: key == null ? null : _historyButton(tone),
       );
+    }
+    return Column(
+      key: const ValueKey('plans_header'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlainHeader(safeTop: false, tone: tone, title: PlanWords.title, subtitle: subtitle, onBack: () => Get.back()),
+        if (key != null) _historyButton(tone),
+      ],
+    );
+  }
 
   Widget _list(ListingTone tone) {
     final me = _plans.myPlan.value;

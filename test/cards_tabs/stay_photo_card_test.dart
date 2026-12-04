@@ -85,7 +85,7 @@ void main() {
     await _pump(t, _card(featured: true), width: w, scale: s);
     expect(find.byKey(StayPhotoCard.featuredKey), findsOneWidget);
     expect(find.descendant(of: find.byKey(StayPhotoCard.featuredKey), matching: find.text('Featured')), findsOneWidget);
-    expect(t.widget<Container>(find.byKey(StayPhotoCard.featuredKey)).decoration, isA<BoxDecoration>().having((d) => d.color, 'color', ListingPalette.forest.g2));
+    expect(t.widget<Container>(find.byKey(StayPhotoCard.featuredKey)).decoration, isA<BoxDecoration>().having((d) => d.color, 'color', DesignColors.amber));
     await _pump(t, _card(), width: w, scale: s);
     expect(find.byKey(StayPhotoCard.featuredKey), findsNothing);
   });

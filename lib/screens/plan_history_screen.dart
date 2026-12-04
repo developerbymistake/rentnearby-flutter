@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_plans.dart';
 import '../config/app_insets.dart';
+import '../controllers/auth_controller.dart';
 import '../controllers/plan_controller.dart';
 import '../models/plan_purchase_result.dart';
 import '../utils/money_format.dart';
@@ -35,20 +36,29 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
           body: SafeArea(
             bottom: false,
             child: Column(children: [
-              PageHeader3D(
-                tone: tone,
-                title: 'History',
-                subtitle: 'Your plan payments',
-                art: ListingArt.calendar,
-                artSize: 83,
-                onBack: () => Get.back(),
-              ),
+              if (_ownerHeader(key))
+                PageHeader3D(
+                  tone: tone,
+                  title: 'History',
+                  subtitle: 'Your plan payments',
+                  art: ListingArt.calendar,
+                  artSize: 83,
+                  onBack: () => Get.back(),
+                )
+              else
+                PlainHeader(safeTop: false, tone: tone, title: 'History', subtitle: 'Your plan payments', onBack: () => Get.back()),
               Expanded(child: _body(tone)),
             ]),
           ),
         ),
       );
     });
+  }
+
+  bool _ownerHeader(String? key) {
+    if (key != null || !Get.isRegistered<AuthController>()) return key == 'Stay' || key == 'Taxi';
+    final auth = Get.find<AuthController>();
+    return auth.canListStays.value || auth.canListTaxis.value;
   }
 
   Widget _body(ListingTone tone) {

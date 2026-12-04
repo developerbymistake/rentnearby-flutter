@@ -68,7 +68,7 @@ void main() {
       Get.put(TaxiListControllerV2(root: false, repo: _Repo()), tag: TaxiListControllerV2.tag);
       await pumpJourney(t, const TaxiListScreenV2(root: false), width: w, scale: 1.3, height: 760);
       expect(find.text('From'), findsOneWidget);
-      expect(find.text('To'), findsOneWidget);
+      expect(find.text('To *'), findsOneWidget);
       expect(find.textContaining('Showing near'), findsNothing);
       expect(find.text('Search any place'), findsNothing);
       expect(find.byType(TextField), findsNothing);
@@ -79,7 +79,7 @@ void main() {
       expect(find.text('Date of journey'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget);
       expect(find.text('Search taxis'), findsOneWidget);
-      expect(t.widget<PrimaryButton>(find.descendant(of: find.byType(SearchTaxisButton), matching: find.byType(PrimaryButton))).onPressed, isNotNull);
+      expect(t.widget<GradientPillButton>(find.descendant(of: find.byType(SearchTaxisButton), matching: find.byType(GradientPillButton))).onTap, isNotNull);
       expect(find.text('Ask'), findsNothing);
       expect(find.text('Ramesh Kumar'), findsOneWidget);
       expect(find.text('Call'), findsOneWidget);

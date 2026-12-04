@@ -41,13 +41,13 @@ Future<void> _pump(WidgetTester t, WayPlan plan) async {
 void main() {
   testWidgets('plan card shows Call and WhatsApp when the driver has a WhatsApp number', (t) async {
     await _pump(t, _plan(whatsApp: '9876500000'));
-    expect(find.text('Call'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.byTooltip('Call'), findsOneWidget);
+    expect(find.byTooltip('WhatsApp'), findsOneWidget);
   });
 
   testWidgets('plan card hides WhatsApp when the driver has no WhatsApp number', (t) async {
     await _pump(t, _plan());
-    expect(find.text('Call'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsNothing);
+    expect(find.byTooltip('Call'), findsOneWidget);
+    expect(find.byTooltip('WhatsApp'), findsNothing);
   });
 }

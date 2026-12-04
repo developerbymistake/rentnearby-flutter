@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/tone_segment_control.dart';
 import 'package:bakhli/features/outings/controllers/my_outings_controller.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
@@ -9,6 +10,7 @@ import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/outings/page_routes.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/trip_strings_hub.dart';
 import 'package:bakhli/features/trip/utils/trip_clock.dart';
 import 'package:dio/dio.dart';
@@ -99,6 +101,7 @@ void main() {
     t = FakeOutingTransport();
     OutingRepository.instance = repoWith(t);
     stubSeams(log);
+    Get.put<TripCityCatalog>(FakeCatalog());
     OutingHubPage.lockedBanner = (k) {
       banners.add(k);
       return SizedBox(key: ValueKey('stub_locked_${k.wire}'), height: 10);
@@ -307,7 +310,7 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.byKey(OutingHubPage.startCardKey), findsOneWidget);
-      await tester.tap(find.text('‹'));
+      await tester.tap(find.byKey(FlowHeader.backKey));
       await tester.pumpAndSettle();
       expect(find.byKey(OutingHubPage.startCardKey), findsNothing);
       expect(find.text('open'), findsOneWidget);
@@ -367,6 +370,14 @@ void main() {
     setUp(_serve);
     testSevenSizes('Plans page', () => _hub(OutingKind.plan));
     testSevenSizes('Events page', () => _hub(OutingKind.event));
+  });
+
+  testWidgets('card: a rough plan shows the window as its line and the visibility as a tag', (tester) async {
+    _serve();
+    await _pump(tester, _hub(OutingKind.plan), size: const Size(392, 1400));
+    final rough = find.byKey(OutingHubPage.cardKey('p2'));
+    expect(find.descendant(of: rough, matching: find.text(OutingStrings.withinMonths(2))), findsOneWidget);
+    expect(find.descendant(of: rough, matching: find.text(OutingStrings.visibilityTag(OutingVisibility.private))), findsOneWidget);
   });
 
   testWidgets('320x640 at text 1.3, Joined tab: no overflow', (tester) async {

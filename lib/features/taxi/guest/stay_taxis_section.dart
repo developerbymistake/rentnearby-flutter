@@ -314,7 +314,7 @@ class _StayTaxisSectionState extends State<StayTaxisSection> with SingleTickerPr
   String? _caption;
 
   Widget _note(String art, String text, {String? action, VoidCallback? onTap}) =>
-      GettingThereNote(tone: ListingTone.forest, art: art, text: text, caption: _caption, actionLabel: action, onAction: onTap);
+      GettingThereNote(tone: ListingTone.indigo, art: art, text: text, caption: _caption, actionLabel: action, onAction: onTap);
 
-  Widget _header({required String label}) => GettingThereHeader(tone: ListingTone.forest, label: label, onSeeAll: _seeAll);
+  Widget _header({required String label}) => GettingThereHeader(tone: ListingTone.indigo, label: label, onSeeAll: _seeAll);
 }

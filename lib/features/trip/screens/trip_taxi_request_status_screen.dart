@@ -1,5 +1,4 @@
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -12,6 +11,7 @@ import '../utils/taxi_result.dart';
 import '../widgets/taxi_status/taxi_cancel_sheet.dart';
 import '../widgets/taxi_status/taxi_driver_card.dart';
 import '../widgets/taxi_status/taxi_rating_card.dart';
+import '../widgets/taxi_status/taxi_status_panel.dart';
 import '../widgets/taxi_status/taxi_status_states.dart';
 import '../widgets/taxi_status/taxi_status_steps.dart';
 
@@ -40,7 +40,6 @@ class TripTaxiRequestStatusScreen extends StatefulWidget {
 }
 
 class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScreen> {
-  static const double _maxWidth = 640;
   static const Set<TaxiAction> _actions = {
     TaxiAction.cancel,
     TaxiAction.changePickup,
@@ -135,38 +134,13 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
         final cur = _c.request.value;
         final r = cur != null && cur.id == widget.requestId ? cur : null;
         final body = r == null ? _loading() : _content(r);
-        return Column(
-          children: [
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: ModuleHeader(
-                title: TripStringsTaxiStatus.title,
-                subtitle: r != null && r.tripName.isNotEmpty ? r.tripName : null,
-                titleStyle: TripCustomizeLook.headerTitle,
-                subtitleWidget: r != null && r.tripName.isNotEmpty
-                    ? Text(r.tripName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TripCustomizeLook.headerSubtitle)
-                    : null,
-                autoHeight: true,
-                compact: true,
-                tone: KitTone.brand,
-                gradient: ListingTone.indigo.gradient,
-                onBack: widget.onBack ?? () => Get.back(),
-              ),
-            ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: SingleChildScrollView(
-                    padding: DS.sym(h: 18, v: 20),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body.content),
-                  ),
-                ),
-              ),
-            ),
-            if (body.bar.isNotEmpty) TaxiBottomBar(children: body.bar),
-          ],
+        return TaxiStatusScaffold(
+          tone: body.tone,
+          art: body.art,
+          header: r != null && r.tripName.isNotEmpty ? r.tripName : TripStringsTaxiStatus.title,
+          content: body.content,
+          buttons: body.bar,
+          onBack: widget.onBack ?? () => Get.back(),
         );
       }),
     );
@@ -174,19 +148,20 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
 
   _Body _loading() {
     if (_c.hasFailed(TaxiAction.load) && !_c.isBusy(TaxiAction.load)) {
-      return _Body([
-        const TaxiStatusHero(art: ListingArt.warning, title: TripStringsTaxiStatus.loadFailed, titleSize: 20),
-        Gap.v(16),
-        WhitePillButton(
+      return _Body(TaxiHeroTone.grey, ListingArt.warning, const [
+        TaxiPanelHeading(title: TripStringsTaxiStatus.loadFailed),
+      ], [
+        GradientPillButton(
           key: const ValueKey('status_retry'),
           tone: ListingTone.indigo,
           label: TripStringsTaxiStatus.tryAgain,
           onTap: _c.refreshRequest,
         ),
-      ], [_doneButton()]);
+        _doneOutline(),
+      ]);
     }
-    return _Body([
-      const TaxiStatusHero(art: ListingArt.taxi, title: TripStringsTaxiStatus.loading, titleSize: 20),
+    return _Body(TaxiHeroTone.blue, ListingArt.taxi, [
+      const TaxiPanelHeading(title: TripStringsTaxiStatus.loading),
       Gap.v(16),
       const Center(child: CircularProgressIndicator(color: DesignColors.primary)),
     ], [_doneButton()]);
@@ -200,19 +175,49 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
         onTap: _done,
       );
 
-  Widget _hero(TaxiRequest r) => TaxiStatusHero(
-        art: ListingArt.taxi,
-        title: TripStringsTaxiStatus.taxiRequest,
-        line: TripStringsTaxiStatus.requestLine(r),
-        titleSize: 22,
+  Widget _doneOutline() => TaxiOutlineButton(key: const ValueKey('status_done'), label: TripStringsTaxiStatus.done, onTap: _done);
+
+  Widget _askMoreOutline() => TaxiOutlineButton(
+        key: const ValueKey('status_ask_more'),
+        label: TripStringsTaxiStatus.askMore,
+        onTap: _anyBusy ? null : () => _act(_c.askMore),
       );
 
-  Widget _changeButton(String key, String label, VoidCallback? onTap) => Padding(
-        padding: EdgeInsets.only(top: DS.gv(16)),
-        child: WhitePillButton(key: ValueKey(key), tone: ListingTone.indigo, label: label, onTap: onTap, height: 44, fontSize: _chgFont),
+  Widget _askMoreMain() => GradientPillButton(
+        key: const ValueKey('status_ask_more'),
+        tone: ListingTone.indigo,
+        label: TripStringsTaxiStatus.askMore,
+        shadows: TripLook.pillShadow,
+        onTap: _anyBusy ? null : () => _act(_c.askMore),
       );
 
-  Widget _note(Widget child) => Padding(padding: EdgeInsets.only(top: DS.gv(18), left: DS.gh(4)), child: child);
+  Widget _pair(Widget a, Widget b) => Row(children: [Expanded(child: a), Gap.h(8), Expanded(child: b)]);
+
+  List<Widget> _cancelRow(TaxiRequest r) => [
+        if (r.canCancel && r.activeBooking == null)
+          TaxiSoftDangerButton(
+            key: const ValueKey('cancel_request'),
+            label: TripStringsTaxiStatus.cancelRequest,
+            onTap: _anyBusy ? null : () => _cancel(r),
+          ),
+      ];
+
+  Widget _routeBox(TaxiRequest r) {
+    final parts = TripStringsTaxiStatus.requestLine(r).split(' · ').where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: TaxiRouteBox(parts: parts));
+  }
+
+  Widget _routeLine(TaxiRequest r) => Padding(
+        padding: EdgeInsets.only(top: DS.gv(12)),
+        child: Text(
+          TripStringsTaxiStatus.requestLine(r),
+          textAlign: TextAlign.center,
+          style: Ink3D.text(12, FontWeight.w400, TripLook.mutedText, height: 1.5, letterSpacing: 0),
+        ),
+      );
+
+  Widget _steps(TaxiStepStage stage) => Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: TaxiStatusSteps(stage: stage));
 
   Widget _failedLine(TaxiRequest r) {
     final e = _error;
@@ -242,26 +247,6 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
     );
   }
 
-  Widget _cancelLink(TaxiRequest r) {
-    if (!r.canCancel || r.activeBooking != null) return const SizedBox.shrink();
-    return Padding(
-      padding: EdgeInsets.only(top: DS.gv(8)),
-      child: Tap3D(
-        tapKey: const ValueKey('cancel_request'),
-        onTap: _anyBusy ? null : () => _cancel(r),
-        child: Padding(
-          padding: DS.sym(v: 10),
-          child: Center(
-            child: Text(
-              TripStringsTaxiStatus.cancelRequest,
-              style:Ink3D.text(12.5, FontWeight.w700, TripLook.mutedText, letterSpacing: 0).copyWith(decoration: TextDecoration.underline),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   _Body _content(TaxiRequest r) {
     switch (r.view) {
       case RequestView.finding:
@@ -269,7 +254,7 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
       case RequestView.findingWaiting:
         return _finding(r, TripStringsTaxiStatus.waitingSub);
       case RequestView.noReply:
-        return _finding(r, TripStringsTaxiStatus.noReplySub, noReply: true);
+        return _finding(r, TripStringsTaxiStatus.waitingSub, noReply: true);
       case RequestView.collecting:
       case RequestView.selected:
         return _choosing(r);
@@ -281,13 +266,13 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
       case RequestView.done:
         return _thanks(r);
       case RequestView.busy:
-        return _busy(noReady: r.endReason == RequestEndReason.noReadyDriver);
+        return _busy(r, noReady: r.endReason == RequestEndReason.noReadyDriver);
       case RequestView.ended:
         final b = r.booking;
         if (b != null && b.canRate) return _rate(r);
         if (b != null && b.leftDuringTrip && r.rating != null) return _thanks(r);
-        if (r.endReason == RequestEndReason.noReadyDriver) return _busy(noReady: true);
-        return _ended();
+        if (r.endReason == RequestEndReason.noReadyDriver) return _busy(r, noReady: true);
+        return _ended(r);
       case RequestView.unknown:
         return _neutral();
     }
@@ -295,19 +280,33 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
 
   _Body _finding(TaxiRequest r, String sub, {bool noReply = false}) {
     final stalled = r.canAskMore && !r.stillAsking;
-    return _Body([
-        _hero(r),
-        Gap.v(20),
-        TaxiStatusSteps(stage: TaxiStepStage.finding, findingSub: stalled ? TripStringsTaxiStatus.noDriverAgreed : sub),
-        _lapseLine(r),
-        if (noReply) _changeButton('status_change_pickup', TripStringsTaxiStatus.changePickup, _anyBusy ? null : _changePickup),
-        if (r.canAskMore) _askMoreButton(),
-        _cancelLink(r),
-        _failedLine(r),
-      ], [_doneButton()]);
+    return _Body(noReply ? TaxiHeroTone.orange : TaxiHeroTone.blue, ListingArt.taxi, [
+      TaxiPanelHeading(
+        title: noReply ? TripStringsTaxiStatus.noReplySub : TripStringsTaxiStatus.stepFinding,
+        sub: stalled ? TripStringsTaxiStatus.noDriverAgreed : sub,
+      ),
+      _steps(TaxiStepStage.finding),
+      _lapseLine(r),
+      _routeBox(r),
+      _failedLine(r),
+    ], [
+      if (r.canAskMore) _askMoreMain(),
+      if (noReply)
+        _pair(
+          TaxiOutlineButton(
+            key: const ValueKey('status_change_pickup'),
+            label: TripStringsTaxiStatus.changePickup,
+            onTap: _anyBusy ? null : _changePickup,
+          ),
+          _doneOutline(),
+        )
+      else if (r.canAskMore)
+        _doneOutline()
+      else
+        _doneButton(),
+      ..._cancelRow(r),
+    ]);
   }
-
-  Widget _askMoreButton() => _changeButton('status_ask_more', TripStringsTaxiStatus.askMore, _anyBusy ? null : () => _act(_c.askMore));
 
   _Body _choosing(TaxiRequest r) {
     final chosen = r.selectedDriver;
@@ -315,19 +314,16 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
       for (final d in r.drivers)
         if (d.state == OfferState.accepted || d.state == OfferState.selected || d.state == OfferState.confirmed) d,
     ]..sort((a, b) => (b.state == OfferState.selected ? 1 : 0).compareTo(a.state == OfferState.selected ? 1 : 0));
-    return _Body([
-      _hero(r),
-      Gap.v(20),
-      TaxiStatusSteps(stage: TaxiStepStage.choosing, findingSub: TripStringsTaxiStatus.asked(r.askedCount, r.pickup?.name ?? '')),
+    return _Body(chosen == null ? TaxiHeroTone.blue : TaxiHeroTone.orange, ListingArt.taxi, [
+      TaxiPanelHeading(
+        title: chosen == null ? TripStringsTaxiStatus.stepChoose : TripStringsTaxiStatus.waitingFor(chosen.name),
+        titleKey: chosen == null ? null : const ValueKey('status_waiting_for'),
+        sub: chosen == null ? TripStringsTaxiStatus.stepChooseSub : TripStringsTaxiStatus.stepBookedSub,
+      ),
+      _steps(TaxiStepStage.choosing),
       if (chosen == null) _lapseLine(r),
-      if (chosen != null)
-        _note(Text(
-          TripStringsTaxiStatus.waitingFor(chosen.name),
-          key: const ValueKey('status_waiting_for'),
-          style: Ink3D.text(13, FontWeight.w700, DesignColors.primary, letterSpacing: 0),
-        )),
       for (final d in shown) ...[
-        Gap.v(16),
+        Gap.v(12),
         TaxiDriverCardView(
           driver: d,
           mode: d.state == OfferState.selected || d.state == OfferState.confirmed
@@ -342,25 +338,34 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
         ),
       ],
       if (r.stillAsking)
-        _note(Row(
+        Padding(
           key: const ValueKey('status_still_asking'),
-          children: [
-            Container(width: DS.s(10), height: DS.s(10), decoration: const BoxDecoration(shape: BoxShape.circle, color: DesignColors.lunchEnd)),
-            Gap.h(10),
-            Expanded(child: Text(TripStringsTaxiStatus.stillAsking, style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0))),
-          ],
-        )),
-      if (r.canAskMore) _askMoreButton(),
-      _cancelLink(r),
+          padding: EdgeInsets.only(top: DS.gv(12)),
+          child: Text(
+            TripStringsTaxiStatus.stillAsking,
+            textAlign: TextAlign.center,
+            style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0),
+          ),
+        ),
+      _routeLine(r),
       _failedLine(r),
-    ], [_doneButton()]);
+    ], [
+      if (r.canAskMore) _pair(_askMoreOutline(), _doneOutline()) else _doneButton(),
+      ..._cancelRow(r),
+    ]);
   }
 
   _Body _booked(TaxiRequest r) {
     final d = r.selectedDriver;
-    return _Body([
-      _hero(r),
-      Gap.v(20),
+    final progress = r.view == RequestView.inProgress;
+    final day = r.booking?.dayNumber;
+    return _Body(TaxiHeroTone.green, ListingArt.taxi, [
+      TaxiPanelHeading(
+        title: progress ? TripStringsTaxiStatus.inProgress : TripStringsTaxiStatus.booked,
+        sub: progress ? (day == null ? null : TripStringsTaxiStatus.dayOf(day, r.dayCount)) : TripStringsTaxiStatus.stepBookedSub,
+      ),
+      if (!progress) _steps(TaxiStepStage.booked),
+      Gap.v(14),
       TaxiBookedCard(
         request: r,
         driver: d,
@@ -369,51 +374,56 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
         onCancel: () => _cancel(r),
         onEnd: () => _act(_c.endTrip),
       ),
+      _routeLine(r),
       _failedLine(r),
     ], [_doneButton()]);
   }
 
-  _Body _rate(TaxiRequest r) => _Body([
-        _hero(r),
-        Gap.v(20),
-        TaxiRatingCard(driver: r.selectedDriver, stars: _stars, onStar: (s) => setState(() => _stars = s)),
-        _failedLine(r),
-      ], [
-        GradientPillButton(
-          key: const ValueKey('rate_submit'),
-          tone: ListingTone.indigo,
-          label: TripStringsTaxiStatus.submit,
-          shadows: TripLook.pillShadow,
-          offColor: TripLook.disabledFill,
-          enabled: _stars > 0 && !_anyBusy,
-          onTap: () => _act(() => _c.rate(_stars)),
+  _Body _rate(TaxiRequest r) {
+    final d = r.selectedDriver;
+    return _Body(TaxiHeroTone.blue, ListingArt.panda, [
+      const TaxiPanelHeading(title: TripStringsTaxiStatus.rateTitle),
+      if (d != null) ...[
+        Gap.v(6),
+        Text(d.name, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+        Text(
+          TripStringsTaxiStatus.vehicleLine(d.vehicle, d.seats),
+          textAlign: TextAlign.center,
+          style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0),
         ),
-      ]);
+      ],
+      Gap.v(18),
+      TaxiRatingCard(stars: _stars, onStar: (s) => setState(() => _stars = s)),
+      _failedLine(r),
+    ], [
+      GradientPillButton(
+        key: const ValueKey('rate_submit'),
+        tone: ListingTone.indigo,
+        label: TripStringsTaxiStatus.submit,
+        shadows: TripLook.pillShadow,
+        offColor: TripLook.disabledFill,
+        enabled: _stars > 0 && !_anyBusy,
+        onTap: () => _act(() => _c.rate(_stars)),
+      ),
+    ]);
+  }
 
-  _Body _thanks(TaxiRequest r) => _Body([
-        TaxiStatusHero(art: ListingArt.star, title: TripStringsTaxiStatus.thankYou, line: r.selectedDriver?.name, artSize: 100, topGap: 10),
+  _Body _thanks(TaxiRequest r) => _Body(TaxiHeroTone.green, ListingArt.star, [
+        TaxiPanelHeading(title: TripStringsTaxiStatus.thankYou, sub: r.selectedDriver?.name),
         Gap.v(14),
         Center(child: TaxiStars(filled: r.rating?.stars ?? 0, size: 40, gap: 8)),
       ], [_doneButton()]);
 
-  _Body _busy({bool noReady = false}) => _Body([
-        TaxiStatusHero(
+  _Body _busy(TaxiRequest r, {bool noReady = false}) => _Body(TaxiHeroTone.orange, ListingArt.alarmClock, [
+        KeyedSubtree(
           key: ValueKey(noReady ? 'status_no_ready' : 'status_busy'),
-          art: ListingArt.warning,
-          title: noReady ? TripStringsTaxiStatus.noReadyTitle : TripStringsTaxiStatus.busyTitle,
-          line: noReady ? TripStringsTaxiStatus.noReadySub : TripStringsTaxiStatus.busySub,
-          titleSize: 22,
-          artSize: 90,
-          topGap: 20,
-          titleHeight: 1.3,
+          child: TaxiPanelHeading(
+            title: noReady ? TripStringsTaxiStatus.noReadyTitle : TripStringsTaxiStatus.busyTitle,
+            sub: noReady ? TripStringsTaxiStatus.noReadySub : TripStringsTaxiStatus.busySub,
+          ),
         ),
+        _routeBox(r),
       ], [
-        WhitePillButton(
-          key: const ValueKey('busy_change_pickup'),
-          tone: ListingTone.indigo,
-          label: TripStringsTaxiStatus.changePickup,
-          onTap: () => _openRequest(false),
-        ),
         GradientPillButton(
           key: const ValueKey('busy_try_again'),
           tone: ListingTone.indigo,
@@ -421,17 +431,17 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
           shadows: TripLook.pillShadow,
           onTap: () => _openRequest(true),
         ),
+        TaxiOutlineButton(
+          key: const ValueKey('busy_change_pickup'),
+          label: TripStringsTaxiStatus.changePickup,
+          onTap: () => _openRequest(false),
+        ),
       ]);
 
-  _Body _ended() => _Body([
-        const TaxiStatusHero(
-          art: ListingArt.warning,
-          title: TripStringsTaxiStatus.endedTitle,
-          line: TripStringsTaxiStatus.endedSub,
-          titleSize: 22,
-        ),
+  _Body _ended(TaxiRequest r) => _Body(TaxiHeroTone.grey, ListingArt.taxi, [
+        const TaxiPanelHeading(title: TripStringsTaxiStatus.endedTitle, sub: TripStringsTaxiStatus.endedSub),
+        _routeBox(r),
       ], [
-        WhitePillButton(key: const ValueKey('status_done'), tone: ListingTone.indigo, label: TripStringsTaxiStatus.done, onTap: _done),
         GradientPillButton(
           key: const ValueKey('ended_request_again'),
           tone: ListingTone.indigo,
@@ -439,26 +449,22 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
           shadows: TripLook.pillShadow,
           onTap: () => _openRequest(false),
         ),
+        _doneOutline(),
       ]);
 
-  _Body _neutral() => _Body([
-        const KeyedSubtree(
+  _Body _neutral() => _Body(TaxiHeroTone.blue, ListingArt.taxi, const [
+        KeyedSubtree(
           key: ValueKey('status_neutral_card'),
-          child: TaxiStatusHero(
-            art: ListingArt.taxi,
-            title: TripStringsTaxiStatus.neutralTitle,
-            line: TripStringsTaxiStatus.neutralSub,
-            titleSize: 20,
-          ),
+          child: TaxiPanelHeading(title: TripStringsTaxiStatus.neutralTitle, sub: TripStringsTaxiStatus.neutralSub),
         ),
       ], [_doneButton()]);
 }
 
-const double _chgFont = 14;
-
 class _Body {
-  const _Body(this.content, this.bar);
+  const _Body(this.tone, this.art, this.content, this.bar);
 
+  final TaxiHeroTone tone;
+  final String art;
   final List<Widget> content;
   final List<Widget> bar;
 }

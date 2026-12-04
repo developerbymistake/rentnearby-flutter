@@ -14,10 +14,10 @@ import 'package:bakhli/features/buddy/shared/widgets/buddy_badge.dart';
 import 'package:bakhli/features/buddy/shared/widgets/buddy_bottom_bar.dart';
 import 'package:bakhli/features/buddy/shared/widgets/buddy_page.dart';
 import 'package:bakhli/features/buddy/shared/widgets/buddy_snack.dart';
+import 'package:bakhli/features/buddy/shared/widgets/money_chrome.dart';
 import 'package:bakhli/features/buddy/shared/widgets/section_label.dart';
 import 'package:bakhli/features/buddy/shared/widgets/segment_tabs.dart';
 import 'package:bakhli/features/buddy/shared/widgets/view_only_chip.dart';
-import 'package:bakhli/features/trip/widgets/trip_plan_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -96,8 +96,7 @@ class _DayList extends StatelessWidget {
 
 Widget _shell({required String subtitle, required bool owner, required int tab, List<_Day> days = const [], bool addBar = true}) => BuddyPage(
       title: 'Expenses',
-      subtitle: subtitle,
-      trailing: owner ? [TripMenuDots.box()] : const [ViewOnlyChip()],
+      header: MoneyHeader(title: 'Expenses', subtitle: subtitle, trailing: [owner ? const MoneyDotsCircle() : const ViewOnlyChip(onLight: true)]),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

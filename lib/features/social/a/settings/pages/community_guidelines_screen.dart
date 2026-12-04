@@ -27,6 +27,7 @@ class CommunityGuidelinesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BuddyPage(
       title: PagesStrings.guidelinesTitle,
+      header: const PlainHeader(title: PagesStrings.guidelinesTitle),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

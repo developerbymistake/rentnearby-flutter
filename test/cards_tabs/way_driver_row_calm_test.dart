@@ -1,5 +1,5 @@
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/taxi_calm_card.dart';
+import 'package:bakhli/features/taxi/guest/taxi_card.dart';
 import 'package:bakhli/features/taxi/ways/models/taxi_ways_models.dart';
 import 'package:bakhli/features/taxi/ways/taxi_ways_strings.dart';
 import 'package:bakhli/features/taxi/ways/widgets/way_driver_row.dart';
@@ -28,34 +28,27 @@ Future<void> _pump(WidgetTester t, Widget row, {double width = 360, double scale
   await pumpPhone(t, Scaffold(body: SingleChildScrollView(child: row)), size: Size(width, 1000), textScale: scale);
 }
 
-CalmAction _action(WidgetTester t, String label) =>
-    t.widget<CalmPillButton>(find.ancestor(of: find.text(label), matching: find.byType(CalmPillButton))).action;
-
 void main() {
   testWidgets('Shortlist and Shortlisted', (t) async {
     var taps = 0;
     await _pump(t, WayDriverRow(driver: _d(), onTap: () {}, onCall: () {}, onShortlist: () => taps++));
-    expect(_action(t, 'Shortlist').selected, isFalse);
     await t.tap(find.text('Shortlist'));
     await t.pump(const Duration(milliseconds: 300));
     expect(taps, 1);
     await _pump(t, WayDriverRow(driver: _d(), onTap: () {}, onCall: () {}, onShortlist: () {}, shortlisted: true));
-    expect(_action(t, 'Shortlisted').selected, isTrue);
-    expect(t.widget<TaxiCalmCard>(find.byType(TaxiCalmCard)).picked, isTrue);
+    expect(find.text('Shortlisted'), findsOneWidget);
   });
 
   testWidgets('busy Call', (t) async {
     await _pump(t, WayDriverRow(driver: _d(), onTap: () {}, onCall: () {}, callBusy: true));
-    expect(_action(t, 'Call').busy, isTrue);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('No reply and Best way are chips, tag stays TAXI', (t) async {
+  testWidgets('No reply chip and Best way badge', (t) async {
     await _pump(t, WayDriverRow(driver: _d(), onTap: () {}, onShortlist: () {}, noReply: true, bestReason: 'Cheapest for 2 people'));
     expect(find.descendant(of: find.byType(CalmChip), matching: find.text('No reply')), findsOneWidget);
-    expect(find.descendant(of: find.byType(CalmChip), matching: find.text(TaxiWaysStrings.bestWay)), findsOneWidget);
-    expect(find.text('TAXI'), findsOneWidget);
-    expect(find.text('Cheapest for 2 people'), findsOneWidget);
+    expect(find.text(TaxiWaysStrings.bestWay), findsOneWidget);
+    expect(find.textContaining('Cheapest for 2 people'), findsOneWidget);
   });
 
   testWidgets('featured star, photo vs art', (t) async {
@@ -66,7 +59,7 @@ void main() {
     await _pump(t, WayDriverRow(driver: _d(), onTap: () {}));
     expect(find.byKey(PhotoCircle.starKey), findsNothing);
     expect(find.byKey(PhotoCircle.photoKey), findsNothing);
-    expect(t.widget<PhotoCircle>(find.byType(PhotoCircle)).art, ListingArt.forVehicle('Sedan'));
+    expect(t.widget<TaxiArtTile>(find.byType(TaxiArtTile)).art, ListingArt.forVehicle('Sedan'));
   });
 
   testWidgets('group fare and unit text unchanged', (t) async {

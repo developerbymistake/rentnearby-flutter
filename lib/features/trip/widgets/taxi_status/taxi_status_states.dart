@@ -77,7 +77,7 @@ class TaxiDangerOutline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = DS.s(44);
+    final height = DS.s(48);
     final body = Container(
       height: height,
       alignment: Alignment.center,
@@ -109,7 +109,7 @@ class TaxiProgressBar extends StatelessWidget {
         child: FractionallySizedBox(
           widthFactor: value.clamp(0.0, 1.0),
           heightFactor: 1,
-          child: DecoratedBox(decoration: BoxDecoration(gradient: ListingTone.indigo.gradient, borderRadius: DS.circular(4))),
+          child: DecoratedBox(decoration: BoxDecoration(gradient: ListingPalette.forest.gradient, borderRadius: DS.circular(4))),
         ),
       ),
     );
@@ -146,7 +146,15 @@ class TaxiBookedCard extends StatelessWidget {
     final bar = progress && day != null && total > 0;
     final call = onCall == null
         ? null
-        : WhitePillButton(key: const ValueKey('booked_call'), tone: ListingTone.indigo, label: TripStringsTaxiStatus.call, onTap: enabled ? onCall : null, height: 44, fontSize: _buttonFont);
+        : GradientPillButton(
+            key: const ValueKey('booked_call'),
+            tone: ListingTone.indigo,
+            label: TripStringsTaxiStatus.call,
+            icon: Icons.call_rounded,
+            onTap: enabled ? onCall : null,
+            height: 48,
+            fontSize: _buttonFont,
+          );
     final act = canAct
         ? TaxiDangerOutline(
             buttonKey: ValueKey(progress ? 'end_trip' : 'cancel_booking'),
@@ -154,41 +162,42 @@ class TaxiBookedCard extends StatelessWidget {
             onTap: enabled ? (progress ? onEnd : onCancel) : null,
           )
         : null;
-    return TaxiStatusCard(
-      cardKey: ValueKey(progress ? 'taxi_in_progress_card' : 'taxi_booked_card'),
-      padding: DS.all(18),
-      radius: TripCustomizeLook.addDayRadius,
+    final dates = progress ? '' : TripStringsTaxiStatus.dates(b?.from ?? request.from, b?.to ?? request.to);
+    return Column(
+      key: ValueKey(progress ? 'taxi_in_progress_card' : 'taxi_booked_card'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: DS.gh(12),
-          runSpacing: DS.gv(6),
-          children: [
-            TaxiStateChip(label: progress ? TripStringsTaxiStatus.inProgress : TripStringsTaxiStatus.booked, positive: true),
-            Text(
-              progress && day != null ? TripStringsTaxiStatus.dayOf(day, total) : TripStringsTaxiStatus.dates(b?.from ?? request.from, b?.to ?? request.to),
-              style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0),
-            ),
-          ],
-        ),
-        if (bar) ...[
-          Gap.v(14),
-          TaxiProgressBar(value: day / total),
-        ],
-        if (driver != null) ...[
-          Gap.v(bar ? 14 : 12),
-          TaxiDriverIdentity(driver: driver!, showRating: !progress),
-        ],
-        if (act != null || call != null) ...[
-          Gap.v(14),
-          Row(
+        if (bar) ...[TaxiProgressBar(value: day / total), Gap.v(12)],
+        Container(
+          padding: DS.all(12),
+          decoration: BoxDecoration(
+            color: progress ? DesignColors.surface : DesignColors.brandTint,
+            borderRadius: DS.circular(20),
+            border: Border.all(color: progress ? Ink3D.line : DesignColors.brandRoyal, width: DS.s(progress ? 1.5 : 2)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (act != null) Expanded(child: act),
-              if (act != null && call != null) Gap.h(10),
-              if (call != null) Expanded(child: call),
+              if (driver != null) TaxiDriverIdentity(driver: driver!),
+              if (dates.isNotEmpty) ...[
+                Gap.v(10),
+                Text(dates, textAlign: TextAlign.center, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+              ],
+              if (act != null || call != null) ...[
+                Gap.v(12),
+                Row(
+                  children: [
+                    if (act != null) Expanded(child: act),
+                    if (act != null && call != null) Gap.h(10),
+                    if (call != null) Expanded(child: call),
+                  ],
+                ),
+              ],
             ],
           ),
-        ],
+        ),
       ],
     );
   }

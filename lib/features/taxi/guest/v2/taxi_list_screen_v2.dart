@@ -115,7 +115,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
 
   Widget _in(int i, Widget child) => EntranceOnce(index: i, child: child);
 
-  static final _tone = ListingTone.coral;
+  static final _tone = ListingTone.indigo;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +128,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(child: _buildHeader(context)),
+          SliverToBoxAdapter(child: _buildSelectors()),
           SliverToBoxAdapter(child: _in(0, _buildReviewStrip())),
           SliverToBoxAdapter(child: _in(1, _buildTiles())),
           SliverToBoxAdapter(child: _buildPopular()),
@@ -142,12 +142,12 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
       return TabEntrance(
         tab: AppTabs.taxi,
         child: Scaffold(
-          backgroundColor: ListingPalette.coral.page,
+          backgroundColor: DesignColors.scaffold,
           body: Obx(
             () => TabHeaderFrame(
               title: Get.find<TabConfigController>().displayNameForIndex(AppTabs.taxi, 'Taxi'),
               subtitle: _subtitle,
-              color: ListingPalette.coral.page,
+              color: DesignColors.scaffold,
               child: list,
             ),
           ),
@@ -155,28 +155,31 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
       );
     }
     return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
-      body: KitStatusBar(
-        lightIcons: false,
-        child: SafeArea(bottom: false, child: list),
+      backgroundColor: DesignColors.scaffold,
+      resizeToAvoidBottomInset: false,
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+        child: Column(
+          children: [
+            Obx(() => PlainHeader(title: TaxiSearchStrings.pageTitle, subtitle: _subtitle, onBack: () => Get.back())),
+            Expanded(child: list),
+            PinnedBar(children: [SearchTaxisButton(onPressed: _submitPinned, padded: false)]),
+          ],
+        ),
       ),
     );
+  }
+
+  void _submitPinned() {
+    _ctrl.submit();
+    if (_ctrl.toError.value != null && _scroll.hasClients) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
   }
 
   String get _subtitle {
     final far = _ctrl.header.value?.farAway ?? false;
     return far ? 'Find the nearest taxis' : 'Taxis near you';
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    if (widget.root) return _buildSelectors();
-    return Obx(() => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TopBar3D(tone: _tone, title: 'Taxi', subtitle: _subtitle, onBack: () => Get.back()),
-            _buildSelectors(),
-          ],
-        ));
   }
 
   Widget _buildSelectors() {
@@ -190,7 +193,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
           final err = _ctrl.toError.value;
           NearbyCentreController.to.centreVersion.value;
           return Padding(
-            padding: EdgeInsets.only(top: DS.gv(24)),
+            padding: EdgeInsets.only(top: DS.gv(widget.root ? 24 : 12)),
             child: TaxiSearchCard(
               fromLabel: _ctrl.fromName,
               toLabel: t?.name,
@@ -207,7 +210,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
             ),
           );
         }),
-        SearchTaxisButton(onPressed: _ctrl.submit),
+        if (widget.root) SearchTaxisButton(onPressed: _ctrl.submit),
       ],
     );
   }
@@ -262,6 +265,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
         key: ValueKey('${f.id}-$index'),
         index: index,
         child: TaxiCard(
+          plain: true,
           item: f.item,
           onOpen: () => _open(f),
           distance: f.distance,
@@ -279,35 +283,8 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
     final head = [t.locality, fare].where((e) => e.isNotEmpty).join(' · ');
     final dist = d == null ? '' : TaxiCard.labelFor(d);
     final road = d != null && d.isFar ? NearbyStrings.byRoad : '';
-    String join(List<String> parts, String sep) => parts.where((e) => e.isNotEmpty).join(sep);
-    final tail = join([dist, road], '. ');
-    final options = [
-      join([head, dist, road], '\n'),
-      join([head, tail], '\n'),
-      join([head, tail], ' · '),
-    ];
-    for (final s in options) {
-      if (_heroSubLines(s) <= _heroSubMaxLines) return s;
-    }
-    return options.last;
-  }
-
-  static const int _heroSubMaxLines = 8;
-
-  // Same width and style as the WorkoutCard subtitle beside its arrow.
-  int _heroSubLines(String s) {
-    final w = MediaQuery.sizeOf(context).width;
-    final art = DS.s(w < 340 ? 88.0 : 104.0);
-    final width = w - DS.s(36) - DS.s(44) - (art - DS.s(8) > DS.s(80) ? art - DS.s(8) : DS.s(80));
-    if (width <= 0) return 0;
-    final tp = TextPainter(
-      text: TextSpan(text: s, style: Ink3D.text(13, FontWeight.w400, Ink3D.title, height: 1.35)),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: width);
-    final n = tp.computeLineMetrics().length;
-    tp.dispose();
-    return n;
+    final tail = [dist, road].where((e) => e.isNotEmpty).join('. ');
+    return [head, tail].where((e) => e.isNotEmpty).join('\n');
   }
 
   static String _keep(String s) => s.trim().replaceAll(' ', ' ');
@@ -334,15 +311,12 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
       key: ValueKey('${f.id}-hero'),
       index: 0,
       child: Padding(
-        padding: EdgeInsets.only(top: DS.gv(24), bottom: DS.gv(4)),
-        child: WorkoutCard(
-          tone: _tone,
-          art: TaxiVehicleIcon.assetFor(t.vehicleTypeName),
+        padding: EdgeInsets.only(bottom: DS.gv(4)),
+        child: TaxiFeaturedCard(
+          item: t,
           eyebrow: _heroEyebrow(t),
-          title: t.driverName,
           subtitle: _heroSub(f),
           chips: _heroChips(f),
-          trailing: WorkoutTrailing.arrow,
           onTap: () => _open(f),
         ),
       ),
@@ -350,8 +324,8 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
   }
 
   Widget _stateBox({required bool error}) => error
-      ? NearbyError(onRetry: _ctrl.retry, tone: ListingTone.coral)
-      : NearbyEmpty(title: NearbyStrings.taxisEmptyTitle, body: NearbyStrings.taxisEmptyBody, tone: ListingTone.coral);
+      ? NearbyError(onRetry: _ctrl.retry, tone: ListingTone.indigo)
+      : NearbyEmpty(title: NearbyStrings.taxisEmptyTitle, body: NearbyStrings.taxisEmptyBody, tone: ListingTone.indigo);
 
   Widget _buildBody() {
     return Obx(() {
@@ -376,7 +350,7 @@ class _TaxiListScreenV2State extends State<TaxiListScreenV2> {
   Widget _buildSkeleton() {
     return SliverList.builder(
       itemCount: 4,
-      itemBuilder: (_, _) => const TaxiCardSkeleton(),
+      itemBuilder: (_, _) => const TaxiCardSkeleton(plain: true),
     );
   }
 

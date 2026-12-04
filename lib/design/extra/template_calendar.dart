@@ -233,7 +233,11 @@ class TemplateCalendarGrid extends StatelessWidget {
     this.tone,
     this.allowJump = true,
     this.stacked = false,
+    this.today,
   });
+
+  /// The ringed day; null = the device date.
+  final DateTime? today;
 
   final DateTime? start;
   final DateTime? end;
@@ -263,9 +267,11 @@ class TemplateCalendarGrid extends StatelessWidget {
           onChange: onChange,
         ),
         tone: tone ?? listingToneOf(KitTone.brand),
+        today: today,
       );
     }
     return _CalendarGrid(
+      today: today,
       start: s,
       end: single ? s : (end == null ? null : _day(end!)),
       min: min == null ? null : _day(min!),
@@ -288,9 +294,11 @@ class _CalendarGrid extends StatefulWidget {
     required this.tone,
     required this.onChange,
     this.allowJump = true,
+    this.today,
   });
 
   final bool allowJump;
+  final DateTime? today;
 
   final DateTime? start;
   final DateTime? end;
@@ -424,7 +432,7 @@ class _CalendarGridState extends State<_CalendarGrid> {
     final rules = _rules;
     final tone = widget.tone;
     final accent = tone.g2;
-    final today = _day(DateTime.now());
+    final today = _day(widget.today ?? DateTime.now());
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -630,7 +638,9 @@ Widget _dayCell(_RangeRules rules, ListingTone tone, DateTime d, DateTime today,
 }
 
 class _StackedCalendar extends StatelessWidget {
-  const _StackedCalendar({required this.rules, required this.tone});
+  const _StackedCalendar({required this.rules, required this.tone, this.today});
+
+  final DateTime? today;
 
   final _RangeRules rules;
   final ListingTone tone;
@@ -651,7 +661,7 @@ class _StackedCalendar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = _day(DateTime.now());
+    final today = _day(this.today ?? DateTime.now());
     final first = _first;
     return Column(
       children: [

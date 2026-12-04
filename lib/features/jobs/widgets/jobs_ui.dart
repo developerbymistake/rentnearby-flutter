@@ -198,13 +198,16 @@ Future<int?> showJobsOptionSheet(
   required List<String> labels,
   required int selectedIndex,
   String art = ListingArt.clipboard,
+  bool large = false,
 }) {
   return Sheet3D.show<int>(
     context,
     builder: (ctx) => Sheet3D(
       tone: JobsUi.look,
-      art: art,
+      art: large ? null : art,
       title: title,
+      centerTitle: !large,
+      largeTitle: large,
       size: SheetSize.list,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

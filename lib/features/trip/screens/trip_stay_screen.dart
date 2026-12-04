@@ -31,7 +31,7 @@ import '../widgets/trip_status.dart';
 import '../widgets/trip_stay_row.dart';
 import 'trip_stay_enquiry_sheet.dart';
 
-/// Find stay (frames 14g CASE A, 14i CASE B) in the Stays green theme with the tent: the city's stays ranked by the
+/// Find stay (frames 14g CASE A, 14i CASE B) with the tent: the city's stays ranked by the
 /// centre or by the plan's places, the existing stay card (Call, Ask) and "Night by night". Args: `{tripId, split?,
 /// nearLat?, nearLng?}`.
 class TripStayScreen extends StatefulWidget {
@@ -326,6 +326,7 @@ class _TripStayScreenState extends State<TripStayScreen> {
     return CreateFlowScaffold(
       tone: _tone,
       title: TravelStrings.findStay,
+      largeHeader: true,
       trailing: t == null ? null : _repliesButton(t),
       question: t == null
           ? null

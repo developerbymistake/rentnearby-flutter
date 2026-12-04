@@ -9,7 +9,7 @@ import 'package:bakhli/features/explore/home/explore_plans_list_controller.dart'
 import 'package:bakhli/features/explore/home/explore_plans_list_screen.dart';
 import 'package:bakhli/features/outings/controllers/outing_feed_controller.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
-import 'package:bakhli/features/outings/feed/feed_card.dart';
+import 'package:bakhli/features/outings/list/outing_cover_card.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
@@ -110,21 +110,19 @@ void main() {
   }
 
   group('E-L0 / E-L1 screen', () {
-    testWidgets('title, one column of cover-190 cards, no chips; tap opens the plan page', (t) async {
+    testWidgets('title, one column of cover cards, no filter chips; tap opens the plan page', (t) async {
       kit.transport.when('GET', OutingPaths.feed, (_) => envelope(feedPageJson(['a1', 'a2', 'a3'])));
       await pumpList(t, ExplorePlansMode.trending);
       expect(find.text('Trending Plans'), findsOneWidget);
-      expect(find.byType(FeedCard), findsWidgets);
-      final card = t.widget<FeedCard>(find.byType(FeedCard).first);
-      expect(card.coverHeight, DS.s(190));
+      expect(find.byType(PlanListCard), findsWidgets);
       expect(find.byType(ChoicePill), findsNothing);
       final a = t.getRect(find.byKey(ExplorePlansListScreen.cardKey('a1')));
       final b = t.getRect(find.byKey(ExplorePlansListScreen.cardKey('a2')));
-      expect(t.widget(find.byKey(ExplorePlansListScreen.cardKey('a1'))), isA<FeedCard>());
+      expect(t.widget(find.byKey(ExplorePlansListScreen.cardKey('a1'))), isA<PlanListCard>());
       expect(a.left, b.left);
       expect(a.width, b.width);
       expect(b.top, greaterThan(a.bottom));
-      expect(b.top - a.bottom, moreOrLessEquals(DS.gv(17), epsilon: 0.5));
+      expect(b.top - a.bottom, moreOrLessEquals(DS.gv(12), epsilon: 0.5));
       await t.tap(find.byKey(ExplorePlansListScreen.cardKey('a1')));
       await settle(t);
       expect(exploreVisited, [OutingRouteNames.page]);
@@ -156,7 +154,7 @@ void main() {
       await pumpList(t, ExplorePlansMode.upcoming);
       expect(find.text('Upcoming Plans'), findsOneWidget);
       expect(find.text('No upcoming plans yet'), findsOneWidget);
-      expect(find.byType(FeedCard), findsNothing);
+      expect(find.byType(PlanListCard), findsNothing);
       expect(find.byType(StateCard), findsNothing);
       expect(find.byType(SkeletonBox), findsNothing);
       await drain(t);

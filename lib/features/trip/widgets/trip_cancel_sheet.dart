@@ -71,7 +71,8 @@ class _CancelBodyState extends State<_CancelBody> {
   Widget build(BuildContext context) {
     final e = widget.enquiry;
     final owner = widget.ownerSide;
-    final tone = e.isTaxi ? ListingTone.coral : ListingTone.forest;
+    final tone = e.isTaxi ? ListingTone.coral : (owner ? ListingTone.forest : ListingTone.indigo);
+    final stay = !owner && !e.isTaxi;
     final who = owner ? (e.traveller.name ?? '') : e.listingName;
     final total = e.isTaxi ? (e.taxi?.agreedFare ?? e.agreedTotal) : e.agreedTotal;
     final a = e.checkIn;
@@ -79,7 +80,8 @@ class _CancelBodyState extends State<_CancelBody> {
     final dates = e.isTaxi || a == null || b == null ? e.datesLabel : TripFormat.dayMonthRange(a, b);
     return TripSheetFrame(
       tone: tone,
-      art: ListingArt.calendar,
+      large: stay,
+      art: stay ? null : ListingArt.calendar,
       size: owner ? SheetSize.confirm : SheetSize.hug,
       title: TripStrings.cancelBookingQuestion,
       description: owner ? TripStrings.cancelGuestTold : (e.isTaxi ? TripStrings.cancelDriverTold : TripStrings.cancelHostTold),
@@ -94,12 +96,18 @@ class _CancelBodyState extends State<_CancelBody> {
         ],
       ),
       children: [
-        ReplySummaryStrip(
-          tone: tone,
-          title: who.isEmpty ? e.listingName : who,
-          subtitle: [if (dates.isNotEmpty) dates, e.countLabel].join(' · '),
-          value: total != null && total > 0 ? BrowseItem.inr(total) : '',
-        ),
+        if (stay)
+          TripSheetBox(children: [
+            TripNameRow(name: who.isEmpty ? e.listingName : who, value: [if (dates.isNotEmpty) dates, e.countLabel].join(' · ')),
+            if (total != null && total > 0) KeyValueRow(label: TripStrings.total, value: BrowseItem.inr(total), divider: false),
+          ])
+        else
+          ReplySummaryStrip(
+            tone: tone,
+            title: who.isEmpty ? e.listingName : who,
+            subtitle: [if (dates.isNotEmpty) dates, e.countLabel].join(' · '),
+            value: total != null && total > 0 ? BrowseItem.inr(total) : '',
+          ),
         if (owner)
           PillField(
             tone: tone,

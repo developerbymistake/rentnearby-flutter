@@ -889,8 +889,9 @@ class _EditNameSheetState extends State<_EditNameSheet> {
 }
 
 class _DeleteAccountDialog extends StatefulWidget {
-  const _DeleteAccountDialog({required this.onConfirm, required this.onCancel});
+  const _DeleteAccountDialog({required this.onConfirm, required this.onCancel, this.seeker = false});
 
+  final bool seeker;
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
 
@@ -925,7 +926,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       RepliesEntrance(
         child: _ProfileSheet(
           tone: _ProfileScreenState._bad,
-          art: ListingArt.clipboard,
+          art: widget.seeker ? null : ListingArt.clipboard,
+          linkSecondary: widget.seeker,
           title: 'Delete Account',
           dialog: true,
           primaryLabel: 'Delete Account',
@@ -938,11 +940,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               Gap.v(12),
               Container(
                 width: double.infinity,
-                padding: DS.sym(h: 16, v: 12),
-                decoration: BoxDecoration(color: _ProfileScreenState._bad.tint, borderRadius: DS.circular(16)),
+                padding: widget.seeker ? null : DS.sym(h: 16, v: 12),
+                decoration: widget.seeker ? null : BoxDecoration(color: _ProfileScreenState._bad.tint, borderRadius: DS.circular(16)),
                 child: Text(
                   'This will permanently delete your account, listings, photos and plan. This cannot be undone.',
-                  style: Ink3D.text(13, FontWeight.w500, _ProfileScreenState._bad.text, height: 1.5, letterSpacing: 0),
+                  textAlign: widget.seeker ? TextAlign.center : null,
+                  style: widget.seeker
+                      ? Ink3D.text(15, FontWeight.w400, Ink3D.copy, height: 1.45, letterSpacing: 0)
+                      : Ink3D.text(13, FontWeight.w500, _ProfileScreenState._bad.text, height: 1.5, letterSpacing: 0),
                 ),
               ),
               if (_paidTimeLeft) ...[
@@ -1030,10 +1035,11 @@ class _ProfileSheet extends StatelessWidget {
     this.dialog = false,
     this.primaryLoading = false,
     this.closeEnabled = true,
+    this.linkSecondary = false,
   });
 
   final ListingTone tone;
-  final String art;
+  final String? art;
   final String title;
   final String body;
   final Widget? extra;
@@ -1044,6 +1050,7 @@ class _ProfileSheet extends StatelessWidget {
   final bool dialog;
   final bool primaryLoading;
   final bool closeEnabled;
+  final bool linkSecondary;
 
   static double get _artRoom => DS.s(56);
   static const BorderRadius _primaryRadius = BorderRadius.all(Radius.circular(20));
@@ -1075,7 +1082,9 @@ class _ProfileSheet extends StatelessWidget {
                             ? null
                             : [BoxShadow(color: tone.haloBase.withValues(alpha: Alpha.half), offset: DS.shadowOffset(const Offset(1.1, 6)), blurRadius: DS.shadowBlur(14))],
                       )
-                    : BoxDecoration(color: DesignColors.onPrimary, borderRadius: DS.circular(18), boxShadow: DS.shadows(Ink3D.softShadow)),
+                    : linkSecondary
+                        ? null
+                        : BoxDecoration(color: DesignColors.onPrimary, borderRadius: DS.circular(18), boxShadow: DS.shadows(Ink3D.softShadow)),
                 child: loading
                     ? SizedBox.square(
                         dimension: DS.s(22),
@@ -1084,7 +1093,7 @@ class _ProfileSheet extends StatelessWidget {
                     : Text(label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Ink3D.text(primary ? 17 : 16, FontWeight.w700, primary ? DesignColors.onPrimary : tone.text)),
+                        style: Ink3D.text(primary ? 17 : 16, FontWeight.w700, primary ? DesignColors.onPrimary : linkSecondary ? DesignColors.brandNavy : tone.text)),
               ),
             ),
           ),
@@ -1102,7 +1111,7 @@ class _ProfileSheet extends StatelessWidget {
       alignment: Alignment.topCenter,
       children: [
         Padding(
-          padding: EdgeInsets.only(top: _artRoom),
+          padding: art == null ? EdgeInsets.zero : EdgeInsets.only(top: _artRoom),
           child: Container(
             width: double.infinity,
             decoration: BoxDecoration(
@@ -1113,7 +1122,7 @@ class _ProfileSheet extends StatelessWidget {
             child: Material(
               type: MaterialType.transparency,
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(DS.s(22), DS.s(66), DS.s(22), DS.s(22) + bottom),
+                padding: EdgeInsets.fromLTRB(DS.s(22), DS.s(art == null ? 24 : 66), DS.s(22), DS.s(22) + bottom),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: DS.s(520)),
@@ -1146,15 +1155,15 @@ class _ProfileSheet extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
+        if (art != null) Positioned(
           top: 0,
           child: IgnorePointer(
             child: ExcludeSemantics(
-              child: Art3D(asset: art, size: 104, halo: 112, haloColor: tone.haloBase.withValues(alpha: Alpha.v18), shadowAlpha: 0.3),
+              child: Art3D(asset: art!, size: 104, halo: 112, haloColor: tone.haloBase.withValues(alpha: Alpha.v18), shadowAlpha: 0.3),
             ),
           ),
         ),
-        if (!dialog) Positioned(top: _artRoom + DS.s(12), right: DS.s(12), child: SheetCloseButton(enabled: closeEnabled)),
+        if (!dialog) Positioned(top: (art == null ? 0 : _artRoom) + DS.s(12), right: DS.s(12), child: SheetCloseButton(enabled: closeEnabled)),
       ],
     );
   }

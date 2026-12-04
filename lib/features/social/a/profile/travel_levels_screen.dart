@@ -28,7 +28,7 @@ class _TravelLevelsScreenState extends State<TravelLevelsScreen> {
     final c = SocialMeController.maybe;
     return BuddyPage(
       title: SocialStrings.travelLevelsTitle,
-      subtitle: SocialStrings.travelLevelsSub,
+      header: const PlainHeader(title: SocialStrings.travelLevelsTitle, subtitle: SocialStrings.travelLevelsSub),
       body: c == null ? _body(0, 0) : Obx(() {
         final p = c.me.value?.profile;
         if (p == null && c.loading.value) {

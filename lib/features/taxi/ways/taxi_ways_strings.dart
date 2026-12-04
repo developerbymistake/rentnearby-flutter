@@ -11,7 +11,7 @@ class TaxiWaysStrings {
   static const String estimateShort = 'estimate';
   static const String onTheWayHeader = 'On the way';
   static const String onTheWayBody = 'Estimated. Driver confirms the fare.';
-  static String going(String from, String to) => 'Going $from to $to, passes through your stretch';
+  static String going(String from, String to) => 'Going $from to $to';
   static String dateChip(DateTime d) => TripFormat.shortDate(d);
   static String peopleChip(int n) => '$n people';
   static String people(int n) => n == 1 ? '1 person' : '$n people';

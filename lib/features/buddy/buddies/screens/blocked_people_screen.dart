@@ -47,8 +47,7 @@ class _BlockedPeopleScreenState extends State<BlockedPeopleScreen> {
           final total = _c.count.value > _c.items.length ? _c.count.value : _c.items.length;
           return BuddyPage(
             title: BuddiesStrings.blockedTitle,
-            subtitle: ready && !empty ? BuddiesStrings.people(total) : null,
-            onBack: Get.back,
+            header: PlainHeader(title: BuddiesStrings.blockedTitle, subtitle: ready && !empty ? BuddiesStrings.people(total) : null, onBack: Get.back),
             body: switch (_c.state.value) {
               BuddyListState.loading => Padding(padding: EdgeInsets.only(top: DS.s(24)), child: const BuddyListSkeleton()),
               BuddyListState.failed => BuddyLoadFailed(onRetry: _c.load),
@@ -57,7 +56,7 @@ class _BlockedPeopleScreenState extends State<BlockedPeopleScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PersonListCard(
-                      margin: DS.insets(l: 18, t: 24, r: 18),
+                      margin: DS.insets(l: 18, t: 14, r: 18),
                       children: [
                         for (final p in _c.items)
                           PersonRow(
@@ -70,7 +69,7 @@ class _BlockedPeopleScreenState extends State<BlockedPeopleScreen> {
                       ],
                     ),
                     if (_c.loadingMore.value) Padding(padding: EdgeInsets.only(top: DS.s(12)), child: const BuddyListSkeleton()),
-                    NoteBanner(art: BuddyArt.shield, text: BuddiesStrings.blockedNote, tone: NoteTone.teal, margin: DS.insets(l: 18, t: 28, r: 18)),
+                    NoteBanner(art: BuddyArt.shield, text: BuddiesStrings.blockedNote, tone: NoteTone.indigo, margin: DS.insets(l: 18, t: 18, r: 18)),
                   ],
                 ),
             },

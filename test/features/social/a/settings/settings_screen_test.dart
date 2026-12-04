@@ -78,6 +78,7 @@ void main() {
     }
     expect(find.textContaining('ollow'), findsNothing);
     expect(find.textContaining('uddies'), findsNothing);
+    expect(find.byType(PlainHeader), findsOneWidget);
     await drain(t);
   });
 
@@ -215,6 +216,7 @@ void main() {
     await t.tap(find.byKey(SettingsScreen.visibilityKey));
     await settle(t);
     expect(find.text(SettingsStrings.friendsProfileLine), findsOneWidget);
+    expect(find.byType(BigOptionRow), findsNWidgets(2));
     await t.tap(find.byKey(ValueSheet.optionKey(SettingsStrings.friendsOnly)));
     await t.tap(find.byKey(ValueSheet.saveKey));
     await settle(t);

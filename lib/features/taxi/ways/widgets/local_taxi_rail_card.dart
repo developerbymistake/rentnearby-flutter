@@ -28,7 +28,7 @@ class LocalTaxiRailCard extends StatelessWidget {
       if (seats != null) '${TaxiOptionSets.seatsLabel(seats)} seats',
     ].join(' · ');
     return JourneyRailCard3D(
-      tone: ListingTone.list(ListingTone.coral, index),
+      tone: ListingTone.list(ListingTone.indigo, index),
       art: JourneyArt.forVehicle(item.vehicleTypeName, seats),
       title: item.driverName,
       lines: [TaxiWaysStrings.localTag, if (facts.isNotEmpty) facts],

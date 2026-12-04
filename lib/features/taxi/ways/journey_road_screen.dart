@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_journeys.dart';
 import '../../../config/app_insets.dart';
+import '../guest/taxi_card.dart';
 import 'journey_plan_controller.dart';
 import 'journey_plan_screen.dart';
 import 'models/taxi_ways_models.dart';
@@ -67,9 +68,9 @@ class _JourneyRoadScreenState extends State<JourneyRoadScreen> with TickerProvid
     final c = _c;
     if (c == null) {
       return Scaffold(
-        backgroundColor: ListingPalette.coral.page,
+        backgroundColor: DesignColors.scaffold,
         body: Column(children: [
-          TemplateEntrance(animation: templateInterval(_ac, 0, 2), animationController: _ac, offset: 0, child: JourneyPlanScreen.header(context, title: TaxiWaysStrings.onTheRoad, art: ListingArt.worldMap)),
+          TemplateEntrance(animation: templateInterval(_ac, 0, 2), animationController: _ac, offset: 0, child: JourneyPlanScreen.header(context, title: TaxiWaysStrings.onTheRoad)),
           Expanded(child: JourneyPlanScreen.invalidBody(_raw)),
         ]),
       );
@@ -80,10 +81,12 @@ class _JourneyRoadScreenState extends State<JourneyRoadScreen> with TickerProvid
         if (!didPop) _close();
       },
       child: Scaffold(
-        backgroundColor: ListingPalette.coral.page,
-        body: Obx(() {
-          final plan = c.plan.value;
-          return Column(children: [
+        backgroundColor: DesignColors.scaffold,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: Obx(() {
+            final plan = c.plan.value;
+            return Column(children: [
             TemplateEntrance(
               animation: templateInterval(_ac, 0, 2),
               animationController: _ac,
@@ -91,15 +94,15 @@ class _JourneyRoadScreenState extends State<JourneyRoadScreen> with TickerProvid
               child: JourneyPlanScreen.header(
                 context,
                 title: TaxiWaysStrings.onTheRoad,
-                art: ListingArt.worldMap,
                 subtitle: plan.legs.isEmpty
                     ? TaxiWaysStrings.subtitle(c.args.from.name, c.args.to.name)
                     : '${TaxiWaysStrings.subtitle(plan.from.name, plan.to.name)} · ${TaxiWaysStrings.carsCount(plan.carHires)}',
               ),
             ),
             Expanded(child: _body(context, c, plan)),
-          ]);
-        }),
+            ]);
+          }),
+        ),
       ),
     );
   }
@@ -193,28 +196,56 @@ class _JourneyRoadScreenState extends State<JourneyRoadScreen> with TickerProvid
 
   List<Widget> _legCard(BuildContext context, JourneyPlanController c, WayLeg leg, WayDriver d, int i, int count) {
     final seats = TripStringsA6.legSeats(leg);
+    final line = Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0, height: 1.4);
+    final callLabel = TaxiWaysStrings.callName(d.driverName);
     return [
-      JourneySlimCard3D(
-        tone: JourneyRail.toneFor(leg.index),
-        art: JourneyArt.forVehicle(d.vehicleTypeName, d.seats),
-        tag: count > 1 ? TaxiWaysStrings.carOf(i + 1, count) : null,
-        title: d.driverName,
-        subtitle: [
-          JourneyDriverCard.vehicleLine(d),
-          [JourneyDriverCard.fareText(d), TaxiWaysStrings.toPlace(leg.to.name)].where((e) => e.isNotEmpty).join(' · '),
-          ?seats,
-        ],
+      TaxiLegFrame(
+        color: JourneyRail.toneFor(leg.index).g1,
+        margin: DS.gapInsets(l: 18, t: 10, r: 18),
         picked: _selected == leg.index,
         onTap: () => _select(leg.index),
-        callTooltip: TaxiWaysStrings.callName(d.driverName),
-        onCall: () => JourneyDriverCard.call(d),
         semanticsLabel: '${d.driverName}, ${TaxiWaysStrings.subtitle(leg.from.name, leg.to.name)}',
+        child: Row(
+          children: [
+            TaxiArtTile(url: d.displayPhotoUrl, art: JourneyArt.forVehicle(d.vehicleTypeName, d.seats)),
+            Gap.h(12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (count > 1) Text(TaxiWaysStrings.carOf(i + 1, count).toUpperCase(), style: Ink3D.text(11, FontWeight.w700, Ink3D.grey, letterSpacing: 0.4)),
+                  Text(d.driverName, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                  Text(JourneyDriverCard.vehicleLine(d), style: line),
+                  Text([JourneyDriverCard.fareText(d), TaxiWaysStrings.toPlace(leg.to.name)].where((e) => e.isNotEmpty).join(' · '), style: line),
+                  if (seats != null) Text(seats, style: line),
+                ],
+              ),
+            ),
+            Gap.h(8),
+            Tooltip(
+              message: callLabel,
+              excludeFromSemantics: true,
+              child: Tap3D(
+                onTap: () => JourneyDriverCard.call(d),
+                label: callLabel,
+                exclude: true,
+                child: Container(
+                  width: DS.s(44),
+                  height: DS.s(44),
+                  decoration: BoxDecoration(color: ListingPalette.indigo.button, shape: BoxShape.circle),
+                  child: Icon(Icons.call_rounded, size: DS.s(20), color: ListingPalette.indigo.text),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
       if (leg.otherCount > 0)
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
-            padding: EdgeInsets.only(right: DS.s(16)),
+            padding: DS.insets(t: 6, r: 18),
             child: JourneyChip3D(label: '${TaxiWaysStrings.otherDrivers(leg.otherCount)} ›', onTap: () => c.changeDriver(context, leg)),
           ),
         ),

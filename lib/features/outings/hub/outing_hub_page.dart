@@ -8,17 +8,17 @@ import '../../../widgets/empty_section_line.dart';
 import '../../plan_limits/locked_items_banner.dart';
 import '../../trip/trip_strings_hub.dart';
 import '../../trip/widgets/hub/hub_art.dart';
-import '../../trip/widgets/hub/hub_header.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import '../controllers/my_outings_controller.dart';
 import '../list/outing_cards.dart';
+import '../list/outing_cover_card.dart';
 import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_nav.dart';
 import '../outing_strings.dart';
 import '../page/page_seams.dart';
 
-/// Plans page (WHERE TO NEXT?) and Events page (CREATE EVENT): start card, strip, locked banner, manage block of one kind.
+/// Plans hub and Events hub: plain header, start card, strip, locked banner, manage block of one kind.
 class OutingHubPage extends StatefulWidget {
   const OutingHubPage({super.key, required this.kind, this.controller});
 
@@ -122,21 +122,16 @@ class _OutingHubPageState extends State<OutingHubPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverToBoxAdapter(
-                      child: SafeArea(
-                        bottom: false,
-                        child: HubHeader(
-                          title: OutingStrings.tripsHeader,
-                          lead: OutingStrings.tripsHeaderKicker,
-                          back: true,
-                          minHeight: 96,
-                          titleTop: 20,
-                          onBack: () => Navigator.of(context).maybePop(),
-                        ),
+                      child: PlainHeader(
+                        title: OutingStrings.tripsHeader,
+                        subtitle: OutingStrings.tripsHeaderKicker,
+                        trailing: const ExcludeSemantics(child: Art3D(asset: ListingArt.luggage, size: 52)),
+                        onBack: () => Navigator.of(context).maybePop(),
                       ),
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: DS.gapInsets(l: 20, t: 14, r: 20),
+                        padding: DS.gapInsets(l: 18, t: 14, r: 18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
@@ -172,23 +167,20 @@ class _OutingHubPageState extends State<OutingHubPage> {
   Widget _startCard() => Obx(() {
         final short = _tabs.any((t) => _items(t).isNotEmpty);
         return _event
-            ? CreateHeroCard(
+            ? _StartCard(
                 key: OutingHubPage.startCardKey,
                 tone: OutingLook.event,
                 title: OutingStrings.eventCardTitle,
                 line: short ? OutingStrings.eventCardLineShort : OutingStrings.eventCardLine,
                 art: ListingArt.ferrisWheel,
-                actionLabel: OutingStrings.start,
-                notch: OutingLook.cardNotch,
                 onTap: _create,
               )
-            : CreateHeroCard(
+            : _StartCard(
                 key: OutingHubPage.startCardKey,
                 tone: OutingLook.plan,
                 title: OutingStrings.planCardTitle,
                 line: short ? OutingStrings.planCardLineShort : OutingStrings.planCardLine,
                 art: HubArt.travelingCouple,
-                actionLabel: OutingStrings.start,
                 onTap: _create,
               );
       });
@@ -211,7 +203,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
             SliverToBoxAdapter(child: _title()),
             if (all.any((l) => l.offline.value))
               SliverToBoxAdapter(
-                child: DisclaimerBanner(key: OutingHubPage.offlineKey, text: OutingStrings.offlineAction, margin: DS.gapInsets(l: 20, b: 12, r: 20)),
+                child: DisclaimerBanner(key: OutingHubPage.offlineKey, text: OutingStrings.offlineAction, margin: DS.gapInsets(l: 18, b: 12, r: 18)),
               ),
             SliverToBoxAdapter(
               child: ToneSegmentControl(
@@ -219,7 +211,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
                 labels: [for (final t in _tabs) _label(t)],
                 selected: _tabs.indexOf(tab),
                 tone: OutingLook.tone(_kind),
-                margin: DS.gapInsets(l: 20, r: 20),
+                margin: DS.gapInsets(l: 18, r: 18),
                 onTap: (i) => _select(_tabs[i]),
               ),
             ),
@@ -244,7 +236,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
       };
 
   Widget _title() => Padding(
-        padding: DS.gapInsets(l: 22, t: 22, r: 22, b: 12),
+        padding: DS.gapInsets(l: 20, t: 18, r: 20, b: 10),
         child: Semantics(
           header: true,
           child: Text(
@@ -258,17 +250,17 @@ class _OutingHubPageState extends State<OutingHubPage> {
 
   Widget _error() => Padding(
         key: OutingHubPage.errorKey,
-        padding: DS.gapInsets(l: 20, t: 22, r: 20),
+        padding: DS.gapInsets(l: 18, t: 22, r: 18),
         child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _refresh, padding: EdgeInsets.zero),
       );
 
-  Widget _emptyLine(String text) => EmptySectionLine(text, padding: DS.gapInsets(l: 22, t: 8, r: 22, b: 4));
+  Widget _emptyLine(String text) => EmptySectionLine(text, padding: DS.gapInsets(l: 20, t: 8, r: 20, b: 4));
 
   Widget _loading() => Padding(
         key: OutingHubPage.loadingKey,
-        padding: DS.gapInsets(l: 20, t: 22, r: 20),
+        padding: DS.gapInsets(l: 18, t: 22, r: 18),
         child: Column(children: [
-          for (var i = 0; i < 2; i++) ...[if (i > 0) Gap.v(16), SkeletonBox(height: DS.s(112), borderRadius: OutingLook.cardRadius())],
+          for (var i = 0; i < 2; i++) ...[if (i > 0) Gap.v(14), SkeletonBox(height: DS.s(190), borderRadius: DS.circular(OutingCardCover.radius))],
         ]),
       );
 
@@ -289,7 +281,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
   Widget _groupLabel(String text, Key key) => SliverToBoxAdapter(
         child: Padding(
           key: key,
-          padding: DS.gapInsets(l: 22, t: 22, r: 22, b: 2),
+          padding: DS.gapInsets(l: 20, t: 18, r: 20, b: 2),
           child: Semantics(header: true, child: Text(text, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
         ),
       );
@@ -303,10 +295,66 @@ class _OutingHubPageState extends State<OutingHubPage> {
             final o = items[i];
             return Padding(
               key: OutingHubPage.cardKey(o.tripId),
-              padding: OutingListCard.ownsMargin(o) ? EdgeInsets.zero : DS.gapInsets(l: 20, t: 14, r: 20),
+              padding: OutingListCard.ownsMargin(o) ? EdgeInsets.zero : DS.gapInsets(l: 18, t: 12, r: 18),
               child: OutingListCard(outing: o, onTap: () => _open(o, tab)),
             );
           },
+        ),
+      );
+}
+
+/// "Plan a trip" / "Create an event": the whole card is one tap.
+class _StartCard extends StatelessWidget {
+  const _StartCard({super.key, required this.tone, required this.title, required this.line, required this.art, required this.onTap});
+
+  final ListingTone tone;
+  final String title;
+  final String line;
+  final String art;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: '$title. $line',
+        excludeSemantics: true,
+        child: Tap3D(
+          onTap: onTap,
+          child: Container(
+            padding: DS.sym(h: 16, v: 18),
+            decoration: BoxDecoration(
+              gradient: tone.gradient,
+              borderRadius: DS.circular(26),
+              boxShadow: DS.shadows([BoxShadow(color: tone.g2.withValues(alpha: Alpha.v28), offset: const Offset(0, 8), blurRadius: 16)]),
+            ),
+            child: Row(
+              children: [
+                Art3D(asset: art, size: 96),
+                Gap.h(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(title, maxLines: 1, softWrap: false, style: Ink3D.text(21, FontWeight.w700, Colors.white, letterSpacing: 0)),
+                      ),
+                      Gap.v(3),
+                      Text(line, style: Ink3D.text(13, FontWeight.w400, Colors.white, height: 1.45, letterSpacing: 0)),
+                      Gap.v(10),
+                      Container(
+                        padding: DS.sym(h: 22, v: 8),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(20)),
+                        child: Text(OutingStrings.start, style: Ink3D.text(13, FontWeight.w700, tone.text, letterSpacing: 0)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
 }

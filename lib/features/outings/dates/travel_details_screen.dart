@@ -62,6 +62,7 @@ class _TravelDetailsRouteState extends State<TravelDetailsRoute> {
     final f = _failure;
     return CreateFlowScaffold(
       tone: tone,
+      largeHeader: widget.purpose == TravelPurpose.stay,
       title: TravelDetailsScreen.titleOf(widget.purpose),
       body: Center(
         child: f == null
@@ -121,6 +122,9 @@ class _TravelDetailsScreenState extends State<TravelDetailsScreen> {
   bool get _event => _t.isEvent;
 
   bool get _showPeople => !_taxi;
+
+  /// Find stay's own look: big header and the red * on what Continue needs.
+  bool get _stay => widget.purpose == TravelPurpose.stay;
 
   bool get _showDates => !_event;
 
@@ -219,6 +223,7 @@ class _TravelDetailsScreenState extends State<TravelDetailsScreen> {
     final rough = _t.rough;
     return CreateFlowScaffold(
       tone: _tone,
+      largeHeader: _stay,
       title: TravelDetailsScreen.titleOf(widget.purpose),
       onBack: () => Get.back<bool>(result: false),
       question: _question(),
@@ -229,13 +234,26 @@ class _TravelDetailsScreenState extends State<TravelDetailsScreen> {
             Gap.v(14),
           ],
           if (_showDates) ...[
-            DateFieldPill(
-              key: TravelDetailsScreen.dateFieldKey,
-              tone: _tone,
-              value: _start == null ? null : TravelStrings.range(_start, _end),
-              hint: OutingStrings.selectTravelDates,
-              onTap: _saving ? () {} : _pickRange,
-            ),
+            if (_stay)
+              PillPickerField(
+                key: TravelDetailsScreen.dateFieldKey,
+                tone: _tone,
+                label: OutingStrings.dates,
+                requiredMark: true,
+                value: _start == null ? null : TravelStrings.range(_start, _end),
+                hint: OutingStrings.selectTravelDates,
+                leadingArt: ListingArt.calendar,
+                raised: true,
+                onTap: _saving ? () {} : _pickRange,
+              )
+            else
+              DateFieldPill(
+                key: TravelDetailsScreen.dateFieldKey,
+                tone: _tone,
+                value: _start == null ? null : TravelStrings.range(_start, _end),
+                hint: OutingStrings.selectTravelDates,
+                onTap: _saving ? () {} : _pickRange,
+              ),
             TipsTitle(TravelStrings.quickPicks),
             QuickPickChips(
               tone: _tone,
@@ -245,8 +263,12 @@ class _TravelDetailsScreenState extends State<TravelDetailsScreen> {
             ),
           ],
           if (_showPeople) ...[
-            TipsTitle(OutingStrings.whoIsGoing),
+            if (_stay)
+              Padding(padding: DS.gapInsets(l: 2, t: 26, r: 2, b: 12), child: const FieldLabel(OutingStrings.whoIsGoing, requiredMark: true, first: true))
+            else
+              TipsTitle(OutingStrings.whoIsGoing),
             PeopleSteppers(
+              stacked: _stay,
               tone: _tone,
               adults: _adults,
               children: _children,

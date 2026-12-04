@@ -31,7 +31,9 @@ class JobDetailScreen extends StatefulWidget {
 
 class _JobDetailScreenState extends State<JobDetailScreen> {
   ListingTone get _look => JobsUi.look;
-  static const double _heroHeight = 260;
+  static const double _heroHeight = 200;
+  static const double _ownerHeroHeight = 260;
+  static const double _barHeight = 64;
   static const double _fadeStart = 120;
   static const double _fadeSpan = 60;
   static const SystemUiOverlayStyle _darkIcons = SystemUiOverlayStyle(
@@ -108,49 +110,24 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         children: [
           SingleChildScrollView(
             physics: const NeverScrollableScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: DS.s(_heroHeight) + top,
-                  child: Stack(children: [
-                    Positioned.fill(child: TemplatePlaceholder(height: DS.s(_heroHeight) + top, radius: 0)),
-                    _seamStrip(),
-                  ]),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(6), DS.s(18), 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SkeletonBox(height: DS.s(14), width: DS.s(120)),
-                    Gap.v(12),
-                    SkeletonBox(height: DS.s(28)),
-                    Gap.v(18),
-                    SkeletonBox(height: DS.s(330), radius: DS.radius(24)),
-                    Gap.v(24),
-                    SkeletonBox(height: DS.s(110), radius: DS.radius(24)),
-                  ]),
-                ),
-              ],
-            ),
+            padding: EdgeInsets.fromLTRB(DS.s(18), top + DS.s(_barHeight), DS.s(18), 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TemplatePlaceholder(height: DS.s(_heroHeight), radius: DS.radius(PlainCard.radius)),
+              Gap.v(18),
+              SkeletonBox(height: DS.s(14), width: DS.s(120)),
+              Gap.v(12),
+              SkeletonBox(height: DS.s(28)),
+              Gap.v(18),
+              SkeletonBox(height: DS.s(330), radius: DS.radius(24)),
+              Gap.v(24),
+              SkeletonBox(height: DS.s(110), radius: DS.radius(24)),
+            ]),
           ),
-          Positioned(top: top + DS.s(10), left: DS.s(16), child: _backButton()),
+          Positioned(top: top + DS.s(9), left: DS.s(18), child: _backButton()),
         ],
       ),
     );
   }
-
-  Widget _seamStrip() => Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: DS.s(JobsDetailHero.seam),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: JobsLook.pageColor,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(JobsDetailHero.seam))),
-          ),
-        ),
-      );
 
   Widget _buildContent() {
     if (_job == null) {
@@ -158,7 +135,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         value: _darkIcons,
         child: SafeArea(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: DS.insets(l: 18, t: 10, r: 18), child: _backButton()),
+            Padding(padding: DS.insets(l: 18, t: 9, r: 18), child: _backButton()),
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
@@ -212,7 +189,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         controller: _scroll,
         physics: const BouncingScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(child: _buildHero(j, top)),
+          SliverToBoxAdapter(
+            child: _isOwner
+                ? _ownerHero(j, top)
+                : Padding(
+                    padding: EdgeInsets.fromLTRB(DS.s(18), top + DS.s(_barHeight), DS.s(18), 0),
+                    child: _buildHero(j),
+                  ),
+          ),
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.gv(28)),
@@ -231,9 +215,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     return ValueListenableBuilder<double>(
       valueListenable: _fade,
       builder: (_, t, _) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: t < 0.5 ? ModuleHeader.lightIcons : _darkIcons,
+        value: _isOwner && t < 0.5 ? ModuleHeader.lightIcons : _darkIcons,
         child: SizedBox(
-          height: top + DS.s(64),
+          height: top + DS.s(_barHeight),
           child: Stack(children: [
             Positioned.fill(
               child: Opacity(
@@ -241,12 +225,18 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                 child: DecoratedBox(decoration: BoxDecoration(color: DesignColors.surface, boxShadow: DS.shadows(JobsLook.card3))),
               ),
             ),
+            if (!_isOwner)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(opacity: 1 - t, child: ColoredBox(color: JobsLook.pageColor)),
+                ),
+              ),
             Positioned(top: top + DS.s(9), left: DS.s(18), child: _backButton()),
             Positioned(
               top: top,
               left: DS.s(78),
               right: DS.s(18),
-              height: DS.s(64),
+              height: DS.s(_barHeight),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Opacity(
@@ -261,7 +251,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
-  Widget _titleRow(JobDetailModel j) {
+  Widget _ownerTitleRow(JobDetailModel j) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: DS.gh(8), runSpacing: DS.gv(8), children: [
         JobsTagPill(tone: _look, label: 'JOB', solid: true),
@@ -323,6 +313,45 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     ]);
   }
 
+  // The job's owner keeps the earlier layout.
+  Widget _titleRow(JobDetailModel j) {
+    if (_isOwner) return _ownerTitleRow(j);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: DS.gh(8), runSpacing: DS.gv(8), children: [
+        JobsTagPill(tone: _look, label: 'JOB', solid: true),
+        JobsTagPill(tone: _look, label: j.experienceLabel),
+      ]),
+      Gap.v(12),
+      Row(children: [
+        const ExcludeSemantics(child: Art3D(asset: ListingArt.briefcase, size: 52, shadowBlur: 3, shadowOffset: Offset(2, 4), shadowAlpha: 0.25)),
+        Gap.h(8),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => Semantics(
+              header: true,
+              child: Text(j.title, style: KitText.wholeWords(j.title, Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.25), box.maxWidth - 2, MediaQuery.textScalerOf(context))),
+            ),
+          ),
+        ),
+      ]),
+      Gap.v(12),
+      Text('SALARY', maxLines: 1, style: Ink3D.text(11, FontWeight.w600, Ink3D.grey, letterSpacing: 0.6)),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: _salaryText(j)),
+            if (j.salaryUnit.isNotEmpty) TextSpan(text: j.salaryUnit, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+          ]),
+          maxLines: 1,
+          softWrap: false,
+          style: Ink3D.text(19, FontWeight.w700, _look.text, letterSpacing: 0),
+        ),
+      ),
+    ]);
+  }
+
   static String _unitUpper(int n) {
     final b = Money.body(n);
     return b.endsWith('k') ? '${b.substring(0, b.length - 1)}K' : b;
@@ -337,9 +366,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
 
   void _openStay(JobDetailModel j) => Get.toNamed(AppRoutes.stayDetail, arguments: {'id': j.stayListingId});
 
-  Widget _buildHero(JobDetailModel j, double top) {
+  Widget _ownerHero(JobDetailModel j, double top) {
     final url = j.coverPhotoUrl;
-    final h = DS.s(_heroHeight) + top;
+    final h = DS.s(_ownerHeroHeight) + top;
     final hasPhoto = url != null && url.isNotEmpty;
     return JobsDetailHero(
       tone: _look,
@@ -357,21 +386,53 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
+  Widget _buildHero(JobDetailModel j) {
+    final url = j.coverPhotoUrl;
+    final h = DS.s(_heroHeight);
+    final hasPhoto = url != null && url.isNotEmpty;
+    final fallback = DecoratedBox(
+      decoration: BoxDecoration(gradient: _look.gradient),
+      child: Center(
+        child: ExcludeSemantics(
+          child: Art3D(asset: ListingArt.briefcase, size: 132, shadowBlur: 8, shadowOffset: const Offset(6, 10), shadowAlpha: 0.3),
+        ),
+      ),
+    );
+    final card = Container(
+      height: h,
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(PlainCard.radius), boxShadow: DS.shadows(JobsLook.card3)),
+      child: !hasPhoto
+          ? fallback
+          : JobDetailScreen.photoOverride?.call(url) ??
+              CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                placeholder: (_, _) => TemplatePlaceholder(height: h, radius: 0),
+                errorWidget: (_, _, _) => fallback,
+              ),
+    );
+    if (j.stayListingId.isEmpty) return card;
+    return Tap3D(onTap: () => _openStay(j), label: j.stayName, child: card);
+  }
+
   Widget _infoCard(JobDetailModel j) {
     final jobTypeShift = [j.jobTypeName, j.shiftTypeName].where((e) => e.isNotEmpty).join(' · ');
     return JobsInfoCard(children: [
-      JobsInfoRow(tone: _look, art: ListingArt.briefcase, label: 'Job role', value: j.roleName, divider: false),
+      JobsInfoRow(tone: _look, art: ListingArt.briefcase, label: 'Job role', value: j.roleName, divider: false, tile: _isOwner),
       JobsInfoRow(
         tone: _look,
         art: ListingArt.stay,
         label: 'Stay',
         value: j.stayName,
+        tile: _isOwner,
         onTap: j.stayListingId.isEmpty ? null : () => _openStay(j),
       ),
-      JobsInfoRow(tone: _look, art: ListingArt.roundPushpin, label: 'Location', value: j.placeLabel),
-      JobsInfoRow(tone: _look, art: ListingArt.seedling, label: 'Experience', value: j.experienceDetail),
-      JobsInfoRow(tone: _look, art: ListingArt.alarmClock, label: 'Job type · Shift', value: jobTypeShift),
-      JobsInfoRow(tone: _look, art: ListingArt.moneyBag, label: 'Salary type', value: j.salaryTypeName),
+      JobsInfoRow(tone: _look, art: ListingArt.roundPushpin, label: 'Location', value: j.placeLabel, tile: _isOwner),
+      JobsInfoRow(tone: _look, art: ListingArt.seedling, label: 'Experience', value: j.experienceDetail, tile: _isOwner),
+      JobsInfoRow(tone: _look, art: ListingArt.alarmClock, label: 'Job type · Shift', value: jobTypeShift, tile: _isOwner),
+      JobsInfoRow(tone: _look, art: ListingArt.moneyBag, label: 'Salary type', value: j.salaryTypeName, tile: _isOwner),
     ]);
   }
 

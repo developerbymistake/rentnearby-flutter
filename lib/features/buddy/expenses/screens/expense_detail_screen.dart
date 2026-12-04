@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
-import '../../../trip/widgets/trip_plan_header.dart';
-import '../../../trip/widgets/trip_ui.dart';
 import '../../buddy_live.dart';
 import '../../shared/buddy_format.dart';
 import '../../shared/buddy_look.dart';
@@ -13,6 +11,7 @@ import '../../shared/models/person_models.dart';
 import '../../shared/widgets/buddy_avatar.dart';
 import '../../shared/widgets/buddy_badge.dart';
 import '../../shared/widgets/buddy_page.dart';
+import '../../shared/widgets/money_chrome.dart';
 import '../../shared/widgets/money_name.dart';
 import '../../shared/widgets/small_pill.dart';
 import '../controllers/expense_detail_controller.dart';
@@ -24,7 +23,6 @@ import '../expense_look.dart';
 import '../expense_strings.dart';
 import '../models/expense_models.dart';
 import '../widgets/expense_delete_dialog.dart';
-import '../widgets/expense_form_parts.dart';
 import '../widgets/expense_history_list.dart';
 import '../widgets/expense_sheet.dart';
 
@@ -130,11 +128,17 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         final status = c.status.value;
         c.trip.value;
         if (status == DetailLoad.gone) {
-          return BuddyPage(title: ExpenseStrings.expense, scroll: false, body: _state(ExpenseStrings.gone, back: true));
+          return BuddyPage(
+            title: ExpenseStrings.expense,
+            header: const MoneyHeader(title: ExpenseStrings.expense),
+            scroll: false,
+            body: _state(ExpenseStrings.gone, back: true),
+          );
         }
         if (page == null) {
           return BuddyPage(
             title: ExpenseStrings.expense,
+            header: const MoneyHeader(title: ExpenseStrings.expense),
             scroll: false,
             body: status == DetailLoad.failed ? _state(BuddySharedStrings.couldNotLoad, retry: true) : const Center(child: CircularProgressIndicator()),
           );
@@ -142,11 +146,22 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         final e = page.expense;
         return BuddyPage(
           title: ExpenseStrings.expense,
-          subtitle: ExpenseStrings.dayDate(e.dayNumber, e.date),
-          trailing: [
-            if (c.canEdit) TripHeaderAction(key: ExpenseDetailScreen.editKey, label: ExpenseStrings.edit, onTap: _edit),
-            if (c.canDelete) _menu(),
-          ],
+          header: MoneyHeader(
+            title: ExpenseStrings.expense,
+            subtitle: ExpenseStrings.dayDate(e.dayNumber, e.date),
+            trailing: [
+              if (c.canEdit)
+                WhitePillButton(
+                  key: ExpenseDetailScreen.editKey,
+                  tone: ListingTone.indigo,
+                  label: ExpenseStrings.edit,
+                  onTap: _edit,
+                  expand: false,
+                  height: 42,
+                ),
+              if (c.canDelete) _menu(),
+            ],
+          ),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -172,7 +187,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         itemBuilder: (_) => [
           PopupMenuItem<int>(value: 0, child: Text(ExpenseStrings.delete, style: Ink3D.text(13, FontWeight.w600, BuddyLook.dangerText))),
         ],
-        child: TripMenuDots.box(),
+        child: const MoneyDotsCircle(),
       );
 
   Widget _top(ExpenseDetail e) {
@@ -180,10 +195,9 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     final payer = c.person(e.paidByUserId);
     final note = e.note;
     final rowName = Ink3D.text(13.5, FontWeight.w600, Ink3D.title, letterSpacing: 0);
-    return Container(
-      margin: DS.insets(l: 18, t: 20, r: 18),
-      padding: DS.sym(h: 18, v: 16),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: ExpenseShape.corner(54), boxShadow: ExpenseShape.card()),
+    return PlainCard(
+      margin: DS.insets(l: 18, t: 12, r: 18),
+      padding: DS.sym(h: 14, v: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -216,7 +230,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                   tone: BuddyBadgeTone.view,
                 ),
                 if (link?.cancelled ?? false) const BuddyBadge(ExpenseStrings.tagBookingCancelled, tone: BuddyBadgeTone.danger),
-                if (e.editedTimes > 0) BuddyBadge(ExpenseStrings.editedTimes(e.editedTimes)),
+                if (e.editedTimes > 0) BuddyBadge(ExpenseStrings.editedTimes(e.editedTimes), tone: BuddyBadgeTone.view),
               ],
             ),
           ),
@@ -248,17 +262,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
             _line(
               Row(
                 children: [
-                  Container(
-                    width: DS.s(52),
-                    height: DS.s(52),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [ExpenseLook.thumbTop, ExpenseLook.thumbBottom], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-                      borderRadius: DS.circular(12),
-                      border: Border.all(color: ExpenseLook.thumbEdge, width: DS.s(1)),
-                    ),
-                    child: Image.asset(ExpenseLook.memo, width: DS.s(32)),
-                  ),
+                  ExcludeSemantics(child: Image.asset(ExpenseLook.memo, width: DS.s(34), height: DS.s(34), fit: BoxFit.contain)),
                   Gap.h(12),
                   Expanded(child: Text(ExpenseStrings.noteLine(note), style: Ink3D.text(13, FontWeight.w400, BuddyLook.subText, letterSpacing: 0))),
                 ],
@@ -280,21 +284,21 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         child: child,
       );
 
-  Widget _state(String title, {bool back = false, bool retry = false}) => Center(
-        child: Padding(
-          padding: DS.sym(h: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ExcludeSemantics(child: Art3D(asset: ExpenseLook.moneyBag, size: 72, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
-              Gap.v(12),
-              Text(title, textAlign: TextAlign.center, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-              Gap.v(14),
-              if (back) SmallPill(key: ExpenseDetailScreen.backKey, label: ExpenseStrings.back, onTap: _back),
-              if (retry) SmallPill(label: BuddySharedStrings.retry, onTap: c.reload),
-            ],
-          ),
+  Widget _state(String title, {bool back = false, bool retry = false}) => SingleChildScrollView(
+        child: MoneyEmpty(
+          art: ExpenseLook.moneyBag,
+          title: title,
+          action: back
+              ? GradientPillButton(
+                  key: ExpenseDetailScreen.backKey,
+                  tone: ListingTone.indigo,
+                  label: ExpenseStrings.back,
+                  onTap: _back,
+                  expand: false,
+                )
+              : retry
+                  ? SmallPill(label: BuddySharedStrings.retry, onTap: c.reload)
+                  : null,
         ),
       );
 }
-

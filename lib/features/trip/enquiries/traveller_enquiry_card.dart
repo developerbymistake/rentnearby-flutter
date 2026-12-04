@@ -126,12 +126,12 @@ class TravellerEnquiryCard extends StatefulWidget {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (ctx) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         art: ListingArt.hotel,
         title: TripStrings.declineQuestion,
         body: TripStrings.declineNote,
         content: ReplySummaryStrip(
-          tone: ListingTone.forest,
+          tone: ListingTone.indigo,
           title: e.listingName.isEmpty ? TripStrings.stay : e.listingName,
           subtitle: [dates(e), TripStrings.nights(e.nights)].where((s) => s.isNotEmpty).join(' · '),
           value: inr(offer.total),
@@ -325,7 +325,9 @@ class _TravellerEnquiryCardState extends State<TravellerEnquiryCard> {
     menu.add(MenuItem3D(label: TripStrings.report, art: ListingArt.warning, danger: true, onTap: () => TripReport.stay(context, e.listingId, tripEnquiryId: e.id)));
 
     final rows = [if (widget.firstRow case final f?) f, ..._rows()];
-    Widget card = ReplyCard3D(
+    return ReplyCard3D(
+      plain: true,
+      highlighted: widget.highlighted,
       status: e.display == TripDisplayStatus.asked && e.isQuiet ? StatusTone3D.closed : StatusTone3D.of(e.display.name),
       art: ListingArt.stay,
       pill: TravellerEnquiryCard.label(e),
@@ -345,9 +347,5 @@ class _TravellerEnquiryCardState extends State<TravellerEnquiryCard> {
       primary: busy ? ReplyAction(label: primary.label, busy: true) : primary,
       secondary: second,
     );
-    if (widget.highlighted) {
-      card = DecoratedBox(decoration: BoxDecoration(color: ListingTone.forest.tint, borderRadius: DS.circular(28)), child: card);
-    }
-    return card;
   }
 }

@@ -147,6 +147,7 @@ class _StayAskBodyState extends State<StayAskBody> {
     final asksLeft = TripSupplyController.to.asksLeft.value;
     return TripSheetFrame(
       tone: _tone,
+      large: true,
       size: SheetSize.form,
       title: StayAskStrings.askTitle,
       description: widget.stay.title,

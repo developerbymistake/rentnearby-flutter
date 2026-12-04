@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_journeys.dart';
 import '../../../models/browse_item.dart';
-import '../../trip/widgets/trip_sheet_frame.dart';
 import 'change_driver_controller.dart';
 import 'models/taxi_ways_models.dart';
 import 'taxi_ways_strings.dart';
@@ -16,7 +15,7 @@ class ChangeDriverSheet {
     required int people,
     required WayDriver? current,
   }) =>
-      TripSheetFrame.show<WayDriver>(context, _ChangeDriverBody(leg: leg, people: people, current: current));
+      SheetFrame.show<WayDriver>(context, builder: (_) => _ChangeDriverBody(leg: leg, people: people, current: current));
 }
 
 class _ChangeDriverBody extends StatefulWidget {
@@ -66,55 +65,52 @@ class _ChangeDriverBodyState extends State<_ChangeDriverBody> with TickerProvide
     final leg = widget.leg;
     return Obx(() {
       final count = _ctrl.total.value > 0 ? _ctrl.total.value : leg.driverCount;
-      return TripSheetFrame(
-        tone: ListingTone.coral,
-        art: ListingArt.taxi,
+      return Sheet3D(
+        tone: ListingTone.indigo,
+        centerTitle: false,
+        largeTitle: true,
         size: SheetSize.list,
         title: TaxiWaysStrings.changeDriver,
-        description: TaxiWaysStrings.driversOn(leg.from.name, leg.to.name, count),
-        children: [
-          _enter(0, LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: box.maxWidth),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    JourneyFilterPill3D(label: TaxiWaysStrings.seats6, selected: _ctrl.seats6.value, onTap: _ctrl.toggleSeats6),
-                    Gap.h(6),
-                    JourneyFilterPill3D(label: TaxiWaysStrings.suv, selected: _ctrl.suv.value, onTap: _ctrl.toggleSuv),
-                    Gap.h(6),
-                    JourneyFilterPill3D(label: _cap(TaxiWaysStrings.repliesInApp), selected: _ctrl.repliesOnly.value, onTap: _ctrl.toggleReplies),
-                    Gap.h(6),
-                    JourneyFilterPill3D(
-                      label: TaxiWaysStrings.lowestPrice,
-                      selected: _ctrl.sort.value == ChangeDriverSort.lowestPrice,
-                      onTap: _ctrl.toggleLowestPrice,
-                    ),
-                  ],
-                ),
+        subtitle: TaxiWaysStrings.driversOn(leg.from.name, leg.to.name, count),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _enter(
+              0,
+              PlainChipLine(
+                padding: EdgeInsets.zero,
+                children: [
+                  _filter(TaxiWaysStrings.seats6, _ctrl.seats6.value, _ctrl.toggleSeats6),
+                  _filter(TaxiWaysStrings.suv, _ctrl.suv.value, _ctrl.toggleSuv),
+                  _filter(_cap(TaxiWaysStrings.repliesInApp), _ctrl.repliesOnly.value, _ctrl.toggleReplies),
+                  _filter(TaxiWaysStrings.lowestPrice, _ctrl.sort.value == ChangeDriverSort.lowestPrice, _ctrl.toggleLowestPrice),
+                ],
               ),
             ),
-          )),
-          ..._content(),
-        ],
+            ..._content(),
+          ],
+        ),
       );
     });
   }
+
+  Widget _filter(String label, bool selected, VoidCallback onTap) =>
+      ChoicePill(tone: ListingTone.indigo, label: label, selected: selected, onTap: onTap, height: 44);
 
   List<Widget> _content() {
     if (_ctrl.isLoading.value) {
       return [
         Gap.v(22),
         for (var i = 0; i < 4; i++) const JourneyDriverPickSkeleton(),
+        Gap.v(8),
       ];
     }
     if (_ctrl.loadFailed.value) {
       final offline = _ctrl.isOffline.value;
       return [
         JourneyEmpty3D(
+          tone: ListingTone.indigo,
           compact: true,
           art: offline ? ListingArt.worldMap : ListingArt.clipboard,
           title: offline ? TaxiWaysStrings.offlineTitle : TaxiWaysStrings.loadFailed,
@@ -125,8 +121,9 @@ class _ChangeDriverBodyState extends State<_ChangeDriverBody> with TickerProvide
       ];
     }
     if (_ctrl.items.isEmpty) {
-      return const [
+      return [
         JourneyEmpty3D(
+          tone: ListingTone.indigo,
           compact: true,
           art: ListingArt.taxi,
           title: TaxiWaysStrings.noDriversMatch,
@@ -140,7 +137,7 @@ class _ChangeDriverBodyState extends State<_ChangeDriverBody> with TickerProvide
       _enter(
         1,
         Padding(
-          padding: DS.gapInsets(l: 4, t: 8, r: 4),
+          padding: DS.gapInsets(l: 4, t: 14, r: 4, b: 10),
           child: Text(
             bestFit
                 ? TaxiWaysStrings.bestFitFirst(widget.people, shown, _ctrl.total.value)
@@ -161,11 +158,12 @@ class _ChangeDriverBodyState extends State<_ChangeDriverBody> with TickerProvide
           ),
         ),
       if (_ctrl.hasMore.value) _moreButton(),
+      Gap.v(12),
     ];
   }
 
   Widget _moreButton() {
-    final tone = ListingTone.coral;
+    final tone = ListingTone.indigo;
     if (_ctrl.isLoadingMore.value) {
       return SizedBox(
         height: DS.s(48),
@@ -216,16 +214,36 @@ class _DriverRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fare = driver.fare > 0 ? driver.groupFare(people) : null;
-    return JourneyDriverPick3D(
-      art: JourneyArt.forVehicle(driver.vehicleTypeName, driver.seats),
-      name: driver.driverName,
-      subtitle: _subtitle(),
-      fare: fare == null ? null : BrowseItem.inr(fare),
-      current: isCurrent,
-      lowest: isLowest,
-      currentLabel: TaxiWaysStrings.current,
-      lowestLabel: TaxiWaysStrings.lowestTag,
+    final tags = [
+      if (isCurrent) TaxiWaysStrings.current,
+      if (isLowest) TaxiWaysStrings.lowestTag,
+    ];
+    final sub = _subtitle();
+    return BigOptionRow(
+      title: driver.driverName,
+      sub: sub.isEmpty ? null : sub,
+      selected: isCurrent,
+      tone: ListingTone.indigo,
       onTap: onTap,
+      leading: Art3D(asset: JourneyArt.forVehicle(driver.vehicleTypeName, driver.seats), size: 40),
+      tag: tags.isEmpty
+          ? null
+          : Wrap(
+              spacing: DS.gh(6),
+              runSpacing: DS.gv(4),
+              children: [for (final t in tags) CalmChip(t, palette: ListingPalette.forest, textSize: 12, padding: DS.sym(h: 8, v: 4))],
+            ),
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (fare != null) ...[
+            Text(BrowseItem.inr(fare), style: Ink3D.text(17, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+            Gap.v(8),
+          ],
+          BigRadioDot(selected: isCurrent, tone: ListingTone.indigo),
+        ],
+      ),
     );
   }
 }

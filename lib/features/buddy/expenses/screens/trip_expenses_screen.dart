@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
-import '../../../trip/widgets/trip_plan_header.dart';
 import '../../ledger/widgets/balances_view.dart';
 import '../../ledger/widgets/expense_state_banner.dart';
 import '../../ledger/widgets/viewer_money_card.dart';
@@ -15,6 +14,7 @@ import '../../shared/strings_shared.dart';
 import '../../shared/widgets/buddy_bottom_bar.dart';
 import '../../shared/widgets/buddy_page.dart';
 import '../../shared/widgets/buddy_snack.dart';
+import '../../shared/widgets/money_chrome.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/small_pill.dart';
 import '../../shared/widgets/view_only_chip.dart';
@@ -134,6 +134,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
         if (l == null) {
           return BuddyPage(
             title: ExpenseStrings.title,
+            header: const MoneyHeader(title: ExpenseStrings.title),
             scroll: false,
             body: switch (status) {
               ExpenseLoad.gone => _state(ExpenseStrings.tripGone, ExpenseStrings.tripGoneLine),
@@ -143,12 +144,16 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
           );
         }
         if (status == ExpenseLoad.gone) {
-          return BuddyPage(title: ExpenseStrings.title, scroll: false, body: _state(ExpenseStrings.tripGone, ExpenseStrings.tripGoneLine));
+          return BuddyPage(
+            title: ExpenseStrings.title,
+            header: const MoneyHeader(title: ExpenseStrings.title),
+            scroll: false,
+            body: _state(ExpenseStrings.tripGone, ExpenseStrings.tripGoneLine),
+          );
         }
         return BuddyPage(
           title: ExpenseStrings.title,
-          subtitle: c.headerLine(),
-          trailing: [l.isOwner ? _menu(l) : const ViewOnlyChip()],
+          header: MoneyHeader(title: ExpenseStrings.title, subtitle: c.headerLine(), trailing: [l.isOwner ? _menu(l) : const ViewOnlyChip(onLight: true)]),
           scroll: false,
           body: RefreshIndicator(
             onRefresh: c.reload,
@@ -173,7 +178,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
           if (l.tripEnded) PopupMenuItem<int>(value: 0, child: Text(ExpenseStrings.settleUp, style: Ink3D.text(13, FontWeight.w600, Ink3D.title))),
           PopupMenuItem<int>(value: 1, child: Text(ExpenseStrings.tripSummary, style: Ink3D.text(13, FontWeight.w600, Ink3D.title))),
         ],
-        child: TripMenuDots.box(),
+        child: const MoneyDotsCircle(),
       );
 
   List<Widget> _content(ExpenseList l) {
@@ -193,7 +198,6 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
         ExpenseOwnerHero(
           totals: l.totals,
           travellers: c.currentTravellers,
-          empty: empty,
           limitReached: l.limitReached,
           pendingSpent: waitingCreates.fold(0, (a, p) => a + p.shown.amount) + editDiff.spent,
           pendingShare: waitingCreates.fold(0, (a, p) => a + p.shown.myShare) + editDiff.myShare,
@@ -238,18 +242,10 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
     ];
   }
 
-  Widget _empty(ExpenseList l) => Padding(
-        padding: DS.sym(h: 16, v: 20),
-        child: Column(
-          children: [
-            ExcludeSemantics(child: Art3D(asset: ExpenseLook.moneyBag, size: 56, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
-            Gap.v(8),
-            Text(ExpenseStrings.emptyTitle, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-            Gap.v(4),
-            Text(l.isOwner ? ExpenseStrings.emptyLine : ExpenseStrings.emptyViewer(l.ownerName),
-                textAlign: TextAlign.center, style: Ink3D.text(12.5, FontWeight.w400, ExpenseLook.copy, letterSpacing: 0)),
-          ],
-        ),
+  Widget _empty(ExpenseList l) => MoneyEmpty(
+        art: ExpenseLook.moneyBag,
+        title: ExpenseStrings.emptyTitle,
+        line: l.isOwner ? ExpenseStrings.emptyLine : ExpenseStrings.emptyViewer(l.ownerName),
       );
 
   Widget _state(String title, String line, {bool retry = false}) => Center(

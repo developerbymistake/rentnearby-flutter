@@ -64,8 +64,9 @@ class _CityPlansScreenState extends State<CityPlansScreen> {
                     children: [
                       SafeArea(
                         bottom: false,
-                        child: TopBar3D(
+                        child: PlainHeader(
                           key: CityPlansScreen.headerKey,
+                          safeTop: false,
                           tone: OutingLook.plan,
                           title: SearchStrings.cityPlans(city.name),
                           onBack: () => Navigator.of(context).maybePop(),

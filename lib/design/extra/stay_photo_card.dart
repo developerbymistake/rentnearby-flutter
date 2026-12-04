@@ -14,12 +14,12 @@ import 'art_3d.dart';
 import 'calm_card_kit.dart';
 import 'card_kit.dart';
 import 'motion_kit.dart';
-import 'travel_icon.dart';
 
 class StayPhotoCard extends StatelessWidget {
   const StayPhotoCard({
     super.key,
     required this.palette,
+    this.banner,
     required this.title,
     required this.place,
     this.photoUrl,
@@ -43,6 +43,9 @@ class StayPhotoCard extends StatelessWidget {
   });
 
   final ListingPalette palette;
+
+  /// Colour of the picture area only; null = [palette].
+  final ListingPalette? banner;
   final String title;
   final String place;
   final String? photoUrl;
@@ -66,8 +69,6 @@ class StayPhotoCard extends StatelessWidget {
 
   static const double bannerHeight = 116;
   static const double artSize = 96;
-  static const double artInk = 0.75;
-  static const double featuredStar = 13;
   static const int maxChips = 3;
   static const double priceShare = 0.45;
   static const Key featuredKey = ValueKey('stay-card-featured');
@@ -76,7 +77,7 @@ class StayPhotoCard extends StatelessWidget {
   Widget _artArea() => DecoratedBox(
         key: bannerArtKey,
         decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [palette.button, palette.g1]),
+          gradient: (banner ?? palette).gradient,
         ),
         child: Center(child: Art3D(asset: art, size: artSize)),
       );
@@ -102,10 +103,10 @@ class StayPhotoCard extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Container(
-                    constraints: BoxConstraints(maxWidth: _pillMax(box.maxWidth, src == null)),
+                    constraints: BoxConstraints(maxWidth: _pillMax(box.maxWidth, featured)),
                     padding: DS.sym(h: 9, v: 4),
                     decoration: BoxDecoration(
-                      color: ListingPalette.forest.text.withValues(alpha: Alpha.v80),
+                      color: DesignColors.surface,
                       borderRadius: DS.br(CardRadius.chip),
                     ),
                     child: Text(
@@ -113,28 +114,26 @@ class StayPhotoCard extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                       overflow: TextOverflow.ellipsis,
-                      style: TypeTokens.style(9.5, FontWeight.w600, color: DesignColors.onPrimary, chip: true),
+                      style: TypeTokens.style(9.5, FontWeight.w600, color: DesignColors.brandNavy, chip: true),
                     ),
                   ),
                 ),
               ),
             if (featured)
               Positioned(
-                right: DS.s(10),
-                bottom: DS.s(10),
+                right: DS.s(8),
+                top: DS.s(8),
                 child: Container(
                   key: featuredKey,
                   padding: DS.sym(h: 9, v: 4),
-                  decoration: BoxDecoration(color: ListingPalette.forest.g2, borderRadius: DS.br(CardRadius.chip)),
+                  decoration: BoxDecoration(color: DesignColors.amber, borderRadius: DS.br(CardRadius.chip)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const TravelIcon(TravelIcon.star, size: featuredStar),
-                      Gap.h(4),
                       Text(
                         CardStrings.featured,
                         maxLines: 1,
-                        style: TypeTokens.style(10, FontWeight.w700, color: DesignColors.onPrimary, chip: true),
+                        style: TypeTokens.style(10, FontWeight.w700, color: DesignColors.textStrong, chip: true),
                       ),
                     ],
                   ),
@@ -146,9 +145,9 @@ class StayPhotoCard extends StatelessWidget {
     );
   }
 
-  static double _pillMax(double width, bool artShown) {
+  static double _pillMax(double width, bool featured) {
     if (!width.isFinite) return double.infinity;
-    final free = artShown ? (width - DS.s(artSize) * artInk) / 2 - DS.s(12) : width - DS.s(16);
+    final free = featured ? width * 0.55 : width - DS.s(16);
     return math.max(DS.s(48), free);
   }
 

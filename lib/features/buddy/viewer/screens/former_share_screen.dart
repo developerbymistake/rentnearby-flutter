@@ -16,6 +16,7 @@ import '../../shared/widgets/buddy_avatar.dart';
 import '../../shared/widgets/buddy_badge.dart';
 import '../../shared/widgets/buddy_confirm_box.dart';
 import '../../shared/widgets/buddy_page.dart';
+import '../../shared/widgets/money_chrome.dart';
 import '../../shared/widgets/money_hero.dart';
 import '../../shared/widgets/section_label.dart';
 import '../../shared/widgets/small_pill.dart';
@@ -111,7 +112,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
         if (list == null || bal == null) {
           return BuddyPage(
             title: ViewerStrings.myShareTitle,
-            onBack: Get.back,
+            header: MoneyHeader(title: ViewerStrings.myShareTitle, onBack: Get.back),
             body: s == FormerShareState.failed
                 ? StateCard3D(
                     tone: BuddyLook.indigo,
@@ -137,21 +138,17 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
           if (shared.isEmpty)
             EmptySectionLine(ViewerStrings.noSharedExpenses, padding: DS.insets(l: 22, t: 8, r: 22))
           else
-            Container(
+            PlainCard(
               key: const ValueKey('former_expenses'),
-              margin: DS.insets(l: 18, t: 16, r: 18),
-              decoration: BoxDecoration(
-                color: DesignColors.surface,
-                borderRadius: DS.br(CardRadius.tile),
-                boxShadow: BuddyLook.cardShadows(DS.size),
-              ),
+              margin: DS.insets(l: 18, t: 8, r: 18),
+              padding: EdgeInsets.zero,
+              clip: true,
               child: Column(children: [for (var i = 0; i < shared.length; i++) _ExpenseLine(item: shared[i], payer: _name(shared[i].paidByUserId), first: i == 0)]),
             ),
         ];
         return BuddyPage(
           title: ViewerStrings.myShareTitle,
-          subtitle: title.isEmpty ? null : ViewerStrings.myShareSub(title, owner),
-          onBack: Get.back,
+          header: MoneyHeader(title: ViewerStrings.myShareTitle, subtitle: title.isEmpty ? null : ViewerStrings.myShareSub(title, owner), onBack: Get.back),
           scroll: false,
           body: RefreshIndicator(
             color: BuddyLook.indigoText,
@@ -240,27 +237,15 @@ class _GoneBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         key: const ValueKey('former_banner'),
-        margin: DS.insets(l: 18, t: 24, r: 18),
-        constraints: BoxConstraints(minHeight: DS.s(64)),
-        decoration: BoxDecoration(
-          color: ViewerLook.greyBadgeBg,
-          borderRadius: DS.br(CardRadius.card),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
+        margin: DS.insets(l: 18, t: 12, r: 18),
+        padding: DS.sym(h: 14, v: 12),
+        constraints: BoxConstraints(minHeight: DS.s(54)),
+        decoration: BoxDecoration(color: ViewerLook.greyBadgeBg, borderRadius: DS.circular(20)),
+        child: Row(
           children: [
-            Positioned(
-              left: DS.s(14),
-              top: -DS.s(8),
-              child: ExcludeSemantics(child: Art3D(asset: BuddyArt.locked, size: 52, shadowBlur: 3, shadowOffset: const Offset(2, 3))),
-            ),
-            Padding(
-              padding: DS.insets(l: 80, t: 14, r: 16, b: 14),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(ViewerStrings.noLongerOnTrip, style: Ink3D.text(13, FontWeight.w600, ViewerLook.greyBadgeInk, height: 1.45, letterSpacing: 0)),
-              ),
-            ),
+            ExcludeSemantics(child: Image.asset(BuddyArt.locked, width: DS.s(30), height: DS.s(30), fit: BoxFit.contain)),
+            Gap.h(11),
+            Expanded(child: Text(ViewerStrings.noLongerOnTrip, style: Ink3D.text(13, FontWeight.w600, ViewerLook.greyBadgeInk, height: 1.45, letterSpacing: 0))),
           ],
         ),
       );
@@ -277,25 +262,11 @@ class _ExpenseLine extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         key: ValueKey('former_expense_${item.id}'),
         constraints: BoxConstraints(minHeight: DS.s(72)),
-        padding: DS.sym(h: 16, v: 12),
+        padding: DS.sym(h: 14, v: 12),
         decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: ViewerLook.line))),
         child: Row(
           children: [
-            SizedBox(
-              width: DS.s(44),
-              height: DS.s(44),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: ViewerLook.expenseTile, borderRadius: DS.circular(14)))),
-                  Positioned(
-                    left: DS.s(4),
-                    top: -DS.s(2),
-                    child: ExcludeSemantics(child: Art3D(asset: FormerShareScreen.artOf(item.category), size: 38, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
-                  ),
-                ],
-              ),
-            ),
+            ExcludeSemantics(child: Art3D(asset: FormerShareScreen.artOf(item.category), size: 38, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
             Gap.h(12),
             Expanded(
               child: Column(

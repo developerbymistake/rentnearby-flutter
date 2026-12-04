@@ -216,6 +216,7 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
           child: CreateFlowScaffold(
             tone: _tone,
             title: TripStringsTaxiRequest.title,
+            largeHeader: true,
             stepIndex: index,
             stepCount: form == null ? 0 : steps.length,
             onBack: () => _back(form),

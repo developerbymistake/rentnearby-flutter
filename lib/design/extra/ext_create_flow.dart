@@ -149,6 +149,8 @@ class CreateFlowScaffold extends StatelessWidget {
     this.background,
     this.trailing,
     this.keepStepRoom = false,
+    this.largeHeader = false,
+    this.subtitle,
   });
 
   final ListingTone tone;
@@ -163,6 +165,8 @@ class CreateFlowScaffold extends StatelessWidget {
   final VoidCallback? onBack;
   final Gradient? background;
   final Widget? trailing;
+  final bool largeHeader;
+  final String? subtitle;
 
   /// Rule 5: with the keyboard open and less than `DS.s(140)` left for the body, the question drops art, sub-line and top
   /// gap; when the body room is still below [FlowLook.caretRoom] the question scrolls away with the body.
@@ -184,7 +188,7 @@ class CreateFlowScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FlowHeader(tone: tone, title: title, onBack: onBack, trailing: trailing),
+                  FlowHeader(tone: tone, title: title, onBack: onBack, trailing: trailing, large: largeHeader, subtitle: subtitle),
                   if (stepCount > 0)
                     FlowStepBar(tone: tone, count: stepCount, index: stepIndex ?? 0)
                   else if (keepStepRoom)
@@ -277,7 +281,7 @@ class FlowHeader extends StatelessWidget {
     return Padding(
       padding: DS.insets(l: 18, t: 8, r: 18),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: size, maxHeight: sub == null ? size : double.infinity),
+        constraints: BoxConstraints(minHeight: size, maxHeight: sub == null && !(large && trailing != null) ? size : double.infinity),
         child: Row(
           children: [
             Tap3D(
@@ -294,7 +298,8 @@ class FlowHeader extends StatelessWidget {
             ),
             if (large) SizedBox(width: DS.gh(12)),
             Expanded(child: Semantics(header: true, child: heading)),
-            if (!large || trailing != null) SizedBox(width: size, height: size, child: trailing),
+            if (!large) SizedBox(width: size, height: size, child: trailing),
+            if (large && trailing != null) ...[SizedBox(width: DS.gh(10)), trailing!],
           ],
         ),
       ),
@@ -1315,6 +1320,8 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
         single: false,
         tone: t,
         stacked: widget.stacked,
+        // Every caller opens the range from today.
+        today: widget.first,
         onChange: (a, b) => setState(() {
           _start = a;
           _end = b;

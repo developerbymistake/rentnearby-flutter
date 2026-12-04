@@ -7,6 +7,9 @@ class WayPlanRibbonCard extends StatelessWidget {
   final int planIndex;
   final String? bestReason;
   final VoidCallback onOpen;
+  final Map<int, WayDriver> chosen;
+  final int people;
+  final void Function(WayLeg leg)? onChangeDriver;
 
   const WayPlanRibbonCard({
     super.key,
@@ -14,6 +17,9 @@ class WayPlanRibbonCard extends StatelessWidget {
     required this.planIndex,
     required this.onOpen,
     this.bestReason,
+    this.chosen = const {},
+    this.people = 1,
+    this.onChangeDriver,
   });
 
   @override
@@ -22,5 +28,8 @@ class WayPlanRibbonCard extends StatelessWidget {
         planIndex: planIndex,
         bestReason: bestReason,
         onOpen: onOpen,
+        chosen: chosen,
+        people: people,
+        onChangeDriver: onChangeDriver,
       );
 }

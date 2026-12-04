@@ -80,3 +80,4 @@ export 'extra/ext_create_flow.dart';
 export 'tokens/home_tokens.dart';
 export 'extra/home_art.dart';
 export 'extra/onboarding_kit.dart';
+export 'extra/traveller_kit.dart';

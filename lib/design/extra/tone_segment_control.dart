@@ -12,6 +12,7 @@ class ToneSegmentControl extends StatelessWidget {
     this.semanticLabels,
     this.cellHeight = 40,
     this.margin = EdgeInsets.zero,
+    this.badges,
   });
 
   final List<String> labels;
@@ -21,6 +22,8 @@ class ToneSegmentControl extends StatelessWidget {
   final ListingTone tone;
   final double cellHeight;
   final EdgeInsets margin;
+
+  final List<int?>? badges;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -38,7 +41,8 @@ class ToneSegmentControl extends StatelessWidget {
                 child: _Cell(
                   key: ValueKey('segment-$i'),
                   label: labels[i],
-                  semantics: semanticLabels?[i] ?? labels[i],
+                  semantics: semanticLabels?[i] ?? ((badges?[i] ?? 0) > 0 ? '${labels[i]}, ${badges![i]}' : labels[i]),
+                  badge: badges?[i] ?? 0,
                   on: i == selected,
                   tone: tone,
                   height: cellHeight,
@@ -51,7 +55,7 @@ class ToneSegmentControl extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({super.key, required this.label, required this.semantics, required this.on, required this.tone, required this.height, required this.onTap});
+  const _Cell({super.key, required this.label, required this.semantics, required this.on, required this.tone, required this.height, required this.onTap, this.badge = 0});
 
   final String label;
   final String semantics;
@@ -59,6 +63,10 @@ class _Cell extends StatelessWidget {
   final ListingTone tone;
   final double height;
   final VoidCallback onTap;
+  final int badge;
+
+  Widget get _text => Text(label,
+      maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.body, letterSpacing: 0));
 
   @override
   Widget build(BuildContext context) => Tap3D(
@@ -77,8 +85,12 @@ class _Cell extends StatelessWidget {
                   boxShadow: [BoxShadow(color: tone.shadow.withValues(alpha: Alpha.scrim), offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(8))],
                 )
               : null,
-          child: Text(label,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.body, letterSpacing: 0)),
+          child: badge <= 0
+              ? _text
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [_text, Gap.h(6), RoundIconButton3D.count(badge > 99 ? '99+' : '$badge')]),
+                ),
         ),
       );
 }

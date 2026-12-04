@@ -23,8 +23,8 @@ import 'stay_detail_strings.dart';
 import 'stay_guest_controller.dart';
 import '../../../widgets/empty_section_line.dart';
 
-final _kTone = ListingTone.forest;
-final _kPage = ListingPalette.forest.page;
+final _kTone = ListingTone.indigo;
+const _kPage = DesignColors.scaffold;
 const _kSections = 7;
 
 const _kFacilityLook = <String, String>{
@@ -313,7 +313,7 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
             _sec(5, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const TitleRow3D(title: 'About this stay'),
               if (s.description?.isNotEmpty ?? false)
-                DetailAboutCard(text: s.description!)
+                DetailAboutCard(text: s.description!, tone: _kTone)
               else
                 const EmptySectionLine(StayDetailStrings.noDescription),
             ])),
@@ -338,6 +338,7 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
     final was = dated == null ? null : s.struckBase;
     return DetailTitleCard(
       tone: _kTone,
+      showArt: false,
       eyebrow: StayDetailStrings.tag,
       title: s.title,
       caption: StayDetailStrings.from,
@@ -390,12 +391,12 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
       return DetailActionBar(
           latitude: s.latitude,
           longitude: s.longitude,
+          showDirections: s.latitude != null && s.longitude != null,
           ownerPhone: _fromTrip ? raw : phone,
           isOwner: _isOwner,
           onReport: reported ? null : () => ReportListingSheet.show(context, listingId: s.id, listingType: 'Stay', palette: templateModulePalette),
           whatsAppPhone: whatsApp,
           whatsAppMessage: whatsApp == null ? null : ContactMessage.stay(stayName: s.name, customer: ListingContactActions.customer()),
-          palette: templateModulePalette,
           calm: true,
           showSafety: false,
         );

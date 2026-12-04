@@ -1,6 +1,5 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/taxi_status_look.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 
@@ -56,19 +55,26 @@ class TaxiDriverIdentity extends StatelessWidget {
             child: const TaxiStateChip(key: ValueKey('driver_featured'), label: TripStringsDatedPrice.featured, positive: true),
           ),
         if (showRating && avg != null)
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: DS.gh(4),
-            children: [
-              TaxiStars(filled: avg.round()),
-              Text.rich(
-                TextSpan(
-                  text: avg.toStringAsFixed(1),
-                  style: line.copyWith(fontWeight: FontWeight.w700, color: Ink3D.title),
-                  children: [TextSpan(text: ' · $rides', style: line)],
+          Container(
+            margin: DS.insets(t: 3, b: 2),
+            padding: DS.sym(h: 8, v: 2),
+            decoration: BoxDecoration(color: TaxiStatusLook.warnFill, borderRadius: DS.circular(10)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.star, size: DS.s(13), color: TaxiStatusLook.star),
+                Gap.h(4),
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(
+                      text: avg.toStringAsFixed(1),
+                      style: line.copyWith(fontWeight: FontWeight.w700, color: TaxiStatusLook.warnText),
+                      children: [TextSpan(text: ' · $rides', style: line.copyWith(color: TaxiStatusLook.warnText))],
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           )
         else if (showRating && driver.ridesCompleted > 0)
           Text(rides, style: line),
@@ -78,7 +84,13 @@ class TaxiDriverIdentity extends StatelessWidget {
     return Row(
       mainAxisSize: centered ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        const Art3D(asset: ListingArt.panda, size: 48, shadowAlpha: 0),
+        Container(
+          width: DS.s(56),
+          height: DS.s(56),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: ListingPalette.indigo.tint, borderRadius: DS.circular(18)),
+          child: const Art3D(asset: ListingArt.panda, size: 44, shadowAlpha: 0),
+        ),
         Gap.h(14),
         if (centered) Flexible(child: text) else Expanded(child: text),
         if (trailing != null) ...[Gap.h(8), trailing!],
@@ -171,57 +183,57 @@ class TaxiDriverCardView extends StatelessWidget {
             : (calling ? const TaxiStateChip(label: TripStringsTaxiStatus.onCall) : null));
     final call = onCall == null
         ? null
-        : WhitePillButton(
+        : GradientPillButton(
             key: ValueKey('driver_call_${driver.offerId}'),
-            tone: ListingTone.indigo,
+            tone: chosen ? ListingTone.indigo : ListingTone.forest,
             label: TripStringsTaxiStatus.call,
+            icon: Icons.call_rounded,
             onTap: enabled ? onCall : null,
-            height: 44,
+            height: 48,
             fontSize: _buttonFont,
           );
     return Opacity(
-      opacity: hold ? 0.7 : 1,
+      opacity: hold ? 0.55 : 1,
       child: Container(
         key: ValueKey('driver_card_${driver.offerId}'),
-        padding: DS.all(16),
+        padding: DS.all(12),
         decoration: BoxDecoration(
-          color: hold ? TaxiStatusLook.dimCard : DesignColors.surface,
-          borderRadius: DS.br(TripCustomizeLook.addDayRadius),
-          border: Border.all(color: chosen ? DesignColors.lunchEnd : Colors.transparent, width: DS.s(2)),
-          boxShadow: hold ? null : DS.shadows(TripLook.cardShadowSoft),
+          color: chosen ? DesignColors.brandTint : DesignColors.surface,
+          borderRadius: DS.circular(20),
+          border: Border.all(color: chosen ? DesignColors.brandRoyal : Ink3D.line, width: DS.s(chosen ? 2 : 1.5)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TaxiDriverIdentity(driver: driver, trailing: chip),
             if (!hold && (call != null || showSelect)) ...[
-              Gap.v(14),
+              Gap.v(12),
               if (chosen)
                 call!
               else
-                Row(
+                PillButtonRow(
+                  gap: 8,
+                  stackUnder: 220,
                   children: [
-                    TaxiNotAgreedLink(
-                      tapKey: ValueKey('driver_not_agreed_${driver.offerId}'),
-                      label: TripStringsTaxiStatus.notAgreed,
-                      onTap: enabled ? onNotAgreed : null,
-                    ),
-                    if (call != null) ...[Gap.h(10), Expanded(child: call)],
-                    if (showSelect) ...[
-                      Gap.h(10),
-                      Expanded(
-                        child: GradientPillButton(
-                          key: ValueKey('driver_select_${driver.offerId}'),
-                          tone: ListingTone.indigo,
-                          label: TripStringsTaxiStatus.select,
-                          onTap: enabled ? onSelect : null,
-                          height: 44,
-                          fontSize: _buttonFont,
-                          shadows: TaxiStatusLook.actionGlow,
-                        ),
+                    ?call,
+                    if (showSelect)
+                      GradientPillButton(
+                        key: ValueKey('driver_select_${driver.offerId}'),
+                        tone: ListingTone.indigo,
+                        label: TripStringsTaxiStatus.select,
+                        onTap: enabled ? onSelect : null,
+                        height: 48,
+                        fontSize: _buttonFont,
                       ),
-                    ],
                   ],
+                ),
+              if (!chosen)
+                Align(
+                  child: TaxiNotAgreedLink(
+                    tapKey: ValueKey('driver_not_agreed_${driver.offerId}'),
+                    label: TripStringsTaxiStatus.notAgreed,
+                    onTap: enabled ? onNotAgreed : null,
+                  ),
                 ),
             ],
           ],

@@ -36,7 +36,7 @@ class DestinationStayCard extends StatelessWidget {
     final hasPhoto = url != null && url.isNotEmpty;
     final place = (stay.cityName ?? '').isNotEmpty ? stay.cityName! : cityName;
     return JourneyRailCard3D(
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
       title: stay.title,
       lines: [
         [place, TripFormat.km(stay.distanceKm)].where((e) => e.isNotEmpty).join(' · '),

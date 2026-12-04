@@ -136,30 +136,37 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         final c = _c!;
         final name = c.city.value!.name;
         final people = c.tab.value == SearchTab.people;
-        return TopBar3D(
+        return Column(
           key: SearchResultsScreen.headerKey,
-          tone: _tone,
-          title: people ? PeopleStrings.goingTo(name) : SearchStrings.plansFor(name),
-          onBack: () => Navigator.of(context).maybePop(),
-          bottom: Padding(
-            padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(12), DS.s(14), DS.gv(8)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ToneSegmentControl(
-                    key: SearchResultsScreen.segmentKey,
-                    tone: _tone,
-                    cellHeight: ControlSizes.chip,
-                    labels: const [SearchStrings.plans, SearchStrings.people],
-                    selected: c.tab.value.index,
-                    onTap: _tab,
-                  ),
-                ),
-                Gap.h(10),
-                _filterButton(),
-              ],
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PlainHeader(
+              safeTop: false,
+              tone: _tone,
+              title: people ? PeopleStrings.goingTo(name) : SearchStrings.plansFor(name),
+              onBack: () => Navigator.of(context).maybePop(),
             ),
-          ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(12), DS.s(14), DS.gv(8)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ToneSegmentControl(
+                      key: SearchResultsScreen.segmentKey,
+                      tone: _tone,
+                      cellHeight: ControlSizes.chip,
+                      labels: const [SearchStrings.plans, SearchStrings.people],
+                      selected: c.tab.value.index,
+                      onTap: _tab,
+                    ),
+                  ),
+                  Gap.h(10),
+                  _filterButton(),
+                ],
+              ),
+            ),
+          ],
         );
       });
 

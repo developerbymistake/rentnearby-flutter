@@ -261,6 +261,13 @@ Future<void> _stay(WidgetTester t, {Future<StayDetailModel?> Function()? answer,
   await settlePhone(t);
 }
 
+// (number of dots, active dot): the active one is the widest.
+(int, int) _taxiDots(WidgetTester t) {
+  final dots = find.descendant(of: find.byKey(const Key('taxi-hero-dots')), matching: find.byType(Container));
+  final widths = [for (var i = 0; i < dots.evaluate().length; i++) t.getSize(dots.at(i)).width];
+  return (widths.length, widths.indexOf(widths.reduce((a, b) => a > b ? a : b)));
+}
+
 Future<void> _taxi(WidgetTester t, {Object args = 't1', Size size = phoneSize, double scale = 1}) async {
   await pumpPhone(t, _Args(args, const TaxiDetailScreen()), size: size, textScale: scale);
   await settlePhone(t);
@@ -704,16 +711,17 @@ void main() {
     _tw('t_photo: display photo fills the hero, t_main keeps the vehicle art', (t) async {
       _setup(api: api({..._taxiJson(), 'displayPhotoUrl': photo}));
       await _taxi(t);
-      final img = t.widget<CachedNetworkImage>(find.descendant(of: find.byType(DetailHeroArt), matching: find.byType(CachedNetworkImage)));
+      final hero = find.byKey(const Key('taxi-hero'));
+      final img = t.widget<CachedNetworkImage>(find.descendant(of: hero, matching: find.byType(CachedNetworkImage)));
       expect(img.imageUrl, photo);
       expect(img.fit, BoxFit.cover);
-      expect(find.descendant(of: find.byType(DetailHeroArt), matching: find.byType(PhotoCircle)), findsNothing);
+      expect(find.descendant(of: hero, matching: find.byType(PhotoCircle)), findsNothing);
       expect(t.takeException(), isNull);
       Get.reset();
       _setup(api: api(_taxiJson()));
       await _taxi(t);
-      expect(find.descendant(of: find.byType(DetailHeroArt), matching: find.byType(PhotoCircle)), findsNothing);
-      expect(find.descendant(of: find.byType(DetailHeroArt), matching: find.byType(Art3D)), findsOneWidget);
+      expect(find.descendant(of: hero, matching: find.byType(PhotoCircle)), findsNothing);
+      expect(find.descendant(of: hero, matching: find.byType(Art3D)), findsOneWidget);
     });
 
     _tw('t_photo: every taxi photo is a swipe gallery with dots, cover first (owner decision 5)', (t) async {
@@ -726,24 +734,23 @@ void main() {
         final gallery = find.byKey(const Key('taxi-hero-gallery'));
         expect(gallery, findsOneWidget);
         expect(t.widget<PageView>(gallery).childrenDelegate.estimatedChildCount, 4);
-        final dots = t.widget<DetailPhotoDots>(find.byType(DetailPhotoDots));
-        expect((dots.count, dots.index), (4, 0));
-        final first = t.widget<CachedNetworkImage>(find.descendant(of: find.byType(DetailHeroArt).first, matching: find.byType(CachedNetworkImage)));
+        expect(_taxiDots(t), (4, 0));
+        final first = t.widget<CachedNetworkImage>(find.descendant(of: find.byKey(const Key('taxi-hero')), matching: find.byType(CachedNetworkImage)).first);
         expect(first.imageUrl, photo);
         expect(t.takeException(), isNull);
       }
       await t.drag(find.byKey(const Key('taxi-hero-gallery')), const Offset(-300, 0));
       await t.pump(const Duration(milliseconds: 400));
       await t.pump(const Duration(milliseconds: 400));
-      expect(t.widget<DetailPhotoDots>(find.byType(DetailPhotoDots)).index, 1);
+      expect(_taxiDots(t), (4, 1));
     });
 
     _tw('t_photo: one taxi photo shows no gallery and no dots', (t) async {
       _setup(api: api({..._taxiJson(), 'displayPhotoUrl': photo, 'displayPhotos': [{'id': 'p0', 'url': photo}]}));
       await _taxi(t);
       expect(find.byKey(const Key('taxi-hero-gallery')), findsNothing);
-      expect(find.byType(DetailPhotoDots), findsNothing);
-      expect(find.byType(DetailHeroArt), findsOneWidget);
+      expect(find.byKey(const Key('taxi-hero-dots')), findsNothing);
+      expect(find.byKey(const Key('taxi-hero')), findsOneWidget);
     });
 
     _tw('t_photo: unknown photo values never throw', (t) async {
@@ -752,7 +759,7 @@ void main() {
         _setup(api: api({..._taxiJson(), 'displayPhotoUrl': v}));
         await _taxi(t);
         expect(t.takeException(), isNull);
-        expect(find.descendant(of: find.byType(DetailHeroArt), matching: find.byType(PhotoCircle)), findsNothing);
+        expect(find.descendant(of: find.byKey(const Key('taxi-hero')), matching: find.byType(PhotoCircle)), findsNothing);
       }
     });
 
