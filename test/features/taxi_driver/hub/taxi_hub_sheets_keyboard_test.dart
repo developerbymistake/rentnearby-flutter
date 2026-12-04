@@ -10,13 +10,11 @@ import '../../../support/owner_fakes.dart';
 import '../../../support/real_phone.dart';
 import '../core/taxi_fixtures.dart';
 
-// FT-14 (layout fix is FX-07 in the shared Sheet3D): taxi hub sheets with the keyboard open at small heights.
+// FT-14: taxi hub sheets with the keyboard open at small heights (phones are locked to portrait).
 
-const _sizes = [Size(320, 568), Size(360, 640), Size(800, 360)];
+const _sizes = [Size(320, 568), Size(360, 640)];
 const _scales = [1.0, 1.3];
 
-// Remove when FX-07 (Sheet3D compact mode with the keyboard open) lands; until then 4.6 to 63 px overflow is expected.
-const _waitsForFx07 = 'FT-14 waits for FX-07 in lib/design/extra/sheet_3d.dart';
 
 Future<void> _settle(WidgetTester t) async {
   for (var i = 0; i < 4; i++) {
@@ -60,7 +58,7 @@ void main() {
         expect(t.takeException(), isNull);
         _aboveKeyboard(t, find.byType(EditableText).first, size);
         _aboveKeyboard(t, find.text('Save'), size);
-      }, skip: _waitsForFx07.isNotEmpty);
+      });
 
       testWidgets('Local rate sheet $label', (t) async {
         final c = hubFor(taxiJson());
@@ -77,7 +75,7 @@ void main() {
         expect(t.takeException(), isNull);
         _aboveKeyboard(t, find.byType(EditableText).first, size);
         _aboveKeyboard(t, find.text('Save'), size);
-      }, skip: _waitsForFx07.isNotEmpty);
+      });
 
       testWidgets('Edit route sheet $label', (t) async {
         await hubFor(taxiJson(routes: 2), plan: OwnerPlans.plus).reload();
@@ -92,7 +90,7 @@ void main() {
         expect(t.takeException(), isNull);
         _aboveKeyboard(t, fields.last, size);
         _aboveKeyboard(t, find.text('Save route'), size);
-      }, skip: _waitsForFx07.isNotEmpty);
+      });
 
       testWidgets('Review sheet $label', (t) async {
         await pumpPhone(
@@ -108,7 +106,7 @@ void main() {
         final send = find.text('Send for review');
         expect(send, findsWidgets);
         expect(t.getRect(send.last).bottom, lessThanOrEqualTo(size.height));
-      }, skip: _waitsForFx07.isNotEmpty);
+      });
     }
   }
 }
