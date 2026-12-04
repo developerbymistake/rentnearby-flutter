@@ -18,6 +18,8 @@ class DialogLine {
 }
 
 class Dialog3D extends StatelessWidget {
+  static const double actionFontSize = 15;
+
   const Dialog3D({
     super.key,
     required this.tone,
@@ -132,12 +134,12 @@ class Dialog3D extends StatelessWidget {
             enabled: primaryEnabled,
             loading: primaryLoading,
             height: h,
-            fontSize: 15,
+            fontSize: actionFontSize,
           );
     final secondary = secondaryLabel == null
         ? null
-        : WhitePillButton(key: secondaryKey, tone: tone, label: secondaryLabel!, onTap: onSecondary, danger: secondaryDanger, neutral: secondaryNeutral, height: h, fontSize: 15);
-    final tertiary = tertiaryLabel == null ? null : WhitePillButton(tone: tone, label: tertiaryLabel!, onTap: onTertiary, height: h, fontSize: 15);
+        : WhitePillButton(key: secondaryKey, tone: tone, label: secondaryLabel!, onTap: onSecondary, danger: secondaryDanger, neutral: secondaryNeutral, height: h, fontSize: actionFontSize);
+    final tertiary = tertiaryLabel == null ? null : WhitePillButton(tone: tone, label: tertiaryLabel!, onTap: onTertiary, height: h, fontSize: actionFontSize);
     final list = <Widget>[?primary, ?secondary, ?tertiary];
     if (list.isEmpty) return null;
     if (stacked || tertiary != null) {

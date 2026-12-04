@@ -202,7 +202,7 @@ class JobsEqualChoices extends StatelessWidget {
           children: [
             for (var start = 0; start < labels.length; start += columns)
               Padding(
-                padding: EdgeInsets.only(top: start == 0 ? 0 : DS.gv(8)),
+                padding: start == 0 ? EdgeInsets.zero : EdgeInsets.only(top: DS.gv(8)),
                 child: IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

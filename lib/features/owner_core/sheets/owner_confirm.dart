@@ -37,9 +37,9 @@ abstract final class OwnerConfirm {
           title: title,
           body: body,
           actions: [
-            GradientPillButton(tone: t, label: confirm, onTap: yes, danger: destructive, height: 54, fontSize: 15),
+            GradientPillButton(tone: t, label: confirm, onTap: yes, danger: destructive, height: 54, fontSize: Dialog3D.actionFontSize),
             look == OwnerConfirmLook.driver
-                ? WhitePillButton(tone: t, label: cancel, onTap: no, height: 54, fontSize: 15)
+                ? WhitePillButton(tone: t, label: cancel, onTap: no, height: 54, fontSize: Dialog3D.actionFontSize)
                 : SheetLinkButton(label: cancel, onTap: no, muted: true),
           ],
           familyCorner: true,
