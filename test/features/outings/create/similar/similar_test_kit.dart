@@ -77,7 +77,6 @@ final simEvent = CreateFrame(
   draft: (d) => d.copyWith(
     step: 2,
     city: simCity,
-    place: const EventPlaceDraft(name: 'Tallital Boat Club', detail: 'Boat club, Nainital', spotId: 's1', latitude: 29.380, longitude: 79.463, placeRef: 'ref'),
     title: 'Sunday lake clean-up',
     eventDate: DateTime(2026, 12, 7),
     eventMinutes: 18 * 60,
@@ -113,7 +112,7 @@ Future<SimRig> pumpSimilar(WidgetTester tester, CreateFrame f, {Object? Function
   if (answer != null) r.server.when('GET', OutingPaths.feed, answer);
   await tester.pumpWidget(const SizedBox.shrink());
   final c = r.controller();
-  await pumpPhone(tester, OutingCreateScreen(kind: f.kind, controller: c, onMakePlan: () {}), size: size, textScale: textScale, pages: simPages);
+  await pumpPhone(tester, OutingCreateScreen(kind: f.kind, controller: c), size: size, textScale: textScale, pages: simPages);
   await tester.pump(const Duration(milliseconds: 50));
   return SimRig(r, c);
 }

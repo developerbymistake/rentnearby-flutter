@@ -1,15 +1,12 @@
-import 'package:get/get.dart';
-
 import '../../buddy/shared/buddy_json.dart';
 import '../../plan_limits/item_limit_gate.dart';
 import '../data/outing_errors.dart';
 import '../models/outing_models.dart';
 import '../outing_nav.dart';
-import '../outing_route_names.dart';
 
 /// The two limit seams of the create flow (LANES 2.4, owner APP-6), in one place.
 abstract final class CreateLimits {
-  /// Entry of both start cards (and E1c "Make a plan"): the gate reads the cached `/social/me.limits`, never the network.
+  /// Entry of both start cards: the gate reads the cached `/social/me.limits`, never the network.
   static Future<bool> ensureCanCreate(OutingKind kind) => ItemLimitGate.ensureCanCreate(kind);
 
   /// Limit, lock and Plus refusals of `POST /trips` go to the limit sheet; the draft and its `clientTripId` stay.
@@ -48,10 +45,5 @@ abstract final class CreateLimits {
 abstract final class OutingCreateEntry {
   static Future<void> start(OutingKind kind) async {
     if (await CreateLimits.ensureCanCreate(kind)) await OutingNav.openCreate<void>(kind);
-  }
-
-  /// E1c: the event flow is replaced by the plan flow.
-  static Future<void> switchTo(OutingKind kind) async {
-    if (await CreateLimits.ensureCanCreate(kind)) await Get.offNamed<void>(OutingRouteNames.create, arguments: {OutingRouteArgs.kind: kind.wire});
   }
 }

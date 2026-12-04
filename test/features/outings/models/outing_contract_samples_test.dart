@@ -18,6 +18,7 @@ Map<String, dynamic> _s(String name) => jsonDecode(File('$_dir/$name').readAsStr
 // Every typed RESPONSE sample of build/contract_samples/_index.json has an app parser here (admin feedback is the admin app's).
 final Map<String, Object Function(Map<String, dynamic>)> _parsers = {
   'BannedMemberDto': BannedMember.fromJson,
+  'DistrictCitiesDto': DistrictCities.fromJson,
   'EventCityDto': EventCityResult.fromJson,
   'FriendItemDto': FriendItem.fromJson,
   'FriendQuotaDto': FriendQuota.fromJson,
@@ -38,7 +39,6 @@ final Map<String, Object Function(Map<String, dynamic>)> _parsers = {
   'OutingCardDto': Outing.parse,
   'OutingPlacesDto': OutingPlaces.fromJson,
   'PersonLiteDto': PersonLite.fromJson,
-  'PlaceRefDto': PlaceRef.fromJson,
   'PlanChangedDto': (j) => PlanChanged.fromJson(j)!,
   'ProfileViewsDto': ProfileViews.fromJson,
   'ReceivedFriendRequestDto': ReceivedFriendRequest.fromJson,
@@ -278,7 +278,7 @@ void main() {
         joinGender: JoinGender.anyone,
         visibility: OutingVisibility.private,
         eventAt: DateTime.parse(sample['eventAt'] as String),
-        placeRef: sample['placeRef'] as String,
+        cityKey: sample['cityKey'] as int,
         devicePoint: const GeoPoint(latitude: 29.3919, longitude: 79.4542),
       ).toJson();
       expect(body.keys.toSet(), sample.keys.toSet());
@@ -287,16 +287,23 @@ void main() {
       expect(body['devicePoint'], sample['devicePoint']);
     });
 
-    test('update, travel, places, resolve', () {
+    test('district cities keep every catalog city, with or without spots', () {
+      final d = DistrictCities.fromJson(_s('district_cities.json'));
+      expect(d.found, isTrue);
+      expect(d.items.map((c) => c.name), ['Nainital', 'Haldwani']);
+      expect(d.items.last.isReady, isFalse);
+      expect(DistrictCities.fromJson(const {'items': <Object>[]}).found, isFalse);
+    });
+
+    test('update, travel, places', () {
+      final event = _s('update_event_request.json');
+      expect(UpdateOutingBody(version: 2, eventAt: DateTime.parse(event['eventAt'] as String)).toJson().keys.toSet(), event.keys.toSet());
       expect(const UpdateOutingBody(version: 3, title: 'Nainital long weekend', about: 'Now with a boat ride.', seats: 8).toJson(), _s('update_trip_request.json'));
       expect(TravelBody(version: 3, adults: 2, children: 1, when: OutingExact(start: DateTime(2026, 12, 12), end: DateTime(2026, 12, 14))).toJson(),
           _s('travel_exact_request.json'));
       expect(const TravelBody(version: 3, adults: 2, children: 0, when: OutingRough(months: 3)).toJson(), _s('travel_rough_request.json'));
       expect(const TravelBody(version: 2, adults: 4, children: 0).toJson(), _s('travel_event_request.json'));
       expect(const PutPlacesBody(version: 4, places: [(spotId: 'naini-lake', day: 1), (spotId: 'snow-view', day: null)]).toJson(), _s('put_places_request.json'));
-      expect(const ResolvePlaceBody.spot(cityKey: 210000001, spotId: 'boat-club').toJson(), _s('resolve_place_spot_request.json'));
-      expect(const ResolvePlaceBody.search(cityKey: 210000001, name: 'Cafe Chica', latitude: 29.3901, longitude: 79.4613).toJson(),
-          _s('resolve_place_search_request.json'));
     });
   });
 }

@@ -64,38 +64,13 @@ class _CityStepState extends State<CityStep> {
     super.dispose();
   }
 
-  Widget _thumb(TripCityModel city) {
-    final cover = city.cover;
-    final size = DS.s(56);
-    if (cover != null) {
-      return KitPhoto(url: cover, width: size, height: size, radius: DS.circular(14), tone: TripCityArt.toneOf(city.cityKey), asset: TravelIcon.map, iconSize: 20);
-    }
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: tone.tint, borderRadius: DS.circular(14)),
-      child: Art3D(asset: TripCitySheet.artOf(city), size: 40, shadowOffset: const Offset(2, 3), shadowBlur: 3),
-    );
-  }
-
-  Widget _row(TripCityModel city) => Padding(
-        padding: DS.gapInsets(b: 12),
-        child: Obx(() {
-          final on = widget.c.draft.value.city?.key == city.cityKey;
-          return TallRow(
-            key: CityStep.rowKey(city.cityKey),
-            tone: tone,
-            title: city.name,
-            sub: city.stateName.isEmpty ? city.placeLine : city.stateName,
-            selected: on,
-            leading: _thumb(city),
-            trailing: Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint),
-            semanticsLabel: city.name,
-            onTap: () => widget.c.pickCity(city),
-          );
-        }),
-      );
+  Widget _row(TripCityModel city) => Obx(() => CityRow(
+        rowKey: CityStep.rowKey(city.cityKey),
+        city: city,
+        tone: tone,
+        selected: widget.c.draft.value.city?.key == city.cityKey,
+        onTap: () => widget.c.pickCity(city),
+      ));
 
   List<Widget> _list() {
     final items = _logic.items;
@@ -142,5 +117,47 @@ class _CityStepState extends State<CityStep> {
           if (_logic.browsing && _logic.items.isNotEmpty) const TipsTitle(OutingStrings.popular) else Gap.v(16),
           ..._list(),
         ],
+      );
+}
+
+/// One city card of a city step: cover or art, name, state, chevron.
+class CityRow extends StatelessWidget {
+  const CityRow({super.key, required this.rowKey, required this.city, required this.tone, required this.selected, required this.onTap});
+
+  final Key rowKey;
+  final TripCityModel city;
+  final ListingTone tone;
+  final bool selected;
+  final VoidCallback onTap;
+
+  Widget _thumb() {
+    final cover = city.cover;
+    final size = DS.s(56);
+    if (cover != null) {
+      return KitPhoto(url: cover, width: size, height: size, radius: DS.circular(14), tone: TripCityArt.toneOf(city.cityKey), asset: TravelIcon.map, iconSize: 20);
+    }
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: tone.tint, borderRadius: DS.circular(14)),
+      child: Art3D(asset: TripCitySheet.artOf(city), size: 40, shadowOffset: const Offset(2, 3), shadowBlur: 3),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: DS.gapInsets(b: 12),
+        child: TallRow(
+          key: rowKey,
+          tone: tone,
+          title: city.name,
+          sub: city.stateName.isEmpty ? city.placeLine : city.stateName,
+          selected: selected,
+          leading: _thumb(),
+          trailing: Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint),
+          semanticsLabel: city.name,
+          onTap: onTap,
+        ),
       );
 }

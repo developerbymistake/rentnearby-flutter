@@ -68,23 +68,11 @@ void main() {
       expect(back.visibility, isNull);
     });
 
-    test('the event place keeps its signed ref and expiry', () {
-      final p = EventPlaceDraft(
-        name: 'Tallital Boat Club',
-        detail: 'Mall Road, Nainital',
-        spotId: 's1',
-        latitude: 29.38,
-        longitude: 79.46,
-        placeRef: 'ref',
-        expiresAt: DateTime.utc(2026, 12, 2, 7),
-      );
-      final d = OutingDraft.fresh(OutingKind.event).copyWith(place: p);
-      final back = OutingDraft.fromStore(d.toStore(), OutingKind.event)!.place!;
-      expect(back.placeRef, 'ref');
-      expect(back.spotId, 's1');
-      expect(back.usableAt(DateTime.utc(2026, 12, 2, 6)), isTrue);
-      expect(back.usableAt(DateTime.utc(2026, 12, 2, 6, 59, 30)), isFalse, reason: 'a ref about to expire is resolved again');
-      expect(d.copyWith(clearPlace: true).place, isNull);
+    test('the picked event city survives; the gate city of an old spot-venue draft is dropped', () {
+      final d = OutingDraft.fresh(OutingKind.event).copyWith(city: city);
+      expect(OutingDraft.fromStore(d.toStore(), OutingKind.event)!.city!.key, city.key);
+      expect(OutingDraft.fromStore({...d.toStore(), 'place': null}, OutingKind.event)!.city, isNull);
+      expect(d.copyWith(clearCity: true).city, isNull);
     });
 
     test('auto title is "<City> trip" for a plan and empty for an event', () {
@@ -111,10 +99,10 @@ void main() {
         title: 'Sunday lake clean-up',
         eventDate: DateTime(2026, 12, 7),
         eventMinutes: 18 * 60,
-        place: const EventPlaceDraft(name: 'Tallital', latitude: 1, longitude: 2),
+        city: city,
         seats: 20,
       );
-      expect(d.autoAbout(), 'Sunday lake clean-up on Dec 7 at 6:00 PM, Tallital. 20 places. Open to anyone.');
+      expect(d.autoAbout(), 'Sunday lake clean-up on Dec 7 at 6:00 PM, Nainital. 20 places. Open to anyone.');
     });
   });
 

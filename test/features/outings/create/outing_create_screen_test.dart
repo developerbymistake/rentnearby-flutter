@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsFlag;
 
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/events/event_city_step.dart';
 import 'package:bakhli/features/outings/create/create_strings.dart';
 import 'package:bakhli/features/outings/create/outing_created_dialog.dart';
 import 'package:bakhli/features/outings/create/steps/city_step.dart';
@@ -19,6 +20,8 @@ import 'package:get/get.dart';
 
 import '../../../support/five_sizes.dart';
 import '../../../support/keyboard_probe.dart';
+import '../../../support/real_phone.dart';
+import '../data/fake_outing_transport.dart';
 import 'create_frames.dart';
 import 'create_test_kit.dart';
 
@@ -96,6 +99,31 @@ void main() {
         });
       }
     }
+  });
+
+  testWidgets('event: PlaceOutsideCity at Create says why, reads the district cities again and offers the new list', (tester) async {
+    final f = frame('E8');
+    final r = f.rig();
+    var reads = 0;
+    r.server.when('POST', OutingPaths.districtCities, (_) {
+      final list = sample('district_cities.json');
+      if (++reads == 1) return envelope(list);
+      return envelope({...list, 'items': [for (final c in list['items'] as List) if ((c as Map)['name'] == 'Haldwani') c]});
+    });
+    r.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 422, 'PlaceOutsideCity'));
+    await pumpPhone(tester, f.screen(r), toastHost: true);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(reads, 1);
+    await tester.tap(find.byKey(FlowCta.nextKey));
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    expect(find.text(OutingStrings.pickDistrictCity), findsOneWidget);
+    expect(find.text(OutingStrings.failed), findsNothing);
+    expect(find.byKey(EventCityStep.rowKey(haldwani.cityKey)), findsOneWidget);
+    expect(find.byKey(EventCityStep.rowKey(nainital.cityKey)), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
   });
 
   testWidgets('Name: the tips hide while typing and come back after (rule 4)', (tester) async {

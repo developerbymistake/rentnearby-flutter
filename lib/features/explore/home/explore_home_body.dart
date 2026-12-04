@@ -102,8 +102,8 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
     final sections = <Widget>[
       RecommendedRail(people: home.travellers),
       _DestinationsRail(key: ExploreHomeBody.destinationsKey, destinations: home.destinations, revision: _revision),
-      PlansRail(title: ExploreStrings.trendingTitle, mode: ExplorePlansMode.trending, items: home.trending),
-      PlansRail(title: ExploreStrings.upcomingTitle, mode: ExplorePlansMode.upcoming, items: home.upcoming),
+      PlansRail(title: ExploreStrings.homeTrendingTitle, mode: ExplorePlansMode.trending, items: home.trending),
+      PlansRail(title: ExploreStrings.homeUpcomingTitle, mode: ExplorePlansMode.upcoming, items: home.upcoming),
       const FollowUsCard(),
     ];
     return StaggerHost(

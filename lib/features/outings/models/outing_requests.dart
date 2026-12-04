@@ -14,7 +14,6 @@ class CreateOutingBody {
     required OutingWhen this.when,
   })  : kind = OutingKind.plan,
         eventAt = null,
-        placeRef = null,
         devicePoint = null;
 
   const CreateOutingBody.event({
@@ -25,10 +24,9 @@ class CreateOutingBody {
     required this.joinGender,
     required this.visibility,
     required DateTime this.eventAt,
-    required String this.placeRef,
+    required int this.cityKey,
     required GeoPoint this.devicePoint,
   })  : kind = OutingKind.event,
-        cityKey = null,
         when = null;
 
   final String clientTripId;
@@ -41,7 +39,6 @@ class CreateOutingBody {
   final int? cityKey;
   final OutingWhen? when;
   final DateTime? eventAt;
-  final String? placeRef;
   final GeoPoint? devicePoint;
 
   Map<String, dynamic> toJson() => {
@@ -55,7 +52,7 @@ class CreateOutingBody {
         if (kind == OutingKind.plan) ...{'cityKey': cityKey, 'when': when!.toJson()},
         if (kind == OutingKind.event) ...{
           'eventAt': OutingTime.withOffset(eventAt!),
-          'placeRef': placeRef,
+          'cityKey': cityKey,
           'devicePoint': devicePoint!.toJson(),
         },
       };
@@ -63,16 +60,15 @@ class CreateOutingBody {
 
 /// `UpdateTripRequest`: plan dates are never here (they go through `PUT /trips/{id}/travel`).
 class UpdateOutingBody {
-  const UpdateOutingBody({required this.version, this.title, this.about, this.seats, this.eventAt, this.placeRef});
+  const UpdateOutingBody({required this.version, this.title, this.about, this.seats, this.eventAt});
 
   final int version;
   final String? title;
   final String? about;
   final int? seats;
   final DateTime? eventAt;
-  final String? placeRef;
 
-  bool get isEmpty => title == null && about == null && seats == null && eventAt == null && placeRef == null;
+  bool get isEmpty => title == null && about == null && seats == null && eventAt == null;
 
   Map<String, dynamic> toJson() => {
         'version': version,
@@ -80,7 +76,6 @@ class UpdateOutingBody {
         if (about != null) 'about': about!.trim(),
         if (seats != null) 'seats': seats,
         if (eventAt != null) 'eventAt': OutingTime.withOffset(eventAt!),
-        if (placeRef != null) 'placeRef': placeRef,
       };
 }
 
@@ -99,27 +94,6 @@ class TravelBody {
         'children': children,
         'version': version,
       };
-}
-
-/// `ResolvePlaceRequest`: a city spot, or a searched place with its point.
-class ResolvePlaceBody {
-  const ResolvePlaceBody.spot({required this.cityKey, required String this.spotId})
-      : name = null,
-        latitude = null,
-        longitude = null;
-
-  const ResolvePlaceBody.search({required this.cityKey, required String this.name, required double this.latitude, required double this.longitude})
-      : spotId = null;
-
-  final int cityKey;
-  final String? spotId;
-  final String? name;
-  final double? latitude;
-  final double? longitude;
-
-  Map<String, dynamic> toJson() => spotId != null
-      ? {'cityKey': cityKey, 'spotId': spotId}
-      : {'cityKey': cityKey, 'name': name, 'latitude': latitude, 'longitude': longitude};
 }
 
 /// `PUT /trips/{id}/places` body (max 60).

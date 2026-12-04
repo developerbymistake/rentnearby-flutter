@@ -21,10 +21,10 @@ PersonCard _card([Map<String, dynamic> over = const {}]) => PersonCard.fromJson(
 
 final _pages = [GetPage(name: AppRoutes.traveller, page: () => Scaffold(body: Text('TRAVELLER ${(Get.arguments as Map)['userId']}')))];
 
-Widget _rail(PersonCard p, {String? when, PortraitSize size = PortraitSize.rail}) => Scaffold(
+Widget _rail(PersonCard p, {PortraitSize size = PortraitSize.rail}) => Scaffold(
       body: LayoutBuilder(builder: (context, box) {
         final w = size == PortraitSize.rail ? box.maxWidth * 0.389 : (box.maxWidth - DS.s(13) * 3) / 2;
-        return Align(alignment: Alignment.topLeft, child: PersonPortraitCard(person: p, width: w, size: size, whenLine: when));
+        return Align(alignment: Alignment.topLeft, child: PersonPortraitCard(person: p, width: w, size: size));
       }),
     );
 
@@ -58,6 +58,25 @@ void main() {
     expect(find.text('Active this week'), findsNothing);
   });
 
+  testWidgets('pin + home city under the name; no home city = no line', (t) async {
+    await pumpPhone(t, _rail(_card(), size: PortraitSize.grid), pages: _pages);
+    final city = t.getRect(find.text('Dehradun'));
+    expect(city.top, greaterThanOrEqualTo(t.getRect(find.text('Aman')).bottom));
+    for (final none in [null, '  ']) {
+      await t.pumpWidget(const SizedBox.shrink());
+      await pumpPhone(t, _rail(_card({'homeCity': none})), pages: _pages);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == ListingArt.roundPushpin), findsNothing);
+    }
+  });
+
+  testSevenSizes('long name and long city stay under the active pill',
+      () => _rail(_card({'name': 'Abhimanyuvardhanaditya Rawat', 'homeCity': 'Thiruvananthapuram Cantonment Area', 'activeLine': 'active this week'}), size: PortraitSize.grid),
+      sizes: const [Size(320, 640), Size(392, 800)], check: (t, size, scale) async {
+    final city = find.text('Thiruvananthapuram Cantonment Area');
+    expect(t.widget<Text>(city).overflow, TextOverflow.ellipsis);
+    expect(t.getRect(find.text('Abhimanyuvardhanaditya')).top, greaterThan(t.getRect(find.text('Active this week')).bottom));
+  });
+
   testWidgets('the whole card opens the traveller profile', (t) async {
     await pumpPhone(t, _rail(_card()), pages: _pages);
     await t.tap(find.byType(PersonPortraitCard));
@@ -72,12 +91,11 @@ void main() {
     expect(find.text('Aman'), findsOneWidget);
   });
 
-  testWidgets('grid card with the dates line', (t) async {
-    await pumpPhone(t, _rail(_card(), when: 'Dec 12 – Dec 15', size: PortraitSize.grid), pages: _pages);
-    expect(find.text('Dec 12 – Dec 15'), findsOneWidget);
-    final w = t.getSize(find.byType(PersonPortraitCard)).width;
-    final h = t.getSize(find.byType(PersonPortraitCard)).height;
-    expect(h / w, closeTo(1.40, 0.01));
+  testWidgets('grid card keeps the 1.40 ratio and shows no dates', (t) async {
+    await pumpPhone(t, _rail(_card(), size: PortraitSize.grid), pages: _pages);
+    expect(find.textContaining('Dec'), findsNothing);
+    final s = t.getSize(find.byType(PersonPortraitCard));
+    expect(s.height / s.width, closeTo(1.40, 0.01));
   });
 
   testWidgets('rail ratio is 1.43 at normal text', (t) async {
@@ -92,18 +110,18 @@ void main() {
     expect(name.overflow, TextOverflow.ellipsis);
   }, sizes: const [Size(320, 640), Size(392, 800), Size(800, 1280)]);
 
-  testSevenSizes('grid card with dates fits', () => _rail(_card({'activeLine': 'active this week'}), when: 'Dec 12 – Dec 15', size: PortraitSize.grid),
+  testSevenSizes('grid card fits', () => _rail(_card({'activeLine': 'active this week'}), size: PortraitSize.grid),
       sizes: const [Size(320, 640), Size(392, 800)]);
 
   testWidgets('heightOf grows with large text so nothing is clipped', (t) async {
     late double normal, large;
     await pumpPhone(t, Builder(builder: (c) {
-      normal = PersonPortraitCard.heightOf(c, 60, withWhen: true);
+      normal = PersonPortraitCard.heightOf(c, 60);
       return const SizedBox.shrink();
     }));
     await t.pumpWidget(const SizedBox.shrink());
     await pumpPhone(t, Builder(builder: (c) {
-      large = PersonPortraitCard.heightOf(c, 60, withWhen: true);
+      large = PersonPortraitCard.heightOf(c, 60);
       return const SizedBox.shrink();
     }), textScale: 2.0);
     expect(large, greaterThan(normal));

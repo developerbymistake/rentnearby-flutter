@@ -39,7 +39,6 @@ abstract final class SocialErrorTypes {
 
   // Plans and events contract (LANES 2.2); the typed mapping is OutingFailure in features/outings/data/outing_errors.dart.
   static const String invalidPlan = 'InvalidPlan';
-  static const String placeRefInvalid = 'PlaceRefInvalid';
   static const String selfRequest = 'SelfRequest';
   static const String tripDatesInvalid = 'TripDatesInvalid';
   static const String tripTooLong = 'TripTooLong';
@@ -78,5 +77,4 @@ abstract final class SocialErrorTypes {
   static const String createLimit = 'CreateLimit';
   static const String friendDailyLimit = 'FriendDailyLimit';
   static const String cityCatalogUnavailable = 'CityCatalogUnavailable';
-  static const String placeSearchUnavailable = 'PlaceSearchUnavailable';
 }

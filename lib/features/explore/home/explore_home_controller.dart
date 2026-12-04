@@ -24,6 +24,10 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
 
   static const Duration minGap = Duration(seconds: 30);
 
+  /// The server shares the rail ids this long (Backend `OutingFeedCache.Ttl`): an answer asked sooner after a write
+  /// can still hold the old rails, so it does not start [minGap].
+  static const Duration serverRailAge = Duration(seconds: 15);
+
   final OutingRepository _repo;
   final DateTime Function() _clock;
   final String? Function()? userIdOf;
@@ -43,6 +47,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   final _latest = LatestOnly();
   final _workers = <Worker>[];
   DateTime? _lastLoad;
+  DateTime? _changedAt;
   String? _shownSig;
   String? _loadedFor;
   bool _opened = false;
@@ -57,6 +62,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
+    _repo.changes.addListener(_onChange);
     _loadedFor = _userId;
     if (Get.isRegistered<AuthController>()) {
       final auth = Get.find<AuthController>();
@@ -73,6 +79,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   @override
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
+    _repo.changes.removeListener(_onChange);
     for (final w in _workers) {
       w.dispose();
     }
@@ -85,6 +92,16 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && !isClosed && _opened && _onExplore) unawaited(load());
   }
 
+  // A write of this user: ask once now; a running request may be older than the write, so it is dropped.
+  void _onChange() {
+    _changedAt = _clock();
+    _lastLoad = null;
+    if (!_opened) return;
+    _latest.cancel();
+    _flight = SingleFlight<void>();
+    unawaited(load(force: true));
+  }
+
   void _onUser() {
     final id = _userId;
     if (id == _loadedFor) return;
@@ -95,6 +112,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
     home.value = null;
     _shownSig = null;
     _lastLoad = null;
+    _changedAt = null;
     failed.value = false;
     offline.value = false;
     firstLoading.value = true;
@@ -115,9 +133,10 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   Future<void> _load(bool force) async {
     final ticket = _latest.next();
     if (home.value == null) firstLoading.value = true;
+    final asked = _clock();
     final OutingResult<ExploreHome> r;
     try {
-      r = await _repo.exploreHome(force: force);
+      r = await _repo.exploreHome(force: force || _changedAt != null);
     } catch (_) {
       if (isClosed || !_latest.isLatest(ticket)) return;
       if (home.value == null) failed.value = true;
@@ -127,7 +146,11 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
     if (isClosed || !_latest.isLatest(ticket)) return;
     switch (r) {
       case OutingOk<ExploreHome>(:final value):
-        _lastLoad = _clock();
+        final changed = _changedAt;
+        if (changed == null || asked.difference(changed) >= serverRailAge) {
+          _changedAt = null;
+          _lastLoad = _clock();
+        }
         failed.value = false;
         offline.value = false;
         final sig = signatureOf(value);
@@ -146,7 +169,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
 
   /// Everything a section draws; an equal answer is not assigned again, so the page does not rebuild.
   static String signatureOf(ExploreHome h) => [
-        for (final p in h.travellers) 'p${p.userId}|${p.name}|${p.photo}|${p.activeLine}|${p.plus}',
+        for (final p in h.travellers) 'p${p.userId}|${p.name}|${p.photo}|${p.activeLine}|${p.plus}|${p.homeCity}',
         for (final o in h.trending) 't${_outing(o)}',
         for (final o in h.upcoming) 'u${_outing(o)}',
         for (final d in h.destinations) 'd${d.cityKey}|${d.name}|${d.state}|${d.imageUrl}|${d.coverUrl}|${d.activePlans}',

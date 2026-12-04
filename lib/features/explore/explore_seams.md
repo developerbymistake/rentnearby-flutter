@@ -34,7 +34,7 @@ Public names other lanes import. Contract: `Buddy_resume/trip_simple/arch_explor
 ## People widgets (`people/`)
 - `PeopleStrings` (`people_strings.dart`): `recommendedTitle`, `nearTitle`, `nearLockedLine`, `goingTo(city)`, `noOneGoing`, `activeToday`, `activeThisWeek`, `activeLabel(wire)`, `lockedCardLabel`, S10 labels (`refineSearch`, `location`, `date`, `advancedFilters`, `unlockFilters`, `unlockFiltersLine`, `sortBy`, `nearestFirst`, `lastActive`, `today`, `last7Days`, `thisMonth`, `gender`, `all`, `male`, `female`, `age`, `agePlus`, `applyFilters`, `reset`). "Get Plus" = `ItemLimitStrings.getPlus`.
 - `PortraitSize {rail (1.43), grid (1.40)}`.
-- `PersonPortraitCard({required PersonCard person, required double width, PortraitSize size = rail, String? whenLine, VoidCallback? onTap})`; sizes itself to `width` x `PersonPortraitCard.heightOf(context, width, {size, withWhen})` (use the same helper for rail extents and `SliverGrid` `mainAxisExtent`); tap default `SocialNav.openTraveller`.
+- `PersonPortraitCard({required PersonCard person, required double width, PortraitSize size = rail, VoidCallback? onTap})`; sizes itself to `width` x `PersonPortraitCard.heightOf(context, width, {size})` (use the same helper for rail extents and `SliverGrid` `mainAxisExtent`); tap default `SocialNav.openTraveller`.
 - `LockedPersonCard({required String seed, double? width, double? height, double radius = 26, double lockSize = 58, String? bottomLine, String? label})`; null width/height = fill the parent. Seed = an index, never a user id. Rail H1b: `radius: 20, lockSize: 52`; grid S9: `radius: 17, lockSize: 52`.
 
 ## Explore widgets (`explore/widgets/rail_chevron.dart`)

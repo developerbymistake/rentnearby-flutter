@@ -1,5 +1,6 @@
 import '../../buddy/shared/buddy_json.dart';
 import '../../explore/models/explore_models.dart';
+import '../../trip/models/trip_city_model.dart';
 import 'outing_models.dart';
 
 class OutingPlace {
@@ -42,25 +43,18 @@ class OutingPlaces {
       OutingPlaces(version: BuddyJson.integer(j['version']), items: BuddyJson.list(j['items'], OutingPlace.fromJson));
 }
 
-/// `PlaceRefDto` from `POST /trips/places/resolve`.
-class PlaceRef {
-  const PlaceRef({required this.placeRef, required this.name, this.detail = '', required this.point, this.expiresAt});
+/// `DistrictCitiesDto` from `POST /trips/cities/district`: the live catalog cities inside the district of the device
+/// point; no district = no cities.
+class DistrictCities {
+  const DistrictCities({this.district, this.items = const []});
 
-  final String placeRef;
-  final String name;
-  final String detail;
-  final GeoPoint point;
-  final DateTime? expiresAt;
+  final String? district;
+  final List<TripCityModel> items;
 
-  bool expiredAt(DateTime now) => expiresAt != null && !expiresAt!.isAfter(now.toUtc());
+  bool get found => district != null && items.isNotEmpty;
 
-  factory PlaceRef.fromJson(Map<String, dynamic> j) => PlaceRef(
-        placeRef: BuddyJson.str(j['placeRef']),
-        name: BuddyJson.str(j['name']),
-        detail: BuddyJson.str(j['detail']),
-        point: GeoPoint(latitude: BuddyJson.doubleOrNull(j['latitude']) ?? 0, longitude: BuddyJson.doubleOrNull(j['longitude']) ?? 0),
-        expiresAt: BuddyJson.time(j['expiresAt']),
-      );
+  factory DistrictCities.fromJson(Map<String, dynamic> j) =>
+      DistrictCities(district: BuddyJson.strOrNull(j['district']), items: BuddyJson.list(j['items'], TripCityModel.fromJson));
 }
 
 /// `NearestCityDto` from `POST /trips/cities/nearest`.

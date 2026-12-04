@@ -253,7 +253,7 @@ void main() {
     expect(find.text('1'), findsOneWidget);
     final auth = Get.find<AuthController>();
     // The Trending chevron opens the Trending list, not the Trips tab.
-    await t.tap(find.byWidgetPredicate((w) => w is RailChevron && w.title == 'Trending Plans'));
+    await t.tap(find.byWidgetPredicate((w) => w is RailChevron && w.title == 'Trending Trip Plans'));
     await _settle(t);
     expect(find.textContaining('LIST'), findsOneWidget);
     expect(find.textContaining('trending'), findsOneWidget);

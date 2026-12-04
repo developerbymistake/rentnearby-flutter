@@ -73,12 +73,21 @@ class MyOutingsController extends GetxController {
   void onInit() {
     super.onInit();
     _lifecycle = AppLifecycleListener(onResume: refreshIfStale);
+    _repo.changes.addListener(_onChange);
   }
 
   @override
   void onClose() {
+    _repo.changes.removeListener(_onChange);
     _lifecycle?.dispose();
     super.onClose();
+  }
+
+  // A write of this user (create, edit, delete, join, leave): a deleted one goes at once, the shown lists ask again.
+  void _onChange() {
+    final removed = _repo.changes.value?.removedId;
+    if (removed != null) removeLocal(removed);
+    unawaited(reloadAll());
   }
 
   static String _wire(OutingListState s) => s.requested
@@ -105,7 +114,8 @@ class MyOutingsController extends GetxController {
     final seq = ++s.seq;
     s.loading.value = true;
     s.failed.value = false;
-    if (s.items.isEmpty) {
+    // The phone snapshot is only for the first paint: on a reload it would bring back a removed row.
+    if (s.items.isEmpty && !s.loaded.value) {
       var seed = (await _repo.cachedMine(tab: _wire(s), kind: kind))?.items;
       // Offline: the warm-up saves the owned list of both kinds only.
       if (seed == null && kind != null && s.tab == MyOutingsTab.mine) {
@@ -164,7 +174,7 @@ class MyOutingsController extends GetxController {
 
   /// A list hint (limits, create, delete, join): every list loaded so far revalidates.
   Future<void> reloadAll() async {
-    await Future.wait([for (final s in _lists.values.toList()) if (s.loaded.value || s.items.isNotEmpty) _load(s, force: true)]);
+    await Future.wait([for (final s in _lists.values.toList()) if (s.loaded.value || s.loading.value || s.items.isNotEmpty) _load(s, force: true)]);
   }
 
   void removeLocal(String tripId) {

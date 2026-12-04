@@ -284,7 +284,7 @@ void main() {
     await pump(tester, size: const Size(360, 2400));
     expect(find.byType(PersonPortraitCard), findsNWidgets(5));
     expect(find.byType(LockedPersonCard), findsNWidgets(5));
-    expect(tester.widgetList<PersonPortraitCard>(find.byType(PersonPortraitCard)).every((c) => c.size == PortraitSize.grid && c.whenLine == null), isTrue);
+    expect(tester.widgetList<PersonPortraitCard>(find.byType(PersonPortraitCard)).every((c) => c.size == PortraitSize.grid), isTrue);
     expect(find.text(FriendsExploreStrings.plusLine), findsOneWidget);
     expect(find.text(ItemLimitStrings.getPlus), findsOneWidget);
     expect(find.byType(TextField), findsNothing);

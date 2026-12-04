@@ -11,7 +11,7 @@ import 'create_test_kit.dart';
 /// and the phone location. Shared by the widget tests and the golden tests (file names = frame ids).
 class CreateFrame {
   const CreateFrame(this.id, this.kind,
-      {this.draft, this.gender = 'Male', this.plus = false, this.state = PlanCardState.free, this.pending = false, this.paused = false, this.location, this.nearest = true, this.text = false});
+      {this.draft, this.gender = 'Male', this.plus = false, this.state = PlanCardState.free, this.pending = false, this.paused = false, this.location, this.district = true, this.text = false});
 
   final String id;
   final OutingKind kind;
@@ -22,7 +22,7 @@ class CreateFrame {
   final bool pending;
   final bool paused;
   final FakeLocation Function()? location;
-  final bool nearest;
+  final bool district;
 
   /// A text step: the golden is taken with the keyboard closed and open.
   final bool text;
@@ -32,7 +32,7 @@ class CreateFrame {
       kind,
       facts: FakeFacts(gender: gender, plus: plus, state: state, pending: pending, paused: paused),
       location: location?.call(),
-      server: fakeServer(nearest: nearest),
+      server: fakeServer(district: district),
     );
     final d = draft;
     if (d != null) {
@@ -44,19 +44,10 @@ class CreateFrame {
     return r;
   }
 
-  Widget screen([CreateRig? r]) => OutingCreateScreen(kind: kind, controller: (r ?? rig()).controller(), onMakePlan: () {});
+  Widget screen([CreateRig? r]) => OutingCreateScreen(kind: kind, controller: (r ?? rig()).controller());
 }
 
 const _city = OutingCity(key: 210000001, name: 'Nainital', state: 'Uttarakhand');
-const _place = EventPlaceDraft(
-  name: 'Tallital Boat Club',
-  detail: 'Boat club, Nainital',
-  spotId: 's1',
-  latitude: 29.380,
-  longitude: 79.463,
-  placeRef: 'ref',
-);
-
 OutingDraft _plan(OutingDraft d, int step) => d.copyWith(
       step: step,
       city: _city,
@@ -71,7 +62,6 @@ OutingDraft _plan(OutingDraft d, int step) => d.copyWith(
 OutingDraft _event(OutingDraft d, int step) => d.copyWith(
       step: step,
       city: _city,
-      place: _place,
       title: step > 1 ? 'Sunday lake clean-up' : '',
       eventDate: step > 2 ? DateTime(2026, 12, 7) : null,
       eventMinutes: step > 2 ? 18 * 60 : null,
@@ -94,7 +84,7 @@ final List<CreateFrame> createFrames = [
   CreateFrame('8', OutingKind.plan, draft: (d) => _plan(d, 6), text: true),
   CreateFrame('E1', OutingKind.event, location: () => FakeLocation(access0: LocationAccess.notAsked)),
   CreateFrame('E1b', OutingKind.event, location: () => FakeLocation(access0: LocationAccess.denied)),
-  const CreateFrame('E1c', OutingKind.event, nearest: false),
+  const CreateFrame('E1c', OutingKind.event, district: false),
   CreateFrame('E2', OutingKind.event, draft: (d) => _event(d, 0), text: true),
   CreateFrame('E3', OutingKind.event, draft: (d) => _event(d, 1), text: true),
   CreateFrame('E4', OutingKind.event, draft: (d) => _event(d, 2).copyWith(eventDate: DateTime(2026, 12, 7), eventMinutes: 18 * 60)),

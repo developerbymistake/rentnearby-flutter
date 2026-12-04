@@ -1,6 +1,5 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/events/event_location_gate.dart';
-import 'package:bakhli/features/events/event_place_search.dart';
 import 'package:bakhli/features/outings/controllers/outing_create_controller.dart';
 import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/outings/data/outing_draft_store.dart';
@@ -43,6 +42,16 @@ const nainital = TripCityModel(
 const jaipur = TripCityModel(cityKey: 210000002, name: 'Jaipur', stateName: 'Rajasthan', latitude: 26.9, longitude: 75.8, isPopularDestination: true);
 const manali = TripCityModel(cityKey: 210000003, name: 'Manali', stateName: 'Himachal Pradesh', latitude: 32.2, longitude: 77.2, isPopularDestination: true);
 const chopta = TripCityModel(cityKey: 210000004, name: 'Chopta', stateName: 'Uttarakhand', latitude: 30.4, longitude: 79.2, status: TripCityStatus.notReady);
+
+const haldwani = TripCityModel(
+  cityKey: 210000009,
+  name: 'Haldwani',
+  districtName: 'Nainital',
+  stateName: 'Uttarakhand',
+  latitude: 29.22,
+  longitude: 79.51,
+  status: TripCityStatus.notReady,
+);
 
 void seedCatalog() => TripCityCatalog.to.seedForTest(const [nainital, jaipur, manali, chopta]);
 
@@ -121,32 +130,22 @@ class FakeLocation implements DeviceLocation {
   Future<void> openLocationSettings() async => openedLocation++;
 }
 
-const spots = [
-  EventPlaceCandidate(name: 'Tallital Boat Club', detail: 'Boat club, Nainital', spotId: 's1', latitude: 29.380, longitude: 79.463),
-  EventPlaceCandidate(name: 'Mall Road', detail: 'Walk and food, Nainital', spotId: 's2', latitude: 29.390, longitude: 79.455),
-  EventPlaceCandidate(name: 'Naini Lake', detail: 'Lake, Nainital', spotId: 's3', latitude: 29.391, longitude: 79.459),
-];
-
-EventPlaceSearch fakeSearch({List<EventPlaceCandidate> local = spots, PhotonCall? photon}) =>
-    EventPlaceSearch(spots: (_) async => local, photon: photon ?? (q, _) async => const []);
-
-FakeOutingTransport fakeServer({bool nearest = true}) {
+/// [district] false = the phone is in no district with a city.
+FakeOutingTransport fakeServer({bool district = true}) {
   final t = FakeOutingTransport();
-  t.when('POST', OutingPaths.nearestCity, (_) => envelope(sample(nearest ? 'nearest_city.json' : 'nearest_city_none.json')));
-  t.when('POST', OutingPaths.resolvePlace, (_) => envelope(sample('place_ref.json')));
+  t.when('POST', OutingPaths.districtCities, (_) => envelope(district ? sample('district_cities.json') : {'items': <Object>[]}));
   t.when('POST', OutingPaths.trips, (_) => envelope(sample('outing_page_owner.json')));
   return t;
 }
 
 class CreateRig {
-  CreateRig(this.kind, {FakeFacts? facts, FakeOutingTransport? server, FakeLocation? location, EventPlaceSearch? search, this.user = 'u1'})
+  CreateRig(this.kind, {FakeFacts? facts, FakeOutingTransport? server, FakeLocation? location, this.user = 'u1'})
       : facts = facts ?? FakeFacts(),
         server = server ?? fakeServer(),
         location = location ?? FakeLocation(),
         box = MemoryOutingBox() {
     repo = OutingRepository(transport: this.server, cache: OutingCache(box: MemoryOutingBox(), currentUser: () => user));
     drafts = OutingDraftStore(box: box, currentUser: () => user);
-    this.search = search ?? fakeSearch();
   }
 
   final OutingKind kind;
@@ -157,7 +156,6 @@ class CreateRig {
   final String user;
   late final OutingRepository repo;
   late final OutingDraftStore drafts;
-  late final EventPlaceSearch search;
   final List<GeoPoint> savedEventCities = [];
 
   OutingCreateController controller() => OutingCreateController(
@@ -165,8 +163,7 @@ class CreateRig {
         repository: repo,
         drafts: drafts,
         facts: facts,
-        gate: EventLocationGate(device: location, nearest: repo.nearestCity),
-        placeSearch: search,
+        gate: EventLocationGate(device: location, district: repo.districtCities),
         saveEventCity: (p) async => savedEventCities.add(p),
       );
 

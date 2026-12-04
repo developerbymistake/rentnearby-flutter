@@ -6,7 +6,6 @@ import '../../plan_limits/item_limit_models.dart';
 /// Wire error types of the frozen contract (LANES 2.2); the app table of record also lives in `social_error_types.dart`.
 abstract final class OutingErrorTypes {
   static const String invalidPlan = 'InvalidPlan';
-  static const String placeRefInvalid = 'PlaceRefInvalid';
   static const String textNotAllowed = 'TextNotAllowed';
   static const String textTooLong = 'TextTooLong';
   static const String selfRequest = 'SelfRequest';
@@ -67,12 +66,11 @@ abstract final class OutingErrorTypes {
   static const String newChatLimit = 'NewChatLimit';
   static const String tooManyRequests = 'TooManyRequests';
   static const String cityCatalogUnavailable = 'CityCatalogUnavailable';
-  static const String placeSearchUnavailable = 'PlaceSearchUnavailable';
   static const String payloadTooLarge = 'PayloadTooLarge';
 
-  /// Every type of LANES 2.2 (63), in table order.
+  /// Every type of LANES 2.2 (61), in table order.
   static const List<String> contract = [
-    invalidPlan, placeRefInvalid, textNotAllowed, textTooLong, selfRequest, tripDatesInvalid, tripTooLong, peopleInvalid,
+    invalidPlan, textNotAllowed, textTooLong, selfRequest, tripDatesInvalid, tripTooLong, peopleInvalid,
     sightseeingDatesInvalid, eventTaxiShape, stayDatesOutsideTrip,
     seekerOnly, profileRequired, genderRuleRefused, plusRequired, socialOnHold, friendRequestsOnHold, notTripOwner, identityLocked,
     tripNotFound, personNotFound,
@@ -83,7 +81,7 @@ abstract final class OutingErrorTypes {
     requestEnded,
     placeOutsideCity,
     createLimit, joinRequestLimit, friendDailyLimit, newChatLimit, tooManyRequests,
-    cityCatalogUnavailable, placeSearchUnavailable,
+    cityCatalogUnavailable,
   ];
 }
 
@@ -166,9 +164,7 @@ sealed class OutingFailure {
         return OutingRateLimited(t!, status,
             retryAfter: Duration(seconds: retryAfterSeconds ?? 1), nextAllowedAt: BuddyJson.time(data['nextAllowedAt']));
       case OutingErrorTypes.cityCatalogUnavailable:
-      case OutingErrorTypes.placeSearchUnavailable:
         return OutingUnavailable(t!, status);
-      case OutingErrorTypes.placeRefInvalid:
       case OutingErrorTypes.placeOutsideCity:
       case OutingErrorTypes.locationRequired:
         return OutingPlaceRefused(t!, status);

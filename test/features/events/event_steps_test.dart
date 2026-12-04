@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/events/event_city_step.dart';
 import 'package:bakhli/features/events/event_date_time_step.dart';
 import 'package:bakhli/features/events/event_location_gate.dart';
 import 'package:bakhli/features/events/event_location_step.dart';
-import 'package:bakhli/features/events/event_place_search.dart';
-import 'package:bakhli/features/events/event_place_step.dart';
 import 'package:bakhli/features/outings/create/outing_create_screen.dart';
 import 'package:bakhli/features/outings/create/steps/about_step.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
@@ -52,7 +51,7 @@ void main() {
 
     testWidgets('E1b: service off opens the location settings; coming back re-checks', (tester) async {
       final r = CreateFrame('E1b-off', OutingKind.event, location: () => FakeLocation(service: false)).rig();
-      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller(), onMakePlan: () {}), const Size(360, 800));
+      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
       expect(find.text(OutingStrings.locationOffTitle), findsOneWidget);
       await tester.tap(find.byKey(FlowCta.nextKey));
       await tester.pump();
@@ -100,7 +99,7 @@ void main() {
     testWidgets('every gate state: permission copy only while permission is really missing; retry states use the E2 question (UA2-4)', (tester) async {
       final r = frame('E2').rig();
       final c = r.controller();
-      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: c, onMakePlan: () {}), const Size(360, 800));
+      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: c), const Size(360, 800));
       await tester.pump(const Duration(milliseconds: 50));
       final permissionCopy = [OutingStrings.allowLocationTitle, OutingStrings.allowLocationSub, OutingStrings.allowLocationInfo, OutingStrings.allowLocation];
       for (final s in [EventGateState.intro, EventGateState.checking, EventGateState.denied, EventGateState.serviceOff, EventGateState.noFix, EventGateState.tryAgain, EventGateState.notOpen]) {
@@ -123,7 +122,7 @@ void main() {
     testWidgets('Try again after no GPS fix re-reads without asking for permission again (UA2-4)', (tester) async {
       final r = CreateFrame('E1-nofix', OutingKind.event, location: () => FakeLocation(point: null)).rig();
       final c = r.controller();
-      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: c, onMakePlan: () {}), const Size(360, 800));
+      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: c), const Size(360, 800));
       await tester.pump(const Duration(milliseconds: 50));
       expect(c.gateState.value, EventGateState.noFix);
       expect(find.text(OutingStrings.allowLocationTitle), findsNothing);
@@ -148,50 +147,28 @@ void main() {
       }
     });
 
-    testWidgets('E1c: not open here offers Make a plan and Back', (tester) async {
-      var made = 0;
+    testWidgets('E1c: not open here keeps the texts and offers only Back', (tester) async {
       final r = frame('E1c').rig();
-      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller(), onMakePlan: () => made++), const Size(360, 800));
+      await pumpAtSize(tester, frame('E1c').screen(r), const Size(360, 800));
       expect(find.text(OutingStrings.notOpenAreaTitle), findsOneWidget);
+      expect(find.text(OutingStrings.notOpenAreaSub), findsOneWidget);
+      expect(find.text(OutingStrings.notOpenAreaInfo), findsOneWidget);
+      expect(find.text('Make a plan'), findsNothing);
+      expect(find.descendant(of: find.byKey(FlowCta.nextKey), matching: find.text(OutingStrings.back)), findsOneWidget);
       expect(find.text(OutingStrings.back), findsOneWidget);
-      await tester.tap(find.byKey(FlowCta.nextKey));
-      expect(made, 1);
     });
   });
 
-  group('E2 place step', () {
-    testWidgets('Nearby rows from the city spots; a pick resolves and enables Continue', (tester) async {
+  group('E2 city step', () {
+    testWidgets('Popular and More cities of the district; a city without spots is picked and enables Continue', (tester) async {
       final r = CreateRig(OutingKind.event);
       await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
-      expect(find.text(OutingStrings.nearby), findsOneWidget);
-      expect(find.text('Tallital Boat Club'), findsOneWidget);
+      expect(find.text(OutingStrings.popular), findsOneWidget);
+      expect(find.text(OutingStrings.moreCities), findsOneWidget);
+      expect(find.byKey(EventCityStep.noPopularKey), findsNothing);
       expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isFalse);
-      await tester.tap(find.byKey(EventPlaceStep.rowKey('s1')));
+      await tester.tap(find.byKey(EventCityStep.rowKey(haldwani.cityKey)));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isTrue);
-    });
-
-    testWidgets('no result: one calm line (EM1)', (tester) async {
-      final r = CreateRig(OutingKind.event);
-      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
-      await tester.enterText(find.byKey(EventPlaceStep.searchKey), 'zzzz');
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.pump();
-      expect(find.text(OutingStrings.noPlaceTitle), findsOneWidget);
-    });
-
-    testWidgets('Photon down: local rows stay and the one line shows; the step is not blocked (ER3)', (tester) async {
-      final r = CreateRig(OutingKind.event, search: EventPlaceSearch(spots: (_) async => spots, photon: (q, _) async => throw StateError('down')));
-      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
-      await tester.enterText(find.byKey(EventPlaceStep.searchKey), 'mall');
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.pump();
-      expect(find.byKey(EventPlaceStep.downKey), findsOneWidget);
-      expect(find.text('Mall Road'), findsOneWidget);
-      await tester.tap(find.byKey(EventPlaceStep.rowKey('s2')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
       expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isTrue);
     });
   });

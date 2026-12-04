@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../../../services/api_service.dart';
 import '../../../utils/keyset_page.dart';
 import '../../../utils/paged_list_controller.dart';
@@ -54,6 +56,13 @@ class ApiOutingTransport implements OutingTransport {
   Future<Map<String, dynamic>> delete(String path) => ApiService.deleteJson(path);
 }
 
+/// One write that the lists of plans and events must show; [removedId] = that outing was deleted.
+class OutingChange {
+  OutingChange({this.removedId});
+
+  final String? removedId;
+}
+
 /// Reads and writes of plans and events. Every GET is single-flight per key and revalidated with its ETag; a write is
 /// never retried automatically except create (idempotent by `clientTripId`).
 class OutingRepository {
@@ -69,6 +78,29 @@ class OutingRepository {
 
   OutingCache get cache => _cache;
 
+  /// Set after every successful write that adds, removes or edits a listed outing; the list controllers listen.
+  final changes = ValueNotifier<OutingChange?>(null);
+
+  // Bumped with every list eviction: a list answer asked before it is not stored.
+  int _listEpoch = 0;
+
+  static const List<String> _listPaths = [
+    OutingPaths.mine,
+    OutingPaths.locked,
+    OutingPaths.feed,
+    OutingPaths.explore,
+    OutingPaths.happening,
+    OutingPaths.destinations,
+  ];
+
+  static bool _isList(String key) => _listPaths.any(key.contains);
+
+  /// Drops every cached list, then tells the listeners. Call it only after a write, never after a read.
+  void listsChanged({String? removedId}) {
+    _evictLists();
+    changes.value = OutingChange(removedId: removedId);
+  }
+
   Future<OutingResult<T>> read<T>(String path, T Function(Map<String, dynamic>) parse, {Map<String, Object?>? params, bool force = false}) async {
     final query = params == null ? null : BuddyApiBase.query(params);
     final key = _cache.keyFor(path, query);
@@ -82,20 +114,23 @@ class OutingRepository {
     try {
       return await future;
     } finally {
-      _inFlight.remove(flight);
+      // A write may have dropped this flight and a newer one may hold the key now.
+      if (identical(_inFlight[flight], future)) _inFlight.remove(flight);
     }
   }
 
   Future<OutingResult<T>> _fetch<T>(String path, T Function(Map<String, dynamic>) parse, Map<String, dynamic>? query, String? key) async {
-    final tag = key == null || _cache.body(key) == null ? null : _cache.etag(key);
+    final stored = key == null ? null : _cache.body(key);
+    final tag = stored == null ? null : _cache.etag(key!);
+    final epoch = _listEpoch;
     final r = await BuddyApiBase.run(() async {
       final w = await BuddyApiBase.read(() => _t.get(path, params: query, ifNoneMatch: tag));
-      final stored = key == null ? null : _cache.body(key);
+      final overtaken = epoch != _listEpoch && _isList(path);
       if (w.status == 304 && stored != null) {
-        _cache.touch(key!);
+        if (!overtaken) _cache.touch(key!);
         return parse(BuddyApiBase.dataOf(stored));
       }
-      if (key != null) _cache.put(key, w.body, etag: w.etag);
+      if (key != null && !overtaken) _cache.put(key, w.body, etag: w.etag);
       return parse(BuddyApiBase.dataOf(w.body));
     });
     final out = OutingResult.from(r);
@@ -112,7 +147,7 @@ class OutingRepository {
 
   Future<OutingResult<OutingPage>> create(CreateOutingBody body) async {
     final r = await write(() => _t.post(OutingPaths.trips, body.toJson()), OutingPage.fromJson, retry: true);
-    if (r is OutingOk<OutingPage>) _evictLists();
+    if (r is OutingOk<OutingPage>) listsChanged();
     return r;
   }
 
@@ -145,7 +180,7 @@ class OutingRepository {
     if (r is OutingOk<void>) {
       _cache.evictTrip(tripId);
       await _cache.removePage(tripId);
-      _evictLists();
+      listsChanged(removedId: tripId);
     }
     return r;
   }
@@ -155,14 +190,19 @@ class OutingRepository {
   Future<OutingResult<OutingPage>> travel(String tripId, TravelBody body) =>
       _afterTripWrite(tripId, write(() => _t.put(OutingPaths.travel(tripId), body.toJson()), OutingPage.fromJson));
 
-  Future<OutingResult<T>> _afterTripWrite<T>(String tripId, Future<OutingResult<T>> call) async {
+  /// [listed] false = the write changes nothing a list card shows: the caches go, no list asks again.
+  Future<OutingResult<T>> _afterTripWrite<T>(String tripId, Future<OutingResult<T>> call, {bool listed = true}) async {
     final r = await call;
     _cache.evictTrip(tripId);
-    if (r is OutingOk<T>) _evictLists();
+    if (r is OutingOk<T>) listed ? listsChanged() : _evictLists();
     return r;
   }
 
-  void _evictLists() => _cache.evictWhere((k) => k.contains(OutingPaths.mine) || k.contains(OutingPaths.locked));
+  void _evictLists() {
+    _listEpoch++;
+    _cache.evictWhere(_isList);
+    _inFlight.removeWhere((k, _) => _isList(k));
+  }
 
   // Lists.
 
@@ -267,14 +307,15 @@ class OutingRepository {
 
   Future<OutingResult<LockedItems>> locked({bool force = false}) => read(OutingPaths.locked, LockedItems.fromJson, force: force);
 
-  // Places, place refs, cities.
+  // Places, cities.
 
   Future<OutingResult<OutingPlaces>> places(String tripId, {bool force = false}) => read(OutingPaths.places(tripId), OutingPlaces.fromJson, force: force);
 
   Future<OutingResult<OutingPlaces>> putPlaces(String tripId, PutPlacesBody body) =>
-      _afterTripWrite(tripId, write(() => _t.put(OutingPaths.places(tripId), body.toJson()), OutingPlaces.fromJson));
+      _afterTripWrite(tripId, write(() => _t.put(OutingPaths.places(tripId), body.toJson()), OutingPlaces.fromJson), listed: false);
 
-  Future<OutingResult<PlaceRef>> resolvePlace(ResolvePlaceBody body) => write(() => _t.post(OutingPaths.resolvePlace, body.toJson()), PlaceRef.fromJson);
+  Future<OutingResult<DistrictCities>> districtCities(GeoPoint point) =>
+      write(() => _t.post(OutingPaths.districtCities, point.toJson()), DistrictCities.fromJson, retry: true);
 
   Future<OutingResult<NearestCity>> nearestCity(GeoPoint point) => write(() => _t.post(OutingPaths.nearestCity, point.toJson()), NearestCity.fromJson, retry: true);
 
@@ -289,7 +330,8 @@ class OutingRepository {
   Future<OutingResult<OutingPageOf<BannedMember>>> banned(String tripId, {String? cursor, bool force = false}) =>
       read(OutingPaths.banned(tripId), (j) => OutingPageOf.fromJson(j, BannedMember.fromJson), params: {'cursor': cursor}, force: force);
 
-  Future<OutingResult<void>> unban(String tripId, String userId) => _afterTripWrite(tripId, write(() => _t.delete(OutingPaths.unban(tripId, userId)), _none));
+  Future<OutingResult<void>> unban(String tripId, String userId) =>
+      _afterTripWrite(tripId, write(() => _t.delete(OutingPaths.unban(tripId, userId)), _none), listed: false);
 
   Future<OutingResult<void>> leave(String tripId) async {
     final r = await _afterTripWrite(tripId, write(() => _t.post(OutingPaths.leave(tripId), const {}), _none));
@@ -306,16 +348,16 @@ class OutingRepository {
   }
 
   Future<OutingResult<void>> invite(String tripId, List<String> userIds, {required String clientRequestId}) =>
-      _afterTripWrite(tripId, write(() => _t.post(OutingPaths.invites(tripId), {'userIds': userIds, 'clientRequestId': clientRequestId}), _none));
+      _afterTripWrite(tripId, write(() => _t.post(OutingPaths.invites(tripId), {'userIds': userIds, 'clientRequestId': clientRequestId}), _none), listed: false);
 
   Future<OutingResult<void>> cancelInvite(String tripId, String userId) =>
-      _afterTripWrite(tripId, write(() => _t.delete(OutingPaths.cancelInvite(tripId, userId)), _none));
+      _afterTripWrite(tripId, write(() => _t.delete(OutingPaths.cancelInvite(tripId, userId)), _none), listed: false);
 
   Future<OutingResult<OutingInvite>> getInvite(String memberId) => read(OutingPaths.invite(memberId), OutingInvite.fromJson, force: true);
 
   Future<OutingResult<void>> acceptInvite(String memberId) async {
     final r = await write(() => _t.post(OutingPaths.acceptInvite(memberId), const {}), _none);
-    if (r is OutingOk<void>) _evictLists();
+    if (r is OutingOk<void>) listsChanged();
     return r;
   }
 

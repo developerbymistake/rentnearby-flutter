@@ -23,15 +23,14 @@ enum PortraitSize {
   final double radius;
 }
 
-/// ONE person card of every people list: photo (or a bright colour and initial), "Active today" pill, first name + Plus crown, optional dates line.
+/// ONE person card of every people list: photo (or a bright colour and initial), "Active today" pill, first name + Plus crown, pin + home city when set. No dates (owner 2026-12-04).
 /// The whole card is one tap to the traveller profile; never an age, never a button (friend requests live in the profile).
 class PersonPortraitCard extends StatelessWidget {
-  const PersonPortraitCard({super.key, required this.person, required this.width, this.size = PortraitSize.rail, this.whenLine, this.onTap});
+  const PersonPortraitCard({super.key, required this.person, required this.width, this.size = PortraitSize.rail, this.onTap});
 
   final PersonCard person;
   final double width;
   final PortraitSize size;
-  final String? whenLine;
 
   /// Null = `SocialNav.openTraveller(person.userId)`.
   final VoidCallback? onTap;
@@ -40,12 +39,12 @@ class PersonPortraitCard extends StatelessWidget {
   static TextStyle get chipStyle => Ink3D.text(11, FontWeight.w600, DesignColors.onPrimary, letterSpacing: 0);
 
   /// Card height for [width] at the current text scale (the ratio, or taller when large text needs the room).
-  static double heightOf(BuildContext context, double width, {PortraitSize size = PortraitSize.rail, bool withWhen = false}) {
+  static double heightOf(BuildContext context, double width, {PortraitSize size = PortraitSize.rail}) {
     final t = MediaQuery.textScalerOf(context);
     final pill = DS.s(8) + t.scale(DS.f(11)) * 1.5 + DS.s(6);
     final name = t.scale(DS.f(16)) * 1.5;
-    final when = withWhen ? DS.gv(4) + t.scale(DS.f(11)) * 1.5 : 0.0;
-    final need = pill + DS.s(96) + name + when + DS.s(14);
+    final city = DS.gv(4) + t.scale(DS.f(11)) * 1.5;
+    final need = pill + DS.s(96) + name + city + DS.s(14);
     return math.max(width * size.ratio, need);
   }
 
@@ -53,13 +52,13 @@ class PersonPortraitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = person;
     final pill = PeopleStrings.activeLabel(p.activeLine);
-    final when = whenLine;
+    final city = p.homeCity?.trim() ?? '';
     final radius = DS.circular(size.radius);
     final bright = ProfileAvatar.usable(p.photo) == null;
     return RepaintBoundary(
       child: SizedBox(
         width: width,
-        height: heightOf(context, width, size: size, withWhen: when != null),
+        height: heightOf(context, width, size: size),
         child: Tap3D(
           onTap: onTap ?? () => SocialNav.openTraveller(p.userId),
           label: p.name,
@@ -89,7 +88,7 @@ class PersonPortraitCard extends StatelessWidget {
                   Positioned(
                     left: DS.s(11),
                     right: DS.s(8),
-                    bottom: DS.s(when == null ? 14 : 11),
+                    bottom: DS.s(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -100,13 +99,13 @@ class PersonPortraitCard extends StatelessWidget {
                             if (p.plus) ...[Gap.h(5), PlusCrown(show: true, size: 17)],
                           ],
                         ),
-                        if (when != null) ...[
+                        if (city.isNotEmpty) ...[
                           Gap.v(4),
                           Row(
                             children: [
-                              ExcludeSemantics(child: Image.asset(ListingArt.calendar, width: DS.s(12), height: DS.s(12))),
+                              ExcludeSemantics(child: Image.asset(ListingArt.roundPushpin, width: DS.s(12), height: DS.s(12))),
                               Gap.h(4),
-                              Flexible(child: Text(when, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: chipStyle)),
+                              Flexible(child: Text(city, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: chipStyle)),
                             ],
                           ),
                         ],

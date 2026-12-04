@@ -24,7 +24,7 @@ Sizes: 360x800 and 320x568. `_kb` = keyboard open (inset 300) for the text steps
 | E1 | Event: allow location | closed |
 | E1b | Event: location is off | closed |
 | E1c | Event: not open in your area | closed |
-| E2 | Where is it happening? (Tallital picked) | closed, `_kb` |
+| E2 | Where is it happening? (district cities, Nainital picked) | closed, `_kb` |
 | E3 | Name your event | closed, `_kb` |
 | E4 | When is it? (Dec 7, 6:00 PM) | closed |
 | E5 | How many can join? (20) | closed |

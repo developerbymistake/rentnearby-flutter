@@ -46,7 +46,7 @@ void main() {
     final locked = find.byKey(PeopleGoingTab.lockedKey(0));
     expect(find.descendant(of: locked, matching: find.byType(Text)), findsNothing);
     expect(find.text('Aman'), findsOneWidget);
-    expect(find.text('Dec 18 – Dec 21'), findsWidgets);
+    expect(find.text('Dec 18 – Dec 21'), findsNothing, reason: 'no dates on a card');
     expect(find.textContaining('27'), findsNothing, reason: 'no age on a card');
     expect(t.calls.single.params, {'cityKey': 7});
   });

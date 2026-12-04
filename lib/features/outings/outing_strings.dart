@@ -36,9 +36,11 @@ abstract final class OutingStrings {
   static const String searchCity = 'Search a city';
   static const String popular = 'Popular';
   static const String eventWhereTitle = 'Where is it happening?';
-  static String eventWhereSub(String city) => 'Pick a place in $city';
-  static const String searchPlace = 'Search a place';
-  static const String nearby = 'Nearby';
+  static String eventWhereSub(String district) => 'Pick a city in $district district';
+  static const String pickDistrictCity = 'Pick a city in your district.';
+  static const String moreCities = 'More cities';
+  static const String cities = 'Cities';
+  static const String noPopularPlaces = 'No popular places yet';
   static String nameTitle(OutingKind k) => k == OutingKind.event ? 'Name your event' : 'Name your plan';
   static String nameSub(OutingKind k) =>
       k == OutingKind.event ? 'Choose a name people will recognise' : 'Choose a name your friends will recognise';
@@ -147,7 +149,6 @@ abstract final class OutingStrings {
   static const String notOpenAreaTitle = 'Not open in your area yet';
   static const String notOpenAreaSub = 'Events are coming to more cities soon';
   static const String notOpenAreaInfo = 'You can still make a plan and invite friends.';
-  static const String makeAPlan = 'Make a plan';
   static const String back = 'Back';
   static String offlineSaved(OutingKind k) => 'You are offline. Your ${word(k)} is saved, try again.';
   static String genderToast(OutingKind k, JoinGender g) => 'This ${word(k)} is for ${g == JoinGender.men ? 'men' : 'women'} only.';
@@ -387,9 +388,6 @@ abstract final class OutingStrings {
   static const String noCityTitle = 'No city found';
   static const String noCityLine = 'Check the spelling or pick a popular city.';
   static const String noPlaceTitle = 'No place found';
-  static const String noPlaceLine = 'Try another name, or pick a place from the list.';
-  static const String searchDownTitle = 'Search is not working right now';
-  static const String searchDownLine = 'Pick a place from the list below.';
   static String noSpotsTitle(String city) => 'No places listed for $city yet';
   static const String noSpotsLine = 'You can still plan the trip and chat with your group.';
   static const String noCityTravelLine = 'Check the spelling and try again.';

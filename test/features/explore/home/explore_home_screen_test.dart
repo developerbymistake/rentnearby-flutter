@@ -35,13 +35,13 @@ class _Home extends HomeController {
   Future<void> reload() async {}
 }
 
-const _titles = ['Recommended Travellers', 'Popular Destinations', 'Trending Plans', 'Upcoming Plans', 'Follow us'];
+const _titles = ['Recommended Travellers', 'Popular Destinations', 'Trending Trip Plans', 'Upcoming Trip Plans', 'Follow us'];
 
 const _emptyLines = {
   'Recommended Travellers': 'No travellers yet',
   'Popular Destinations': 'No destinations yet',
-  'Trending Plans': 'No trending plans yet',
-  'Upcoming Plans': 'No upcoming plans yet',
+  'Trending Trip Plans': 'No trending plans yet',
+  'Upcoming Trip Plans': 'No upcoming plans yet',
 };
 
 const _catalogCity = TripCityModel(cityKey: 7, name: 'Kedarnath', stateName: 'Uttarakhand', latitude: 30.7, longitude: 79.1, isPopularDestination: true);
@@ -104,7 +104,7 @@ void main() {
     expect(find.text('See all'), findsNothing);
     expect(find.byType(RailChevron), findsNWidgets(3));
     expect(find.descendant(of: find.byType(RecommendedRail), matching: find.byType(RailChevron)), findsNothing);
-    for (final s in ['Trending Plans', 'Upcoming Plans', 'Popular Destinations']) {
+    for (final s in ['Trending Trip Plans', 'Upcoming Trip Plans', 'Popular Destinations']) {
       expect(_chevron(s), findsOneWidget, reason: s);
     }
     await drain(t);
@@ -112,8 +112,8 @@ void main() {
 
   for (final (name, home, title) in [
     ('travellers', homeWith(travellers: true), 'Recommended Travellers'),
-    ('trending', homeWith(trending: true), 'Trending Plans'),
-    ('upcoming', homeWith(upcoming: true), 'Upcoming Plans'),
+    ('trending', homeWith(trending: true), 'Trending Trip Plans'),
+    ('upcoming', homeWith(upcoming: true), 'Upcoming Trip Plans'),
     ('destinations', homeWith(destinations: true), 'Popular Destinations'),
   ]) {
     testWidgets('only $name has data: every heading stays, the others show one line', (t) async {
@@ -189,7 +189,7 @@ void main() {
     putExplore(home: fullHome(), loading: true);
     await _pump(t);
     expect(find.byType(SeekerHomeSkeleton), findsNothing);
-    expect(find.text('Trending Plans'), findsOneWidget);
+    expect(find.text('Trending Trip Plans'), findsOneWidget);
     await drain(t);
   });
 
@@ -256,7 +256,7 @@ void main() {
     _register();
     putExplore(home: fullHome());
     await _pump(t);
-    for (final s in ['Trending Plans', 'Upcoming Plans', 'Popular Destinations']) {
+    for (final s in ['Trending Trip Plans', 'Upcoming Trip Plans', 'Popular Destinations']) {
       await t.tap(_chevron(s));
       await settle(t);
       Get.back();
@@ -270,12 +270,12 @@ void main() {
     _register();
     putExplore(home: fullHome());
     await _pump(t);
-    await t.tap(_chevron('Trending Plans'));
+    await t.tap(_chevron('Trending Trip Plans'));
     await settle(t);
     expect(find.textContaining('trending'), findsOneWidget);
     Get.back();
     await settle(t);
-    await t.tap(_chevron('Upcoming Plans'));
+    await t.tap(_chevron('Upcoming Trip Plans'));
     await settle(t);
     expect(find.textContaining('upcoming'), findsOneWidget);
     await drain(t);

@@ -258,12 +258,14 @@ void main() {
       final rig = CreateRig(OutingKind.event);
       final c = await rig.ready();
       expect(c.gateState.value, EventGateState.ready);
-      expect(c.city!.name, 'Nainital');
+      expect(c.city, isNull, reason: 'the gate never picks the city');
+      expect(c.area.district, 'Nainital');
+      expect(c.area.items.map((e) => e.name), ['Nainital', 'Haldwani']);
       expect(rig.savedEventCities, hasLength(1));
       expect(c.steps, [OutingStepId.place, OutingStepId.name, OutingStepId.dateTime, OutingStepId.size, OutingStepId.who, OutingStepId.visibility, OutingStepId.about]);
     });
 
-    test('a first visit waits on the intro; Allow resolves the city', () async {
+    test('a first visit waits on the intro; Allow lists the district cities', () async {
       final rig = CreateRig(OutingKind.event, location: FakeLocation(access0: LocationAccess.notAsked));
       final c = await rig.ready();
       expect(c.gateState.value, EventGateState.intro);
@@ -272,16 +274,16 @@ void main() {
     });
 
     test('not open here and try again', () async {
-      final c = await CreateRig(OutingKind.event, server: fakeServer(nearest: false)).ready();
+      final c = await CreateRig(OutingKind.event, server: fakeServer(district: false)).ready();
       expect(c.gateState.value, EventGateState.notOpen);
     });
 
-    test('pick resolves a signed ref; submit sends eventAt with offset, placeRef and the device point', () async {
+    test('a city without spots can be the venue; submit sends eventAt with offset, its cityKey and the device point', () async {
       final rig = CreateRig(OutingKind.event);
       final c = await rig.ready();
       expect(c.canContinue(OutingStepId.place), isFalse);
-      expect(await c.pickPlace(spots.first), isNull);
-      expect(c.draft.value.place!.placeRef, isNotEmpty);
+      c.pickVenue(haldwani);
+      expect(c.canContinue(OutingStepId.place), isTrue);
       c.next();
       c.nameText.text = 'Sunday lake clean-up';
       c.next();
@@ -293,25 +295,36 @@ void main() {
       c.next();
       c.setVisibility(OutingVisibility.private);
       c.next();
-      expect(c.aboutText.text, 'Sunday lake clean-up on Dec 7 at 6:00 PM, Tallital Boat Club. 20 places. Open to anyone.');
+      expect(c.aboutText.text, 'Sunday lake clean-up on Dec 7 at 6:00 PM, Haldwani. 20 places. Open to anyone.');
       expect(await c.submit(), isA<OutingCreated>());
       final body = rig.server.calls.lastWhere((x) => x.path == OutingPaths.trips).body!;
       expect(body['kind'], 'event');
       expect(body['seats'], 20);
       expect(body['visibility'], 'private');
-      expect(body['placeRef'], isNotEmpty);
+      expect(body['cityKey'], haldwani.cityKey);
+      expect(body.containsKey('placeRef'), isFalse);
       expect(DateTime.parse(body['eventAt'] as String).toUtc(), DateTime.utc(2026, 12, 7, 12, 30));
       expect(body['devicePoint'], {'latitude': 29.3919, 'longitude': 79.4542});
-      expect(body.containsKey('cityKey'), isFalse);
     });
 
-    test('PlaceOutsideCity clears the place and goes back to E2', () async {
+    test('PlaceOutsideCity at create clears the city and goes back to E2', () async {
       final rig = CreateRig(OutingKind.event);
-      rig.server.when('POST', OutingPaths.resolvePlace, (_) => throw refusal(OutingPaths.resolvePlace, 422, 'PlaceOutsideCity'));
+      rig.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 422, 'PlaceOutsideCity'));
       final c = await rig.ready();
-      final f = await c.pickPlace(spots.first);
-      expect(f, isA<OutingPlaceRefused>());
-      expect(c.draft.value.place, isNull);
+      c.pickVenue(nainital);
+      c.next();
+      c.nameText.text = 'Sunday lake clean-up';
+      c.next();
+      c.setEventDate(DateTime(2026, 12, 7));
+      c.next();
+      c.next();
+      c.next();
+      c.setVisibility(OutingVisibility.private);
+      c.next();
+      final r = await c.submit();
+      expect((r as OutingCreateRefused).failure, isA<OutingPlaceRefused>());
+      expect(c.stepId, OutingStepId.place);
+      expect(c.draft.value.city, isNull);
       expect(c.canContinue(OutingStepId.place), isFalse);
     });
 

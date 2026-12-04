@@ -182,8 +182,8 @@ void main() {
       'Where to next?',
       'Search plans, events or places',
       'Recommended Travellers',
-      'Trending Plans',
-      'Upcoming Plans',
+      'Trending Trip Plans',
+      'Upcoming Trip Plans',
       'Popular Destinations',
       'Follow us',
     ]) {

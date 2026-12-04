@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 
 import '../../buddy/shared/buddy_result.dart';
 import '../../events/event_location_gate.dart';
-import '../../events/event_place_search.dart';
 import '../../events/event_time_rules.dart';
 import '../../owner_core/plan/plan_card_state.dart';
 import '../../plan_limits/item_limit_sheet.dart';
@@ -20,6 +19,7 @@ import '../data/outing_draft_store.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_repository.dart';
 import '../models/outing_models.dart';
+import '../models/outing_places.dart';
 import '../models/outing_requests.dart';
 import '../outing_rules.dart';
 
@@ -88,7 +88,7 @@ class OutingCreateBusy extends OutingCreateResult {
 }
 
 /// One shell for plans and events (the moved post wizard controller). Plan: city, name, when, size, who, visibility,
-/// about. Event (RC-3): place, name, dateTime, size, who, visibility, about, after the location gate.
+/// about. Event: place (a city of the device district), name, dateTime, size, who, visibility, about, after the location gate.
 class OutingCreateController extends GetxController {
   OutingCreateController({
     required this.kind,
@@ -96,12 +96,10 @@ class OutingCreateController extends GetxController {
     OutingDraftStore? drafts,
     this.facts = const SocialMeFacts(),
     EventLocationGate? gate,
-    EventPlaceSearch? placeSearch,
     Future<void> Function(GeoPoint point)? saveEventCity,
   })  : _repo = repository ?? OutingRepository.instance,
         _drafts = drafts ?? OutingDraftStore.instance,
         _gate = gate,
-        _search = placeSearch,
         _saveEventCity = saveEventCity ?? _defaultSaveEventCity;
 
   static const Duration textIdle = Duration(milliseconds: 500);
@@ -116,7 +114,6 @@ class OutingCreateController extends GetxController {
   final OutingRepository _repo;
   final OutingDraftStore _drafts;
   EventLocationGate? _gate;
-  EventPlaceSearch? _search;
   final Future<void> Function(GeoPoint point) _saveEventCity;
 
   late final List<OutingStepId> steps = stepsFor(kind);
@@ -124,8 +121,6 @@ class OutingCreateController extends GetxController {
   final step = 0.obs;
   final ready = false.obs;
   final busy = false.obs;
-  final resolving = false.obs;
-  final placeFailed = false.obs;
   late final gateState = Rx<EventGateState>(kind == OutingKind.event ? EventGateState.checking : EventGateState.ready);
 
   /// Set after a `PlusRequired` at submit: the Who step shows the Plus line.
@@ -143,7 +138,10 @@ class OutingCreateController extends GetxController {
   bool _syncing = false;
 
   EventLocationGate get gate => _gate ??= EventLocationGate();
-  EventPlaceSearch get placeSearch => _search ??= EventPlaceSearch();
+
+  /// The district of the device point and its cities (the event "where" step), set by the gate.
+  DistrictCities get area => _area;
+  DistrictCities _area = const DistrictCities();
 
   OutingStepId get stepId => steps[step.value.clamp(0, steps.length - 1)];
   bool get isLast => step.value >= steps.length - 1;
@@ -187,7 +185,6 @@ class OutingCreateController extends GetxController {
     if (ready.value && !_done) _drafts.save(kind, draft.value.toStore()).ignore();
     nameText.dispose();
     aboutText.dispose();
-    _search?.cancel();
     super.onClose();
   }
 
@@ -297,7 +294,7 @@ class OutingCreateController extends GetxController {
     final now = facts.now();
     return switch (id) {
       OutingStepId.city => d.city != null,
-      OutingStepId.place => d.place != null && !resolving.value,
+      OutingStepId.place => d.city != null,
       OutingStepId.name => titleValid(id == stepId ? nameText.text : d.title),
       OutingStepId.when => d.whenReady(now.toLocal()),
       OutingStepId.dateTime => d.eventDate != null && d.eventMinutes != null && EventTimeRules.isValid(d.eventDate!, d.eventMinutes!, now),
@@ -343,6 +340,10 @@ class OutingCreateController extends GetxController {
   }
 
   bool isPickedCity(TripCityModel c) => draft.value.city?.key == c.cityKey;
+
+  // Step 1 (event): the city is the venue; a city without spots counts too.
+
+  void pickVenue(TripCityModel c) => _set(draft.value.copyWith(city: OutingCity(key: c.cityKey, name: c.name, state: c.stateName)));
 
   // Step 3 (plan).
 
@@ -444,48 +445,18 @@ class OutingCreateController extends GetxController {
       out = const EventGateOutcome(EventGateState.tryAgain);
     }
     if (isClosed) return;
-    if (out.state == EventGateState.ready && out.city != null && out.point != null) {
+    final cities = out.cities;
+    if (out.state == EventGateState.ready && cities != null && out.point != null) {
       _devicePoint = out.point;
-      final d = draft.value;
-      if (d.city?.key != out.city!.key) {
-        _set(d.copyWith(city: out.city, clearPlace: true));
+      _area = cities;
+      final picked = draft.value.city;
+      if (picked == null || !cities.items.any((c) => c.cityKey == picked.key)) {
+        if (picked != null) _set(draft.value.copyWith(clearCity: true));
         if (step.value > 0) goToIndex(0);
       }
       unawaited(_saveEventCity(out.point!).catchError((Object _) {}));
     }
     gateState.value = out.state;
-  }
-
-  // Event place (E2).
-
-  Future<OutingFailure?> pickPlace(EventPlaceCandidate c) async {
-    final city = draft.value.city;
-    if (city == null || resolving.value) return null;
-    _set(draft.value.copyWith(place: c.toDraft()));
-    return _resolve();
-  }
-
-  Future<OutingFailure?> _resolve() async {
-    final city = draft.value.city;
-    final p = draft.value.place;
-    if (city == null || p == null) return null;
-    resolving.value = true;
-    placeFailed.value = false;
-    try {
-      final r = await _repo.resolvePlace(p.body(city.key));
-      if (isClosed) return null;
-      switch (r) {
-        case OutingOk(:final value):
-          if (draft.value.place?.id == p.id) _set(draft.value.copyWith(place: p.withRef(value)));
-          return null;
-        case OutingErr(:final failure):
-          placeFailed.value = true;
-          if (failure is OutingPlaceRefused) _set(draft.value.copyWith(clearPlace: true));
-          return failure;
-      }
-    } finally {
-      resolving.value = false;
-    }
   }
 
   // Submit.
@@ -505,9 +476,9 @@ class OutingCreateController extends GetxController {
     }
     final day = d.eventDate;
     final m = d.eventMinutes;
-    final ref = d.place?.placeRef;
+    final venue = d.city;
     final point = _devicePoint;
-    if (day == null || m == null || ref == null || point == null) return null;
+    if (day == null || m == null || venue == null || point == null) return null;
     return CreateOutingBody.event(
       clientTripId: d.clientTripId,
       title: title,
@@ -516,7 +487,7 @@ class OutingCreateController extends GetxController {
       joinGender: d.joinGender,
       visibility: v,
       eventAt: EventTimeRules.eventAt(day, m),
-      placeRef: ref,
+      cityKey: venue.key,
       devicePoint: point,
     );
   }
@@ -527,19 +498,9 @@ class OutingCreateController extends GetxController {
     busy.value = true;
     final wanted = draft.value.joinGender;
     try {
-      if (isEvent) {
-        if (_devicePoint == null) {
-          goToIndex(0);
-          return const OutingCreateRefused(OutingPlaceRefused(OutingErrorTypes.locationRequired, 409));
-        }
-        final p = draft.value.place;
-        if (p != null && !p.usableAt(facts.now())) {
-          final f = await _resolve();
-          if (f != null) {
-            goTo(OutingStepId.place);
-            return OutingCreateRefused(f);
-          }
-        }
+      if (isEvent && _devicePoint == null) {
+        goToIndex(0);
+        return const OutingCreateRefused(OutingPlaceRefused(OutingErrorTypes.locationRequired, 409));
       }
       for (final id in steps) {
         if (!canContinue(id)) {
@@ -577,7 +538,6 @@ class OutingCreateController extends GetxController {
     'cityKey': OutingStepId.city,
     'when': OutingStepId.when,
     'eventAt': OutingStepId.dateTime,
-    'placeRef': OutingStepId.place,
     'devicePoint': OutingStepId.place,
   };
 
@@ -591,14 +551,19 @@ class OutingCreateController extends GetxController {
         _set(draft.value.copyWith(joinGender: JoinGender.anyone));
         goTo(OutingStepId.who);
       case OutingInvalidField(:final field, :final type):
-        final id = _fields[field];
+        // An event has no city step: its city is picked on the place step.
+        final id = isEvent && _fields[field] == OutingStepId.city ? OutingStepId.place : _fields[field];
         if (id != null && steps.contains(id)) {
           goTo(id);
           if (type == OutingErrorTypes.textNotAllowed || type == OutingErrorTypes.textTooLong) fieldError.value = id;
         }
-      case OutingPlaceRefused():
-        _set(draft.value.copyWith(clearPlace: true));
-        if (isEvent) goTo(OutingStepId.place);
+      case OutingPlaceRefused(:final type):
+        if (isEvent) {
+          _set(draft.value.copyWith(clearCity: true));
+          goTo(OutingStepId.place);
+          // The offered list was wrong for this phone: read the district cities again.
+          if (type == OutingErrorTypes.placeOutsideCity) unawaited(runGate(ask: false));
+        }
       case OutingDatesRefused():
         goTo(isEvent ? OutingStepId.dateTime : OutingStepId.when);
       default:

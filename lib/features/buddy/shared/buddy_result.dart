@@ -16,7 +16,7 @@ sealed class BuddyResult<T> {
   /// The Backend's catch-all 500 type (ApiResults.ServerErrorResponse): it names no cause, so it maps like a bare 5xx.
   static const String genericServerErrorType = 'InternalServerError';
 
-  /// A typed 5xx (CityCatalogUnavailable, PlaceSearchUnavailable, PhotoBusy...) stays a [BuddyRefused] with its type.
+  /// A typed 5xx (CityCatalogUnavailable, PhotoBusy...) stays a [BuddyRefused] with its type.
   static BuddyResult<T> fromError<T>(Object error) {
     if (error is! DioException) return BuddyFailed<T>(message: error.toString());
     final response = error.response;

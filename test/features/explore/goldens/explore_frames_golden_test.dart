@@ -49,8 +49,8 @@ class _Home extends HomeController {
 const _sections = [
   ExploreStrings.recommendedTitle,
   ExploreStrings.destinationsTitle,
-  ExploreStrings.trendingTitle,
-  ExploreStrings.upcomingTitle,
+  ExploreStrings.homeTrendingTitle,
+  ExploreStrings.homeUpcomingTitle,
   ExploreStrings.followTitle,
 ];
 

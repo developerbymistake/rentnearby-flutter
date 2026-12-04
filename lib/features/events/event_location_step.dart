@@ -8,10 +8,9 @@ import 'event_location_gate.dart';
 
 /// Frames E1, E1b, E1c: the event location gate (no step bar, its row kept). After Open settings the gate re-checks on resume.
 class EventLocationStep extends StatefulWidget {
-  const EventLocationStep({super.key, required this.c, required this.onMakePlan});
+  const EventLocationStep({super.key, required this.c});
 
   final OutingCreateController c;
-  final VoidCallback onMakePlan;
 
   static const Key infoKey = ValueKey('gate_info');
   static const Key readingKey = ValueKey('gate_reading');
@@ -78,10 +77,8 @@ class _EventLocationStepState extends State<EventLocationStep> with WidgetsBindi
       title = OutingStrings.notOpenAreaTitle;
       sub = OutingStrings.notOpenAreaSub;
       info = OutingStrings.notOpenAreaInfo;
-      cta = OutingStrings.makeAPlan;
-      action = widget.onMakePlan;
-      second = OutingStrings.back;
-      onSecond = _close;
+      cta = OutingStrings.back;
+      action = _close;
     } else if (off) {
       title = OutingStrings.locationOffTitle;
       sub = OutingStrings.locationOffSub;

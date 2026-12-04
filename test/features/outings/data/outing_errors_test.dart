@@ -12,9 +12,9 @@ import 'fake_outing_transport.dart';
 void main() {
   final files = Directory(samplesDir).listSync().whereType<File>().map((f) => f.uri.pathSegments.last).where((n) => n.startsWith('error_')).toList()..sort();
 
-  test('the app table has exactly the 63 contract types, one sample each', () {
-    expect(OutingErrorTypes.contract.length, 63);
-    expect(OutingErrorTypes.contract.toSet().length, 63);
+  test('the app table has exactly the 61 contract types, one sample each', () {
+    expect(OutingErrorTypes.contract.length, 61);
+    expect(OutingErrorTypes.contract.toSet().length, 61);
     expect(files.map((f) => f.substring(6, f.length - 5)).toSet(), OutingErrorTypes.contract.toSet());
   });
 
@@ -48,7 +48,6 @@ void main() {
       expect(failure.status, status, reason: f);
     }
     expect(OutingFailure.of(BuddyResult.fromError<Object?>(refusal('/x', 503, 'CityCatalogUnavailable'))), isA<OutingUnavailable>());
-    expect(OutingFailure.of(BuddyResult.fromError<Object?>(refusal('/x', 503, 'PlaceSearchUnavailable'))), isA<OutingUnavailable>());
   });
 
   test('C3-1: a bare 5xx and the catch-all InternalServerError stay a server error', () {

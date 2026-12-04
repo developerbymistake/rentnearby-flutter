@@ -6,6 +6,9 @@ abstract final class ExploreStrings {
   static const String recommendedTitle = PeopleStrings.recommendedTitle;
   static const String trendingTitle = 'Trending Plans';
   static const String upcomingTitle = 'Upcoming Plans';
+  // Explore home headings only; the see-all pages keep the two titles above.
+  static const String homeTrendingTitle = 'Trending Trip Plans';
+  static const String homeUpcomingTitle = 'Upcoming Trip Plans';
   static const String destinationsTitle = 'Popular Destinations';
 
   static const String travellersEmpty = 'No travellers yet';

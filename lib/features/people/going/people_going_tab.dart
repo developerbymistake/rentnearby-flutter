@@ -8,7 +8,6 @@ import '../../../design/design.dart';
 import '../../../widgets/paged_footer.dart';
 import '../../explore/models/explore_models.dart';
 import '../../explore/search/search_widgets.dart';
-import '../../outings/list/outing_format.dart';
 import '../../outings/outing_strings.dart';
 import '../../plan_limits/plus_gate.dart';
 import '../people_strings.dart';
@@ -135,7 +134,7 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
   }
 
   Widget _grid(List<PersonGoing> people, int locked, double cardW) {
-    final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid, withWhen: true);
+    final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid);
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, 0),
       sliver: SliverGrid.builder(
@@ -155,7 +154,6 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
               person: p,
               width: cardW,
               size: PortraitSize.grid,
-              whenLine: OutingFormat.when(p.when),
             );
           }
           final k = i - people.length;
@@ -172,7 +170,7 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
   }
 
   Widget _skeleton(double cardW) {
-    final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid, withWhen: true);
+    final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid);
     return Padding(
       key: PeopleGoingTab.loadingKey,
       padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, 0),

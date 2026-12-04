@@ -34,7 +34,7 @@ class OutingJoinRepository {
       _afterTrip(tripId, _reads.write(() => _t.post(OutingPaths.acceptJoin(requestId), const {}), _none));
 
   Future<OutingResult<void>> decline(String tripId, String requestId) =>
-      _afterTrip(tripId, _reads.write(() => _t.post(OutingPaths.declineJoin(requestId), const {}), _none));
+      _afterTrip(tripId, _reads.write(() => _t.post(OutingPaths.declineJoin(requestId), const {}), _none), listed: false);
 
   Future<OutingResult<InvitePreview>> preview(String code) =>
       _reads.write(() => _t.post(OutingPaths.previewInviteLink, {'code': code}), InvitePreview.fromJson, retry: true);
@@ -42,7 +42,10 @@ class OutingJoinRepository {
   Future<OutingResult<JoinResult>> redeem(String code, {required String clientRequestId}) async {
     final r = await _reads.write(() => _t.post(OutingPaths.redeemInviteLink, {'code': code, 'clientRequestId': clientRequestId}), JoinResult.fromJson,
         retry: true);
-    if (r case OutingOk<JoinResult>(:final value)) _reads.cache.evictTrip(value.tripId);
+    if (r case OutingOk<JoinResult>(:final value)) {
+      _reads.cache.evictTrip(value.tripId);
+      _reads.listsChanged();
+    }
     return r;
   }
 
@@ -52,10 +55,11 @@ class OutingJoinRepository {
   Future<OutingResult<OutingPageOf<NoticeRow>>> notices(NoticeTab tab, {String? cursor, bool force = false}) =>
       _reads.read(OutingPaths.notices, (j) => OutingPageOf.fromJson(j, NoticeRow.fromJson), params: {'tab': tab.wire, 'cursor': cursor}, force: force);
 
-  Future<OutingResult<T>> _afterTrip<T>(String tripId, Future<OutingResult<T>> call) async {
+  Future<OutingResult<T>> _afterTrip<T>(String tripId, Future<OutingResult<T>> call, {bool listed = true}) async {
     final r = await call;
     _reads.cache.evictTrip(tripId);
     _reads.cache.evictWhere((k) => k.contains(OutingPaths.inbox) || k.contains(OutingPaths.mine));
+    if (listed && r is OutingOk<T>) _reads.listsChanged();
     return r;
   }
 }

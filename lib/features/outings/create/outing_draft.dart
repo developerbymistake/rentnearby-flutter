@@ -2,84 +2,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../buddy/shared/buddy_json.dart';
 import '../models/outing_models.dart';
-import '../models/outing_places.dart';
-import '../models/outing_requests.dart';
 import '../outing_rules.dart';
 import '../outing_strings.dart';
 
 enum OutingDateMode { exact, rough }
-
-/// The event place picked in E2: a city spot or a searched place, with the signed ref once resolved.
-class EventPlaceDraft {
-  const EventPlaceDraft({
-    required this.name,
-    this.detail = '',
-    this.spotId,
-    required this.latitude,
-    required this.longitude,
-    this.imageUrl,
-    this.placeRef,
-    this.expiresAt,
-  });
-
-  final String name;
-  final String detail;
-  final String? spotId;
-  final double latitude;
-  final double longitude;
-  final String? imageUrl;
-  final String? placeRef;
-  final DateTime? expiresAt;
-
-  String get id => spotId ?? '${latitude.toStringAsFixed(5)},${longitude.toStringAsFixed(5)}';
-
-  bool usableAt(DateTime now) => placeRef != null && (expiresAt == null || expiresAt!.isAfter(now.toUtc().add(const Duration(minutes: 1))));
-
-  ResolvePlaceBody body(int cityKey) => spotId != null
-      ? ResolvePlaceBody.spot(cityKey: cityKey, spotId: spotId!)
-      : ResolvePlaceBody.search(cityKey: cityKey, name: name, latitude: latitude, longitude: longitude);
-
-  EventPlaceDraft withRef(PlaceRef r) => EventPlaceDraft(
-        name: r.name.isEmpty ? name : r.name,
-        detail: r.detail.isEmpty ? detail : r.detail,
-        spotId: spotId,
-        latitude: latitude,
-        longitude: longitude,
-        imageUrl: imageUrl,
-        placeRef: r.placeRef,
-        expiresAt: r.expiresAt,
-      );
-
-  Map<String, dynamic> toStore() => {
-        'name': name,
-        'detail': detail,
-        'spotId': spotId,
-        'latitude': latitude,
-        'longitude': longitude,
-        'imageUrl': imageUrl,
-        'placeRef': placeRef,
-        'expiresAt': BuddyJson.timeText(expiresAt),
-      };
-
-  static EventPlaceDraft? fromStore(Object? raw) {
-    final j = BuddyJson.mapOrNull(raw);
-    if (j == null) return null;
-    final lat = BuddyJson.doubleOrNull(j['latitude']);
-    final lng = BuddyJson.doubleOrNull(j['longitude']);
-    final name = BuddyJson.str(j['name']);
-    if (lat == null || lng == null || name.isEmpty) return null;
-    return EventPlaceDraft(
-      name: name,
-      detail: BuddyJson.str(j['detail']),
-      spotId: BuddyJson.strOrNull(j['spotId']),
-      latitude: lat,
-      longitude: lng,
-      imageUrl: BuddyJson.strOrNull(j['imageUrl']),
-      placeRef: BuddyJson.strOrNull(j['placeRef']),
-      expiresAt: BuddyJson.time(j['expiresAt']),
-    );
-  }
-}
 
 /// Immutable create draft (plan or event). Live text never sits here while typing: the shell commits the name and About
 /// controllers on step change, blur or 500 ms idle. One [clientTripId] per draft, kept across retries and restarts.
@@ -97,7 +23,6 @@ class OutingDraft {
     this.months = OutingRules.windowMonthsDefault,
     this.eventDate,
     this.eventMinutes,
-    this.place,
     required this.seats,
     this.joinGender = JoinGender.anyone,
     this.visibility,
@@ -115,7 +40,7 @@ class OutingDraft {
   final OutingKind kind;
   final int step;
 
-  /// Plan: the picked city. Event: the city of the location gate.
+  /// Plan: the picked city. Event: the picked city of the device district (the venue).
   final OutingCity? city;
   final String title;
   final bool titleEdited;
@@ -125,7 +50,6 @@ class OutingDraft {
   final int months;
   final DateTime? eventDate;
   final int? eventMinutes;
-  final EventPlaceDraft? place;
   final int seats;
   final JoinGender joinGender;
   final OutingVisibility? visibility;
@@ -140,6 +64,7 @@ class OutingDraft {
   OutingDraft copyWith({
     int? step,
     OutingCity? city,
+    bool clearCity = false,
     String? title,
     bool? titleEdited,
     OutingDateMode? dateMode,
@@ -150,8 +75,6 @@ class OutingDraft {
     DateTime? eventDate,
     int? eventMinutes,
     bool clearEventTime = false,
-    EventPlaceDraft? place,
-    bool clearPlace = false,
     int? seats,
     JoinGender? joinGender,
     OutingVisibility? visibility,
@@ -163,7 +86,7 @@ class OutingDraft {
         clientTripId: clientTripId,
         kind: kind,
         step: step ?? this.step,
-        city: city ?? this.city,
+        city: clearCity ? null : (city ?? this.city),
         title: title ?? this.title,
         titleEdited: titleEdited ?? this.titleEdited,
         dateMode: dateMode ?? this.dateMode,
@@ -172,7 +95,6 @@ class OutingDraft {
         months: months ?? this.months,
         eventDate: clearEventTime ? null : (eventDate ?? this.eventDate),
         eventMinutes: clearEventTime ? null : (eventMinutes ?? this.eventMinutes),
-        place: clearPlace ? null : (place ?? this.place),
         seats: seats ?? this.seats,
         joinGender: joinGender ?? this.joinGender,
         visibility: visibility ?? this.visibility,
@@ -198,7 +120,7 @@ class OutingDraft {
         title.trim(),
         d == null ? '' : CreateFormats.day(d),
         m == null ? '' : CreateFormats.time(m),
-        place?.name ?? '',
+        city?.name ?? '',
         seats,
         joinGender,
       );
@@ -224,7 +146,6 @@ class OutingDraft {
         'months': months,
         'eventDate': BuddyJson.dateText(eventDate),
         'eventMinutes': eventMinutes,
-        'place': place?.toStore(),
         'seats': seats,
         'joinGender': joinGender.wire,
         'visibility': visibility?.wire,
@@ -246,7 +167,8 @@ class OutingDraft {
       clientTripId: id,
       kind: kind,
       step: BuddyJson.integer(j['step']),
-      city: c == null ? null : OutingCity.fromJson(c),
+      // An old event draft holds the gate's city and a spot venue (`place`): that city was never picked.
+      city: c == null || (kind == OutingKind.event && j.containsKey('place')) ? null : OutingCity.fromJson(c),
       title: BuddyJson.str(j['title']),
       titleEdited: BuddyJson.boolean(j['titleEdited']),
       dateMode: j['dateMode'] == OutingDateMode.exact.name ? OutingDateMode.exact : OutingDateMode.rough,
@@ -255,7 +177,6 @@ class OutingDraft {
       months: BuddyJson.integer(j['months'], OutingRules.windowMonthsDefault).clamp(OutingRules.windowMonthsMin, OutingRules.windowMonthsMax),
       eventDate: BuddyJson.date(j['eventDate']),
       eventMinutes: minutes == null || minutes < 0 || minutes >= 24 * 60 ? null : minutes,
-      place: EventPlaceDraft.fromStore(j['place']),
       seats: OutingRules.isValidSeats(seats) ? seats : defaultSeats(kind),
       joinGender: JoinGender.parse(j['joinGender']),
       visibility: vis is String && OutingRules.visibilities.contains(vis) ? OutingVisibility.parse(vis) : null,

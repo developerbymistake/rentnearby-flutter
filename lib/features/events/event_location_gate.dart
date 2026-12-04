@@ -59,24 +59,24 @@ class GeolocatorLocation implements DeviceLocation {
 enum EventGateState { intro, checking, denied, serviceOff, noFix, notOpen, tryAgain, ready }
 
 class EventGateOutcome {
-  const EventGateOutcome(this.state, {this.city, this.point});
+  const EventGateOutcome(this.state, {this.cities, this.point});
 
   final EventGateState state;
-  final OutingCity? city;
+  final DistrictCities? cities;
   final GeoPoint? point;
 }
 
-/// Location gate of the event flow: permission, one fix (10 s), then `POST /trips/cities/nearest`; the app never
-/// picks the city itself.
+/// Location gate of the event flow: permission, one fix (10 s), then `POST /trips/cities/district`: the cities of the
+/// district the phone is in; the person picks one.
 class EventLocationGate {
-  EventLocationGate({DeviceLocation? device, Future<OutingResult<NearestCity>> Function(GeoPoint point)? nearest})
+  EventLocationGate({DeviceLocation? device, Future<OutingResult<DistrictCities>> Function(GeoPoint point)? district})
       : device = device ?? const GeolocatorLocation(),
-        _nearest = nearest ?? OutingRepository.instance.nearestCity;
+        _district = district ?? OutingRepository.instance.districtCities;
 
   static const Duration fixTimeout = Duration(seconds: 10);
 
   final DeviceLocation device;
-  final Future<OutingResult<NearestCity>> Function(GeoPoint point) _nearest;
+  final Future<OutingResult<DistrictCities>> Function(GeoPoint point) _district;
 
   /// [ask] = the user tapped Allow location (the permission dialog may open); without it a first visit stops at the intro.
   Future<EventGateOutcome> check({required bool ask}) async {
@@ -89,10 +89,10 @@ class EventLocationGate {
     if (!await device.serviceEnabled()) return const EventGateOutcome(EventGateState.serviceOff);
     final point = await device.currentPoint(fixTimeout);
     if (point == null) return const EventGateOutcome(EventGateState.noFix);
-    final r = await _nearest(point);
+    final r = await _district(point);
     return switch (r) {
-      OutingOk(:final value) when value.found => EventGateOutcome(EventGateState.ready, city: value.city, point: point),
-      OutingOk(:final value) when value.available && !value.withinGuard => const EventGateOutcome(EventGateState.notOpen),
+      OutingOk(:final value) when value.found => EventGateOutcome(EventGateState.ready, cities: value, point: point),
+      OutingOk() => const EventGateOutcome(EventGateState.notOpen),
       _ => const EventGateOutcome(EventGateState.tryAgain),
     };
   }

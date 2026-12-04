@@ -13,8 +13,8 @@ Source: `Buddy_resume/trip_simple/arch/LANES.md` 2.1, 2.2, 2.4 and the APP-0 lan
 | Route names / args | `features/outings/outing_route_names.dart` (`OutingRouteNames`, `OutingRouteArgs`) | APP-0 |
 | Navigation | `features/outings/outing_nav.dart` (`OutingNav`, `MyOutingsTab`, `TravelPurpose`) | APP-0 |
 | Models | `features/outings/models/outing_models.dart` (`Outing`, `OutingPage`, `OutingViewer`, `OutingMemberBlock`, `OutingWhen` = `OutingExact` / `OutingRough` / `OutingAt`, `PersonLite`, `OutingCity`, `GeoPoint`, `GoingPreview`, `OutingPageOf<T>`, `PlanChanged`, enums `OutingKind` (= `ItemKind`), `OutingVisibility {public, friends, private}`, `JoinGender`, `OutingMyState`, `OutingStatus`, `OutingViewerRole`, `NotOpenReason`) | APP-0 |
-| Request bodies | `features/outings/models/outing_requests.dart` (`CreateOutingBody.plan / .event`, `UpdateOutingBody`, `TravelBody`, `ResolvePlaceBody.spot / .search`, `PutPlacesBody`, `OutingTime.withOffset`) | APP-0 |
-| Places, place refs, cities | `features/outings/models/outing_places.dart` (`OutingPlaces`, `OutingPlace`, `PlaceRef`, `NearestCity`, `EventCityRef`, `EventCityResult`) | APP-0 |
+| Request bodies | `features/outings/models/outing_requests.dart` (`CreateOutingBody.plan / .event`, `UpdateOutingBody`, `TravelBody`, `PutPlacesBody`, `OutingTime.withOffset`) | APP-0 |
+| Places, cities | `features/outings/models/outing_places.dart` (`OutingPlaces`, `OutingPlace`, `DistrictCities`, `NearestCity`, `EventCityRef`, `EventCityResult`) | APP-0 |
 | Join, members, invites | `features/outings/models/outing_join_models.dart` (`JoinResult`, `JoinRequestRow`, `MemberRow`, `BannedMember`, `InviteCandidate`, `OutingInvite`, `InviteLink` (`display` = V2 rule), `InvitePreview`, `InviteCode.fromUri`) | APP-0 |
 | Inbox, notices, profile views | `features/outings/models/outing_inbox_models.dart` (`RequestInboxRow`, `NoticeRow`, `NoticeTab`, `ProfileViews`, `ProfileViewRow`) | APP-0 |
 | Paths | `features/outings/data/outing_paths.dart` (`OutingPaths`, `OutingMineTab`) | APP-0 |
@@ -77,7 +77,7 @@ Keyboard rules for every screen this feature touches (ARCH 8): 1 `resizeToAvoidB
 | 8, E8 | APP-1 | `post_about_step.dart` | `BigInputField(multiline)`, `FlowCta(above: chips)` | chips pinned in the dock (rule 4) |
 | 9, E9 | APP-1 | `Dialog3D` | `FlowKeyboard.closeAndSettle` first | Invite friends -> `OutingNav.openInviteFriends` (not `invite_people_screen.dart`) |
 | E1, E1b, E1c | APP-1 | `LocationController` | `CreateFlowScaffold` without step bar | city = `POST /trips/cities/nearest` (`OutingRepository.nearestCity`); event city stored by `SocialMeApi.setEventCity` |
-| E2, E4 | APP-1 | Photon service, `TemplateTimePopup` | `FitOrWrapRow` (date + time stacked at 320 / 1.3) | place -> `OutingRepository.resolvePlace` -> `placeRef` |
+| E2, E4 | APP-1 | `CityRow`, `TemplateTimePopup` | `FitOrWrapRow` (date + time stacked at 320 / 1.3) | city -> `OutingRepository.districtCities` -> `cityKey` |
 | 10, 10b, 13, 16, E10, E11, X1-X5, D1, D2 | APP-2 | `trip_post_screen.dart` (cover, facts, About, owner card) | `OutingLook`, `JoinCta` seam, `OutingPageMenu` seam | X1 one copy for every 404; D1 lock rows incl. "Plan type" locked (RC-4); "+ Add a day" -> `OutingNav.openDays` (manual board, no customize board) |
 | 11, 11b, 11c, 11d, J2a-J2g | APP-4 | `join_requests_*`, CTA switch `trip_post_screen.dart:406-460` copied | `Sheet3D(size: list)` | one tap, no note sheet (11c -> 11d); J2g Join for a friend on a Friends plan |
 | 12 | APP-2 | `trip_spots_screen.dart` adding mode | `PinnedFooter` | places save on reorder end (no 1,500 ms autosave) |

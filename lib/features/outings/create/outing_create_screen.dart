@@ -6,9 +6,9 @@ import 'package:get/get.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../events/event_date_time_step.dart';
+import '../../events/event_city_step.dart';
 import '../../events/event_location_gate.dart';
 import '../../events/event_location_step.dart';
-import '../../events/event_place_step.dart';
 import '../../trip/widgets/hub/hub_art.dart';
 import '../controllers/outing_create_controller.dart';
 import '../data/outing_errors.dart';
@@ -32,13 +32,10 @@ import '../../../services/notification_service.dart';
 
 /// The create flow of plans and events (frames 1-9, E1-E9): the moved post wizard shell on the create kit.
 class OutingCreateScreen extends StatefulWidget {
-  const OutingCreateScreen({super.key, required this.kind, this.controller, this.onMakePlan});
+  const OutingCreateScreen({super.key, required this.kind, this.controller});
 
   final OutingKind kind;
   final OutingCreateController? controller;
-
-  /// E1c "Make a plan" (tests); the app replaces this flow with the plan flow behind the limit gate.
-  final VoidCallback? onMakePlan;
 
   static OutingCreateScreen fromRoute() => OutingCreateScreen(kind: ItemKind.parse(OutingNav.args()[OutingRouteArgs.kind]));
 
@@ -147,6 +144,8 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
         break;
       case OutingDatesRefused():
         break;
+      case OutingPlaceRefused(:final type) when type == OutingErrorTypes.placeOutsideCity && c.isEvent:
+        AppToast.error(OutingStrings.pickDistrictCity);
       default:
         if (CreateLimits.handles(f)) {
           await CreateLimits.handle(f);
@@ -174,7 +173,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     QuestionBlock q(String title, String sub) => QuestionBlock(title: title, sub: sub, art: art, tone: tone);
     return switch (id) {
       OutingStepId.city => q(OutingStrings.whereTitle, OutingStrings.whereSub),
-      OutingStepId.place => Obx(() => q(OutingStrings.eventWhereTitle, OutingStrings.eventWhereSub(c.city?.name ?? ''))),
+      OutingStepId.place => q(OutingStrings.eventWhereTitle, OutingStrings.eventWhereSub(c.area.district ?? '')),
       OutingStepId.name => q(OutingStrings.nameTitle(kind), OutingStrings.nameSub(kind)),
       OutingStepId.when => Obx(() => q(OutingStrings.whenTitle(c.city?.name ?? ''), OutingStrings.whenSub)),
       OutingStepId.dateTime => q(OutingStrings.eventWhenTitle, OutingStrings.eventWhenSub),
@@ -187,7 +186,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
 
   Widget _body(OutingStepId id) => switch (id) {
         OutingStepId.city => CityStep(c: c),
-        OutingStepId.place => EventPlaceStep(c: c),
+        OutingStepId.place => EventCityStep(c: c),
         OutingStepId.name => NameStep(c: c),
         OutingStepId.when => WhenStep(c: c),
         OutingStepId.dateTime => EventDateTimeStep(c: c),
@@ -219,7 +218,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
       return CreateFlowScaffold(tone: tone, title: OutingStrings.createHeader(kind), largeHeader: true, body: const SizedBox.shrink(), footer: const SizedBox.shrink());
     }
     if (c.isEvent && c.gateState.value != EventGateState.ready) {
-      return EventLocationStep(c: c, onMakePlan: widget.onMakePlan ?? () => OutingCreateEntry.switchTo(OutingKind.plan));
+      return EventLocationStep(c: c);
     }
     final id = c.stepId;
     _precacheNext();
