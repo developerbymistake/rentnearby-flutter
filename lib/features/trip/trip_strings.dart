@@ -213,7 +213,7 @@ class TripStrings {
 
   static const String pickup = 'Pickup';
   static const String taxiEnquiryFooter = 'The driver sees the full itinerary and his fare for it. He replies with a fare or says not available. No chat.';
-  static String dayLine(int n, String d, String s) => 'Day $n · $d · $s';
+  static String dayLine(int n, String s) => s.isEmpty ? 'Day $n' : 'Day $n · $s';
   static const String enquiry = 'Enquiry';
 
   static const String replied = 'Replied';

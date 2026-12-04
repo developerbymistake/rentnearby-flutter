@@ -63,6 +63,7 @@ void main() {
     await openHost(t);
     expect(find.text('Nainital trip'), findsOneWidget);
     expect(find.text(OutingStrings.membersLine(3, 'Dec 6', 'Nainital')), findsOneWidget);
+    expect(OutingStrings.membersLine(1, 'Dec 6', 'Nainital'), '1 member · Dec 6 · Nainital');
     expect(find.text(OutingStrings.membersCaps), findsOneWidget);
     expect(find.text(OutingStrings.admin), findsOneWidget);
     expect(find.text(OutingStrings.you), findsOneWidget);

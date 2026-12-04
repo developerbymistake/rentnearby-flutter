@@ -20,6 +20,7 @@ class NotificationOffBanner extends StatefulWidget {
   static const String title = 'Turn on notifications';
   static const String enquiriesBody = 'You will miss new enquiries until notifications are on.';
   static const String requestsBody = 'You will miss new requests until notifications are on.';
+  static const String leadsBody = 'You will miss new leads until notifications are on.';
   static const String action = 'Open settings';
 
   @override

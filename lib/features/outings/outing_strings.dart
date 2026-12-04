@@ -309,7 +309,7 @@ abstract final class OutingStrings {
   static const String muteNotifications = 'Mute notifications';
   static const String notificationsMuted = 'Notifications muted';
   static const String notificationsOn = 'Notifications on';
-  static String membersLine(int n, String date, String city) => '$n members · $date · $city';
+  static String membersLine(int n, String date, String city) => '${n == 1 ? '1 member' : '$n members'} · $date · $city';
   static const String membersCaps = 'MEMBERS';
   static const String you = 'You';
   static const String admin = 'Admin';

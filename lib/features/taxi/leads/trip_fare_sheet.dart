@@ -7,7 +7,6 @@ import '../../../utils/input_formatters.dart';
 import '../../trip/models/trip_enquiry_model.dart';
 import '../../trip/trip_constants.dart';
 import '../../trip/trip_strings.dart';
-import '../../trip/utils/trip_format.dart';
 import '../taxi_option_sets.dart';
 import 'trip_lead_format.dart';
 import 'trip_leads_controller.dart';
@@ -97,7 +96,7 @@ class _FareBodyState extends State<_FareBody> with SingleTickerProviderStateMixi
           for (final d in days)
             Padding(
               padding: DS.sym(v: 1),
-              child: Text(TripStrings.dayLine(d.day, TripFormat.duration(d.minutes), d.spots.join(' → ')),
+              child: Text(TripStrings.dayLine(d.day, d.spots.join(' → ')),
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.body, height: 1.4, letterSpacing: 0)),
             ),
         ],

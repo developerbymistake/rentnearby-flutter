@@ -163,7 +163,7 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
           bottom: false,
           child: Column(children: [
             _enter(0, 3, _header()),
-            const NotificationOffBanner(owner: true),
+            const NotificationOffBanner(body: NotificationOffBanner.leadsBody, owner: true),
             _enter(1, 3, _chips()),
             Obx(() => Get.find<AuthController>().taxisEnabled ? const SizedBox.shrink() : _pausedNote()),
             Expanded(child: Obx(_body)),

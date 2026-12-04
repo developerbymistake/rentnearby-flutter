@@ -216,26 +216,18 @@ class _RoleChangeScreenState extends State<RoleChangeScreen> with SingleTickerPr
                                         return SingleChildScrollView(
                                           physics: const BouncingScrollPhysics(),
                                           padding: pad,
-                                          child: ConstrainedBox(
-                                            constraints: BoxConstraints(minHeight: box.maxHeight > pad.vertical ? box.maxHeight - pad.vertical : 0),
-                                            child: Column(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                                              children: [
-                                                Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(12), children: rows),
-                                                if (strips.isNotEmpty)
-                                                  Padding(
-                                                    padding: DS.gapInsets(t: 14),
-                                                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(8), children: strips),
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
+                                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(12), children: rows),
                                         );
                                       },
                                     ),
                                   ),
                           ),
+                          // The deletion warning and request state stay above the button, never below the fold.
+                          if (strips.isNotEmpty)
+                            Padding(
+                              padding: DS.gapInsets(l: 18, r: 18, b: 10),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: DS.gv(8), children: strips),
+                            ),
                           PinnedBar(
                             dock: false,
                             children: [

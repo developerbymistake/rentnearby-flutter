@@ -264,6 +264,9 @@ void main() {
     expect(const NotificationOffBanner().body, NotificationOffBanner.enquiriesBody);
     final src = File('lib/features/taxi_driver/requests_tab/taxi_requests_tab.dart').readAsStringSync();
     expect(src.contains('NotificationOffBanner(body: NotificationOffBanner.requestsBody, owner: true)'), isTrue);
+    expect(NotificationOffBanner.leadsBody, 'You will miss new leads until notifications are on.');
+    final leads = File('lib/features/taxi/leads/trip_leads_screen.dart').readAsStringSync();
+    expect(leads.contains('NotificationOffBanner(body: NotificationOffBanner.leadsBody, owner: true)'), isTrue);
   });
 
   test('push sample routes match the driver pages', () {
