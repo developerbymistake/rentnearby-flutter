@@ -123,7 +123,7 @@ class _StayBalanceDueScreenState extends State<StayBalanceDueScreen> {
       title: StayCalendarStrings.markPaidTitle,
       confirm: StayCalendarStrings.yes,
       cancel: StayCalendarStrings.cancel,
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
     );
     if (!ok || !mounted) return;
     setState(() => _busy.add(e.id));
@@ -155,7 +155,7 @@ class _StayBalanceDueScreenState extends State<StayBalanceDueScreen> {
     final sub = s == null ? OwnerSharedStrings.monthTitle(month) : StayCalendarStrings.balanceDueSub(month, s.toCollect);
     final locked = _list is OwnerLoadLocked<bool> || _summary is OwnerLoadLocked<MoneySummary>;
     return StayCalScaffold(
-      header: (compact) => StayCalHeader(title: StayCalendarStrings.balanceDue, subtitle: sub, compact: compact, trailing: PlanGate.paymentOn && !PlanGate.canUpgrade ? const StayPlusTag() : null),
+      header: (compact) => StayCalHeader(title: StayCalendarStrings.balanceDue, subtitle: sub, compact: compact, plus: PlanGate.paymentOn && !PlanGate.canUpgrade),
       bar: StayCalBar(primary: StayCalendarStrings.viewCalendar, onPrimary: () => Get.toNamed(AppRoutes.stayCalendar)),
       body: (context, inlineBar) => locked ? _locked(inlineBar) : _body(inlineBar),
     );
@@ -172,7 +172,7 @@ class _StayBalanceDueScreenState extends State<StayBalanceDueScreen> {
   Widget _body(Widget? inlineBar) {
     return OwnerStateView<bool>(
       load: _list,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       words: const OwnerStateWords(),
       onRetry: _fetch,
       data: (context, _, stale) {
@@ -190,13 +190,12 @@ class _StayBalanceDueScreenState extends State<StayBalanceDueScreen> {
               if (stale) const SliverToBoxAdapter(child: OwnerStaleLine()),
               if (_staleLine != null) SliverToBoxAdapter(child: OwnerStaleLine(text: _staleLine ?? '')),
               SliverToBoxAdapter(
-                child: Container(
-                  margin: DS.insets(l: 18, t: 14, r: 18),
-                  padding: DS.all(12),
-                  decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(34), boxShadow: DS.shadows(ShadowTokens.elev1)),
+                child: PlainCard(
+                  margin: DS.insets(l: 18, t: 8, r: 18),
                   child: StayMoneyTiles(summary: _summary.valueOrNull),
                 ),
               ),
+              if (_due.isEmpty) const SliverToBoxAdapter(child: StayEmpty(art: ListingArt.moneyBag, line: StayCalendarStrings.nothingToCollect)),
               SliverList.builder(itemCount: rows.length, itemBuilder: (context, i) => _build(rows[i])),
               if (_cursor != null)
                 SliverToBoxAdapter(
@@ -232,7 +231,7 @@ class _StayBalanceDueScreenState extends State<StayBalanceDueScreen> {
         kind: StayTileLook.of(e),
         title: StayEntryText.label(e),
         sub: sub,
-        chips: [StayKindChip.of(e), if (r.paid) StaySoftChip(label: StayCalendarStrings.paidInFull, bg: StayLook.greenSoft, fg: StayLook.greenText)],
+        chips: [StayKindChip.of(e), if (r.paid) const StayTag(label: StayCalendarStrings.paidInFull, color: StayCalInk.paid)],
         semantics: StayEntryText.spoken(e),
         onTap: () => StayEntryRows.open(e),
         trailing: Column(

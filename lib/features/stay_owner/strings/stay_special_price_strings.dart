@@ -6,6 +6,7 @@ abstract final class StaySpecialPriceStrings {
   static String sub(String name) => name.isEmpty ? 'All rooms' : '$name · all rooms';
   static String meterLabel(bool plus, int limit) => plus ? 'Special prices on Plus' : (limit == 1 ? 'Special price on Free' : 'Special prices on Free');
   static const meterLabelOff = 'Special prices';
+  static const none = 'No special prices yet.';
   static String meterCount(int used, int limit) => '$used of $limit';
   static String basePrices(List<int> prices) => prices.map(Money.exact).join(' / ');
   static String basePricesLabel(List<String> names) => '${names.join(' / ')} per night';

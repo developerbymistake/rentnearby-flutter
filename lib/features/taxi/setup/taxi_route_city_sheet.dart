@@ -38,7 +38,7 @@ class TaxiRouteCitySheet extends StatefulWidget {
 }
 
 class _TaxiRouteCitySheetState extends State<TaxiRouteCitySheet> {
-  static final ListingTone _tone = ListingTone.coral;
+  static final ListingTone _tone = ListingTone.indigo;
   final _searchCtrl = TextEditingController();
   late final TripCityCatalog _catalog = widget.catalog ?? TripCityCatalog.to;
   List<TripCityModel> _items = const [];
@@ -99,20 +99,17 @@ class _TaxiRouteCitySheetState extends State<TaxiRouteCitySheet> {
       height: listSheetHeight(context, DS.s(634)),
       child: Sheet3D(
         tone: _tone,
-        art: ListingArt.taxi,
+        title: widget.title,
+        subtitle: TaxiRouteStrings.sheetSub,
+        headerAction: TaxiRouteStrings.otherPlace,
+        onHeaderAction: () => Navigator.pop(context, const TaxiRouteOtherPlace()),
         centerTitle: false,
+        largeTitle: true,
         scrollable: false,
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SheetListHeader(
-              tone: _tone,
-              title: widget.title,
-              subtitle: TaxiRouteStrings.sheetSub,
-              action: TaxiRouteStrings.otherPlace,
-              onAction: () => Navigator.pop(context, const TaxiRouteOtherPlace()),
-            ),
             SheetSearchField(
               tone: _tone,
               controller: _searchCtrl,
@@ -145,7 +142,6 @@ class _TaxiRouteCitySheetState extends State<TaxiRouteCitySheet> {
           tone: _tone,
           title: c.name,
           subtitle: line.isEmpty ? null : line,
-          art: ListingArt.roundPushpin,
           selected: c.cityKey == widget.selectedKey,
           divider: i > 0,
           onTap: () => Navigator.pop(context, TaxiRouteCityPicked(c)),

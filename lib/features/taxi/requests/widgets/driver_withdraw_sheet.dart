@@ -69,9 +69,12 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          _booking ? TaxiWorkStrings.withdrawBookingTitle : TaxiWorkStrings.withdrawRequestTitle,
-          style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0),
+        Padding(
+          padding: EdgeInsets.only(top: DS.gv(18), right: DS.s(48)),
+          child: Text(
+            _booking ? TaxiWorkStrings.withdrawBookingTitle : TaxiWorkStrings.withdrawRequestTitle,
+            style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.3, letterSpacing: 0),
+          ),
         ),
         Gap.v(2),
         Text(
@@ -82,28 +85,31 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                _booking ? TaxiWorkStrings.whyWithdrawing : TaxiWorkStrings.reason,
-                style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      _booking ? TaxiWorkStrings.whyWithdrawing : TaxiWorkStrings.reason,
+                      style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0),
+                    ),
+                  ),
+                  if (_booking) Text(' *', style: Ink3D.text(11.5, FontWeight.w700, DesignColors.error, letterSpacing: 0)),
+                ],
               ),
             ),
             Text(_booking ? TaxiWorkStrings.required : TaxiWorkStrings.askedByTraveller, style: Ink3D.text(11, FontWeight.w400, TripLook.mutedText, letterSpacing: 0)),
           ],
         ),
         Gap.v(8),
-        Wrap(
-          spacing: DS.gh(8),
-          runSpacing: DS.gv(8),
-          children: [
-            for (final r in reasons)
-              _ReasonChip(
-                key: ValueKey('driver_reason_${r.wire}'),
-                label: DriverWithdrawSheet.labelOf(r),
-                selected: r == picked,
-                onTap: () => setState(() => _picked = r),
-              ),
-          ],
-        ),
+        for (var i = 0; i < reasons.length; i++) ...[
+          if (i > 0) Gap.v(8),
+          _ReasonRow(
+            key: ValueKey('driver_reason_${reasons[i].wire}'),
+            label: DriverWithdrawSheet.labelOf(reasons[i]),
+            selected: reasons[i] == picked,
+            onTap: () => setState(() => _picked = reasons[i]),
+          ),
+        ],
         if (_booking) ...[
           Gap.v(12),
           Container(
@@ -165,7 +171,7 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
             Flexible(
               child: SingleChildScrollView(
                 key: const ValueKey('driver_withdraw_scroll'),
-                padding: DS.insets(l: 16, t: 58, r: 16),
+                padding: DS.insets(l: 16, t: 24, r: 16),
                 child: content,
               ),
             ),
@@ -179,14 +185,15 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
       ),
     );
     final sheet = Stack(
-      clipBehavior: Clip.none,
       children: [
         panel,
         Positioned(
-          top: DS.s(-44),
+          top: DS.s(10),
           left: 0,
           right: 0,
-          child: const Center(child: Art3D(asset: ListingArt.warning, size: 88, shadowBlur: 8, shadowOffset: Offset(6, 10), shadowAlpha: 0.22)),
+          child: Center(
+            child: Container(width: DS.s(46), height: DS.s(5), decoration: BoxDecoration(color: DesignColors.border, borderRadius: DS.circular(3))),
+          ),
         ),
         Positioned(right: DS.s(12), top: DS.s(12), child: const SheetCloseButton()),
       ],
@@ -199,8 +206,8 @@ class _DriverWithdrawSheetState extends State<DriverWithdrawSheet> {
   }
 }
 
-class _ReasonChip extends StatelessWidget {
-  const _ReasonChip({super.key, required this.label, required this.selected, required this.onTap});
+class _ReasonRow extends StatelessWidget {
+  const _ReasonRow({super.key, required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -213,18 +220,28 @@ class _ReasonChip extends StatelessWidget {
       label: label,
       selected: selected,
       child: Container(
-        height: DS.s(32),
-        padding: DS.sym(h: 12),
+        constraints: BoxConstraints(minHeight: DS.s(48)),
+        padding: DS.sym(h: 12, v: 10),
         decoration: BoxDecoration(
-          color: selected ? null : DesignColors.surface,
-          gradient: selected ? ListingTone.indigo.gradient : null,
+          color: selected ? DesignColors.brandTint : DesignColors.surface,
           borderRadius: DS.circular(16),
-          border: selected ? null : Border.all(color: DesignColors.divider, width: DS.s(1)),
-          boxShadow: selected ? DS.shadows(TaxiStatusLook.chipShadow) : null,
+          border: Border.all(color: selected ? DesignColors.brandRoyal : DesignColors.divider, width: DS.s(1)),
         ),
-        child: Center(
-          widthFactor: 1,
-          child: Text(label, maxLines: 1, style: Ink3D.text(11, FontWeight.w700, selected ? DesignColors.textInverse : Ink3D.sub, letterSpacing: 0)),
+        child: Row(
+          children: [
+            Container(
+              width: DS.s(22),
+              height: DS.s(22),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: selected ? ListingTone.indigo.gradient : null,
+                border: selected ? null : Border.all(color: DesignColors.border, width: DS.s(1.5)),
+              ),
+              child: selected ? Icon(Icons.check_rounded, size: DS.s(15), color: DesignColors.textInverse) : null,
+            ),
+            Gap.h(12),
+            Expanded(child: Text(label, style: Ink3D.text(12.5, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+          ],
         ),
       ),
     );

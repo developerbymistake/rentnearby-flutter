@@ -33,6 +33,7 @@ import 'taxi_rate_form.dart';
 import 'taxi_review_strings.dart';
 import 'taxi_routes_form.dart';
 import 'taxi_setup_controller.dart';
+import 'taxi_setup_dialog.dart';
 import 'taxi_vehicle_type_picker_sheet.dart';
 import '../../taxi_driver/strings/taxi_photo_strings.dart';
 import '../../taxi_driver/strings/taxi_setup_strings.dart';
@@ -159,10 +160,10 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   LatLng? _initPin;
 
   static final _locationStyle = LocationStepStyle(
-    circleColorHex: TaxiSetupKit.hexAccent,
+    circleColorHex: DesignHex.of(ListingTone.indigo.g2),
     userDotColorHex: TaxiSetupKit.hexUser,
-    accentColor: ListingPalette.coral.text,
-    addressSpinnerColor: ListingPalette.coral.text,
+    accentColor: ListingPalette.indigo.text,
+    addressSpinnerColor: ListingPalette.indigo.text,
     addressPrefixIcon: Icons.local_taxi_rounded,
     pinStepTitle: 'Pin Your Base *',
     pinHintNoun: 'taxi',
@@ -408,7 +409,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   }
 
   Future<void> _confirmDiscard() async {
-    final ok = await showTaxiOwnerDialog(
+    final ok = await showTaxiSetupDialog(
       context,
       art: ListingArt.clipboard,
       title: 'Discard changes?',
@@ -421,7 +422,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   }
 
   Future<void> _showPermissionDeniedDialog(String type) async {
-    final ok = await showTaxiOwnerDialog(
+    final ok = await showTaxiSetupDialog(
       context,
       art: ListingArt.camera,
       title: '$type Permission Required',
@@ -794,7 +795,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     _busy = true;
     bool? send;
     try {
-      send = await showTaxiOwnerDialog(
+      send = await showTaxiSetupDialog(
         context,
         art: ListingArt.clipboard,
         title: TaxiReviewStrings.confirmTitle,
@@ -913,7 +914,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     }
   }
 
-  Future<bool?> _askRetry(String body) => showTaxiOwnerDialog(
+  Future<bool?> _askRetry(String body) => showTaxiSetupDialog(
         context,
         art: ListingArt.camera,
         title: TaxiPhotoStrings.uploadFailedTitle,
@@ -1116,13 +1117,13 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
           ),
           bottomNavigationBar: onBase ? null : KeyboardDock(child: _footer()),
         ),
-        if (_isUploading) const SetupBusy(message: TaxiPhotoStrings.uploadingPhoto, tone: KitTone.taxi, art: ListingArt.camera),
+        if (_isUploading) const SetupBusy(message: TaxiPhotoStrings.uploadingPhoto, tone: KitTone.brand, art: ListingArt.camera),
         Obx(() => _ctrl.isSaving.value
             ? (_submitting
-                ? const SetupBusy(message: TaxiSetupStrings.submitting, tone: KitTone.taxi, art: ListingArt.key)
-                : const SetupBusy(message: 'Saving your taxi...', tone: KitTone.taxi, art: ListingArt.taxi))
+                ? const SetupBusy(message: TaxiSetupStrings.submitting, tone: KitTone.brand, art: ListingArt.key)
+                : const SetupBusy(message: 'Saving your taxi...', tone: KitTone.brand, art: ListingArt.taxi))
             : const SizedBox.shrink()),
-        if (_isFinalizing) const SetupBusy(message: 'Please wait...', tone: KitTone.taxi, art: ListingArt.taxi),
+        if (_isFinalizing) const SetupBusy(message: 'Please wait...', tone: KitTone.brand, art: ListingArt.taxi),
       ]),
     );
   }
@@ -1227,7 +1228,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         child: Text(text, style: accent ? Ink3D.text(11.5, FontWeight.w600, _tone.text, height: 1.4, letterSpacing: 0) : FieldMessage.helperStyle),
       );
 
-  Widget _label(String text, {bool first = false}) => FieldLabel(text, first: first);
+  Widget _label(String text, {bool first = false, bool required = false}) => FieldLabel(text, first: first, requiredMark: required);
 
   Widget _ringed(_Ring ring, Widget child) => KeyedSubtree(key: _cardKeys[ring], child: child);
 
@@ -1273,20 +1274,33 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     ];
   }
 
+  // Edit and Manage photos pages: white cards on the page gradient.
+  Widget _card(List<Widget> children) => PlainCard(
+        margin: DS.gapInsets(b: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
+
+  Widget _cardTitle(String text) => Padding(
+        padding: DS.insets(l: 8, b: 8),
+        child: Semantics(header: true, child: Text(text, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+      );
+
   List<Widget> _vehicleFields() => [
+        _card([
         _ringed(
           _Ring.type,
           PillPickerField(
             tone: _tone,
             label: TaxiSetupStrings.vehicleType,
             raised: true,
+            requiredMark: true,
             value: _vehicleTypeId == null ? null : (_vehicleTypeName ?? _types.nameOf(_vehicleTypeId)),
             hint: 'Select',
             errorRing: _ring == _Ring.type,
             onTap: _pickType,
           ),
         ),
-        _label('Seats'),
+        _label('Seats', required: true),
         _ringed(
           _Ring.seats,
           SegmentPills(
@@ -1300,7 +1314,9 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
             }),
           ),
         ),
-        _label(TaxiSetupStrings.plateNumber),
+        ]),
+        _card([
+        _label(TaxiSetupStrings.plateNumber, first: true, required: true),
         _ringed(
           _Ring.plate,
           Column(key: TaxiWizardKeys.plateField, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1328,8 +1344,9 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
               _note(TaxiPhotoStrings.plateReviewNote, accent: true),
           ]),
         ),
-        _label(TaxiPhotoStrings.plateTitle),
+        _label(TaxiPhotoStrings.plateTitle, required: !_proofFrozen),
         _ringed(_Ring.photo, KeyedSubtree(key: TaxiWizardKeys.plateBlock, child: _proofBlock())),
+        ]),
       ];
 
   Widget _grid(List<Widget> tiles) => GridView.count(
@@ -1369,42 +1386,58 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     ]);
   }
 
-  // Mock TDP1 / TDP2: quiet Skip, "N of 4" meter, drop zone when empty, else the 3-column grid with Cover and remove.
-  List<Widget> _photoFields() {
-    const max = TaxiOptionSets.maxPhotos;
-    final left = max - _photos.length;
-    return [
-      _label(TaxiPhotoStrings.photosLabel, first: true),
-      Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: DS.insets(r: 2, b: 10),
-          child: Text(TaxiPhotoStrings.meter(_photos.length, max), key: TaxiWizardKeys.photosMeter, style: Ink3D.text(13, FontWeight.w700, _tone.text)),
-        ),
-      ),
-      if (_photos.isEmpty)
-        KeyedSubtree(
-          key: TaxiWizardKeys.photosDrop,
-          child: PhotoDropZone3D(tone: _tone, title: TaxiPhotoStrings.addTaxiPhotos, subtitle: TaxiPhotoStrings.cameraOrGallery, onTap: _blocked ? null : _addTaxiPhotos),
-        )
-      else
-        _grid([
-          for (var i = 0; i < _photos.length; i++)
-            PhotoTile3D(
-              key: ValueKey('taxi_photo_${_photos[i].key}'),
-              image: _photoTile(local: _photos[i].local, url: _photos[i].remote?.url),
-              coverLabel: i == 0 ? TaxiPhotoStrings.cover : null,
-              removeTooltip: TaxiPhotoStrings.removePhoto,
-              onRemove: _blocked ? null : () => _removeTaxiPhoto(i),
-              changeLabel: TaxiPhotoStrings.change,
-              onChange: widget.photosOnly && !_blocked ? () => _replaceTaxiPhoto(i) : null,
-            ),
-          if (left > 0)
-            KeyedSubtree(
-              key: TaxiWizardKeys.photosAdd,
-              child: PhotoAddTile3D(tone: _tone, label: TaxiPhotoStrings.addPhoto, onTap: _blocked ? null : _addTaxiPhotos),
-            ),
+  // Manage photos: meter on the card, a big cover and three slots, Change on every photo.
+  List<Widget> _photoFields() => [
+        _card([
+          Padding(
+            padding: DS.insets(l: 4, r: 4, b: 10),
+            child: Row(children: [
+              Expanded(child: Text(TaxiPhotoStrings.photosLabel, style: Ink3D.text(12.5, FontWeight.w600, Form3D.label, letterSpacing: 0))),
+              Gap.h(8),
+              Text(TaxiPhotoStrings.meter(_photos.length, TaxiOptionSets.maxPhotos),
+                  key: TaxiWizardKeys.photosMeter, style: Ink3D.text(12.5, FontWeight.w700, _tone.text, letterSpacing: 0)),
+            ]),
+          ),
+          ..._photoSlots(),
         ]),
+      ];
+
+  List<Widget> _photoSlots() {
+    const max = TaxiOptionSets.maxPhotos;
+    Widget slot(int i) {
+      final cover = i == 0;
+      final next = _photos.isNotEmpty && i == _photos.length;
+      final view = TaxiObSlot(
+        height: cover ? 196 : 96,
+        coverLabel: cover ? TaxiPhotoStrings.cover : null,
+        text: widget.photosOnly && i == _photos.length ? (_photos.isEmpty ? TaxiPhotoStrings.addTaxiPhotos : TaxiPhotoStrings.addPhoto) : null,
+        addLabel: _photos.isEmpty && cover ? '${TaxiPhotoStrings.addTaxiPhotos}, ${TaxiPhotoStrings.cameraOrGallery}' : TaxiPhotoStrings.addPhoto,
+        onAdd: _blocked ? null : _addTaxiPhotos,
+        photo: i < _photos.length
+            ? PhotoTile3D(
+                key: ValueKey('taxi_photo_${_photos[i].key}'),
+                image: _photoTile(local: _photos[i].local, url: _photos[i].remote?.url),
+                removeTooltip: TaxiPhotoStrings.removePhoto,
+                onRemove: _blocked ? null : () => _removeTaxiPhoto(i),
+                changeLabel: TaxiPhotoStrings.change,
+                onChange: widget.photosOnly && !_blocked ? () => _replaceTaxiPhoto(i) : null,
+              )
+            : null,
+      );
+      if (_photos.isEmpty && cover) return KeyedSubtree(key: TaxiWizardKeys.photosDrop, child: view);
+      if (next) return KeyedSubtree(key: TaxiWizardKeys.photosAdd, child: view);
+      return view;
+    }
+
+    return [
+      slot(0),
+      SizedBox(height: DS.s(10)),
+      Row(children: [
+        for (var i = 1; i < max; i++) ...[
+          if (i > 1) SizedBox(width: DS.s(10)),
+          Expanded(child: slot(i)),
+        ],
+      ]),
     ];
   }
 
@@ -1450,7 +1483,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       first: first,
       last: last,
       label: 'Date of birth',
-      tone: KitTone.taxi,
+      tone: KitTone.brand,
     );
     if (picked != null && mounted) {
       setState(() {
@@ -1465,10 +1498,12 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     final savedDl = _hasSavedDl && _dlCtrl.text.isEmpty;
     final dlError = _dlError;
     return [
+      _card([
+      _cardTitle(TaxiSetupStrings.progressLabels[1]),
       KeyedSubtree(
         key: _dlKey,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _label(TaxiSetupStrings.licenceNumber, first: true),
+          _label(TaxiSetupStrings.licenceNumber, first: true, required: true),
           TextFormField(
             controller: _dlCtrl,
             focusNode: _dlFocus,
@@ -1497,6 +1532,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         label: TaxiSetupStrings.dateOfBirth,
         firstLabel: false,
         raised: true,
+        requiredMark: true,
         value: _dob != null
             ? TaxiIdentityValidators.displayDate(_dob!)
             : _hasSavedDob
@@ -1507,12 +1543,15 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         onTap: _pickDob,
       ),
       if (_dobError == null) _note(TaxiSetupStrings.keptShort, top: 0),
+      ]),
+      _card([
+      _cardTitle(TaxiSetupStrings.progressLabels[2]),
       _ringed(
         _Ring.phone,
         PillField(
           tone: _tone,
           label: TaxiSetupStrings.phone,
-          firstLabel: false,
+          requiredMark: true,
           controller: _phoneCtrl,
           focusNode: _phoneFocus,
           keyboardType: TextInputType.phone,
@@ -1529,6 +1568,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         key: _cardKeys[_Ring.whatsApp],
         tone: _tone,
         label: 'WhatsApp Number',
+        requiredMark: true,
         firstLabel: false,
         fieldKey: ValueKey(_same),
         controller: _same ? _phoneCtrl : _whatsAppCtrl,
@@ -1554,6 +1594,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         }),
       ),
       _note(TaxiSetupStrings.contactNote),
+      ]),
     ];
   }
 
@@ -1692,51 +1733,20 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     ]);
   }
 
-  List<Widget> _obPhotoFields() {
-    const max = TaxiOptionSets.maxPhotos;
-    Widget slot(int i) {
-      final cover = i == 0;
-      final view = TaxiObSlot(
-        height: cover ? 196 : 96,
-        coverLabel: cover ? TaxiPhotoStrings.cover : null,
-        addLabel: _photos.isEmpty && cover ? '${TaxiPhotoStrings.addTaxiPhotos}, ${TaxiPhotoStrings.cameraOrGallery}' : TaxiPhotoStrings.addPhoto,
-        onAdd: _blocked ? null : _addTaxiPhotos,
-        photo: i < _photos.length
-            ? PhotoTile3D(
-                key: ValueKey('taxi_photo_${_photos[i].key}'),
-                image: _photoTile(local: _photos[i].local, url: _photos[i].remote?.url),
-                removeTooltip: TaxiPhotoStrings.removePhoto,
-                onRemove: _blocked ? null : () => _removeTaxiPhoto(i),
-              )
-            : null,
-      );
-      if (_photos.isEmpty && cover) return KeyedSubtree(key: TaxiWizardKeys.photosDrop, child: view);
-      if (_photos.isNotEmpty && i == _photos.length) return KeyedSubtree(key: TaxiWizardKeys.photosAdd, child: view);
-      return view;
-    }
-
-    return [
-      OnbLabel(
-        TaxiPhotoStrings.photosLabel,
-        top: false,
-        trailing: OnbTextAction(tapKey: TaxiWizardKeys.photosSkip, label: TaxiSetupStrings.skip, onTap: _blocked ? null : () => _nextFromBasic(_driver)),
-      ),
-      slot(0),
-      SizedBox(height: DS.s(10)),
-      Row(children: [
-        for (var i = 1; i < max; i++) ...[
-          if (i > 1) SizedBox(width: DS.s(10)),
-          Expanded(child: slot(i)),
-        ],
-      ]),
-      Padding(
-        padding: EdgeInsets.fromLTRB(DS.s(4), DS.s(8), DS.s(4), 0),
-        child: Text(TaxiPhotoStrings.meter(_photos.length, max),
-            key: TaxiWizardKeys.photosMeter, textAlign: TextAlign.end, style: Ink3D.text(12.5, FontWeight.w700, OnbLook.navy, letterSpacing: 0)),
-      ),
-      const TaxiObHint(TaxiPhotoStrings.cameraOrGallery, center: true),
-    ];
-  }
+  List<Widget> _obPhotoFields() => [
+        OnbLabel(
+          TaxiPhotoStrings.photosLabel,
+          top: false,
+          trailing: OnbTextAction(tapKey: TaxiWizardKeys.photosSkip, label: TaxiSetupStrings.skip, onTap: _blocked ? null : () => _nextFromBasic(_driver)),
+        ),
+        ..._photoSlots(),
+        Padding(
+          padding: EdgeInsets.fromLTRB(DS.s(4), DS.s(8), DS.s(4), 0),
+          child: Text(TaxiPhotoStrings.meter(_photos.length, TaxiOptionSets.maxPhotos),
+              key: TaxiWizardKeys.photosMeter, textAlign: TextAlign.end, style: Ink3D.text(12.5, FontWeight.w700, OnbLook.navy, letterSpacing: 0)),
+        ),
+        const TaxiObHint(TaxiPhotoStrings.cameraOrGallery, center: true),
+      ];
 
   List<Widget> _obDriverFields() {
     final savedDl = _hasSavedDl && _dlCtrl.text.isEmpty;

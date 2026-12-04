@@ -7,6 +7,7 @@ import '../../owner_core/sheets/owner_states.dart';
 import '../home/taxi_driver_home_controller.dart';
 import '../strings/taxi_calendar_strings.dart';
 import '../taxi_driver_deps.dart';
+import '../widgets/taxi_page.dart';
 import 'taxi_bookings_tab.dart';
 import 'taxi_calendar_controller.dart';
 import 'taxi_calendar_widgets.dart';
@@ -51,24 +52,24 @@ class _TaxiPastScreenState extends State<TaxiPastScreen> {
   @override
   Widget build(BuildContext context) {
     final today = _c.serverToday;
-    return Scaffold(
-      backgroundColor: TaxiCal.page,
-      body: Column(
+    return TaxiPlainPage(
+      title: TaxiCalendarStrings.past3Months,
+      subtitle: TaxiCalendarStrings.pastSub(_plate, OwnerDates.addDays(today, -91), OwnerDates.addDays(today, -1)),
+      child: Column(
         children: [
-          TaxiCalPageHeader(
-            title: TaxiCalendarStrings.past3Months,
-            subtitle: TaxiCalendarStrings.pastSub(_plate, OwnerDates.addDays(today, -91), OwnerDates.addDays(today, -1)),
-          ),
           Expanded(
             child: TaxiPagedSections(
               saving: _c.saving,
               load: (cursor) => _c.past(cursor: cursor),
               byLastDay: true,
+              empty: const TaxiStateCircle(art: ListingArt.alarmClock, body: TaxiCalendarStrings.olderRemoved),
+              footerWhenEmpty: false,
               sectionLabel: TaxiCalendarStrings.sectionMonthOnly,
               row: (context, e) => TaxiTripRow(
                 entry: e,
                 line: TaxiTripText.pastLine(e),
-                trailing: TaxiChip(entry: e),
+                flat: true,
+                chipInline: true,
                 onTap: () => TaxiDriverDeps.openEntry(e.id),
               ),
               footer: (context, hasMore) => hasMore ? const [] : const [TaxiFootLine(text: TaxiCalendarStrings.olderRemoved)],

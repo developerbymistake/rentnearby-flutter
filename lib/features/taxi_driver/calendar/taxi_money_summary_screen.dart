@@ -8,6 +8,7 @@ import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../strings/taxi_calendar_strings.dart';
 import '../taxi_driver_deps.dart';
+import '../widgets/taxi_page.dart';
 import 'models/taxi_calendar_models.dart';
 import 'taxi_bookings_tab.dart';
 import 'taxi_calendar_controller.dart';
@@ -58,38 +59,39 @@ class _TaxiMoneySummaryScreenState extends State<TaxiMoneySummaryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: TaxiCal.page,
-      body: Column(
-        children: [
-          Obx(() => TaxiTabHeader(
-                title: TaxiCalendarStrings.bookings,
-                subtitle: OwnerSharedStrings.monthTitle(_c.month.value),
-                trailing: const [TaxiPlusPill(onWhite: false)],
-                icons: false,
-              )),
-          Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              child: RefreshIndicator(
-                color: TaxiCal.accent,
-                onRefresh: () => _open(_c.month.value),
-                child: Obx(() {
-                  final parts = _parts();
-                  return ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: DS.insets(l: 16, t: 4, r: 16, b: 24),
-                    itemCount: parts.length,
-                    itemBuilder: (context, i) => parts[i](context),
-                  );
-                }),
+    return Obx(() => TaxiPlainPage(
+          title: TaxiCalendarStrings.bookings,
+          subtitle: OwnerSharedStrings.monthTitle(_c.month.value),
+          trailing: TaxiCal.isPlus ? const TaxiPlusPill() : null,
+          child: Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  color: TaxiCal.accent,
+                  onRefresh: () => _open(_c.month.value),
+                  child: Obx(() {
+                    final parts = _parts();
+                    return ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: DS.insets(l: 16, t: 4, r: 16, b: 24),
+                      itemCount: parts.length,
+                      itemBuilder: (context, i) => parts[i](context),
+                    );
+                  }),
+                ),
               ),
-            ),
+              Obx(() => _c.load.value.valueOrNull == null
+                  ? const SizedBox.shrink()
+                  : TaxiBottomActions(children: [
+                      PrimaryButton(
+                        label: TaxiCalendarStrings.addTrip,
+                        tone: TaxiCal.kit,
+                        onPressed: () => TaxiTripSheet.show(context, controller: _c, date: _c.serverToday),
+                      ),
+                    ])),
+            ],
           ),
-        ],
-      ),
-    );
+        ));
   }
 
   List<WidgetBuilder> _parts() {
@@ -101,7 +103,7 @@ class _TaxiMoneySummaryScreenState extends State<TaxiMoneySummaryScreen> {
     if (data == null) {
       out.add((_) => load is OwnerLoadLoading<CalendarMonth>
           ? const OwnerSkeletonList()
-          : StateCard.error(title: OwnerSharedStrings.couldNotLoad, kit: TaxiCal.kit, actionLabel: OwnerSharedStrings.tryAgain, onAction: () => _open(_c.month.value)));
+          : TaxiStateCircle(art: ListingArt.warning, title: OwnerSharedStrings.couldNotLoad, action: OwnerSharedStrings.tryAgain, onAction: () => _open(_c.month.value)));
       return out;
     }
     final today = _c.serverToday;
@@ -114,15 +116,14 @@ class _TaxiMoneySummaryScreenState extends State<TaxiMoneySummaryScreen> {
     }
     if (locked) {
       out.add((_) => TaxiMoneyCard(month: _c.month.value, locked: true));
-      for (var i = 0; i < view.monthRows.length; i++) {
-        final e = view.monthRows[i];
-        final first = i == 0;
-        final last = i == view.monthRows.length - 1;
-        if (first) out.add((_) => const TaxiTitleRow(title: TaxiCalendarStrings.tripsThisMonth, sub: TaxiCalendarStrings.amountsStayFree));
+      if (view.monthRows.isNotEmpty) {
+        out.add((_) => const TaxiTitleRow(title: TaxiCalendarStrings.tripsThisMonth, sub: TaxiCalendarStrings.amountsStayFree));
+      }
+      for (final e in view.monthRows) {
         out.add((_) => TaxiCardSegment(
-              first: first,
-              last: last,
-              child: TaxiTripRow(entry: e, line: TaxiTripText.monthLine(e), trailing: TaxiChip(entry: e), onTap: () => TaxiDriverDeps.openEntry(e.id)),
+              first: true,
+              last: true,
+              child: TaxiTripRow(entry: e, line: TaxiTripText.monthLine(e), flat: true, chipInline: true, onTap: () => TaxiDriverDeps.openEntry(e.id)),
             ));
       }
     } else {
@@ -132,16 +133,11 @@ class _TaxiMoneySummaryScreenState extends State<TaxiMoneySummaryScreen> {
     out
       ..add((_) => Padding(padding: DS.insets(t: 12), child: TaxiReminderRow(controller: _c)))
       ..add((_) => Padding(
-            padding: DS.insets(t: 12, b: 12),
+            padding: DS.insets(t: 12),
             child: TaxiMeterPair(
               left: TaxiMeterTile(value: TaxiCalendarStrings.meter(meter.used, meter.limit), label: TaxiCalendarStrings.tripsYouAdded),
               right: TaxiMeterTile(value: '${view.tripCount}', label: TaxiCalendarStrings.tripsThisMonth),
             ),
-          ))
-      ..add((context) => PrimaryButton(
-            label: TaxiCalendarStrings.addTrip,
-            tone: TaxiCal.kit,
-            onPressed: () => TaxiTripSheet.show(context, controller: _c, date: today),
           ));
     return out;
   }
@@ -200,11 +196,13 @@ class _SummaryRow extends StatelessWidget {
                     children: [
                       Text(TaxiTripText.title(entry), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
                       Text(TaxiTripText.summaryLine(entry), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+                      Gap.v(4),
+                      TaxiChip(entry: entry, flat: true),
                     ],
                   ),
                 ),
                 Gap.h(8),
-                TaxiChip(entry: entry),
+                ExcludeSemantics(child: Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint)),
               ],
             ),
           ),

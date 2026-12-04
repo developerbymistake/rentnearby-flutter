@@ -5,7 +5,7 @@ import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/people/people_strings.dart';
-import 'package:bakhli/widgets/empty_section_line.dart';
+import 'package:bakhli/features/explore/search/search_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -76,11 +76,11 @@ void main() {
     expect(find.byType(PersonPortraitCard), findsNWidgets(6));
   });
 
-  testWidgets('empty answer: one line, no art', (tester) async {
+  testWidgets('empty answer: one card, no art', (tester) async {
     t.when('GET', OutingPaths.people, (_) => envelope(goingPage(0)));
     await pump(tester);
     expect(find.byKey(PeopleGoingTab.emptyKey), findsOneWidget);
-    expect(find.byType(EmptySectionLine), findsOneWidget);
+    expect(find.byType(SearchEmptyCard), findsOneWidget);
     expect(find.text(PeopleStrings.noneFound), findsOneWidget);
     expect(find.byType(PersonPortraitCard), findsNothing);
     expect(find.byType(LockedPersonCard), findsNothing);

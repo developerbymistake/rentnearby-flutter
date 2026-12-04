@@ -314,12 +314,13 @@ class TaxiObAddTile extends StatelessWidget {
 }
 
 class TaxiObSlot extends StatelessWidget {
-  const TaxiObSlot({super.key, this.photo, this.coverLabel, this.onAdd, this.addLabel = '', required this.height});
+  const TaxiObSlot({super.key, this.photo, this.coverLabel, this.onAdd, this.addLabel = '', this.text, required this.height});
 
   final Widget? photo;
   final String? coverLabel;
   final VoidCallback? onAdd;
   final String addLabel;
+  final String? text;
   final double height;
 
   bool get _cover => coverLabel != null;
@@ -356,7 +357,12 @@ class TaxiObSlot extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Opacity(opacity: _cover ? 1 : 0.55, child: Image.asset(ListingArt.camera, width: art, height: art)),
+                      Opacity(opacity: _cover || text != null ? 1 : 0.55, child: Image.asset(ListingArt.camera, width: art, height: art)),
+                      if (text case final line?)
+                        Padding(
+                          padding: DS.sym(h: 4),
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(line, maxLines: 1, style: Ink3D.text(11, FontWeight.w700, OnbLook.navy, letterSpacing: 0))),
+                        ),
                       if (_cover) Padding(padding: EdgeInsets.only(top: DS.s(8)), child: _pill()),
                     ],
                   ),

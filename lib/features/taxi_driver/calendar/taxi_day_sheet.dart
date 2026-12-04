@@ -119,19 +119,28 @@ class TaxiDayRow extends StatelessWidget {
     final title = TaxiTripText.title(entry);
     return Container(
       decoration: BoxDecoration(
-        color: entry.cancelled ? TaxiCal.greyFill : DesignColors.surface,
-        borderRadius: DS.circular(14),
-        border: Border.all(color: Ink3D.line, width: DS.s(1)),
+        color: entry.cancelled ? TaxiCal.greyFill : TaxiCal.softFill,
+        borderRadius: DS.circular(18),
       ),
-      child: TaxiTripRow(
-        entry: entry,
-        tile: TaxiTripText.timeTile(entry),
-        line: TaxiTripText.dayLine(entry),
-        badgeTop: true,
-        padding: DS.sym(h: 12, v: 12),
-        trailing: TaxiSmallOutline(label: OwnerSharedStrings.open, onTap: onOpen, semantics: '${OwnerSharedStrings.open} $title'),
-        chipBelow: true,
-        onTap: onOpen,
+      child: Material(
+        type: MaterialType.transparency,
+        child: TaxiTripRow(
+          entry: entry,
+          tile: TaxiTripText.timeTile(entry),
+          line: TaxiTripText.dayLine(entry),
+          badgeTop: true,
+          flat: true,
+          padding: DS.sym(h: 12, v: 12),
+          chipBelow: true,
+          below: Semantics(
+            button: true,
+            label: '${OwnerSharedStrings.open} $title',
+            excludeSemantics: true,
+            onTap: onOpen,
+            child: SecondaryButton(label: OwnerSharedStrings.open, tone: TaxiCal.kit, height: 44, compact: true, onPressed: onOpen),
+          ),
+          onTap: onOpen,
+        ),
       ),
     );
   }

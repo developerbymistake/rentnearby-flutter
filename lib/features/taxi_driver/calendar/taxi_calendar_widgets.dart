@@ -2,24 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
 import '../../../utils/money_format.dart';
-import '../../../widgets/tab_header.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/look/owner_look.dart';
+import '../../owner_core/money/money_block.dart';
+import '../../owner_core/money/money_note_math.dart';
 import '../../owner_core/money/money_notes_fields.dart';
 import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../../owner_core/ui/owner_ui.dart';
 import '../strings/taxi_calendar_strings.dart';
+import '../widgets/taxi_page.dart';
 import '../widgets/taxi_see_plus.dart';
 import 'taxi_trip_text.dart';
 
 abstract final class TaxiCal {
-  static const ListingPalette coral = ListingPalette.coral;
-  static Color get page => coral.page;
-  static Color get accent => coral.text;
-  static Color get tileFill => coral.tint;
-  static Color get ownDot => coral.g2;
+  static const ListingPalette palette = ListingPalette.indigo;
+  static Color get page => OwnerUi.headerFill;
+  static Color get accent => palette.text;
+  static Color get tileFill => palette.tint;
+  static Color get ownDot => ListingPalette.coral.g2;
   static const Color appDot = OwnerLook.appDot;
   static const Color festival = OwnerLook.specialBand;
   static Color get greenFill => ListingTone.forest.tint;
@@ -32,7 +34,7 @@ abstract final class TaxiCal {
   static Color get tealText => ListingPalette.teal.text;
   static OwnerLook get look => OwnerLook.blue;
   static KitTone get kit => KitTone.brand;
-  static LinearGradient get hero => coral.gradient;
+  static LinearGradient get hero => palette.gradient;
 
   static bool get isPlus => PlanGate.paymentOn && !PlanGate.canUpgrade;
 
@@ -42,9 +44,12 @@ abstract final class TaxiCal {
 enum TaxiBadgeKind { fromApp, addedByYou, confirmed, cancelled, plus }
 
 class TaxiBadge extends StatelessWidget {
-  const TaxiBadge({super.key, required this.kind});
+  const TaxiBadge({super.key, required this.kind, this.flat = false});
 
   final TaxiBadgeKind kind;
+
+  /// Dot and words (pushed pages); false = the filled pill of the tabs.
+  final bool flat;
 
   static TaxiBadgeKind of(CalendarEntry e) => e.isAuto ? TaxiBadgeKind.fromApp : TaxiBadgeKind.addedByYou;
 
@@ -52,11 +57,21 @@ class TaxiBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (text, bg, fg) = switch (kind) {
       TaxiBadgeKind.fromApp => (OwnerSharedStrings.fromApp, TaxiCal.greenFill, TaxiCal.greenText),
-      TaxiBadgeKind.addedByYou => (OwnerSharedStrings.addedByYou, TaxiCal.tileFill, TaxiCal.accent),
+      TaxiBadgeKind.addedByYou => (OwnerSharedStrings.addedByYou, ListingPalette.coral.tint, ListingPalette.coral.text),
       TaxiBadgeKind.confirmed => (TaxiCalendarStrings.confirmed, TaxiCal.tileFill, TaxiCal.accent),
       TaxiBadgeKind.cancelled => (OwnerSharedStrings.cancelled, TaxiCal.greyFill, Ink3D.grey),
       TaxiBadgeKind.plus => (OwnerSharedStrings.plus, TaxiCal.tileFill, TaxiCal.accent),
     };
+    if (flat) {
+      return TaxiDotTag(
+        label: text,
+        color: switch (kind) {
+          TaxiBadgeKind.fromApp => TaxiTagInk.green,
+          TaxiBadgeKind.cancelled => TaxiTagInk.grey,
+          _ => TaxiTagInk.blue,
+        },
+      );
+    }
     return Container(
       padding: DS.sym(h: 8, v: 3),
       decoration: BoxDecoration(color: bg, borderRadius: DS.circular(10)),
@@ -66,18 +81,12 @@ class TaxiBadge extends StatelessWidget {
 }
 
 class TaxiPlusPill extends StatelessWidget {
-  const TaxiPlusPill({super.key, this.onWhite = true});
-
-  final bool onWhite;
+  const TaxiPlusPill({super.key});
 
   @override
   Widget build(BuildContext context) {
     if (!TaxiCal.isPlus) return const SizedBox.shrink();
-    return Container(
-      padding: DS.sym(h: 12, v: 6),
-      decoration: BoxDecoration(color: onWhite ? DesignColors.surface : TaxiCal.tileFill, borderRadius: DS.circular(12)),
-      child: Text(OwnerSharedStrings.plus, style: Ink3D.text(12, FontWeight.w700, TaxiCal.accent, letterSpacing: 0)),
-    );
+    return Text(OwnerSharedStrings.plus, style: Ink3D.text(12, FontWeight.w700, TaxiCal.accent, letterSpacing: 0));
   }
 }
 
@@ -107,14 +116,34 @@ class TaxiDateTile extends StatelessWidget {
 }
 
 class TaxiChip extends StatelessWidget {
-  const TaxiChip({super.key, required this.entry, this.markCancelled = true});
+  const TaxiChip({super.key, required this.entry, this.markCancelled = true, this.flat = false});
 
   final CalendarEntry entry;
   final bool markCancelled;
+  final bool flat;
 
   @override
-  Widget build(BuildContext context) =>
-      BalanceChip(chip: TaxiTripText.chip(entry), amount: TaxiTripText.chipAmount(entry), cancelled: markCancelled && entry.cancelled);
+  Widget build(BuildContext context) {
+    final chip = TaxiTripText.chip(entry);
+    final amount = TaxiTripText.chipAmount(entry);
+    final cancelled = markCancelled && entry.cancelled;
+    if (!flat) return BalanceChip(chip: chip, amount: amount, cancelled: cancelled);
+    final money = BalanceChip.textOf(chip, amount);
+    final text = cancelled
+        ? (chip == MoneyChip.received && money != null ? '${OwnerSharedStrings.cancelled} · $money' : OwnerSharedStrings.cancelled)
+        : money;
+    if (text == null) return const SizedBox.shrink();
+    return TaxiDotTag(
+      label: text,
+      color: cancelled
+          ? TaxiTagInk.grey
+          : switch (chip) {
+              MoneyChip.toCollect => TaxiTagInk.amber,
+              MoneyChip.paidInFull => TaxiTagInk.green,
+              _ => TaxiTagInk.grey,
+            },
+    );
+  }
 }
 
 class TaxiTripRow extends StatelessWidget {
@@ -129,6 +158,8 @@ class TaxiTripRow extends StatelessWidget {
     this.onTap,
     this.badgeTop = false,
     this.padding,
+    this.flat = false,
+    this.below,
   });
 
   final CalendarEntry entry;
@@ -140,23 +171,23 @@ class TaxiTripRow extends StatelessWidget {
   final bool badgeTop;
   final VoidCallback? onTap;
   final EdgeInsets? padding;
+  final bool flat;
+  final Widget? below;
 
   @override
   Widget build(BuildContext context) {
     final t = tile ?? TaxiTripText.dateTile(entry);
     final muted = entry.cancelled;
     final badges = Wrap(
-      spacing: DS.gh(6),
+      spacing: DS.gh(flat ? 14 : 6),
       runSpacing: DS.gv(4),
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        TaxiBadge(kind: TaxiBadge.of(entry)),
-        if (chipInline) TaxiChip(entry: entry),
+        TaxiBadge(kind: TaxiBadge.of(entry), flat: flat),
+        if (chipInline) TaxiChip(entry: entry, flat: flat),
       ],
     );
-    final body = Padding(
-      padding: padding ?? DS.sym(h: 14, v: 12),
-      child: Row(
+    final line1 = Row(
         children: [
           TaxiDateTile(top: t.top, bottom: t.bottom, muted: muted),
           Gap.h(12),
@@ -170,13 +201,17 @@ class TaxiTripRow extends StatelessWidget {
                 if (line.isNotEmpty)
                   Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
                 if (!badgeTop) ...[Gap.v(4), badges],
-                if (chipBelow) ...[Gap.v(6), TaxiChip(entry: entry)],
+                if (chipBelow) ...[Gap.v(6), TaxiChip(entry: entry, flat: flat)],
               ],
             ),
           ),
           if (trailing != null) ...[Gap.h(8), trailing!],
         ],
-      ),
+    );
+    final under = below;
+    final body = Padding(
+      padding: padding ?? DS.sym(h: 14, v: 12),
+      child: under == null ? line1 : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [line1, Gap.v(8), under]),
     );
     return Semantics(
       button: onTap != null,
@@ -344,84 +379,9 @@ class TaxiFootLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: DS.sym(v: 8),
-        child: Row(
-          children: [
-            Art3D(asset: ListingArt.alarmClock, size: 16),
-            Gap.h(8),
-            Expanded(child: Text(text, style: Ink3D.text(11, FontWeight.w500, Ink3D.grey, letterSpacing: 0))),
-          ],
-        ),
+        padding: DS.sym(h: 4, v: 8),
+        child: Text(text, style: Ink3D.text(11, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
       );
-}
-
-class TaxiCalPageHeader extends StatelessWidget {
-  const TaxiCalPageHeader({super.key, required this.title, this.subtitle, this.plusPill = false});
-
-  final String title;
-  final String? subtitle;
-  final bool plusPill;
-
-  @override
-  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: ModuleHeader(
-          title: title,
-          subtitle: subtitle,
-          autoHeight: true,
-          compact: true,
-          tone: TaxiCal.coral.tone,
-          gradient: TaxiCal.hero,
-          onBack: () => Navigator.of(context).maybePop(),
-          trailing: [if (plusPill && TaxiCal.isPlus) const TaxiPlusPill()],
-        ),
-      );
-}
-
-class TaxiTabHeader extends StatelessWidget {
-  const TaxiTabHeader({super.key, required this.title, required this.subtitle, this.trailing = const [], this.icons = true});
-
-  final String title;
-  final String subtitle;
-  final List<Widget> trailing;
-  final bool icons;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: TaxiCal.page,
-      child: Padding(
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-        child: Padding(
-          padding: DS.insets(l: 18, t: 10, r: 18, b: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(title, maxLines: 1, style: Ink3D.text(28, FontWeight.w700, Ink3D.title, height: 1.25)),
-                      ),
-                    ),
-                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
-                  ],
-                ),
-              ),
-              for (final t in trailing) ...[Gap.h(8), t],
-              if (icons) ...[Gap.h(8), const TabHeaderIcons()],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class TaxiWhitePillButton extends StatelessWidget {
@@ -484,9 +444,10 @@ class TaxiSmallOutline extends StatelessWidget {
 }
 
 class TaxiBottomActions extends StatelessWidget {
-  const TaxiBottomActions({super.key, required this.children});
+  const TaxiBottomActions({super.key, required this.children, this.vertical = false});
 
   final List<Widget> children;
+  final bool vertical;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -497,57 +458,27 @@ class TaxiBottomActions extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(12), DS.s(14), DS.s(14) + MediaQuery.paddingOf(context).bottom),
-          child: Row(
-            children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) Gap.h(12),
-                Expanded(child: children[i]),
-              ],
-            ],
-          ),
+          child: vertical
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0) Gap.v(10),
+                      children[i],
+                    ],
+                  ],
+                )
+              : Row(
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0) Gap.h(12),
+                      Expanded(child: children[i]),
+                    ],
+                  ],
+                ),
         ),
       );
-}
-
-class TaxiMoneyTile extends StatelessWidget {
-  const TaxiMoneyTile({super.key, required this.label, required this.value, this.valueColor, this.amber = false, this.onTap, this.semantics});
-
-  final String label;
-  final String value;
-  final Color? valueColor;
-  final bool amber;
-  final VoidCallback? onTap;
-  final String? semantics;
-
-  @override
-  Widget build(BuildContext context) {
-    final tile = Container(
-      padding: DS.sym(h: 10, v: 9),
-      decoration: BoxDecoration(
-        color: amber ? TaxiCal.amberFill : TaxiCal.softFill,
-        borderRadius: DS.circular(12),
-        border: amber ? Border.all(color: OwnerLook.taxi.lockLine, width: DS.s(1)) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w600, amber ? TaxiCal.amber : Ink3D.grey, letterSpacing: 0)),
-          Gap.v(2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, maxLines: 1, style: Ink3D.text(15, FontWeight.w700, valueColor ?? (amber ? TaxiCal.amber : Ink3D.title), letterSpacing: 0)),
-          ),
-        ],
-      ),
-    );
-    return Semantics(
-      button: onTap != null,
-      label: semantics ?? '$label $value',
-      excludeSemantics: true,
-      child: onTap == null ? tile : InkWell(onTap: onTap, borderRadius: DS.circular(12), child: tile),
-    );
-  }
 }
 
 class TaxiMoneyTiles extends StatelessWidget {
@@ -560,28 +491,18 @@ class TaxiMoneyTiles extends StatelessWidget {
   final VoidCallback? onToCollect;
 
   @override
-  Widget build(BuildContext context) {
-    String v(int n) => locked ? TaxiCalendarStrings.hiddenAmount : Money.exact(n);
-    final hint = locked ? Ink3D.hint : null;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: TaxiMoneyTile(label: TaxiCalendarStrings.booked, value: v(booked), valueColor: hint)),
-        Gap.h(8),
-        Expanded(child: TaxiMoneyTile(label: TaxiCalendarStrings.received, value: v(received), valueColor: hint ?? TaxiCal.greenText)),
-        Gap.h(8),
-        Expanded(
-          child: TaxiMoneyTile(
-            label: locked || onToCollect == null ? TaxiCalendarStrings.toCollect : TaxiCalendarStrings.toCollectOpen,
-            value: v(toCollect),
-            amber: !locked,
-            valueColor: hint,
-            onTap: locked ? null : onToCollect,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => MoneyBlock(
+        bookedLabel: TaxiCalendarStrings.booked,
+        receivedLabel: TaxiCalendarStrings.received,
+        toCollectLabel: TaxiCalendarStrings.toCollect,
+        toCollectOpenLabel: TaxiCalendarStrings.toCollectOpen,
+        hiddenAmount: TaxiCalendarStrings.hiddenAmount,
+        booked: booked,
+        received: received,
+        toCollect: toCollect,
+        locked: locked,
+        onToCollect: onToCollect,
+      );
 }
 
 class TaxiMoneyCard extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../controllers/auth_controller.dart';
+import '../../../owner_core/look/owner_look.dart';
 import '../../../owner_core/plan/gate_keys.dart';
 import '../../../owner_core/plan/plan_gate.dart';
 import '../../../owner_core/plan/plan_keys.dart';
@@ -93,7 +94,11 @@ class DriverRequestsBody extends StatefulWidget {
     this.bottomPadding = 28,
     this.tick = const Duration(seconds: 1),
     this.tabIndex,
+    this.flat = false,
   });
+
+  /// Look of the pushed page; the tab keeps its chips.
+  final bool flat;
 
   /// The shell tab this body lives in; the countdown timer stops while another tab is shown.
   final int? tabIndex;
@@ -315,6 +320,7 @@ class _DriverRequestsBodyState extends State<DriverRequestsBody> with AutomaticK
             ? TaxiWorkStrings.timeLeft(_c.countdownText(offer))
             : null,
         expired: offer.state == OfferState.ringing && _c.remaining(offer) == Duration.zero,
+        flat: widget.flat,
         enabled: _enabled(offer),
         onOpen: widget.onOpenOffer == null ? null : () => _open(offer.offerId),
         onAccept: () => _act(() => _c.accept(offer.offerId)),
@@ -369,11 +375,11 @@ class _DriverRequestsBodyState extends State<DriverRequestsBody> with AutomaticK
           child: Container(
             key: ValueKey(key),
             padding: DS.sym(h: 14, v: 10),
-            decoration: BoxDecoration(color: ListingPalette.coral.tint, borderRadius: DS.circular(12)),
-            child: Text(text, style: Ink3D.text(13, FontWeight.w600, ListingPalette.coral.text)),
+            decoration: BoxDecoration(color: widget.flat ? OwnerLook.amberSoft : ListingPalette.coral.tint, borderRadius: DS.circular(12)),
+            child: Text(text, style: Ink3D.text(13, FontWeight.w600, widget.flat ? OwnerLook.amber : ListingPalette.coral.text)),
           ),
         ),
-      _Turn() => const DriverTurnBannerCard(),
+      _Turn() => DriverTurnBannerCard(flat: widget.flat),
       _More() => Padding(
           padding: EdgeInsets.only(top: DS.gv(16)),
           child: OwnerButton(
@@ -392,7 +398,9 @@ class _DriverRequestsBodyState extends State<DriverRequestsBody> with AutomaticK
 enum _StateKind { skeleton, error, paused, empty }
 
 class DriverTurnBannerCard extends StatelessWidget {
-  const DriverTurnBannerCard({super.key});
+  const DriverTurnBannerCard({super.key, this.flat = false});
+
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -402,7 +410,11 @@ class DriverTurnBannerCard extends StatelessWidget {
       padding: EdgeInsets.only(top: DS.gv(18)),
       child: Container(
         padding: DS.all(14),
-        decoration: BoxDecoration(color: ListingPalette.indigo.tint, borderRadius: OwnerUi.radius),
+        decoration: BoxDecoration(
+          color: flat ? DesignColors.surface : ListingPalette.indigo.tint,
+          borderRadius: OwnerUi.radius,
+          boxShadow: flat ? OwnerUi.shadow : null,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -5,6 +5,7 @@ import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../design/design.dart';
+import '../../owner_core/calendar/calendar_look.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/calendar/month_grid_data.dart';
 import '../../owner_core/json/owner_dates.dart';
@@ -243,23 +244,15 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
             child: TaxiMonthChips(month: _c.month.value, window: window, today: today, onMonth: _open),
           ));
     }
-    out.add((_) => Container(
-          padding: DS.all(12),
-          decoration: TaxiCal.card(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TaxiMonthPager(month: _c.month.value, window: window, today: today, onMonth: _open),
-              Obx(() => TaxiMonthGrid(
-                    cells: _c.grid.toList(),
-                    selected: _selected.value,
-                    offDays: _store?.offKeys ?? const <String>{},
-                    onTap: _tapDay,
-                  )),
-              Gap.v(12),
-              const TaxiLegend(),
-            ],
-          ),
+    out.add((_) => CalendarCard(
+          header: TaxiMonthPager(month: _c.month.value, window: window, today: today, onMonth: _open),
+          body: Obx(() => TaxiMonthGrid(
+                cells: _c.grid.toList(),
+                selected: _selected.value,
+                offDays: _store?.offKeys ?? const <String>{},
+                onTap: _tapDay,
+              )),
+          legend: const TaxiLegend(),
         ));
     out.add((_) => Padding(
           padding: DS.insets(t: 10, b: 10),

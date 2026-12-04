@@ -34,6 +34,10 @@ abstract final class StayCalendarStrings {
   static String balanceDueButton(int n) => 'Balance due ($n)';
   static const summaryOpenNote = 'Added up from the money notes on each booking. Guests never see this, and the app never asks them to pay.';
   static const bookingsThisMonth = 'Bookings this month';
+  static const noBookingsThisMonth = 'No bookings this month.';
+  static const noUpcoming = 'No upcoming bookings yet.';
+  static const noPast = 'No past bookings.';
+  static const nothingToCollect = 'Nothing to collect.';
   static const amountsStayFree = 'Amounts stay free';
   static const freeEachBookingNote = 'Each booking keeps its own amounts and balance chip on Free. Plus adds them up for the month and lists who still owes.';
   static const plusWindowFooter = 'This month and the next 6 months. The last 3 months are under Past.';

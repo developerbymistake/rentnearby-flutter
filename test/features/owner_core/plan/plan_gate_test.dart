@@ -139,6 +139,8 @@ void main() {
         expect(find.byKey(GateKeys.plusChip), findsWidgets);
         expect(find.byKey(GateKeys.softRow), findsOneWidget);
         expect(find.byKey(GateKeys.softArrow), findsOneWidget);
+        await tester.ensureVisible(find.text('open gate'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('open gate'));
         await tester.pumpAndSettle();
         expect(find.byKey(GateKeys.sheet), findsOneWidget);

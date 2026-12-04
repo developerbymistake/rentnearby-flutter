@@ -19,7 +19,7 @@ class TaxiOnboardingScreen extends StatefulWidget {
 }
 
 class _TaxiOnboardingScreenState extends State<TaxiOnboardingScreen> {
-  static final ListingTone _tone = ListingTone.coral;
+  static final ListingTone _tone = ListingTone.indigo;
   final _ctrl = TaxiSetupController.ensure();
   final _auth = Get.find<AuthController>();
   _GateView _view = _GateView.loading;
@@ -74,7 +74,7 @@ class _TaxiOnboardingScreenState extends State<TaxiOnboardingScreen> {
         return PopScope(
           canPop: _ctrl.mainBelow,
           child: Scaffold(
-            backgroundColor: ListingPalette.coral.page,
+            backgroundColor: ListingPalette.indigo.page,
             body: KitStatusBar(
               lightIcons: false,
               child: SafeArea(
@@ -83,7 +83,7 @@ class _TaxiOnboardingScreenState extends State<TaxiOnboardingScreen> {
                   PageHeader3D(
                     tone: _tone,
                     title: 'Set up your taxi',
-                    art: ListingArt.taxi,
+                    inlineTitle: true,
                     onBack: _ctrl.mainBelow ? () => Get.back() : null,
                     leadingIcon: _ctrl.mainBelow ? null : Icons.more_vert_rounded,
                     leadingSemantics: _ctrl.mainBelow ? null : 'Menu',

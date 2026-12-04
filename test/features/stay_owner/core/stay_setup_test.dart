@@ -139,7 +139,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
       expect(find.byKey(GateKeys.sheet), findsNothing);
-      expect(find.text('Room Type'), findsOneWidget);
+      expect(find.text('Room Type\u00a0*'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
     });
 

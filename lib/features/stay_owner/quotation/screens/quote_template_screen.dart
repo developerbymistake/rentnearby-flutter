@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 
 import '../../../../config/app_routes.dart';
 import '../../../../design/design.dart';
-import '../../../owner_core/look/owner_look.dart';
 import '../../calendar/widgets/stay_calendar_widgets.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../../widgets/stay_widgets.dart';
@@ -136,8 +135,9 @@ class _QuoteTemplateScreenState extends State<QuoteTemplateScreen> {
   Widget build(BuildContext context) {
     final c = _c;
     return Scaffold(
-      backgroundColor: OwnerLook.stay.page,
-      body: Column(children: [
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageGround(
+        child: Column(children: [
         if (c == null) const StayCalHeader(title: StayQuoteStrings.chooseTemplate),
         if (c != null)
           Obx(() {
@@ -161,7 +161,8 @@ class _QuoteTemplateScreenState extends State<QuoteTemplateScreen> {
                   await Get.toNamed<dynamic>(AppRoutes.stayQuotationPreview, arguments: {'documentId': c.draft.value.documentId});
                 },
         ),
-      ]),
+        ]),
+      ),
     );
   }
 }

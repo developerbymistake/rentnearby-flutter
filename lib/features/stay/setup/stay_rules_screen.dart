@@ -1,4 +1,5 @@
 import 'stay_page_header.dart';
+import 'stay_page_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../design/design.dart';
@@ -64,7 +65,7 @@ class _StayRulesScreenState extends State<StayRulesScreen> {
     );
   }
 
-  static final _tone = ListingTone.forest;
+  static final _tone = ListingTone.indigo;
 
   @override
   Widget build(BuildContext context) {
@@ -75,16 +76,16 @@ class _StayRulesScreenState extends State<StayRulesScreen> {
       },
       child: Stack(children: [
         Scaffold(
-          backgroundColor: ListingPalette.forest.page,
-          body: Column(children: [
-            StayPageHeader(title: 'Rules', onBack: _onBack, asset: SetupAssets.clipboard),
+          backgroundColor: DesignColors.scaffold,
+          body: StayPageBg(child: Column(children: [
+            StayPageHeader(title: 'Rules', onBack: _onBack),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.only(bottom: DS.s(24)),
                 children: [StayRulesForm(controller: _form, tone: _tone)],
               ),
             ),
-          ]),
+          ])),
           bottomNavigationBar: Obx(() => FormFooter(
                 tone: _tone,
                 primaryLabel: 'Save',

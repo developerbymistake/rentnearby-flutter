@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../owner_core/home/numbers_row.dart';
 import '../../../owner_core/look/owner_look.dart';
 import '../../../owner_core/ui/owner_ui.dart';
+import '../../../taxi_driver/widgets/taxi_page.dart';
 import 'driver_state_chip.dart';
 import '../models/driver_request_models.dart';
 import '../strings/driver_requests_strings.dart';
@@ -30,7 +31,11 @@ class DriverOfferCard extends StatelessWidget {
     required this.onOpen,
     required this.onAccept,
     required this.onDecline,
+    this.flat = false,
   });
+
+  /// The pushed Taxi requests page: dot statuses and one sections line.
+  final bool flat;
 
   final DriverOffer offer;
   final String? timeLeft;
@@ -71,6 +76,7 @@ class DriverOfferCard extends StatelessWidget {
         children: [
           if (ringing) ..._ringingHead(chip) else ...[
             Row(
+              crossAxisAlignment: flat ? CrossAxisAlignment.start : CrossAxisAlignment.center,
               children: [
                 muted ? const ColorFiltered(colorFilter: _grey, child: Opacity(opacity: _artFade, child: art)) : art,
                 Gap.h(14),
@@ -87,10 +93,11 @@ class DriverOfferCard extends StatelessWidget {
                         key: ValueKey('request_subtitle_${offer.offerId}'),
                         style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0),
                       ),
+                      if (flat && chip != null) ...[Gap.v(4), chip],
                     ],
                   ),
                 ),
-                if (chip != null) ...[Gap.h(8), chip],
+                if (!flat && chip != null) ...[Gap.h(8), chip],
               ],
             ),
             if (muted) ...[
@@ -185,11 +192,24 @@ class DriverOfferCard extends StatelessWidget {
     final fixed = DriverRequestsStrings.chipFor(offer);
     final label = fixed ?? timeLeft;
     if (label == null) return null;
-    return DriverStateChip(label: label, muted: muted, positive: _booked);
+    final ink = fixed == null
+        ? (offer.state == OfferState.ringing ? TaxiTagInk.red : TaxiTagInk.amber)
+        : null;
+    return DriverStateChip(label: label, muted: muted, positive: _booked, flat: flat, ink: ink);
   }
 
   Widget _sections() {
     final s = offer.sections;
+    if (flat) {
+      return TaxiDotLine(
+        parts: [
+          if (s.pickup) TaxiWorkStrings.pickup,
+          if (s.sightseeing) TaxiWorkStrings.sightseeing(offer.sightseeingDayCount),
+          if (s.drop) TaxiWorkStrings.drop,
+        ],
+        style: Ink3D.text(11.5, FontWeight.w700, TaxiTagInk.blue, height: 1.5, letterSpacing: 0),
+      );
+    }
     return Wrap(
       spacing: DS.gh(8),
       runSpacing: DS.gv(8),

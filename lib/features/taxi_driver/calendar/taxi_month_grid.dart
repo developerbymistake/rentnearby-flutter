@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
+import '../../../design/tokens/owner_tokens.dart';
+import '../../owner_core/calendar/calendar_look.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/calendar/month_grid_data.dart';
 import '../../owner_core/json/owner_dates.dart';
 import '../../owner_core/look/owner_look.dart';
-import '../../owner_core/plan/gate_keys.dart';
-import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../../owner_core/ui/owner_ui.dart';
 import '../strings/taxi_availability_strings.dart';
 import '../strings/taxi_calendar_strings.dart';
-import '../widgets/taxi_widgets.dart';
-import 'taxi_calendar_widgets.dart';
 
 class TaxiMonthGrid extends StatelessWidget {
   const TaxiMonthGrid({super.key, required this.cells, this.selected, this.onTap, this.offDays = const {}});
@@ -24,6 +22,11 @@ class TaxiMonthGrid extends StatelessWidget {
 
   bool _off(DayCell c) => c.inMonth && !c.isPast && !c.outsideWindow && offDays.contains(OwnerDates.dayText(c.date));
 
+  CalFill _fill(DayCell c) => TaxiDayBox.fillOf(c, off: _off(c));
+
+  bool _joined(DayCell a, DayCell b) =>
+      _fill(a) != CalFill.none && _fill(a) == _fill(b) && (a.isPast || a.outsideWindow) == (b.isPast || b.outsideWindow);
+
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
@@ -34,29 +37,24 @@ class TaxiMonthGrid extends StatelessWidget {
         padding: EdgeInsets.only(top: DS.gv(6)),
         child: Row(
           children: [
-            for (var i = 0; i < 7; i++) ...[
-              if (i > 0) SizedBox(width: DS.gh(6)),
+            for (var i = 0; i < 7; i++)
               Expanded(
-                child: TaxiDayBox(cell: week[i], selected: _isSelected(week[i]), onTap: onTap, off: _off(week[i])),
+                child: TaxiDayBox(
+                  cell: week[i],
+                  selected: _isSelected(week[i]),
+                  onTap: onTap,
+                  off: _off(week[i]),
+                  joinLeft: i > 0 && _joined(week[i - 1], week[i]),
+                  joinRight: i < 6 && _joined(week[i], week[i + 1]),
+                ),
               ),
-            ],
           ],
         ),
       ));
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            for (final w in OwnerSharedStrings.weekdays)
-              Expanded(
-                child: Text(w, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.clip, style: Ink3D.text(10.5, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
-              ),
-          ],
-        ),
-        ...rows,
-      ],
+      children: [const CalendarWeekdays(weekdays: OwnerSharedStrings.weekdays), ...rows],
     );
   }
 
@@ -67,12 +65,22 @@ class TaxiMonthGrid extends StatelessWidget {
 }
 
 class TaxiDayBox extends StatelessWidget {
-  const TaxiDayBox({super.key, required this.cell, required this.selected, this.onTap, this.off = false});
+  const TaxiDayBox({super.key, required this.cell, required this.selected, this.onTap, this.off = false, this.joinLeft = false, this.joinRight = false});
 
   final DayCell cell;
   final bool selected;
   final ValueChanged<DayCell>? onTap;
   final bool off;
+  final bool joinLeft;
+  final bool joinRight;
+
+  static CalFill fillOf(DayCell c, {bool off = false}) {
+    if (!c.inMonth) return CalFill.none;
+    if (off) return CalFill.off;
+    if (c.appCount > 0) return CalFill.driverApp;
+    if (c.festivalName != null) return CalFill.festival;
+    return CalFill.none;
+  }
 
   static String semanticsOf(DayCell c, {bool off = false}) {
     final parts = <String>['${c.date.day} ${OwnerSharedStrings.months[c.date.month - 1]}'];
@@ -85,82 +93,25 @@ class TaxiDayBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!cell.inMonth) return SizedBox(height: DS.s(42));
-    final muted = cell.isPast || cell.outsideWindow;
-    final bar = !off && cell.bar != BarPart.none && cell.appCount > 0;
-    final fill = off
-        ? TaxiLook.accentSoft
-        : selected
-            ? DesignColors.brandTint
-            : bar
-                ? Color.alphaBlend(TaxiCal.greenFill, DesignColors.surface)
-                : muted
-                    ? OwnerLook.pastDay
-                    : TaxiLook.lockedRow;
-    final textColor = off ? TaxiLook.accentText : (muted && !bar ? OwnerLook.pastText : (bar ? TaxiCal.greenText : Ink3D.title));
-    final radius = DS.circular(10);
-    final ring = cell.isToday || selected;
-    Widget box = Container(
-      height: DS.s(42),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        color: fill,
-        border: ring ? Border.all(color: DesignColors.brandRoyal, width: DS.s(2)) : (off ? Border.all(color: TaxiCal.ownDot, width: DS.s(1.5)) : null),
-      ),
-      child: Stack(
-        children: [
-          if (cell.festivalName != null)
-            Positioned(
-              left: DS.s(8),
-              right: DS.s(8),
-              top: DS.s(4),
-              child: Container(height: DS.s(2), decoration: BoxDecoration(color: TaxiCal.festival, borderRadius: DS.circular(1))),
-            ),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${cell.date.day}',
-                    maxLines: 1, style: Ink3D.text(12.5, cell.isToday ? FontWeight.w700 : FontWeight.w600, cell.isToday ? DesignColors.primary : textColor, letterSpacing: 0)),
-                SizedBox(height: DS.s(2)),
-                _Dots(cell: cell, bar: bar),
-              ],
-            ),
-          ),
-        ],
-      ),
+    if (!cell.inMonth) return SizedBox(height: DS.s(CalendarDayCell.height));
+    final fill = fillOf(cell, off: off);
+    Widget box = CalendarDayCell(
+      day: cell.date.day,
+      fill: fill,
+      joinLeft: joinLeft,
+      joinRight: joinRight,
+      today: cell.isToday,
+      selected: selected,
+      muted: cell.isPast || cell.outsideWindow,
+      festivalLine: cell.festivalName != null && fill != CalFill.festival,
+      dots: [
+        if (cell.ownCount > 0) OwnerTokens.calDriverOwn,
+        if (cell.appCount > 0 && fill != CalFill.driverApp) OwnerTokens.calDriverApp,
+        if (cell.onlyCancelled) OwnerLook.cancelled,
+      ],
     );
-    if (onTap != null) box = InkWell(borderRadius: radius, onTap: () => onTap!(cell), child: box);
+    if (onTap != null) box = InkWell(borderRadius: DS.circular(20), onTap: () => onTap!(cell), child: box);
     return Semantics(button: onTap != null, label: semanticsOf(cell, off: off), excludeSemantics: true, child: box);
-  }
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.cell, required this.bar});
-
-  final DayCell cell;
-  final bool bar;
-
-  @override
-  Widget build(BuildContext context) {
-    final dots = <Color>[
-      if (cell.ownCount > 0) TaxiCal.ownDot,
-      if (cell.appCount > 0 && !bar) TaxiCal.appDot,
-      if (cell.onlyCancelled) OwnerLook.cancelled,
-    ];
-    final size = DS.s(5);
-    return SizedBox(
-      height: size,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < dots.length; i++) ...[
-            if (i > 0) SizedBox(width: DS.s(3)),
-            Container(width: size, height: size, decoration: BoxDecoration(color: dots[i], shape: BoxShape.circle)),
-          ],
-        ],
-      ),
-    );
   }
 }
 
@@ -168,35 +119,12 @@ class TaxiLegend extends StatelessWidget {
   const TaxiLegend({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    Widget dot(Color c) => Container(width: DS.s(6), height: DS.s(6), decoration: BoxDecoration(color: c, shape: BoxShape.circle));
-    Widget item(Widget mark, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
-          mark,
-          Gap.h(5),
-          Text(text, style: Ink3D.text(10.5, FontWeight.w600, Ink3D.sub, letterSpacing: 0)),
-        ]);
-    return Wrap(
-      spacing: DS.gh(14),
-      runSpacing: DS.gv(4),
-      children: [
-        item(dot(TaxiCal.appDot), TaxiCalendarStrings.legendFromApp),
-        item(dot(TaxiCal.ownDot), TaxiCalendarStrings.legendAddedByYou),
-        item(
-          Container(
-            width: DS.s(11),
-            height: DS.s(11),
-            decoration: BoxDecoration(
-              color: TaxiLook.accentSoft,
-              borderRadius: DS.circular(4),
-              border: Border.all(color: TaxiCal.ownDot, width: DS.s(1.5)),
-            ),
-          ),
-          TaxiAvailabilityStrings.legendOff,
-        ),
-        item(Container(width: DS.s(12), height: DS.s(2), color: TaxiCal.festival), TaxiCalendarStrings.legendFestival),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const CalendarLegend(items: [
+        CalendarLegendItem(TaxiCalendarStrings.legendFromApp, CalFill.driverApp),
+        CalendarLegendItem(TaxiCalendarStrings.legendAddedByYou, CalFill.none, color: OwnerTokens.calDriverOwn),
+        CalendarLegendItem(TaxiAvailabilityStrings.legendOff, CalFill.off, ring: OwnerTokens.calDriverOwn),
+        CalendarLegendItem(TaxiCalendarStrings.legendFestival, CalFill.festival),
+      ]);
 }
 
 class TaxiMonthChips extends StatelessWidget {
@@ -258,23 +186,6 @@ class TaxiMonthPager extends StatelessWidget {
   final DateTime today;
   final ValueChanged<DateTime> onMonth;
 
-  Widget _arrow(IconData icon, String label, VoidCallback? onTap) => Semantics(
-        button: true,
-        enabled: onTap != null,
-        label: label,
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: DS.s(40),
-            height: DS.s(40),
-            decoration: const BoxDecoration(color: DesignColors.brandTint, shape: BoxShape.circle),
-            child: Icon(icon, size: DS.s(24), color: onTap == null ? Ink3D.hint : DesignColors.primary),
-          ),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final months = window.months(today);
@@ -282,37 +193,14 @@ class TaxiMonthPager extends StatelessWidget {
     final index = months.indexWhere((m) => m.year == current.year && m.month == current.month);
     final canBack = index > 0;
     final canNext = index >= 0 && index < months.length - 1;
-    final locked = !canNext && window.locked && PlanGate.canUpgrade;
-    return Padding(
-      padding: DS.sym(v: 6),
-      child: Row(
-        children: [
-          _arrow(Icons.chevron_left_rounded, TaxiCalendarStrings.previousMonth, canBack ? () => onMonth(months[index - 1]) : null),
-          Expanded(
-            child: Text(OwnerSharedStrings.monthTitle(current),
-                textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-          ),
-          if (locked) ...[
-            Semantics(
-              button: true,
-              label: TaxiCalendarStrings.nextMonthPlus,
-              excludeSemantics: true,
-              child: InkWell(
-                key: GateKeys.softArrow,
-                onTap: PlanGate.seePlus,
-                borderRadius: DS.circular(14),
-                child: Container(
-                  padding: DS.sym(h: 12, v: 5),
-                  decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(14)),
-                  child: Text(OwnerSharedStrings.plus, style: Ink3D.text(11, FontWeight.w700, DesignColors.primary, letterSpacing: 0)),
-                ),
-              ),
-            ),
-            Gap.h(8),
-          ],
-          _arrow(Icons.chevron_right_rounded, TaxiCalendarStrings.nextMonth, canNext ? () => onMonth(months[index + 1]) : (locked ? PlanGate.seePlus : null)),
-        ],
-      ),
+    return CalendarMonthHeader(
+      title: OwnerSharedStrings.monthTitle(current),
+      backLabel: TaxiCalendarStrings.previousMonth,
+      nextLabel: TaxiCalendarStrings.nextMonth,
+      lockedLabel: TaxiCalendarStrings.nextMonthPlus,
+      onBack: canBack ? () => onMonth(months[index - 1]) : null,
+      onNext: canNext ? () => onMonth(months[index + 1]) : null,
+      locked: !canNext && window.locked,
     );
   }
 }

@@ -94,17 +94,12 @@ class StayCancelBookingFormState extends State<StayCancelBookingForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(StayWorkStrings.reason, style: Ink3D.text(12, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
-            Text(StayWorkStrings.required, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
-          ],
-        ),
-        Gap.v(6),
         PillField(
           tone: OwnerLook.blue.tone,
           controller: reason,
-          minLines: 1,
+          label: StayWorkStrings.reason,
+          requiredMark: true,
+          minLines: 3,
           maxLines: 4,
           maxLength: StayWorkStrings.reasonMax,
           counterText: '',
@@ -125,7 +120,7 @@ class StayCancelBookingFormState extends State<StayCancelBookingForm> {
         Container(
           margin: EdgeInsets.only(top: DS.gv(12)),
           padding: DS.sym(h: 14, v: 12),
-          decoration: BoxDecoration(color: ListingTone.teal.tint, borderRadius: DS.circular(12)),
+          decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(18)),
           child: Row(
             children: [
               Art3D(asset: ListingArt.speechBalloon, size: 22),
@@ -133,7 +128,7 @@ class StayCancelBookingFormState extends State<StayCancelBookingForm> {
               Expanded(
                 child: Text(
                   StayWorkStrings.cancelInfo(guest),
-                  style: Ink3D.text(12, FontWeight.w600, ListingTone.teal.text, height: 1.35, letterSpacing: 0),
+                  style: Ink3D.text(12, FontWeight.w600, DesignColors.brandNavy, height: 1.35, letterSpacing: 0),
                 ),
               ),
             ],

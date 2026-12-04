@@ -9,6 +9,7 @@ import '../explore_nav.dart';
 import 'city_plans_controller.dart';
 import 'plans_results_tab.dart';
 import 'search_strings.dart';
+import 'search_widgets.dart';
 
 /// S7 "`<City>` Plans" (a destination tile): back + title, one column of plan and event cards, NO tabs, NO filter.
 class CityPlansScreen extends StatefulWidget {
@@ -64,13 +65,7 @@ class _CityPlansScreenState extends State<CityPlansScreen> {
                     children: [
                       SafeArea(
                         bottom: false,
-                        child: PlainHeader(
-                          key: CityPlansScreen.headerKey,
-                          safeTop: false,
-                          tone: OutingLook.plan,
-                          title: SearchStrings.cityPlans(city.name),
-                          onBack: () => Navigator.of(context).maybePop(),
-                        ),
+                        child: SearchHeader(key: CityPlansScreen.headerKey, title: SearchStrings.cityPlans(city.name)),
                       ),
                       Expanded(child: PlansResultsTab(controller: c)),
                     ],

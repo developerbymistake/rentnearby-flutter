@@ -8,6 +8,7 @@ import '../../owner_core/data/owner_result.dart';
 import '../../owner_core/data/single_flight.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../widgets/taxi_page.dart';
 import 'models/taxi_calendar_models.dart';
 import 'taxi_calendar_widgets.dart';
 
@@ -22,6 +23,8 @@ class TaxiPagedSections extends StatefulWidget {
     this.footer,
     this.byLastDay = false,
     this.saving,
+    this.empty,
+    this.footerWhenEmpty = true,
   });
 
   final TaxiPageLoader load;
@@ -30,6 +33,10 @@ class TaxiPagedSections extends StatefulWidget {
   final List<Widget> Function(BuildContext context, bool hasMore)? footer;
   final bool byLastDay;
   final RxBool? saving;
+
+  /// Shown when the list loaded with no rows.
+  final Widget? empty;
+  final bool footerWhenEmpty;
 
   @override
   State<TaxiPagedSections> createState() => TaxiPagedSectionsState();
@@ -46,10 +53,8 @@ class _Label extends _Item {
 }
 
 class _Row extends _Item {
-  const _Row(this.entry, this.first, this.last);
+  const _Row(this.entry);
   final CalendarEntry entry;
-  final bool first;
-  final bool last;
 }
 
 class TaxiPagedSectionsState extends State<TaxiPagedSections> {
@@ -86,8 +91,8 @@ class TaxiPagedSectionsState extends State<TaxiPagedSections> {
     final out = <_Item>[];
     for (final s in TaxiSections.byMonth(_items, byLastDay: widget.byLastDay)) {
       out.add(_Label(s.month, s.rows.length));
-      for (var i = 0; i < s.rows.length; i++) {
-        out.add(_Row(s.rows[i], i == 0, i == s.rows.length - 1));
+      for (final e in s.rows) {
+        out.add(_Row(e));
       }
     }
     _flat = out;
@@ -146,8 +151,10 @@ class TaxiPagedSectionsState extends State<TaxiPagedSections> {
     if (_loading) {
       tail.add(const OwnerSkeletonList());
     } else if (_failed && _items.isEmpty) {
-      tail.add(StateCard.error(title: OwnerSharedStrings.couldNotLoad, kit: TaxiCal.kit, actionLabel: OwnerSharedStrings.tryAgain, onAction: refresh));
+      tail.add(TaxiStateCircle(art: ListingArt.warning, title: OwnerSharedStrings.couldNotLoad, action: OwnerSharedStrings.tryAgain, onAction: refresh));
     } else {
+      final none = _items.isEmpty && _cursor == null;
+      if (none && widget.empty != null) tail.add(widget.empty!);
       if (_cursor != null) {
         tail.add(Padding(
           padding: DS.sym(v: 4),
@@ -156,7 +163,7 @@ class TaxiPagedSectionsState extends State<TaxiPagedSections> {
               : SecondaryButton(label: OwnerSharedStrings.showMore, tone: TaxiCal.kit, onPressed: loadMore),
         ));
       }
-      tail.addAll(widget.footer?.call(context, _cursor != null) ?? const []);
+      if (!none || widget.footerWhenEmpty) tail.addAll(widget.footer?.call(context, _cursor != null) ?? const []);
     }
     final count = head.length + _flat.length + tail.length;
     return RefreshIndicator(
@@ -172,7 +179,7 @@ class TaxiPagedSectionsState extends State<TaxiPagedSections> {
           if (j < _flat.length) {
             return switch (_flat[j]) {
               _Label(:final month, :final count) => TaxiSectionLabel(text: widget.sectionLabel(month), count: count),
-              _Row(:final entry, :final first, :final last) => TaxiCardSegment(first: first, last: last, child: widget.row(context, entry)),
+              _Row(:final entry) => TaxiCardSegment(first: true, last: true, child: widget.row(context, entry)),
             };
           }
           return tail[j - _flat.length];

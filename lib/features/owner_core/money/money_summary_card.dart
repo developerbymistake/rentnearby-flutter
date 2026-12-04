@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
-import '../../../utils/money_format.dart';
 import '../calendar/models/calendar_models.dart';
 import '../look/owner_look.dart';
 import '../plan/gate_keys.dart';
 import '../plan/plan_gate.dart';
 import '../plan/soft_lock.dart';
+import 'money_block.dart';
 
 class MoneySummaryWords {
   const MoneySummaryWords({
@@ -42,7 +42,6 @@ class MoneySummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final locked = !allowed && PlanGate.canUpgrade;
     final s = summary;
-    String amount(int? v) => locked || v == null ? words.hiddenAmount : Money.exact(v);
     final card = Container(
       key: locked ? GateKeys.softCard : null,
       padding: DS.all(16),
@@ -67,12 +66,16 @@ class MoneySummaryCard extends StatelessWidget {
             ],
           ),
           Gap.v(12),
-          Row(
-            children: [
-              Expanded(child: _Cell(label: words.booked, value: amount(s?.booked))),
-              Expanded(child: _Cell(label: words.received, value: amount(s?.received))),
-              Expanded(child: _Cell(label: words.toCollect, value: amount(s?.toCollect))),
-            ],
+          MoneyBlock(
+            bookedLabel: words.booked,
+            receivedLabel: words.received,
+            toCollectLabel: words.toCollect,
+            hiddenAmount: words.hiddenAmount,
+            booked: s?.booked,
+            received: s?.received,
+            toCollect: s?.toCollect,
+            locked: locked,
+            hideMissing: true,
           ),
           if (locked) ...[
             Gap.v(10),
@@ -84,24 +87,4 @@ class MoneySummaryCard extends StatelessWidget {
     if (locked || onOpen == null) return card;
     return InkWell(onTap: onOpen, borderRadius: DS.br(CardRadius.hero), child: card);
   }
-}
-
-class _Cell extends StatelessWidget {
-  const _Cell({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Ink3D.text(11, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, maxLines: 1, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-          ),
-        ],
-      );
 }

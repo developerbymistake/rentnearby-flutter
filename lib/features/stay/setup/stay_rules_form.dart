@@ -4,6 +4,7 @@ import '../models/stay_owner_model.dart';
 import 'stay_onboarding_widgets.dart';
 import 'stay_option_sets.dart';
 import 'stay_option_tiles.dart';
+import 'stay_page_look.dart';
 
 class StayRulesFormController extends ChangeNotifier {
   TimeOfDay checkIn = const TimeOfDay(hour: 12, minute: 0);
@@ -77,7 +78,7 @@ class StayRulesForm extends StatelessWidget {
       context,
       initial: checkIn ? c.checkIn : c.checkOut,
       label: checkIn ? 'Check-in time' : 'Check-out time',
-      tone: KitTone.stay,
+      tone: KitTone.brand,
       art: ListingArt.key,
     );
     if (picked == null || !context.mounted) return;
@@ -100,22 +101,18 @@ class StayRulesForm extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FormSectionCard(
-              tone: tone,
+            StaySectionCard(
               art: ListingArt.key,
               title: 'Check-in and Check-out',
-              tag: 'Required',
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: _timeField('Check-in', c.checkIn, () => _pickTime(context, true))),
                 Gap.h(12),
                 Expanded(child: _timeField('Check-out', c.checkOut, () => _pickTime(context, false))),
               ]),
             ),
-            FormSectionCard(
-              tone: tone,
+            StaySectionCard(
               art: ListingArt.clipboard,
               title: 'House Rules',
-              tag: 'Required',
               child: Column(children: [
                 _switchRow('Pets allowed', c.pets, (v) => c.pets = v),
                 _switchRow('Smoking allowed', c.smoking, (v) => c.smoking = v),
@@ -124,11 +121,10 @@ class StayRulesForm extends StatelessWidget {
                 _switchRow('ID proof required', c.idProof, (v) => c.idProof = v),
               ]),
             ),
-            FormSectionCard(
-              tone: tone,
+            StaySectionCard(
               art: ListingArt.calendar,
               title: 'Cancellation',
-              tag: 'Required',
+              requiredMark: true,
               child: OptionTileGrid(
                 tone: tone,
                 items: StayOptionTiles.cancellation,

@@ -224,6 +224,11 @@ class _EditRouteDraft {
 }
 
 abstract final class TaxiEditRouteSheet {
+  static Widget _required(String label) => Text.rich(
+        TextSpan(text: label.replaceAll('*', '').trim(), children: const [TextSpan(text: ' *', style: TextStyle(color: Form3D.error))]),
+        style: Ink3D.text(12, FontWeight.w600, Ink3D.title, letterSpacing: 0),
+      );
+
   static TaxiRoutePlace _place(TripCityModel c) => TaxiRoutePlace(
         name: c.name.trim().length > 80 ? c.name.trim().substring(0, 80) : c.name.trim(),
         label: c.placeLine.isNotEmpty ? (c.placeLine.length > 160 ? c.placeLine.substring(0, 160) : c.placeLine) : null,
@@ -274,7 +279,7 @@ abstract final class TaxiEditRouteSheet {
                   children: [
                     Padding(
                       padding: EdgeInsets.only(left: DS.gh(4), bottom: DS.gv(4)),
-                      child: Text(label, style: Ink3D.text(12, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                      child: _required(label),
                     ),
                     Semantics(
                       button: true,
@@ -329,7 +334,7 @@ abstract final class TaxiEditRouteSheet {
               ),
               Padding(
                 padding: EdgeInsets.only(left: DS.gh(4), bottom: DS.gv(4)),
-                child: Text(TaxiHubStrings.fareLabel, style: Ink3D.text(12, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                child: _required(TaxiHubStrings.fareLabel),
               ),
               PillField(
                 tone: ListingTone.indigo,
@@ -345,18 +350,14 @@ abstract final class TaxiEditRouteSheet {
                   child: Semantics(liveRegion: true, child: Text(fareErr, style: Ink3D.text(11.5, FontWeight.w400, TaxiLook.redText, letterSpacing: 0))),
                 ),
               Gap.v(12),
-              Row(
-                children: [
-                  Expanded(child: TaxiPill(label: TaxiHubStrings.oneWay, kind: draft.roundTrip ? TaxiPillKind.outline : TaxiPillKind.coral, expand: true, onTap: () {
-                    draft.roundTrip = false;
-                    bump();
-                  })),
-                  Gap.h(10),
-                  Expanded(child: TaxiPill(label: TaxiHubStrings.roundTrip, kind: draft.roundTrip ? TaxiPillKind.coral : TaxiPillKind.outline, expand: true, onTap: () {
-                    draft.roundTrip = true;
-                    bump();
-                  })),
-                ],
+              SegmentPills(
+                tone: ListingTone.indigo,
+                labels: const [TaxiHubStrings.oneWay, TaxiHubStrings.roundTrip],
+                selected: draft.roundTrip ? 1 : 0,
+                onTap: (i) {
+                  draft.roundTrip = i == 1;
+                  bump();
+                },
               ),
               Gap.v(12),
               TaxiStrip(

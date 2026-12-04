@@ -22,6 +22,7 @@ import 'stay_enquiries_controller.dart';
 import 'stay_enquiry_format.dart';
 import 'stay_enquiry_strings.dart';
 import 'trip_strings_ad.dart';
+import '../setup/stay_page_look.dart';
 
 class TripSendOfferSheet {
   static Future<bool> show(
@@ -83,6 +84,7 @@ class _OfferBodyState extends State<_OfferBody> {
   static const _tone = KitTone.brand;
 
   static const int _maxLines = 5;
+  static const String _optionalTag = '(optional)';
 
   late DateTime _checkIn;
   late DateTime _checkOut;
@@ -349,12 +351,15 @@ class _OfferBodyState extends State<_OfferBody> {
             ? TripStringsH4.proposesPerRoom(guest, BrowseItem.inr(counterPrice))
             : StayEnquiryStrings.offerTo(guest);
     final t = _look;
-    return TripSheetFrame(
+    return Sheet3D(
       tone: t,
       art: ListingArt.moneyBag,
+      artRight: true,
+      centerTitle: false,
       size: SheetSize.form,
+      padding: DS.insets(l: 22, r: 22, b: 4),
       title: revised ? TripStrings.revisedOffer : TripStrings.sendOffer,
-      description: description,
+      subtitle: description,
       footnote: revised ? TripStrings.revisedFooter : StayWorkStrings.offerInfo,
       footer: Column(
         mainAxisSize: MainAxisSize.min,
@@ -386,7 +391,7 @@ class _OfferBodyState extends State<_OfferBody> {
           ),
         ],
       ),
-      children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (!revised && widget.view.listedStayTotal != null) _listedBox(widget.view),
         if (counter != null && counterPrice != null) _counterSummary(counter, counterPrice),
         Gap.v(4),
@@ -404,7 +409,7 @@ class _OfferBodyState extends State<_OfferBody> {
           padding: EdgeInsets.only(top: DS.gv(16)),
           child: Row(
             children: [
-              Expanded(child: Text(TripStrings.roomLines.toUpperCase(), style: RepliesLook.section)),
+              Expanded(child: Text(TripStrings.roomLines, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
               if (_lines.length < _maxLines)
                 Tap3D(
                   onTap: _saving ? null : () => setState(() => _lines.add(_newLine())),
@@ -423,15 +428,15 @@ class _OfferBodyState extends State<_OfferBody> {
         ),
         for (var i = 0; i < _lines.length; i++) _lineCard(i),
         if (revised)
-          _field(_reason, TripStrings.reasonLabel, art: ListingArt.clipboard, maxLength: TripConstants.noteMax, lines: 2, hint: TripStrings.reasonHint, error: _tried && _reason.text.trim().isEmpty ? StayEnquiryStrings.reasonRequired : null),
-        _field(_balance, TripStrings.balanceNote, art: ListingArt.clipboard, maxLength: 120),
-        _field(_cancel, TripStrings.cancellationTerms, art: ListingArt.clipboard, maxLength: 300, lines: 2),
+          _field(_reason, TripStrings.reasonLabel, isRequired: true, art: ListingArt.clipboard, maxLength: TripConstants.noteMax, lines: 2, hint: TripStrings.reasonHint, error: _tried && _reason.text.trim().isEmpty ? StayEnquiryStrings.reasonRequired : null),
+        _field(_balance, '${TripStrings.balanceNote} $_optionalTag', art: ListingArt.clipboard, maxLength: 120),
+        _field(_cancel, '${TripStrings.cancellationTerms} $_optionalTag', art: ListingArt.clipboard, maxLength: 300, lines: 2),
         _field(_inclusions, StayEnquiryStrings.inclusions, art: ListingArt.star, maxLength: 200, hint: StayEnquiryStrings.optional),
         Gap.v(12),
         ToggleRow(tone: t, label: TripStrings.gstInvoice, value: _gst, filled: true, onChanged: _saving ? null : (v) => setState(() => _gst = v)),
         if (!revised) KeyValueRow(label: TripStrings.validForLabel, value: StayEnquiryStrings.offerValid(e.isUrgent), divider: false),
         Gap.v(8),
-      ],
+      ]),
     );
   }
 
@@ -447,12 +452,11 @@ class _OfferBodyState extends State<_OfferBody> {
     final parts = [
       for (final p in v.listedBreakdown) StayWorkStrings.breakdownPart(p.nights, BrowseItem.inr(p.perNight * p.units), p.specialLabel),
     ];
-    return ReplySummaryStrip(
-      tone: _look,
+    return StayTintStrip(
       title: StayWorkStrings.listedForDates,
       subtitle: parts.isEmpty ? null : parts.join(' + '),
       value: BrowseItem.inr(v.listedStayTotal ?? 0),
-      margin: EdgeInsets.only(bottom: DS.gv(8)),
+      margin: DS.gapInsets(b: 8),
     );
   }
 
@@ -461,12 +465,11 @@ class _OfferBodyState extends State<_OfferBody> {
     final rooms = counter.rooms > 0 ? counter.rooms : 1;
     final total = counter.total > 0 ? counter.total : price * rooms * nights;
     final listed = counter.listedPerNight;
-    return ReplySummaryStrip(
-      tone: _look,
+    return StayTintStrip(
       title: TripStringsAD.perRoomPerNight(price),
       subtitle: [TripStringsAD.roomsNightsTotal(rooms, nights, total), if (listed != null) TripStringsAD.listedPerNight(listed)].join('\n'),
       value: BrowseItem.inr(total),
-      margin: EdgeInsets.only(bottom: DS.gv(8)),
+      margin: DS.gapInsets(b: 8),
     );
   }
 
@@ -494,12 +497,14 @@ class _OfferBodyState extends State<_OfferBody> {
     String? hint,
     String? error,
     bool ring = false,
+    bool isRequired = false,
   }) {
     return PillField(
       tone: _look,
       controller: ctrl,
       enabled: !_saving,
       label: label,
+      requiredMark: isRequired,
       firstLabel: false,
       leadingArt: art,
       hint: hint,
@@ -517,7 +522,8 @@ class _OfferBodyState extends State<_OfferBody> {
 
   Widget _dateField(String label, DateTime value, VoidCallback onTap) => PillPickerField(
         tone: _look,
-        sublabel: label,
+        label: label,
+        requiredMark: true,
         value: TripFormat.shortDate(value),
         leadingArt: ListingArt.calendar,
         trailing: const SizedBox.shrink(),
@@ -569,7 +575,7 @@ class _OfferBodyState extends State<_OfferBody> {
         StepperField(tone: t, filled: true, leadingArt: ListingArt.bed, label: TripStrings.units, value: l.units, min: 1, max: 10, onChanged: (v) => setState(() => l.units = v)),
         Gap.v(12),
         StepperField(tone: t, filled: true, leadingArt: ListingArt.panda, label: TripStrings.guests, value: l.guests, min: 1, max: 40, onChanged: (v) => setState(() => l.guests = v)),
-        _field(l.priceCtrl, TripStrings.pricePerNight, art: ListingArt.moneyBag, digits: true, maxLength: 7, prefix: '₹ ', ring: _tried && l.price < 1),
+        _field(l.priceCtrl, TripStrings.pricePerNight, art: ListingArt.moneyBag, digits: true, maxLength: 7, prefix: '₹ ', ring: _tried && l.price < 1, isRequired: true),
       ],
     );
   }

@@ -1,12 +1,10 @@
-import 'dart:math' as math;
-
 import 'stay_page_header.dart';
+import 'stay_page_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
 import '../../../design/design.dart';
-import '../../../design/extra/ext_stay_owner.dart';
 import '../../../models/browse_item.dart';
 import '../../../services/listing_share_service.dart';
 import '../../../utils/app_toast.dart';
@@ -82,20 +80,19 @@ class _MyStaysScreenState extends State<MyStaysScreen> with WidgetsBindingObserv
     }
   }
 
-  static final _tone = ListingTone.forest;
+  static final _tone = ListingTone.indigo;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: ListingPalette.forest.page,
+      backgroundColor: DesignColors.scaffold,
       body: Stack(children: [
-        Column(children: [
+        StayPageBg(child: Column(children: [
           StayPageHeader(
             title: StayFinStrings.myStays,
             subtitle: StayFinStrings.manageListings,
             onBack: () => Get.back(),
-            asset: SetupAssets.hotel,
           ),
           Expanded(
             child: Obx(() {
@@ -108,57 +105,41 @@ class _MyStaysScreenState extends State<MyStaysScreen> with WidgetsBindingObserv
                 color: _tone.g2,
                 backgroundColor: DesignColors.surface,
                 onRefresh: _load,
-                child: LayoutBuilder(
-                  builder: (context, box) => ListView(
+                child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                     padding: EdgeInsets.only(bottom: DS.s(16) + MediaQuery.viewPaddingOf(context).bottom),
                     children: [
-                      PlanCapStrip(accent: PickKit.stay, icon: Icons.workspace_premium_rounded, showUsage: false),
+                      PlanCapStrip(accent: DesignColors.brandNavy, icon: Icons.workspace_premium_rounded, showUsage: false),
                       const NotificationOffBanner(),
                       failed && stay == null
-                          ? _stateCard(
-                              box,
+                          ? StayPlainState(
                               art: ListingArt.compass,
                               title: TripStrings.couldNotLoad,
                               message: TripStrings.checkConnection,
-                              action: TripStrings.retry,
+                              actionLabel: TripStrings.retry,
                               onAction: _load,
                             )
                           : stay == null
-                              ? _stateCard(
-                                  box,
+                              ? StayPlainState(
                                   art: ListingArt.stay,
                                   title: StayFinStrings.noStayYet,
                                   message: StayFinStrings.listStaySteps,
-                                  action: StayFinStrings.setUpStay,
+                                  actionLabel: StayFinStrings.setUpStay,
                                   onAction: _openSetup,
                                 )
                               : Builder(builder: (ctx) => _card(ctx, stay)),
                     ],
                   ),
-                ),
               );
             }),
           ),
-        ]),
+        ])),
         Obx(() => _ctrl.isSaving.value || _isSharing.value
             ? StayBusy(message: _isSharing.value ? 'Sharing...' : 'Updating...')
             : const SizedBox.shrink()),
       ]),
     );
   }
-
-  Widget _stateCard(BoxConstraints box, {required String art, required String title, required String message, required String action, required VoidCallback onAction}) =>
-      StateCard3D(
-        tone: _tone,
-        layout: StateLayout.tall,
-        art: art,
-        title: title,
-        message: message,
-        actionLabel: action,
-        onAction: onAction,
-        minHeight: math.max(DS.s(300), box.maxHeight - DS.s(330)),
-      );
 
   Widget _card(BuildContext ctx, StayOwnerModel s) => StayOwnerCard(
         stay: s,
@@ -181,12 +162,12 @@ class _MyStaysScreenState extends State<MyStaysScreen> with WidgetsBindingObserv
         physics: const NeverScrollableScrollPhysics(),
         children: [
           Padding(
-            padding: DS.gapInsets(l: 18, t: 26, r: 18),
-            child: ClipRRect(borderRadius: DS.br(StayOwnerShapes.card68), child: SkeletonBox(height: DS.s(98), radius: 0)),
+            padding: DS.gapInsets(l: 18, t: 12, r: 18),
+            child: SkeletonBox(height: DS.s(76), radius: DS.s(24)),
           ),
           Padding(
-            padding: DS.gapInsets(l: 14, t: 30, r: 14),
-            child: ClipRRect(borderRadius: DS.br(StayOwnerShapes.card54), child: SkeletonBox(height: DS.s(560), radius: 0)),
+            padding: DS.gapInsets(l: 18, t: 12, r: 18),
+            child: SkeletonBox(height: DS.s(420), radius: DS.s(24)),
           ),
         ],
       );
@@ -203,6 +184,8 @@ class _MyStaysScreenState extends State<MyStaysScreen> with WidgetsBindingObserv
       builder: (sheetCtx) => Sheet3D(
         tone: _tone,
         art: ListingArt.moneyBag,
+        artRight: true,
+        centerTitle: false,
         title: '${room.label} price',
         subtitle: 'Price per night',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

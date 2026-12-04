@@ -145,9 +145,7 @@ class _RefinePlansSheetState extends State<RefinePlansSheet> {
           ),
           Text(SearchStrings.genderPreference, style: RefineFieldRow.labelStyle),
           Gap.v(8),
-          Wrap(
-            spacing: DS.gh(8),
-            runSpacing: DS.gv(8),
+          RefineChips(
             children: [
               for (final w in PlanWho.values)
                 ChoicePill(key: RefinePlansSheet.chipKey(w), tone: _tone, label: RefinePlansSheet.labelOf(w), selected: w == _who, onTap: () => setState(() => _who = w)),
@@ -180,8 +178,8 @@ class RefineFieldRow extends StatelessWidget {
     return Padding(
       padding: DS.gapInsets(t: 6, b: 12),
       child: Container(
-        constraints: BoxConstraints(minHeight: DS.s(44)),
-        decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(14)),
+        constraints: BoxConstraints(minHeight: DS.s(48)),
+        decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(16)),
         child: Row(
           children: [
             Expanded(
@@ -192,7 +190,7 @@ class RefineFieldRow extends StatelessWidget {
                 child: Padding(
                   padding: DS.insets(l: 14, t: 10, r: 6, b: 10),
                   child: Row(children: [
-                    ExcludeSemantics(child: Image.asset(art, width: DS.s(20), height: DS.s(20))),
+                    ExcludeSemantics(child: Image.asset(art, width: DS.s(22), height: DS.s(22))),
                     Gap.h(10),
                     Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: valueStyle)),
                     if (clear == null) Icon(Icons.chevron_right_rounded, size: DS.s(20), color: Ink3D.grey),
@@ -212,4 +210,30 @@ class RefineFieldRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One row of equal-width chips; when a label would be cut (narrow phone, large text) the chips wrap instead.
+class RefineChips extends StatelessWidget {
+  const RefineChips({super.key, required this.children});
+
+  final List<ChoicePill> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final gap = DS.gh(8);
+        final cell = (box.maxWidth - gap * (children.length - 1)) / children.length;
+        final style = DefaultTextStyle.of(context).style.merge(Ink3D.text(13, FontWeight.w600, Ink3D.title, letterSpacing: 0));
+        final scaler = MediaQuery.textScalerOf(context);
+        final pad = DS.sym(h: 14).horizontal + 3;
+        var fits = true;
+        for (final pill in children) {
+          final p = TextPainter(text: TextSpan(text: pill.label, style: style), maxLines: 1, textDirection: TextDirection.ltr, textScaler: scaler)..layout();
+          if (p.width + pad > cell) fits = false;
+          p.dispose();
+        }
+        if (!fits) return Wrap(spacing: gap, runSpacing: DS.gv(8), children: children);
+        return Row(children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(width: gap), Expanded(child: children[i])],
+        ]);
+      });
 }

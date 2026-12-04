@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
+import '../../../design/tokens/owner_tokens.dart';
 import '../look/owner_look.dart';
+import 'calendar_look.dart';
 import 'month_grid_data.dart';
 
 class MonthGrid extends StatelessWidget {
@@ -11,6 +13,19 @@ class MonthGrid extends StatelessWidget {
   final List<String> weekdays;
   final DateTime? selected;
   final ValueChanged<DayCell>? onTap;
+
+  static CalFill fillOf(DayCell c) {
+    if (!c.inMonth) return CalFill.none;
+    if (c.appCount > 0) return CalFill.stayApp;
+    if (c.ownCount > 0) return CalFill.stayOwn;
+    if (c.blocked) return CalFill.blocked;
+    if (c.specialPrice) return CalFill.special;
+    return CalFill.none;
+  }
+
+  static bool _muted(DayCell c) => c.isPast || c.outsideWindow;
+
+  static bool _joined(DayCell a, DayCell b) => fillOf(a) != CalFill.none && fillOf(a) == fillOf(b) && _muted(a) == _muted(b);
 
   @override
   Widget build(BuildContext context) {
@@ -22,31 +37,23 @@ class MonthGrid extends StatelessWidget {
         padding: EdgeInsets.only(top: DS.gv(6)),
         child: Row(
           children: [
-            for (var i = 0; i < 7; i++) ...[
-              if (i > 0) SizedBox(width: DS.gh(6)),
-              Expanded(child: _DayBox(cell: week[i], selected: _isSelected(week[i]), onTap: onTap)),
-            ],
+            for (var i = 0; i < 7; i++)
+              Expanded(
+                child: _DayBox(
+                  cell: week[i],
+                  selected: _isSelected(week[i]),
+                  onTap: onTap,
+                  joinLeft: i > 0 && _joined(week[i - 1], week[i]),
+                  joinRight: i < 6 && _joined(week[i], week[i + 1]),
+                ),
+              ),
           ],
         ),
       ));
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            for (final w in weekdays)
-              Expanded(
-                child: Text(w,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    style: Ink3D.text(11, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
-              ),
-          ],
-        ),
-        ...rows,
-      ],
+      children: [CalendarWeekdays(weekdays: weekdays), ...rows],
     );
   }
 
@@ -57,96 +64,35 @@ class MonthGrid extends StatelessWidget {
 }
 
 class _DayBox extends StatelessWidget {
-  const _DayBox({required this.cell, required this.selected, this.onTap});
+  const _DayBox({required this.cell, required this.selected, required this.joinLeft, required this.joinRight, this.onTap});
 
   final DayCell cell;
   final bool selected;
+  final bool joinLeft;
+  final bool joinRight;
   final ValueChanged<DayCell>? onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (!cell.inMonth) return SizedBox(height: DS.s(40));
-    final muted = cell.isPast || cell.outsideWindow;
-    final textColor = selected
-        ? DesignColors.onPrimary
-        : cell.blocked
-            ? OwnerLook.hatchText
-            : muted
-                ? OwnerLook.pastText
-                : cell.isToday
-                    ? DesignColors.primary
-                    : Ink3D.title;
-    final radius = DS.circular(12);
-    Widget box = Container(
-      height: DS.s(40),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        color: selected ? null : (muted ? OwnerLook.pastDay : (cell.blocked ? OwnerLook.hatch : DesignColors.surface)),
-        gradient: selected ? ListingTone.indigo.gradient : null,
-        border: cell.isToday && !selected ? Border.all(color: OwnerLook.todayRing, width: DS.s(2.5)) : null,
-      ),
-      child: Stack(
-        children: [
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${cell.date.day}',
-                    maxLines: 1,
-                    style: Ink3D.text(13, cell.isToday ? FontWeight.w700 : FontWeight.w600, textColor, letterSpacing: 0)),
-                SizedBox(height: DS.s(2)),
-                _Dots(cell: cell),
-              ],
-            ),
-          ),
-          if (cell.specialPrice)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                height: DS.s(4),
-                decoration: BoxDecoration(
-                  color: OwnerLook.specialBand.withValues(alpha: muted ? Alpha.v55 : Alpha.full),
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(DS.radius(12))),
-                ),
-              ),
-            ),
-        ],
-      ),
+    if (!cell.inMonth) return SizedBox(height: DS.s(CalendarDayCell.height));
+    final fill = MonthGrid.fillOf(cell);
+    Widget box = CalendarDayCell(
+      day: cell.date.day,
+      fill: fill,
+      joinLeft: joinLeft,
+      joinRight: joinRight,
+      today: cell.isToday,
+      selected: selected,
+      muted: cell.isPast || cell.outsideWindow,
+      rupee: cell.specialPrice,
+      dots: [
+        if (cell.ownCount > 0 && fill != CalFill.stayOwn) OwnerTokens.calStayOwn,
+        if (cell.onlyCancelled) OwnerLook.cancelled,
+      ],
     );
     if (cell.tappable && onTap != null) {
-      box = InkWell(borderRadius: radius, onTap: () => onTap!(cell), child: box);
+      box = InkWell(borderRadius: DS.circular(20), onTap: () => onTap!(cell), child: box);
     }
     return Semantics(button: cell.tappable, label: '${cell.date.day}', child: box);
-  }
-}
-
-class _Dots extends StatelessWidget {
-  const _Dots({required this.cell});
-
-  final DayCell cell;
-
-  @override
-  Widget build(BuildContext context) {
-    final dots = <Color>[
-      if (cell.ownCount > 0) OwnerLook.ownDot,
-      if (cell.appCount > 0) OwnerLook.appDot,
-      if (cell.onlyCancelled) OwnerLook.cancelled,
-      if (cell.blocked && !cell.hasEntries) OwnerLook.blockedDot,
-    ];
-    final size = DS.s(6);
-    return SizedBox(
-      height: size,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < dots.length; i++) ...[
-            if (i > 0) SizedBox(width: DS.s(3)),
-            Container(width: size, height: size, decoration: BoxDecoration(color: dots[i], shape: BoxShape.circle)),
-          ],
-        ],
-      ),
-    );
   }
 }

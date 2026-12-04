@@ -6,7 +6,6 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/tone_segment_control.dart';
-import '../../../widgets/empty_section_line.dart';
 import '../../outings/outing_look.dart';
 import '../../people/going/people_filters.dart';
 import '../../people/going/people_going_controller.dart';
@@ -20,6 +19,7 @@ import 'explore_search_screen.dart';
 import 'plans_results_tab.dart';
 import 'refine_plans_sheet.dart';
 import 'search_strings.dart';
+import 'search_widgets.dart';
 
 /// S8 / S9 search results: "Plans for `<City>`" / "People going to `<City>`", Plans | People, the filter icon (S11 on
 /// Plans, S10 on People). Both tabs keep the same place and dates; a change in either sheet reaches both.
@@ -127,7 +127,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         child: Container(
           width: HeaderButton3D.size,
           height: HeaderButton3D.size,
-          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
+          decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
           child: const Icon(Icons.tune_rounded, size: HeaderButton3D.art, color: Ink3D.title),
         ),
       );
@@ -141,29 +141,16 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PlainHeader(
-              safeTop: false,
-              tone: _tone,
-              title: people ? PeopleStrings.goingTo(name) : SearchStrings.plansFor(name),
-              onBack: () => Navigator.of(context).maybePop(),
-            ),
+            SearchHeader(title: people ? PeopleStrings.goingTo(name) : SearchStrings.plansFor(name), trailing: _filterButton()),
             Padding(
-              padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(12), DS.s(14), DS.gv(8)),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ToneSegmentControl(
-                      key: SearchResultsScreen.segmentKey,
-                      tone: _tone,
-                      cellHeight: ControlSizes.chip,
-                      labels: const [SearchStrings.plans, SearchStrings.people],
-                      selected: c.tab.value.index,
-                      onTap: _tab,
-                    ),
-                  ),
-                  Gap.h(10),
-                  _filterButton(),
-                ],
+              padding: DS.gapInsets(l: 16, t: 16, r: 16, b: 4),
+              child: ToneSegmentControl(
+                key: SearchResultsScreen.segmentKey,
+                tone: _tone,
+                cellHeight: 44,
+                labels: const [SearchStrings.plans, SearchStrings.people],
+                selected: c.tab.value.index,
+                onTap: _tab,
               ),
             ),
           ],
@@ -174,28 +161,17 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     final given = widget.peopleTab;
     if (given != null) return given(city, range, _peopleFilters);
     final PeopleGoingController going = _going ??= widget.going ?? Get.put<PeopleGoingController>(PeopleGoingController(), tag: _goingTag);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        PeopleGoingTab(
-          cityKey: city.cityKey,
-          cityName: city.name,
-          range: range,
-          filters: _peopleFilters,
-          controller: going,
-          onFiltersReset: () {
-            if (mounted) setState(() => _peopleFilters = PeopleFilters.none);
-          },
-        ),
-        Obx(() => going.isEmpty
-            ? Align(
-                alignment: Alignment.topCenter,
-                child: IgnorePointer(
-                  child: EmptySectionLine(SearchStrings.noPeople, key: SearchResultsScreen.peopleEmptyKey, padding: DS.gapInsets(l: 20, t: 16, r: 20)),
-                ),
-              )
-            : const SizedBox.shrink()),
-      ],
+    return PeopleGoingTab(
+      cityKey: city.cityKey,
+      cityName: city.name,
+      range: range,
+      filters: _peopleFilters,
+      controller: going,
+      emptyText: SearchStrings.noPeople,
+      emptyTextKey: SearchResultsScreen.peopleEmptyKey,
+      onFiltersReset: () {
+        if (mounted) setState(() => _peopleFilters = PeopleFilters.none);
+      },
     );
   }
 

@@ -1,11 +1,9 @@
-import 'dart:math' as math;
-
 import 'stay_page_header.dart';
+import 'stay_page_look.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../design/design.dart';
-import '../../../design/extra/ext_stay_owner.dart';
 import '../../../utils/app_toast.dart';
 import '../../owner_core/sheets/owner_confirm.dart';
 import '../../stay_owner/strings/stay_work_strings.dart';
@@ -140,13 +138,12 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
       },
       child: Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: ListingPalette.forest.page,
-      body: KeyboardShield(child: Column(children: [
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageBg(child: KeyboardShield(child: Column(children: [
         StayPageHeader(
           title: StayShareStrings.title,
           subtitle: StayWorkStrings.shareHeaderSub,
           onBack: _back,
-          asset: SetupAssets.moneyBag,
         ),
         Expanded(
           child: Obx(() {
@@ -157,7 +154,7 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
             return _form();
           }),
         ),
-      ])),
+      ]))),
       bottomNavigationBar: KeyboardDock(
         safeArea: false,
         child: Obx(() {
@@ -175,7 +172,7 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
     );
   }
 
-  static final _tone = ListingTone.forest;
+  static final _tone = ListingTone.indigo;
 
   Widget _centered(Widget child) => Align(
         alignment: Alignment.topCenter,
@@ -184,7 +181,7 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
 
   Widget _bone(double top, double height) => Padding(
         padding: DS.gapInsets(l: 18, t: top, r: 18),
-        child: ClipRRect(borderRadius: DS.br(StayOwnerShapes.card68), child: SkeletonBox(height: DS.s(height), radius: 0)),
+        child: SkeletonBox(height: DS.s(height), radius: DS.s(24)),
       );
 
   Widget _loadingView() => _centered(ListView(
@@ -192,17 +189,15 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
         children: [_bone(40, 132), _bone(46, 136), _bone(46, 166)],
       ));
 
-  Widget _errorView() => LayoutBuilder(
-        builder: (context, box) => SingleChildScrollView(
-          child: StateCard3D(
-            tone: _tone,
-            layout: StateLayout.tall,
+  Widget _errorView() => SingleChildScrollView(
+        child: Center(
+          child: StayPlainState(
             art: ListingArt.compass,
             title: TripStrings.couldNotLoad,
             message: TripStrings.checkConnection,
             actionLabel: TripStrings.retry,
             onAction: _ctrl.load,
-            minHeight: math.max(DS.s(300), box.maxHeight - DS.s(160)),
+            topPad: 90,
           ),
         ),
       );
@@ -213,9 +208,9 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
       padding: EdgeInsets.only(bottom: DS.s(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          margin: DS.gapInsets(l: 14, t: 14, r: 14),
+          margin: DS.gapInsets(l: 18, t: 14, r: 18),
           padding: DS.insets(l: 16, t: 16, r: 16, b: 16),
-          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.tile), boxShadow: DS.shadows(Ink3D.softShadow)),
+          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(PlainCard.radius), boxShadow: ApprovedShadows.white),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               ExcludeSemantics(child: Art3D(asset: ListingArt.key, size: 44)),
@@ -260,7 +255,7 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
         _info(ListingArt.shield, StayWorkStrings.shareLine1, ListingTone.teal),
         _info(ListingArt.bulb, StayWorkStrings.shareLine2, ListingTone.indigo),
         Padding(
-          padding: DS.gapInsets(l: 14, t: 18, r: 14),
+          padding: DS.gapInsets(l: 18, t: 18, r: 18),
           child: WhitePillButton(tone: _tone, label: StayWorkStrings.removeMyDetails, danger: true, height: 46, fontSize: _removeFont, onTap: _saving ? null : _remove),
         ),
       ]),
@@ -276,9 +271,9 @@ class _StayShareDetailsScreenState extends State<StayShareDetailsScreen> {
       );
 
   Widget _info(String art, String text, ListingTone tone) => Container(
-        margin: DS.gapInsets(l: 14, t: 14, r: 14),
+        margin: DS.gapInsets(l: 18, t: 14, r: 18),
         padding: DS.sym(h: 16, v: 14),
-        decoration: BoxDecoration(color: tone.tint, borderRadius: DS.circular(14)),
+        decoration: BoxDecoration(color: tone.tint, borderRadius: DS.circular(22)),
         child: Row(children: [
           ExcludeSemantics(child: Art3D(asset: art, size: 32)),
           Gap.h(12),

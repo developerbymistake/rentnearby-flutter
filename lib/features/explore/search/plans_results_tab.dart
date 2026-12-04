@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../design/design.dart';
-import '../../../widgets/empty_section_line.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
-import '../../outings/feed/feed_card.dart';
 import '../../outings/outing_nav.dart';
 import '../../outings/outing_strings.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import 'city_plans_controller.dart';
+import 'search_plan_card.dart';
 import 'search_strings.dart';
+import 'search_widgets.dart';
 
 /// One column of plan and event cards of a city (S7 list, S8 Plans tab): skeleton on the first load, error + Retry, keyset
-/// paging 600 dp before the end, pull to refresh. An empty answer says so in one line under the heading.
+/// paging 600 dp before the end, pull to refresh. An empty answer says so in a white card.
 class PlansResultsTab extends StatefulWidget {
   const PlansResultsTab({super.key, required this.controller});
 
@@ -70,9 +70,13 @@ class _PlansResultsTabState extends State<PlansResultsTab> {
 
   Widget _list() {
     final items = _c.items;
-    if (items.isEmpty) return SliverToBoxAdapter(child: _state(_c.state.value));
+    if (items.isEmpty) {
+      final st = _c.state.value;
+      if (st == FeedLoad.idle || st == FeedLoad.loading) return SliverToBoxAdapter(child: _skeleton());
+      return SearchMidSliver(child: _state(st));
+    }
     return SliverPadding(
-      padding: DS.gapInsets(l: 20, t: 12, r: 20),
+      padding: DS.gapInsets(l: 16, t: 12, r: 16),
       sliver: SliverList.builder(
         itemCount: items.length,
         addAutomaticKeepAlives: false,
@@ -81,7 +85,7 @@ class _PlansResultsTabState extends State<PlansResultsTab> {
           return Padding(
             key: PlansResultsTab.cardKey(o.tripId),
             padding: DS.gapInsets(b: 14),
-            child: RepaintBoundary(child: FeedCard(outing: o, onTap: () => OutingNav.openPage(o.tripId))),
+            child: RepaintBoundary(child: SearchPlanCard(outing: o, onTap: () => OutingNav.openPage(o.tripId))),
           );
         },
       ),
@@ -98,28 +102,20 @@ class _PlansResultsTabState extends State<PlansResultsTab> {
     );
   }
 
-  Widget _state(FeedLoad st) {
-    switch (st) {
-      case FeedLoad.idle || FeedLoad.loading:
-        return Padding(
-          key: PlansResultsTab.loadingKey,
-          padding: DS.gapInsets(l: 20, t: 12, r: 20),
-          child: Column(children: [
-            for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(14), SkeletonBox(height: DS.s(170), borderRadius: DS.circular(22))],
-          ]),
-        );
-      case FeedLoad.failed || FeedLoad.offline || FeedLoad.locationRequired:
-        return Padding(
+  Widget _skeleton() => Padding(
+        key: PlansResultsTab.loadingKey,
+        padding: DS.gapInsets(l: 16, t: 12, r: 16),
+        child: Column(children: [
+          for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(14), SkeletonBox(height: DS.s(200), borderRadius: DS.circular(24))],
+        ]),
+      );
+
+  Widget _state(FeedLoad st) => st == FeedLoad.ready
+      ? const SearchEmptyCard(SearchStrings.noPlans, key: PlansResultsTab.emptyKey)
+      : SearchErrorCard(
           key: PlansResultsTab.errorKey,
-          padding: DS.gapInsets(t: 40),
-          child: StateCard.error(
-            title: st == FeedLoad.offline ? OutingStrings.offlineAction : OutingStrings.failed,
-            actionLabel: OutingStrings.retry,
-            onAction: _c.refresh,
-          ),
+          title: st == FeedLoad.offline ? OutingStrings.offlineAction : OutingStrings.failed,
+          actionLabel: OutingStrings.retry,
+          onAction: _c.refresh,
         );
-      case FeedLoad.ready:
-        return EmptySectionLine(SearchStrings.noPlans, key: PlansResultsTab.emptyKey, padding: DS.gapInsets(l: 20, t: 16, r: 20));
-    }
-  }
 }

@@ -571,6 +571,7 @@ void main() {
       expect(find.text('Balance due (4)'), findsOneWidget);
       expect(find.text('₹2,200 to collect'), findsOneWidget);
       expect(find.text('25 Nov · Added by you'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('9'), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('9'), findsOneWidget);
     });
 
@@ -614,6 +615,8 @@ void main() {
       await settle(tester);
       expect(fake.count('PUT /taxis/me/calendar/entries/m25/money'), 1);
       await tester.scrollUntilVisible(find.text('Show 3 more paid trips'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text('Show 3 more paid trips'));
+      await settle(tester);
       await tester.tap(find.text('Show 3 more paid trips'));
       await settle(tester);
       expect(find.text('Show 3 more paid trips'), findsNothing);

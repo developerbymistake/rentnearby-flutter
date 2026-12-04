@@ -9,6 +9,7 @@ import '../../../owner_core/sheets/sheet_disposables.dart';
 import '../../strings/stay_quote_setup_strings.dart';
 import '../controllers/quote_profile_controller.dart';
 import '../data/quote_models.dart';
+import 'quote_line_card.dart';
 
 sealed class QuoteBankEdit {
   const QuoteBankEdit();
@@ -32,7 +33,7 @@ abstract final class QuoteBankSheet {
     final bank = TextEditingController(text: current.bank);
     final branch = TextEditingController(text: current.branch);
     final error = ValueNotifier<String?>(null);
-    final tone = OwnerLook.stay.tone;
+    final tone = OwnerLook.blue.tone;
     final text = [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(QuoteProfileRules.bankTextMax)];
 
     QuoteBank read() => QuoteBank(
@@ -45,7 +46,7 @@ abstract final class QuoteBankSheet {
 
     return OwnerSheet.show<QuoteBankEdit>(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       title: QuoteSetupStrings.bankSheetTitle,
       child: (c) => SheetDisposables(
         notifiers: [holder, account, ifsc, bank, branch, error],
@@ -71,15 +72,23 @@ abstract final class QuoteBankSheet {
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')), LengthLimitingTextInputFormatter(11)],
                 firstLabel: false,
               ),
-              PillField(tone: tone, label: QuoteSetupStrings.bankName, controller: bank, inputFormatters: text, textCapitalization: TextCapitalization.words, firstLabel: false),
-              PillField(
-                tone: tone,
-                label: QuoteSetupStrings.branch,
-                hint: QuoteSetupStrings.optional,
-                controller: branch,
-                inputFormatters: text,
-                textCapitalization: TextCapitalization.words,
-                firstLabel: false,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: PillField(tone: tone, label: QuoteSetupStrings.bankName, controller: bank, inputFormatters: text, textCapitalization: TextCapitalization.words, firstLabel: false)),
+                  Gap.h(10),
+                  Expanded(
+                    child: PillField(
+                      tone: tone,
+                      label: QuoteSetupStrings.branch,
+                      hint: QuoteSetupStrings.optional,
+                      controller: branch,
+                      inputFormatters: text,
+                      textCapitalization: TextCapitalization.words,
+                      firstLabel: false,
+                    ),
+                  ),
+                ],
               ),
               FieldMessage(error: e),
               Gap.v(6),
@@ -105,8 +114,11 @@ abstract final class QuoteBankSheet {
             },
           ),
           if (current.hasAccount) ...[
-            Gap.v(8),
-            SecondaryButton(label: QuoteSetupStrings.remove, neutral: true, onPressed: () => Navigator.of(c).pop(const QuoteBankRemove())),
+            Gap.v(4),
+            TextButton(
+              onPressed: () => Navigator.of(c).pop(const QuoteBankRemove()),
+              child: Text(QuoteSetupStrings.remove, style: QuoteText.head.copyWith(color: Ink3D.grey)),
+            ),
           ],
         ],
       ),

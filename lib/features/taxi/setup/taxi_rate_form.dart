@@ -74,8 +74,8 @@ class TaxiLocalRateCard extends StatelessWidget {
   final ListingTone tone;
   final bool flat;
 
-  // Onboarding page of the approved mock: label above each control.
-  Widget _onboardingFields(TaxiRateFormController c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  // Label above each control (onboarding page and the Routes and fares card).
+  Widget _onboardingFields(TaxiRateFormController c, {String note = 'Travellers see this rate.'}) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const OnbLabel(TripStringsA3.driverRateLabel, required: true, top: false),
         TaxiObField(
           bad: c.ring == TaxiRateRing.rate,
@@ -102,7 +102,7 @@ class TaxiLocalRateCard extends StatelessWidget {
             onChanged: (_) => c.clearRing(TaxiRateRing.km),
           ),
         ),
-        const TaxiObHint('Travellers see this rate.'),
+        TaxiObHint(note),
       ]);
 
   @override
@@ -110,49 +110,15 @@ class TaxiLocalRateCard extends StatelessWidget {
         listenable: controller,
         builder: (context, _) {
           final c = controller;
-          final editable = c.editable;
           if (flat) return KeyedSubtree(key: c.cardKey, child: _onboardingFields(c));
-          final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(TaxiRateStrings.neededToList, style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12.5))),
-              PillField(
-                tone: tone,
-                label: TripStringsA3.driverRateLabel,
-                firstLabel: false,
-                controller: c.rateCtrl,
-                readOnly: !editable,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
-                prefixText: '₹',
-                hint: 'e.g. 2500',
-                errorRing: c.ring == TaxiRateRing.rate,
-                onChanged: (_) => c.clearRing(TaxiRateRing.rate),
-              ),
-              PillField(
-                tone: tone,
-                label: TaxiRateStrings.kmLabel,
-                firstLabel: false,
-                controller: c.kmCtrl,
-                readOnly: !editable,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-                hint: 'e.g. 120',
-                suffix: Text('km', style: Ink3D.text(13, FontWeight.w500, Form3D.muted, letterSpacing: 0)),
-                errorRing: c.ring == TaxiRateRing.km,
-                onChanged: (_) => c.clearRing(TaxiRateRing.km),
-              ),
-              Padding(
-                padding: EdgeInsets.only(top: DS.gv(12)),
-                child: Text('Travellers see this rate. You can quote a different fare for a trip after you read the itinerary.',
-                    style: FieldMessage.helperStyle.copyWith(fontSize: DS.f(12))),
-              ),
-            ]);
-          return FormSectionCard(
+          return PlainCard(
             key: c.cardKey,
-            tone: tone,
-            art: ListingArt.taxi,
-            artSide: FormArtSide.right,
-            title: 'Local sightseeing',
-            child: fields,
+            padding: DS.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Semantics(header: true, child: Text('Local sightseeing', style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+              Padding(padding: DS.insets(t: 2, b: 12), child: Text(TaxiRateStrings.neededToList, style: FieldMessage.helperStyle)),
+              _onboardingFields(c, note: 'Travellers see this rate. You can quote a different fare for a trip after you read the itinerary.'),
+            ]),
           );
         },
       );

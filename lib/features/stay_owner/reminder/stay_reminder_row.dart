@@ -6,13 +6,13 @@ import '../../../utils/app_toast.dart';
 import '../../owner_core/calendar/calendar_api.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/data/owner_result.dart';
-import '../../owner_core/look/owner_look.dart';
+import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/plan/plan_keys.dart';
-import '../../owner_core/plan/soft_lock.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../strings/stay_gate_strings_work.dart';
 import '../strings/stay_reminder_strings.dart';
+import '../widgets/stay_widgets.dart';
 
 /// Last known reminder state; the calendar screen sets it from its month read (C1).
 abstract final class StayReminderState {
@@ -73,16 +73,24 @@ class _StayReminderRowState extends State<StayReminderRow> {
       final state = StayReminderState.value.value;
       final allowed = _allowed;
       if (PlanGate.canUpgrade && !allowed) {
-        return Padding(
-          padding: DS.gapInsets(l: 14, t: 10, r: 14),
-          child: SoftLock.row(text: StayReminderStrings.title, sub: StayGateStringsWork.reminderLocked),
+        return PlainCard(
+          margin: DS.insets(l: 18, r: 18, t: 10),
+          child: InkWell(
+            key: GateKeys.softRow,
+            onTap: PlanGate.seePlus,
+            child: Row(children: [
+              ExcludeSemantics(child: Art3D(asset: ListingArt.locked, size: 30)),
+              Gap.h(12),
+              Expanded(child: _words(StayGateStringsWork.reminderLocked)),
+              Gap.h(8),
+              KeyedSubtree(key: GateKeys.seePlus, child: StayPill(label: OwnerSharedStrings.seePlus, kind: StayPillKind.indigo, onTap: PlanGate.seePlus)),
+            ]),
+          ),
         );
       }
       final on = state?.on ?? false;
-      return Container(
-        margin: DS.gapInsets(l: 14, t: 10, r: 14),
-        padding: DS.insets(l: 14, t: 12, r: 10, b: 10),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(14), boxShadow: DS.shadows(Ink3D.softShadow)),
+      return PlainCard(
+        margin: DS.insets(l: 18, r: 18, t: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -90,29 +98,25 @@ class _StayReminderRowState extends State<StayReminderRow> {
             Row(children: [
               ExcludeSemantics(child: Art3D(asset: ListingArt.alarmClock, size: 30)),
               Gap.h(12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(StayReminderStrings.title, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                  Text(StayReminderStrings.sub, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                ]),
-              ),
+              Expanded(child: _words(StayReminderStrings.sub)),
               Semantics(
                 toggled: on,
                 label: StayReminderStrings.title,
-                child: Switch(value: on, activeTrackColor: OwnerLook.stay.accent, onChanged: _busy ? null : _toggle),
+                child: Switch(value: on, activeTrackColor: DesignColors.brandRoyal, onChanged: _busy ? null : _toggle),
               ),
             ]),
             Padding(
               padding: EdgeInsets.only(top: DS.gv(6)),
-              child: Row(children: [
-                Icon(Icons.notifications_none_rounded, size: DS.s(15), color: Ink3D.grey),
-                Gap.h(6),
-                Expanded(child: Text(StayReminderStrings.needsNotifications, style: Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0))),
-              ]),
+              child: Text(StayReminderStrings.needsNotifications, style: Ink3D.text(11.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
             ),
           ],
         ),
       );
     });
   }
+
+  Widget _words(String sub) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(StayReminderStrings.title, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+        Text(sub, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+      ]);
 }

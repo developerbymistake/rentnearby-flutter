@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bakhli/controllers/auth_controller.dart';
+import 'package:bakhli/design/extra/ext_create_flow.dart' show FlowHeader;
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
@@ -369,7 +370,7 @@ void main() {
     testWidgets('bd_discard', (t) async {
       await capture(t, () => basicScreen(stay: stayJson(s1: true)), 'bd_discard', after: () async {
         await tapText(t, 'Next: Location');
-        await t.tap(find.byTooltip('Back'));
+        await t.tap(find.byKey(FlowHeader.backKey));
         await t.pump(const Duration(milliseconds: 400));
       }, variants: false);
       expect(find.text('Discard changes?'), findsOneWidget);
@@ -438,7 +439,7 @@ void main() {
         return const StayRoomsScreen();
       }, 'rooms_discard', after: () async {
         await tapText(t, '2');
-        await t.tap(find.byTooltip('Back'));
+        await t.tap(find.byKey(FlowHeader.backKey));
         await t.pump(const Duration(milliseconds: 400));
       }, variants: false);
       expect(find.text('Discard changes?'), findsOneWidget);
@@ -485,7 +486,7 @@ void main() {
         return const StayRulesScreen();
       }, 'rules_discard', after: () async {
         await tapText(t, 'Pets allowed');
-        await t.tap(find.byTooltip('Back'));
+        await t.tap(find.byKey(FlowHeader.backKey));
         await t.pump(const Duration(milliseconds: 400));
       }, variants: false);
       expect(find.text('Discard changes?'), findsOneWidget);

@@ -86,10 +86,10 @@ abstract final class StayEntryRows {
 
   static Widget? money(CalendarEntry e) {
     final text = BalanceChip.textOf(e.chip, e.chipAmount);
-    return text == null ? null : BalanceChip(chip: e.chip, amount: e.chipAmount);
+    return text == null ? null : StayMoneyTag(chip: e.chip, amount: e.chipAmount);
   }
 
-  static Widget upcoming(CalendarEntry e) {
+  static Widget upcoming(CalendarEntry e, {bool chevron = true}) {
     final f = e.dateFrom ?? DateTime(2000);
     return StayEntryRow(
       tileTop: '${f.day}',
@@ -97,8 +97,8 @@ abstract final class StayEntryRows {
       kind: StayTileLook.of(e),
       title: StayEntryText.label(e),
       sub: StayEntryText.upcomingSub(e, nightsForManual: false),
-      chips: chips(e),
-      trailing: e.cancelled ? money(e) : null,
+      chips: [...chips(e), if (e.cancelled) ?money(e)],
+      chevron: chevron,
       dim: e.cancelled,
       semantics: StayEntryText.spoken(e),
       onTap: () => open(e),
@@ -121,7 +121,7 @@ abstract final class StayEntryRows {
     );
   }
 
-  static Widget month(CalendarEntry e) {
+  static Widget month(CalendarEntry e, {bool chevron = true}) {
     final f = e.dateFrom ?? DateTime(2000);
     return StayEntryRow(
       tileTop: '${f.day}',
@@ -129,14 +129,14 @@ abstract final class StayEntryRows {
       kind: StayTileLook.of(e),
       title: StayEntryText.label(e),
       sub: StayEntryText.amountSub(e),
-      chips: chips(e),
-      trailing: money(e),
+      chips: [...chips(e), ?money(e)],
+      chevron: chevron,
       semantics: StayEntryText.spoken(e),
       onTap: () => open(e),
     );
   }
 
-  static Widget own(CalendarEntry e) {
+  static Widget own(CalendarEntry e, {bool chevron = true}) {
     final f = e.dateFrom ?? DateTime(2000);
     return StayEntryRow(
       tileTop: '${f.day}',
@@ -144,8 +144,8 @@ abstract final class StayEntryRows {
       kind: StayTileKind.own,
       title: e.label,
       sub: StayEntryText.upcomingSub(e),
-      chips: chips(e),
-      trailing: money(e),
+      chips: [...chips(e), ?money(e)],
+      chevron: chevron,
       semantics: StayEntryText.spoken(e),
       onTap: () => open(e),
     );
@@ -160,6 +160,7 @@ abstract final class StayEntryRows {
       title: StayEntryText.label(e),
       sub: StayEntryText.upcomingSub(e),
       chips: [...chips(e), ?money(e)],
+      chevron: true,
       dim: e.cancelled,
       semantics: StayEntryText.spoken(e),
       onTap: () => open(e),
@@ -179,6 +180,7 @@ abstract final class StayEntryRows {
       title: reason,
       sub: past ? '$range · ${StayCalendarStrings.onlyYouSaw}' : (days >= 1 ? '$range · ${StayCalendarStrings.days(days)}' : range),
       chips: const [StayKindChip.blocked],
+      chevron: true,
       semantics: '$reason, ${StayCalendarStrings.spokenDate(f)} to ${StayCalendarStrings.spokenDate(t)}, ${StayCalendarStrings.legendBlocked}',
       onTap: () => openBlock(b),
     );
@@ -194,13 +196,15 @@ abstract final class StayEntryRows {
       title: b.reason ?? StayCalendarStrings.legendBlocked,
       sub: StayCalendarStrings.rangeDash(f, t),
       chips: const [StayKindChip.blocked],
+      chevron: true,
       onTap: () => openBlock(b),
     );
   }
 
   static Widget due(CalendarEntry e, {bool divider = false}) {
+    final tag = money(e);
     final body = Padding(
-      padding: DS.sym(v: 8),
+      padding: DS.sym(v: 10),
       child: Row(
         children: [
           Expanded(
@@ -210,11 +214,12 @@ abstract final class StayEntryRows {
                 Text(StayEntryText.label(e), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
                 Text('${StayEntryText.range(e)} · ${e.isAuto ? StayCalendarStrings.fromApp : StayCalendarStrings.addedByYou}',
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+                if (tag != null) Padding(padding: DS.insets(t: 4), child: tag),
               ],
             ),
           ),
           Gap.h(8),
-          ?money(e),
+          ExcludeSemantics(child: Icon(Icons.chevron_right_rounded, size: DS.s(22), color: Ink3D.hint)),
         ],
       ),
     );
@@ -239,8 +244,8 @@ abstract final class StayEntryRows {
     final known = r.direction != PriceDirection.unknown;
     final range = StaySpecialPriceStrings.rangeTo(f, t);
     final chip = r.pausedByPlan
-        ? StaySoftChip(label: StaySpecialPriceStrings.pausedOnFree, bg: StayLook.rowLine, fg: Ink3D.grey)
-        : StaySoftChip(label: r.isPaused ? StaySpecialPriceStrings.paused : StaySpecialPriceStrings.live, bg: StayLook.greenSoft, fg: StayLook.greenText);
+        ? const StayTag(label: StaySpecialPriceStrings.pausedOnFree, color: StayCalInk.blocked)
+        : StayTag(label: r.isPaused ? StaySpecialPriceStrings.paused : StaySpecialPriceStrings.live, color: r.isPaused ? StayCalInk.blocked : StayCalInk.paid);
     return Semantics(
       button: true,
       label: name,

@@ -6,6 +6,7 @@ import '../../../owner_core/look/owner_look.dart';
 import '../../../owner_core/strings/owner_shared_strings.dart';
 import '../../strings/stay_quote_setup_strings.dart';
 import '../../strings/stay_quote_terms_strings.dart';
+import '../../calendar/widgets/stay_calendar_widgets.dart';
 import '../../widgets/stay_widgets.dart';
 import '../controllers/quote_hub_controller.dart';
 
@@ -38,7 +39,7 @@ class QuoteTermsSheet extends StatefulWidget {
 class _QuoteTermsSheetState extends State<QuoteTermsSheet> {
   bool _ticked = false;
 
-  ListingTone get _tone => OwnerLook.stay.tone;
+  ListingTone get _tone => OwnerLook.blue.tone;
 
   Future<void> _continue() async {
     final hub = widget.hub;
@@ -47,29 +48,18 @@ class _QuoteTermsSheetState extends State<QuoteTermsSheet> {
     if (ok && mounted) Navigator.of(context).pop(true);
   }
 
-  Widget _lines() => Container(
-        padding: DS.insets(l: 14, t: 4, r: 14, b: 12),
-        decoration: BoxDecoration(color: StayLook.lockedRow, borderRadius: DS.circular(12)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final line in QuoteTermsStrings.lines)
-              Padding(
-                padding: DS.insets(t: 9),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: DS.insets(t: 6),
-                      child: Container(width: DS.s(6), height: DS.s(6), decoration: BoxDecoration(color: _tone.g2, shape: BoxShape.circle)),
-                    ),
-                    Gap.h(10),
-                    Expanded(child: Text(line, style: FieldMessage.helperStyle.copyWith(color: Ink3D.body, height: 1.45))),
-                  ],
-                ),
-              ),
+  Widget _lines() => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final line in QuoteTermsStrings.lines) ...[
+            Divider(height: DS.s(1), thickness: DS.s(1), color: StayLook.rowLine),
+            Padding(
+              padding: DS.sym(v: 10),
+              child: Text(line, style: FieldMessage.helperStyle.copyWith(color: Ink3D.body, height: 1.45)),
+            ),
           ],
-        ),
+        ],
       );
 
   @override
@@ -81,7 +71,7 @@ class _QuoteTermsSheetState extends State<QuoteTermsSheet> {
         tone: _tone,
         title: QuoteTermsStrings.reReadTitle,
         subtitle: at == null ? null : QuoteSetupStrings.agreedOn(QuoteTermsSheet.dateText(at)),
-        footer: SecondaryButton(label: QuoteTermsStrings.close, neutral: true, onPressed: () => Navigator.of(context).pop()),
+        footer: StayLineButton(label: QuoteTermsStrings.close, onTap: () => Navigator.of(context).pop()),
         child: Padding(padding: DS.insets(t: 12, b: 8), child: _lines()),
       );
     }
@@ -96,7 +86,11 @@ class _QuoteTermsSheetState extends State<QuoteTermsSheet> {
             Gap.v(12),
             _lines(),
             Gap.v(6),
-            CheckRow(tone: _tone, value: _ticked, onChanged: (v) => setState(() => _ticked = v), label: QuoteTermsStrings.agree),
+            Container(
+              padding: DS.sym(h: 14, v: 4),
+              decoration: BoxDecoration(borderRadius: DS.circular(18), border: Border.all(color: DesignColors.border, width: DS.s(1))),
+              child: CheckRow(tone: _tone, value: _ticked, onChanged: (v) => setState(() => _ticked = v), label: QuoteTermsStrings.agree),
+            ),
             Gap.v(6),
             Obx(() => GradientPillButton(
                   tone: _tone,

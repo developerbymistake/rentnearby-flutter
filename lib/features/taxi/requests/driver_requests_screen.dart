@@ -35,6 +35,7 @@ class DriverRequestsScreen extends StatelessWidget {
         onBack: onBack ?? () => Get.back(),
         showIcons: false,
         child: DriverRequestsBody(
+          flat: true,
           controller: controller,
           ready: ready,
           onOpenReady: onOpenReady,
