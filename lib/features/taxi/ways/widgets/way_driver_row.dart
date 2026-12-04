@@ -55,7 +55,6 @@ class WayDriverRow extends StatelessWidget {
     final base = d.basedHere ? _basedHere : TripStringsShortlist.basedIn((d.cityName ?? '').isNotEmpty ? d.cityName! : routeFrom);
     final info = [
       vehicle,
-      if (d.repliesInApp) TaxiWaysStrings.repliesInApp,
       base,
       if (d.meetAtName != null && d.meetAtName!.isNotEmpty) TripStringsShortlist.startsAt(d.meetAtName!),
     ].join(' · ');

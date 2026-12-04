@@ -62,6 +62,7 @@ class _TaxiBalanceDueScreenState extends State<TaxiBalanceDueScreen> {
     if (_busy.contains(e.id)) return;
     final ok = await OwnerConfirm.ask(
       context,
+      look: OwnerConfirmLook.driver,
       title: TaxiCalendarStrings.markPaidAskTitle,
       body: TaxiCalendarStrings.markPaidAskBody(TaxiTripText.title(e)),
       confirm: TaxiCalendarStrings.markPaid,

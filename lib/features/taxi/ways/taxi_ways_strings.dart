@@ -48,7 +48,6 @@ class TaxiWaysStrings {
   static String moreDrivers(int n) => '+$n more';
   static String otherDrivers(int n) => n == 1 ? '1 other driver' : '$n other drivers';
   static const String basedHere = 'based here';
-  static const String repliesInApp = 'replies in app';
 
   static const String yourJourney = 'Your journey';
   static const String youStart = 'You start';

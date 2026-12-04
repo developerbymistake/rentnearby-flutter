@@ -6,6 +6,7 @@ import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
 import '../../owner_core/look/owner_look.dart';
+import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_sheet.dart';
 import '../../taxi/models/taxi_owner_model.dart';
 import '../../taxi/setup/taxi_route_city_sheet.dart';
@@ -67,6 +68,7 @@ abstract final class TaxiEditFareSheet {
       art: ListingArt.moneyBag,
       size: SheetSize.hug,
       dirty: () => TaxiRules.parse(text.text) != route.fare,
+      discardLook: OwnerConfirmLook.driver,
       child: (c) => SheetDisposables(notifiers: [text, value], child: ValueListenableBuilder<String>(
         valueListenable: value,
         builder: (_, t, _) {
@@ -144,6 +146,7 @@ abstract final class TaxiLocalRateSheet {
       art: ListingArt.mountain,
       size: SheetSize.hug,
       dirty: () => rate.text != (taxi.localDayRate == null ? '' : Money.group(taxi.localDayRate ?? 0)) || km.text != (taxi.localDayKm?.toString() ?? ''),
+      discardLook: OwnerConfirmLook.driver,
       child: (c) => SheetDisposables(notifiers: [rate, km, tick], child: ValueListenableBuilder<int>(
         valueListenable: tick,
         builder: (_, _, _) {
@@ -263,6 +266,7 @@ abstract final class TaxiEditRouteSheet {
       title: TaxiHubStrings.editRouteTitle,
       subtitle: TaxiHubStrings.routeNumber(route.routeIndex),
       size: SheetSize.form,
+      discardLook: OwnerConfirmLook.driver,
       dirty: () =>
           draft.from.name != route.fromName ||
           draft.to.name != route.toName ||

@@ -81,6 +81,7 @@ class OwnerInactiveCard extends StatelessWidget {
         title: title,
         sub: sub,
         muted: true,
+        plainChip: !taxi,
         footer: Text(reason, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.grey, height: 1.35, letterSpacing: 0)),
         actions: [
           for (final label in editLabels) WhitePillButton(tone: tone, label: label, height: 42, fontSize: 12.5, enabled: false, onTap: null),

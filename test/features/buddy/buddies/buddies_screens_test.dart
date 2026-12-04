@@ -178,7 +178,7 @@ void main() {
       await pump(t, BlockedPeopleScreen(api: api));
       expect(find.text('Blocked people'), findsOneWidget);
       expect(find.text('1 person'), findsOneWidget);
-      expect(find.text('Bakhli#83720518 · Blocked 12 Nov'), findsOneWidget);
+      expect(find.text('Bakhli#83720518 ·\nBlocked 12 Nov'), findsOneWidget);
       expect(find.text('They cannot find you, send you a request or invite you.'), findsOneWidget);
       await finish(t);
     });

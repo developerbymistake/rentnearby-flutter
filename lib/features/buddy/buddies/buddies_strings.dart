@@ -19,7 +19,7 @@ abstract final class BuddiesStrings {
   static const String noteHint = 'Tell us what happened';
 
   static String people(int n) => n == 1 ? '1 person' : '$n people';
-  static String blockedLine(String username, String day) => username.isEmpty ? 'Blocked $day' : '$username · Blocked $day';
+  static String blockedLine(String username, String day) => username.isEmpty ? 'Blocked $day' : '$username ·\nBlocked $day';
   static const String blockedNote = 'They cannot find you, send you a request or invite you.';
   static const String noOneBlocked = 'No one blocked';
 

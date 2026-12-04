@@ -49,7 +49,7 @@ class _BlockedPeopleScreenState extends State<BlockedPeopleScreen> {
             title: BuddiesStrings.blockedTitle,
             header: PlainHeader(title: BuddiesStrings.blockedTitle, subtitle: ready && !empty ? BuddiesStrings.people(total) : null, onBack: Get.back),
             body: switch (_c.state.value) {
-              BuddyListState.loading => Padding(padding: EdgeInsets.only(top: DS.s(24)), child: const BuddyListSkeleton()),
+              BuddyListState.loading => Padding(padding: EdgeInsets.only(top: DS.s(14)), child: const _BlockedSkeleton()),
               BuddyListState.failed => BuddyLoadFailed(onRetry: _c.load),
               BuddyListState.ready when empty => const BuddyEmptyState(art: BuddyArt.shield, title: BuddiesStrings.noOneBlocked),
               BuddyListState.ready => Column(
@@ -64,16 +64,29 @@ class _BlockedPeopleScreenState extends State<BlockedPeopleScreen> {
                             avatar: BuddyAvatar(initial: p.initial, seed: p.userId, photoUrl: p.photoUrl),
                             title: p.name,
                             subtitle: BuddiesStrings.blockedLine(p.username ?? '', p.blockedAt == null ? '' : BuddyFormat.dayMonth(p.blockedAt!.toLocal())),
-                            trailing: SmallPill(label: BuddiesStrings.unblock, busy: _c.busy.contains(p.userId), onTap: () => _c.unblock(p.userId)),
+                            subtitleLines: 2,
+                            trailing: SmallPill(kind: SmallPillKind.soft, label: BuddiesStrings.unblock, busy: _c.busy.contains(p.userId), onTap: () => _c.unblock(p.userId)),
                           ),
                       ],
                     ),
-                    if (_c.loadingMore.value) Padding(padding: EdgeInsets.only(top: DS.s(12)), child: const BuddyListSkeleton()),
+                    if (_c.loadingMore.value) Padding(padding: EdgeInsets.only(top: DS.s(12)), child: const _BlockedSkeleton()),
                     NoteBanner(art: BuddyArt.shield, text: BuddiesStrings.blockedNote, tone: NoteTone.indigo, margin: DS.insets(l: 18, t: 18, r: 18)),
                   ],
                 ),
             },
           );
         }),
+      );
+}
+
+class _BlockedSkeleton extends StatelessWidget {
+  const _BlockedSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(12), const PersonListCard(children: [SkeletonListRow()])],
+        ],
       );
 }

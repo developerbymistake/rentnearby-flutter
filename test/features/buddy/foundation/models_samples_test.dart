@@ -39,23 +39,7 @@ void main() {
   });
 
   group('sharing', () {
-    test('S1 owner and viewer', () {
-      final o = TripMembers.fromJson(_map('s1_members_owner'));
-      expect(o.isOwner, isTrue);
-      expect(o.joined.map((j) => j.last4), ['1736', '8275', '7139']);
-      expect(o.joined.first.joinedAt, isNull);
-      expect(o.invited.single.name, 'Neha');
-      expect(o.seatsLeft, 8);
-      final v = TripMembers.fromJson(_map('s1_members_viewer'));
-      expect(v.isOwner, isFalse);
-      expect(v.invited, isEmpty);
-    });
-
-    test('S2 S12 S16 and the trip sharing block', () {
-      final i = InviteResult.fromJson(_map('s2_invite_result'));
-      expect(i.invitedCount, 1);
-      expect(i.results.last.memberId, isNull);
-      expect(RemoveResult.fromJson(_map('s12_remove')).sharesExpenses, 6);
+    test('S16 and the trip sharing block', () {
       expect(BuddyJson.integer(_map('s16_expense_count')['count']), 6);
       final block = TripSharingBlock.fromJson(BuddyJson.map(_map('trip_dto_sharing')['sharing']));
       expect(block.isShared, isTrue);

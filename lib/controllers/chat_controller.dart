@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:get/get.dart';
+import '../features/social/c/chat/chat_criteria.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
 import '../models/question_template_model.dart';
@@ -17,6 +18,20 @@ class ChatController extends GetxController {
   final hasMoreConversations = false.obs;
   // A failed next page is only asked again by a retry or a reload, never by the list itself.
   final moreConversationsFailed = false.obs;
+  // The first page did not load: the list says so instead of "No chats yet.".
+  final conversationsFailed = false.obs;
+
+  // The server's answer to the Chats chip / search; `conversations` stays whole for its other readers.
+  final found = <ConversationModel>[].obs;
+  final foundLoading = false.obs;
+  final foundLoadingMore = false.obs;
+  final foundHasMore = false.obs;
+  final foundFailed = false.obs;
+  final foundMoreFailed = false.obs;
+  ChatCriteria criteria = ChatCriteria.none;
+  String? _foundCursor;
+  int _foundGen = 0;
+
   static const _conversationsPageSize = 20;
   String? _convCursor;
   int _convGen = 0;
@@ -116,7 +131,110 @@ class ChatController extends GetxController {
     if (_unreadFetchInFlight) _unreadDeltaDuringFetch = true;
   }
 
+  List<ConversationModel> get visibleFound => found.where((c) => !_enquiryOnlyIds.contains(c.id)).toList();
+
+  void setCriteria(ChatCriteria next) {
+    criteria = next;
+    _foundGen++;
+    _foundCursor = null;
+    found.clear();
+    foundHasMore.value = false;
+    foundFailed.value = false;
+    foundLoading.value = false;
+    foundLoadingMore.value = false;
+    foundMoreFailed.value = false;
+    if (!next.isNone) unawaited(loadFound());
+  }
+
+  // The page closes: no more silent reloads. No list is touched, the widgets are going away.
+  void dropCriteria() {
+    criteria = ChatCriteria.none;
+    _foundGen++;
+  }
+
+  Map<String, dynamic> get _foundParams => {
+        'chatsOnly': true,
+        if (criteria.unread) 'unread': true,
+        if (criteria.q.isNotEmpty) 'q': criteria.q,
+      };
+
+  Future<void> loadFound() async {
+    if (criteria.isNone) return;
+    final gen = ++_foundGen;
+    foundLoading.value = true;
+    foundLoadingMore.value = false;
+    foundFailed.value = false;
+    try {
+      final res = await ApiService.get('/chat/conversations', params: {'offset': 0, 'limit': _conversationsPageSize, ..._foundParams});
+      final page = KeysetPage.parse(res['data'], ConversationModel.fromJson);
+      if (gen != _foundGen) return;
+      _noteEnquiryOnly(page.items);
+      found.value = page.items;
+      _foundCursor = page.nextCursor;
+      foundHasMore.value = page.hasMoreAfter(_conversationsPageSize);
+      foundMoreFailed.value = false;
+    } catch (_) {
+      if (gen == _foundGen && found.isEmpty) foundFailed.value = true;
+    } finally {
+      if (gen == _foundGen) foundLoading.value = false;
+    }
+  }
+
+  Future<void> loadMoreFound() async {
+    if (foundLoading.value || foundLoadingMore.value || !foundHasMore.value) return;
+    foundLoadingMore.value = true;
+    foundMoreFailed.value = false;
+    final gen = _foundGen;
+    final sent = _foundCursor;
+    try {
+      final res = await ApiService.get('/chat/conversations', params: {
+        ...KeysetPage.nextParams(cursor: sent, loaded: found.length, limit: _conversationsPageSize),
+        ..._foundParams,
+      });
+      final page = KeysetPage.parse(res['data'], ConversationModel.fromJson);
+      if (gen != _foundGen) return;
+      _noteEnquiryOnly(page.items);
+      final fresh = KeysetPage.appendNew(found, page.items, (c) => c.id);
+      found.addAll(fresh);
+      _foundCursor = page.nextCursor;
+      foundHasMore.value = page.hasMoreAfter(_conversationsPageSize) && (fresh.isNotEmpty || page.nextCursor != sent);
+    } catch (_) {
+      if (gen == _foundGen) foundMoreFailed.value = true;
+    } finally {
+      if (gen == _foundGen) foundLoadingMore.value = false;
+    }
+  }
+
+  static ConversationModel _copy(ConversationModel c,
+          {String? status, bool? isBlockedByMe, DateTime? lastMessageAt, String? lastMessagePreview, int? unreadCount}) =>
+      ConversationModel(
+        id: c.id, listingType: c.listingType, listingId: c.listingId,
+        listingTitle: c.listingTitle, area: c.area, listingThumbnailUrl: c.listingThumbnailUrl,
+        stayTypeId: c.stayTypeId,
+        otherPartyId: c.otherPartyId, otherPartyName: c.otherPartyName, otherPartyPhotoUrl: c.otherPartyPhotoUrl,
+        isOwner: c.isOwner, status: status ?? c.status, isBlockedByMe: isBlockedByMe ?? c.isBlockedByMe,
+        lastMessageAt: lastMessageAt ?? c.lastMessageAt,
+        lastMessagePreview: lastMessagePreview ?? c.lastMessagePreview, unreadCount: unreadCount ?? c.unreadCount,
+      );
+
+  // The same live change on the filtered list; false when the row is not in it.
+  bool _patchFound(String id, ConversationModel Function(ConversationModel) change) {
+    final i = found.indexWhere((c) => c.id == id);
+    if (i < 0) return false;
+    final next = change(found[i]);
+    // A read chat leaves the Unread chip's answer; an emptied list with more behind it asks the server again.
+    if (criteria.unread && next.unreadCount == 0 && found[i].unreadCount > 0) {
+      found.removeAt(i);
+      if (found.isEmpty && foundHasMore.value) unawaited(loadFound());
+      return true;
+    }
+    found[i] = next;
+    found.sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
+    return true;
+  }
+
   Future<void> loadConversations({bool forceRefresh = false}) async {
+    if (!criteria.isNone) unawaited(loadFound());
     if (conversationsLoading.value) return;
     conversationsLoading.value = true;
     final gen = ++_convGen;
@@ -131,10 +249,12 @@ class ChatController extends GetxController {
       _convCursor = page.nextCursor;
       hasMoreConversations.value = page.hasMoreAfter(_conversationsPageSize);
       moreConversationsFailed.value = false;
+      conversationsFailed.value = false;
       // Deliberately does NOT touch unreadCount — this page-1 load sees at most 20
       // conversations, and summing a partial list is exactly the under-count
       // fetchUnreadCount() exists to prevent.
     } catch (_) {
+      if (gen == _convGen && conversations.isEmpty) conversationsFailed.value = true;
     } finally {
       conversationsLoading.value = false;
     }
@@ -146,6 +266,7 @@ class ChatController extends GetxController {
   // SignalR reconnect — the old behavior silently snapped a scrolled-down Chats list back to
   // the top on every brief network blip, discarding everything past page 1.
   Future<void> reloadPreservingPages() async {
+    if (!criteria.isNone) unawaited(loadFound());
     if (conversationsLoading.value) return;
     // Clamped to 100 to match the server's own Math.Clamp(limit, 1, 100) — beyond that,
     // comparing items.length >= targetCount below would never be true even when there
@@ -167,6 +288,7 @@ class ChatController extends GetxController {
       _convCursor = page.nextCursor;
       hasMoreConversations.value = page.hasMoreAfter(targetCount);
       moreConversationsFailed.value = false;
+      conversationsFailed.value = false;
       // No unreadCount recompute here either — the reconnect path that calls this also
       // calls fetchUnreadCount(), which anchors the total properly.
     } catch (_) {
@@ -218,25 +340,13 @@ class ChatController extends GetxController {
 
   Future<void> markRead(String conversationId) async {
     final index = conversations.indexWhere((c) => c.id == conversationId);
-    if (index != -1 && conversations[index].unreadCount > 0) {
-      // Optimistic — the badge should drop the moment the user opens the thread, not wait on
-      // a round-trip. Previously this only recomputed the aggregate tab-badge count, leaving
-      // this specific row's own badge/bold-name stale until loadConversations() resolved —
-      // zeroing the row itself here (same immutable-reconstruction shape
-      // applyUnreadCountChanged already uses) is what actually makes it optimistic.
-      final c = conversations[index];
-      conversations[index] = ConversationModel(
-        id: c.id, listingType: c.listingType, listingId: c.listingId,
-        listingTitle: c.listingTitle, area: c.area, listingThumbnailUrl: c.listingThumbnailUrl,
-        stayTypeId: c.stayTypeId,
-        otherPartyId: c.otherPartyId, otherPartyName: c.otherPartyName,
-        isOwner: c.isOwner, status: c.status, isBlockedByMe: c.isBlockedByMe, lastMessageAt: c.lastMessageAt,
-        lastMessagePreview: c.lastMessagePreview, unreadCount: 0,
-      );
-      // Exact delta: this row held `c.unreadCount` and was just zeroed. The server's own
-      // mark-read push (UnreadCountChanged to user_{id}) then confirms via
-      // applyUnreadCountChanged — consistent, because the row is already 0 by then.
-      if (!_enquiryOnlyIds.contains(c.id)) _applyUnreadDelta(-c.unreadCount);
+    final row = index != -1 ? conversations[index] : found.firstWhereOrNull((c) => c.id == conversationId);
+    if (row != null && row.unreadCount > 0) {
+      // Optimistic: the badge and the row drop the moment the thread opens, not after the round-trip.
+      if (index != -1) conversations[index] = _copy(row, unreadCount: 0);
+      _patchFound(conversationId, (c) => _copy(c, unreadCount: 0));
+      // Exact delta: the row held `row.unreadCount` and was just zeroed; the server's UnreadCountChanged push confirms it.
+      if (!_enquiryOnlyIds.contains(row.id)) _applyUnreadDelta(-row.unreadCount);
     }
     try {
       await ApiService.post('/chat/conversations/$conversationId/read', {});
@@ -257,21 +367,17 @@ class ChatController extends GetxController {
   // zero REST call, mirrors BannerController.applyFromPush.
   void applyUnreadCountChanged(String conversationId, int newUnreadCount) {
     final index = conversations.indexWhere((c) => c.id == conversationId);
+    final inFound = _patchFound(conversationId, (c) => _copy(c, lastMessageAt: DateTime.now(), unreadCount: newUnreadCount));
     if (index != -1) {
       final c = conversations[index];
       // Exact delta: the push carries this conversation's authoritative new count, and we
       // know what the row held locally — the total moves by precisely the difference.
       final oldUnreadCount = c.unreadCount;
-      conversations[index] = ConversationModel(
-        id: c.id, listingType: c.listingType, listingId: c.listingId,
-        listingTitle: c.listingTitle, area: c.area, listingThumbnailUrl: c.listingThumbnailUrl,
-        stayTypeId: c.stayTypeId,
-        otherPartyId: c.otherPartyId, otherPartyName: c.otherPartyName,
-        isOwner: c.isOwner, status: c.status, isBlockedByMe: c.isBlockedByMe, lastMessageAt: DateTime.now(),
-        lastMessagePreview: c.lastMessagePreview, unreadCount: newUnreadCount,
-      );
+      conversations[index] = _copy(c, lastMessageAt: DateTime.now(), unreadCount: newUnreadCount);
       conversations.sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
       if (!_enquiryOnlyIds.contains(conversationId)) _applyUnreadDelta(newUnreadCount - oldUnreadCount);
+      // Newly unread but not in the filtered list: only the server says whether it matches.
+      if (!inFound && criteria.unread && newUnreadCount > 0) unawaited(loadFound());
     } else {
       // Conversation isn't in the loaded pages — no local row, so no precise delta is
       // knowable. Reload the list for the row AND re-anchor the total from the server.
@@ -288,21 +394,12 @@ class ChatController extends GetxController {
     if (_realChatTypes.contains(message.type) && _enquiryOnlyIds.remove(message.conversationId)) {
       unawaited(fetchUnreadCount());
     }
+    // Falls back to the previous preview for message types without a plain 'text' payload field (contact/schedule cards).
+    final text = message.payload['text'] as String?;
+    _patchFound(message.conversationId, (c) => _copy(c, lastMessageAt: message.createdAt, lastMessagePreview: text));
     final index = conversations.indexWhere((c) => c.id == message.conversationId);
     if (index != -1) {
-      final c = conversations[index];
-      conversations[index] = ConversationModel(
-        id: c.id, listingType: c.listingType, listingId: c.listingId,
-        listingTitle: c.listingTitle, area: c.area, listingThumbnailUrl: c.listingThumbnailUrl,
-        stayTypeId: c.stayTypeId,
-        otherPartyId: c.otherPartyId, otherPartyName: c.otherPartyName,
-        isOwner: c.isOwner, status: c.status, isBlockedByMe: c.isBlockedByMe, lastMessageAt: message.createdAt,
-        // Falls back to the previous preview for message types without a plain 'text'
-        // payload field (contact/schedule cards) — still correct, just not live-updating
-        // for those specific types until the next full list reload.
-        lastMessagePreview: message.payload['text'] as String? ?? c.lastMessagePreview,
-        unreadCount: c.unreadCount,
-      );
+      conversations[index] = _copy(conversations[index], lastMessageAt: message.createdAt, lastMessagePreview: text);
       conversations.sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
     } else {
       reloadPreservingPages();
@@ -329,18 +426,9 @@ class ChatController extends GetxController {
   // blockedByUserId against the logged-in user's own id, the same place isMine is derived
   // for incoming messages) — only meaningful when status == 'Blocked'.
   void applyConversationStatusChanged(String conversationId, String status, {bool isBlockedByMe = false}) {
+    _patchFound(conversationId, (c) => _copy(c, status: status, isBlockedByMe: isBlockedByMe));
     final index = conversations.indexWhere((c) => c.id == conversationId);
-    if (index != -1) {
-      final c = conversations[index];
-      conversations[index] = ConversationModel(
-        id: c.id, listingType: c.listingType, listingId: c.listingId,
-        listingTitle: c.listingTitle, area: c.area, listingThumbnailUrl: c.listingThumbnailUrl,
-        stayTypeId: c.stayTypeId,
-        otherPartyId: c.otherPartyId, otherPartyName: c.otherPartyName,
-        isOwner: c.isOwner, status: status, isBlockedByMe: isBlockedByMe, lastMessageAt: c.lastMessageAt,
-        lastMessagePreview: c.lastMessagePreview, unreadCount: c.unreadCount,
-      );
-    }
+    if (index != -1) conversations[index] = _copy(conversations[index], status: status, isBlockedByMe: isBlockedByMe);
     conversationStatusChanged.value = {'conversationId': conversationId, 'status': status, 'isBlockedByMe': isBlockedByMe};
   }
 

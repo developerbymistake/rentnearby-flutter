@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
@@ -9,6 +11,7 @@ import '../config/shell_kind.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
 import '../features/buddy/shared/widgets/buddy_avatar.dart';
+import '../features/social/c/chat/chat_criteria.dart';
 import '../features/social/c/chat/chats_inbox_widgets.dart';
 import '../features/social/c/chat/chats_strings.dart';
 import '../features/social/c/chat/chat_strings_outing.dart';
@@ -40,12 +43,10 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   String _query = '';
   bool _searchOpen = false;
   ChatFilter _filter = ChatFilter.all;
-  static const _minFilteredForNoAutoFetch = 8;
-  // Pages asked without a tap for one filter and search; after them a "Show more" row goes on.
-  static const _maxAutoPages = 5;
-  int _autoPages = 0;
-  String _autoKey = '';
-  final _wanted = <VoidCallback>[];
+  // The chip and search the lists were last asked for; while it lags behind the typed text the bones show.
+  ChatCriteria _applied = ChatCriteria.none;
+  Timer? _debounce;
+  static const _typingPause = Duration(milliseconds: 400);
   late final RoomsController? _rooms = _socialRooms();
 
   static RoomsController? _socialRooms() {
@@ -59,45 +60,76 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _ctrl.dropCriteria();
+    _rooms?.dropCriteria();
     _ctrl.loadConversations();
     _rooms?.reloadAll();
     _scrollCtrl.addListener(() {
-      if (_scrollCtrl.position.pixels >=
-          _scrollCtrl.position.maxScrollExtent - 200) {
-        if (!_ctrl.moreConversationsFailed.value) _ctrl.loadMoreConversations();
-        final rooms = _rooms;
-        if (rooms == null) return;
-        for (final list in [rooms.people, rooms.trips]) {
-          if (!list.moreFailed.value) rooms.loadMore(list.bucket);
-        }
-      }
+      if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 200) _loadNext();
     });
   }
 
-  // A list that is empty or too short to scroll asks for its next page itself, one request at a time, until rows show or
-  // the list ends. Called while building; the requests go out after the frame.
-  void _want(List<VoidCallback> loads) {
-    if (loads.isEmpty) return;
-    final queued = _wanted.isNotEmpty;
-    _wanted
-      ..clear()
-      ..addAll(loads);
-    if (queued) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final run = [..._wanted];
-      _wanted.clear();
-      if (!mounted) return;
-      _autoPages++;
-      for (final load in run) {
-        load();
+  ChatCriteria get _wanted => ChatCriteria(
+        unread: _filter == ChatFilter.unread,
+        friends: _filter == ChatFilter.friends,
+        q: _query.trim(),
+      );
+
+  bool get _withConversations => _filter != ChatFilter.groups && _filter != ChatFilter.friends;
+
+  bool get _withPeople => _filter != ChatFilter.groups;
+
+  bool get _withTrips => _filter != ChatFilter.friends;
+
+  void _apply() {
+    _debounce?.cancel();
+    if (!mounted) return;
+    final next = _wanted;
+    setState(() => _applied = next);
+    _ctrl.setCriteria(_withConversations ? next : ChatCriteria.none);
+    _rooms?.setCriteria(next, {if (_withPeople) RoomBucket.people, if (_withTrips) RoomBucket.trips});
+    if (_scrollCtrl.hasClients) _scrollCtrl.jumpTo(0);
+  }
+
+  void _onQuery(String value) {
+    setState(() => _query = value);
+    _debounce?.cancel();
+    if (_wanted == _applied) return;
+    if (_query.trim().isEmpty) {
+      _apply();
+    } else {
+      _debounce = Timer(_typingPause, _apply);
+    }
+  }
+
+  void _onFilter(ChatFilter f) {
+    if (f == _filter) return;
+    _filter = f;
+    _apply();
+  }
+
+  // The next 20 of every source the chip shows; a failed page waits for its retry tap.
+  void _loadNext() {
+    final searching = !_applied.isNone;
+    if (_withConversations) {
+      if (searching) {
+        if (!_ctrl.foundMoreFailed.value) _ctrl.loadMoreFound();
+      } else if (!_ctrl.moreConversationsFailed.value) {
+        _ctrl.loadMoreConversations();
       }
-    });
+    }
+    final rooms = _rooms;
+    if (rooms == null) return;
+    for (final bucket in [if (_withPeople) RoomBucket.people, if (_withTrips) RoomBucket.trips]) {
+      final list = searching ? (bucket == RoomBucket.trips ? rooms.foundTrips : rooms.foundPeople) : rooms.listOf(bucket);
+      if (list.moreFailed.value) continue;
+      searching ? rooms.loadMoreFound(bucket) : rooms.loadMore(bucket);
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _autoPages = 0;
       _ctrl.loadConversations();
       _rooms?.reloadAll();
     }
@@ -106,26 +138,16 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _debounce?.cancel();
+    _ctrl.dropCriteria();
+    _rooms?.dropCriteria();
     _searchCtrl.dispose();
     _scrollCtrl.dispose();
     _searchAnim.dispose();
     super.dispose();
   }
 
-  Future<void> _refresh() {
-    _autoPages = 0;
-    return _ctrl.loadConversations(forceRefresh: true);
-  }
-
-  bool _budgetSpent(String key) {
-    if (key != _autoKey) {
-      _autoKey = key;
-      _autoPages = 0;
-    }
-    return _autoPages >= _maxAutoPages;
-  }
-
-  void _showMore() => setState(() => _autoPages = 0);
+  Future<void> _refresh() => _ctrl.loadConversations(forceRefresh: true);
 
   void _openConversation(ConversationModel c) {
     Get.toNamed(
@@ -147,19 +169,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     );
   }
 
-  List<ConversationModel> _filtered(List<ConversationModel> items) {
-    if (_query.trim().isEmpty) return items;
-    final q = _query.trim().toLowerCase();
-    return items
-        .where(
-          (c) =>
-              c.otherPartyName.toLowerCase().contains(q) ||
-              c.listingTitle.toLowerCase().contains(q) ||
-              (c.area?.toLowerCase().contains(q) ?? false),
-        )
-        .toList();
-  }
-
   static final ListingTone _tone = ListingTone.indigo;
   static final Color _page = ListingPalette.indigo.page;
 
@@ -174,6 +183,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     } else {
       _searchAnim.reverse();
       _searchCtrl.clear();
+      if (_wanted != _applied) _apply();
     }
   }
 
@@ -288,123 +298,98 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         return ChatFilterChips(
           selected: _filter,
           unread: u.people + u.trips + _ctrl.unreadCount.value,
-          onTap: (f) => setState(() => _filter = f),
+          onTap: _onFilter,
         );
       });
 
-  Widget _body() {
-    final rooms = _rooms;
-    if (rooms == null) return _listingList();
-    return _inbox(rooms);
-  }
+  Widget _body() => _inbox(_rooms);
 
   static bool _waiting(RoomsLoad s) => s == RoomsLoad.loading || s == RoomsLoad.idle;
 
   static bool _down(RoomsLoad s) => s == RoomsLoad.failed || s == RoomsLoad.offline;
 
-  Widget _inbox(RoomsController rooms) => Obx(() {
-        final q = _query.trim().toLowerCase();
+  // One list for every shell: the seeker merges rooms and stay conversations, an owner (no rooms) has conversations only.
+  // The server filters and searches; the rows are shown as it (and the live events) left them.
+  Widget _inbox(RoomsController? rooms) => Obx(() {
         final filter = _filter;
         final groupsOnly = filter == ChatFilter.groups;
-        final friendsOnly = filter == ChatFilter.friends;
-        final unreadOnly = filter == ChatFilter.unread;
-        final convs = groupsOnly || friendsOnly ? const <ConversationModel>[] : _filtered(_ctrl.visibleConversations).where((c) => !unreadOnly || c.unreadCount > 0).toList();
-        final people = groupsOnly
-            ? const <ChatRoomModel>[]
-            : rooms.people.items
-                .where((r) => (q.isEmpty || (r.peer?.name.toLowerCase().contains(q) ?? false)) && (!unreadOnly || r.unread > 0) && (!friendsOnly || r.peerIsFriend))
-                .toList();
-        final trips = friendsOnly
-            ? const <ChatRoomModel>[]
-            : rooms.trips.items.where((r) => (q.isEmpty || (r.lock != RoomLock.left && r.title.toLowerCase().contains(q))) && (!unreadOnly || r.unread > 0)).toList();
-        final peopleState = rooms.people.state.value;
-        final tripState = rooms.trips.state.value;
+        final searching = !_applied.isNone;
+        final pending = _wanted != _applied;
+        final withConvs = _withConversations;
+        final peopleList = rooms == null || !_withPeople ? null : (searching ? rooms.foundPeople : rooms.people);
+        final tripList = rooms == null || !_withTrips ? null : (searching ? rooms.foundTrips : rooms.trips);
 
-        final convMore = !groupsOnly && !friendsOnly && _ctrl.hasMoreConversations.value;
-        final convBusy = _ctrl.conversationsLoading.value || _ctrl.loadingMoreConversations.value;
-        final convFailed = convMore && _ctrl.moreConversationsFailed.value;
-        final peopleMore = !groupsOnly && rooms.people.hasMore;
-        final tripMore = !friendsOnly && rooms.trips.hasMore;
-        final peopleFailed = rooms.people.moreFailed.value && peopleMore;
-        final tripFailed = rooms.trips.moreFailed.value && tripMore;
-        final peopleBusy = rooms.people.loadingMore.value;
-        final tripBusy = rooms.trips.loadingMore.value;
-        final moreFailed = convFailed || peopleFailed || tripFailed;
+        final convs = !withConvs ? const <ConversationModel>[] : (searching ? _ctrl.visibleFound : _ctrl.visibleConversations);
+        final people = peopleList?.items.toList() ?? const <ChatRoomModel>[];
+        final trips = tripList?.items.toList() ?? const <ChatRoomModel>[];
+        final lists = [?peopleList, ?tripList];
+
+        final convLoading = withConvs && (searching ? _ctrl.foundLoading.value : _ctrl.conversationsLoading.value);
+        final convMore = withConvs && (searching ? _ctrl.foundHasMore.value : _ctrl.hasMoreConversations.value);
+        final convBusy = withConvs && (searching ? _ctrl.foundLoadingMore.value : _ctrl.loadingMoreConversations.value);
+        final convFailed = convMore && (searching ? _ctrl.foundMoreFailed.value : _ctrl.moreConversationsFailed.value);
+        final convDown = withConvs && (searching ? _ctrl.foundFailed.value : _ctrl.conversationsFailed.value);
+
+        final states = [for (final l in lists) l.state.value];
+        final hasMore = convMore || lists.any((l) => l.hasMore);
+        final failedPages = [for (final l in lists) if (l.hasMore && l.moreFailed.value) l];
+        final moreFailed = convFailed || failedPages.isNotEmpty;
+        final loadingMore = convBusy || [for (final l in lists) l.loadingMore.value].contains(true);
         void retry() {
-          _autoPages = 0;
-          if (convFailed) _ctrl.loadMoreConversations();
-          if (peopleFailed) rooms.loadMore(RoomBucket.people);
-          if (tripFailed) rooms.loadMore(RoomBucket.trips);
+          if (convFailed) searching ? _ctrl.loadMoreFound() : _ctrl.loadMoreConversations();
+          for (final l in failedPages) {
+            searching ? rooms!.loadMoreFound(l.bucket) : rooms!.loadMore(l.bucket);
+          }
         }
 
-        final short = convs.length + people.length + trips.length < _minFilteredForNoAutoFetch;
-        final spent = _budgetSpent('${filter.name}|$q');
-        final paused = short && spent && !moreFailed && (convMore || peopleMore || tripMore) && !(convMore && convBusy) && !peopleBusy && !tripBusy;
-        if (short && !spent) {
-          _want([
-            if (convMore && !convFailed && !convBusy) _ctrl.loadMoreConversations,
-            if (peopleMore && !peopleFailed && !peopleBusy) () => rooms.loadMore(RoomBucket.people),
-            if (tripMore && !tripFailed && !tripBusy) () => rooms.loadMore(RoomBucket.trips),
-          ]);
-        }
+        Future<void> refresh() => Future.wait([
+              _refresh(),
+              if (rooms != null) ...[rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)],
+            ]);
+
         if (convs.isEmpty && people.isEmpty && trips.isEmpty) {
-          final waiting = groupsOnly
-              ? _waiting(tripState)
-              : friendsOnly
-                  ? _waiting(peopleState)
-                  : (_ctrl.conversationsLoading.value || _waiting(peopleState) || _waiting(tripState));
-          if (waiting) return _buildShimmer();
-          final down = groupsOnly
-              ? _down(tripState)
-              : friendsOnly
-                  ? _down(peopleState)
-                  : (_down(peopleState) && _down(tripState) && _ctrl.visibleConversations.isEmpty);
-          if (down && q.isEmpty) return _buildRoomsError(rooms, offline: (groupsOnly ? tripState : peopleState) == RoomsLoad.offline);
-          if (convMore || peopleMore || tripMore) {
-            if (moreFailed) return _buildMoreRow(retry);
-            return paused ? _buildMoreRow(_showMore, label: PagingStrings.showMore) : _buildShimmer();
-          }
-          if (q.isNotEmpty) return _buildNoMatches();
+          if (pending || states.any(_waiting) || convLoading) return _buildShimmer();
           // Never say "no chats" while a list that feeds this filter did not load.
-          final failed = [if (!friendsOnly) tripState, if (!groupsOnly) peopleState].where(_down).toList();
-          if (failed.isNotEmpty) return _buildRoomsError(rooms, offline: failed.first == RoomsLoad.offline);
+          final down = states.where(_down).toList();
+          if (down.isNotEmpty || convDown) return _buildRoomsError(rooms, offline: down.isNotEmpty && down.first == RoomsLoad.offline);
+          // The server still holds more: never an empty line yet.
+          if (hasMore) return moreFailed ? _buildMoreRow(retry) : _buildShimmer();
+          if (_applied.q.isNotEmpty) return _buildNoMatches();
           final line = switch (filter) {
             ChatFilter.all => ChatsStrings.noChats,
             ChatFilter.unread => ChatsStrings.noUnread,
             ChatFilter.groups => ChatsStrings.noGroups,
             ChatFilter.friends => ChatsStrings.noFriendChats,
           };
-          return _buildEmpty(line, () => Future.wait([_refresh(), rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)]));
+          return _buildEmpty(line, refresh);
         }
+        if (pending) return _buildShimmer();
         final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
         final entries = <(DateTime, Widget)>[
           for (var i = 0; i < people.length; i++) (people[i].lastMessageAt ?? epoch, KeyedSubtree(key: ValueKey('room_${people[i].roomId}'), child: SocialPersonRoomRow(room: people[i], index: i))),
           for (var i = 0; i < trips.length; i++) (trips[i].lastMessageAt ?? epoch, KeyedSubtree(key: ValueKey('trip_${trips[i].roomId}'), child: SocialTripRoomRow(room: trips[i], index: i, showTag: !groupsOnly))),
           for (final c in convs) (c.lastMessageAt, KeyedSubtree(key: ValueKey('conv_${c.id}'), child: _conversationCard(c))),
         ]..sort((a, b) => b.$1.compareTo(a.$1));
-        final loadingMore = _ctrl.loadingMoreConversations.value || peopleBusy || tripBusy;
-        final tail = loadingMore || moreFailed || paused;
+        final tail = loadingMore || moreFailed;
+        final fab = rooms == null ? 0.0 : DS.s(NewChatFab.height + 22);
         return RefreshIndicator(
           color: _tone.g2,
           backgroundColor: DesignColors.surface,
-          onRefresh: () => Future.wait([_refresh(), rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)]),
+          onRefresh: refresh,
           child: ListView.builder(
             controller: _scrollCtrl,
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + DS.s(NewChatFab.height + 22) + AppInsets.bottomViewPadding(context)),
+            padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + fab + AppInsets.bottomViewPadding(context)),
             itemCount: entries.length + (tail ? 1 : 0),
             itemBuilder: (_, i) {
-              if (i >= entries.length) {
-                if (loadingMore) return _buildLoadMoreSpinner();
-                return moreFailed ? _buildRetryRow(retry) : _buildRetryRow(_showMore, label: PagingStrings.showMore);
-              }
+              if (i >= entries.length) return loadingMore ? _buildLoadMoreSpinner() : _buildRetryRow(retry);
               return EntranceOnce(key: entries[i].$2.key, index: i < 6 ? i : 6, child: entries[i].$2);
             },
           ),
         );
       });
 
-  Widget _buildRoomsError(RoomsController rooms, {required bool offline}) => ListView(
+  Widget _buildRoomsError(RoomsController? rooms, {required bool offline}) => ListView(
         physics: const NeverScrollableScrollPhysics(),
         children: [
           StateCard.error(
@@ -412,7 +397,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
             actionLabel: SocialStrings.retry,
             onAction: () {
               _refresh();
-              rooms.reloadAll();
+              rooms?.reloadAll();
             },
           ),
         ],
@@ -425,56 +410,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         child: ListView(key: const ValueKey('chats_empty'), physics: const AlwaysScrollableScrollPhysics(), children: [EmptySectionLine(line)]),
       );
 
-  Widget _listingList() => Obx(() {
-      final loading = _ctrl.conversationsLoading.value;
-      final items = _ctrl.visibleConversations;
-      final filtered = _filtered(items);
-      final loadingMore = _ctrl.loadingMoreConversations.value;
-      final hasMore = _ctrl.hasMoreConversations.value;
-      final failed = hasMore && _ctrl.moreConversationsFailed.value;
-
-      final short = filtered.length < _minFilteredForNoAutoFetch;
-      final spent = _budgetSpent('|${_query.trim().toLowerCase()}');
-      final idle = hasMore && !failed && !loading && !loadingMore;
-      if (idle && short && !spent) _want([_ctrl.loadMoreConversations]);
-      final paused = idle && short && spent;
-      void retry() {
-        _autoPages = 0;
-        _ctrl.loadMoreConversations();
-      }
-      if (loading && items.isEmpty) return _buildShimmer();
-      if (filtered.isEmpty) {
-        if (hasMore) {
-          if (failed) return _buildMoreRow(retry);
-          return paused ? _buildMoreRow(_showMore, label: PagingStrings.showMore) : _buildShimmer();
-        }
-        return items.isEmpty ? _buildEmpty(ChatsStrings.noChats, _refresh) : _buildNoMatches();
-      }
-
-      return RefreshIndicator(
-        color: _tone.g2,
-        backgroundColor: DesignColors.surface,
-        onRefresh: _refresh,
-        child: ListView.builder(
-          controller: _scrollCtrl,
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + AppInsets.bottomViewPadding(context)),
-          itemCount: filtered.length + (loadingMore || failed || paused ? 1 : 0),
-          itemBuilder: (_, i) {
-            if (i >= filtered.length) {
-              if (loadingMore) return _buildLoadMoreSpinner();
-              return failed ? _buildRetryRow(retry) : _buildRetryRow(_showMore, label: PagingStrings.showMore);
-            }
-            return EntranceOnce(
-              key: ValueKey(filtered[i].id),
-              index: i < 6 ? i : 6,
-              child: _conversationCard(filtered[i]),
-            );
-          },
-        ),
-      );
-      });
-
   Widget _buildSearchBox() {
     return SearchPill(
       tone: _tone,
@@ -486,7 +421,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       field: TextField(
         controller: _searchCtrl,
         inputFormatters: noEmojiInputFormatters,
-        onChanged: (v) => setState(() => _query = v),
+        onChanged: _onQuery,
         cursorColor: _tone.g2,
         style: Ink3D.text(16, FontWeight.w400, Ink3D.body, letterSpacing: 0),
         decoration: InputDecoration(
@@ -540,16 +475,16 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     ),
   );
 
-  Widget _buildRetryRow(VoidCallback onTap, {String label = PagingStrings.loadMoreFailed}) => Padding(
+  Widget _buildRetryRow(VoidCallback onTap) => Padding(
         padding: DS.gapInsets(t: 4),
-        child: Center(child: TextLink(label: label, tone: KitTone.brand, onTap: onTap)),
+        child: Center(child: TextLink(label: PagingStrings.loadMoreFailed, tone: KitTone.brand, onTap: onTap)),
       );
 
-  // Nothing matches yet and pages remain: only the link (retry, or "Show more"), never a "no matches" claim.
-  Widget _buildMoreRow(VoidCallback onTap, {String label = PagingStrings.loadMoreFailed}) => ListView(
+  // Nothing loaded matches and a next page failed: only the retry link, never a "no matches" claim.
+  Widget _buildMoreRow(VoidCallback onTap) => ListView(
         controller: _scrollCtrl,
         physics: const AlwaysScrollableScrollPhysics(),
-        children: [Gap.v(24), _buildRetryRow(onTap, label: label)],
+        children: [Gap.v(24), _buildRetryRow(onTap)],
       );
 
   Widget _buildNoMatches() => ListView(

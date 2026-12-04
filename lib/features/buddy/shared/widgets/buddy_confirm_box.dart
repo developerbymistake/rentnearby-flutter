@@ -15,6 +15,9 @@ abstract final class BuddyConfirmBox {
         ConfirmKind.indigo => BuddyLook.indigo,
       };
 
+  /// Art size of the money boxes that draw their art inside the card.
+  static const double moneyArtSize = 80;
+
   static Widget? _extra({String? note, String? dangerNote, Widget? content}) {
     if (note == null && dangerNote == null && content == null) return null;
     return Column(
@@ -43,6 +46,7 @@ abstract final class BuddyConfirmBox {
     ConfirmKind confirmKind = ConfirmKind.indigo,
     Widget? content,
     bool busy = false,
+    bool artInside = false,
     VoidCallback? onCancel,
     VoidCallback? onConfirm,
   }) =>
@@ -53,6 +57,8 @@ abstract final class BuddyConfirmBox {
         body: body,
         content: _extra(note: note, dangerNote: dangerNote, content: content),
         artDanger: confirmKind == ConfirmKind.danger,
+        artInside: artInside,
+        artSize: moneyArtSize,
         secondaryLabel: cancelLabel,
         onSecondary: busy ? null : onCancel,
         primaryLabel: confirmLabel,
@@ -72,6 +78,7 @@ abstract final class BuddyConfirmBox {
     required String confirmLabel,
     ConfirmKind confirmKind = ConfirmKind.indigo,
     Widget? content,
+    bool artInside = false,
   }) async {
     final ok = await Dialog3D.show<bool>(
       context,
@@ -85,6 +92,7 @@ abstract final class BuddyConfirmBox {
         confirmLabel: confirmLabel,
         confirmKind: confirmKind,
         content: content,
+        artInside: artInside,
         onCancel: () => Navigator.of(ctx).pop(false),
         onConfirm: () => Navigator.of(ctx).pop(true),
       ),

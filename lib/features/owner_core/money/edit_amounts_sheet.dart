@@ -4,6 +4,7 @@ import '../../../design/design.dart';
 import '../data/owner_result.dart';
 import '../data/single_flight.dart';
 import '../look/owner_look.dart';
+import '../sheets/owner_confirm.dart';
 import '../sheets/owner_sheet.dart';
 import '../sheets/sheet_disposables.dart';
 import '../strings/owner_shared_strings.dart';
@@ -26,6 +27,7 @@ abstract final class EditAmountsSheet {
     required EditAmountsWords words,
     required MoneyNote initial,
     required Future<OwnerResult<dynamic>> Function(MoneyNote note) save,
+    OwnerConfirmLook discardLook = OwnerConfirmLook.stay,
   }) async {
     final controller = MoneyNotesController(
       finalAmount: initial.finalAmount,
@@ -42,6 +44,7 @@ abstract final class EditAmountsSheet {
       look: look,
       title: words.title,
       dirty: dirty,
+      discardLook: discardLook,
       size: SheetSize.hug,
       largeTitle: true,
       grip: true,

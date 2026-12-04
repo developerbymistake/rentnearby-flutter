@@ -57,7 +57,7 @@ class _CancelBodyState extends State<_CancelBody> {
     setState(() => _saving = true);
     final ok = await TripEnquiryController.to.cancel(
       widget.enquiry.id,
-      reason: widget.ownerSide ? _reason.text : null,
+      reason: widget.ownerSide || !widget.enquiry.isTaxi ? _reason.text : null,
     );
     if (!mounted) return;
     if (ok) {
@@ -108,6 +108,7 @@ class _CancelBodyState extends State<_CancelBody> {
             subtitle: [if (dates.isNotEmpty) dates, e.countLabel].join(' · '),
             value: total != null && total > 0 ? BrowseItem.inr(total) : '',
           ),
+        if (stay) _reasonField(tone),
         if (_pastCheckIn)
           RepliesBanner(art: ListingArt.roundPushpin, text: TripStrings.tellHostBeforeLeaving, margin: EdgeInsets.only(top: DS.gv(14))),
       ],
@@ -134,22 +135,24 @@ class _CancelBodyState extends State<_CancelBody> {
           const ArtSheetBody(title: TripStrings.cancelBookingQuestion, art: ListingArt.calendar, body: TripStrings.cancelGuestTold),
           Gap.v(12),
           TripSheetBox(children: [_guestRow(who, line, amount)]),
-          PillField(
-            tone: tone,
-            controller: _reason,
-            label: TripStrings.reasonOptional,
-            firstLabel: false,
-            minLines: 1,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(TripConstants.cancelReasonMax)],
-          ),
+          _reasonField(tone),
           if (_pastCheckIn) RepliesBanner(art: ListingArt.roundPushpin, text: _Copy.tellGuest, margin: EdgeInsets.only(top: DS.gv(14))),
           Gap.v(4),
         ],
       ),
     );
   }
+
+  Widget _reasonField(ListingTone tone) => PillField(
+        tone: tone,
+        controller: _reason,
+        label: TripStrings.reasonOptional,
+        firstLabel: false,
+        minLines: 1,
+        maxLines: 3,
+        textCapitalization: TextCapitalization.sentences,
+        inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(TripConstants.cancelReasonMax)],
+      );
 
   Widget _guestRow(String who, String line, String? amount) => Padding(
         padding: DS.sym(h: 4, v: 4),

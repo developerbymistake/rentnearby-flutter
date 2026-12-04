@@ -17,6 +17,7 @@ import '../../owner_core/money/money_notes_fields.dart';
 import '../../owner_core/money/phone_guard.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/plan/plan_keys.dart';
+import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_sheet.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../availability/taxi_availability_api.dart';
@@ -172,6 +173,7 @@ abstract final class TaxiTripSheet {
       title: editing == null ? TaxiCalendarStrings.addTripTitle : TaxiCalendarStrings.editTripTitle,
       subtitle: TaxiCalendarStrings.addTripSub,
       dirty: () => form.dirty,
+      discardLook: OwnerConfirmLook.driver,
       child: (_) => SheetDisposables(notifiers: [form], child: TaxiTripFields(form: form)),
       footer: (c) => SingleFlightButton(
         onPressed: () => save(c, form),

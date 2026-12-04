@@ -81,6 +81,32 @@ class _FillColor extends WidgetStateColor {
   }
 }
 
+/// Every [PillField] under it is white with a border instead of the grey fill.
+class PillFieldOutline extends InheritedWidget {
+  const PillFieldOutline({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PillFieldOutline>() != null;
+
+  static InputDecoration apply(InputDecoration deco, {required bool area}) {
+    final line = OutlineInputBorder(borderRadius: DS.circular(area ? 24 : 26), borderSide: BorderSide(color: DesignColors.border, width: DS.s(1.2)));
+    return deco.copyWith(fillColor: const _OutlineFillColor(), border: line, enabledBorder: line, disabledBorder: line);
+  }
+
+  @override
+  bool updateShouldNotify(PillFieldOutline oldWidget) => false;
+}
+
+class _OutlineFillColor extends WidgetStateColor {
+  const _OutlineFillColor() : super(0xFFFFFFFF);
+
+  @override
+  Color resolve(Set<WidgetState> states) {
+    if (states.contains(WidgetState.error)) return Form3D.fillError;
+    if (states.contains(WidgetState.disabled)) return Form3D.fillOff;
+    return DesignColors.surface;
+  }
+}
+
 class PillField extends StatelessWidget {
   const PillField({
     super.key,
@@ -248,6 +274,7 @@ class PillField extends StatelessWidget {
     );
     if (counterText != null) deco = deco.copyWith(counterText: counterText);
     if (errorRing && !hasError) deco = deco.copyWith(error: const SizedBox.shrink());
+    if (PillFieldOutline.of(context)) deco = PillFieldOutline.apply(deco, area: area);
 
     Widget field = DeferredAutofocus(
       autofocus: autofocus,

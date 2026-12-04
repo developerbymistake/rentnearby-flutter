@@ -82,9 +82,8 @@ class _JobsFilterSheetV2State extends State<JobsFilterSheetV2> {
     final tone = JobsUi.look;
     return Sheet3D(
       tone: tone,
+      art: ListingArt.luggage,
       title: 'Filter · Jobs',
-      centerTitle: false,
-      largeTitle: true,
       size: SheetSize.list,
       footer: PillButtonRow(
         children: [

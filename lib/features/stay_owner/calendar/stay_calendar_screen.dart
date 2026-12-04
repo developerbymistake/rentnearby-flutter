@@ -229,13 +229,20 @@ class _Body extends StatelessWidget {
         SliverToBoxAdapter(
           child: StayAmberRow(text: StayCalendarStrings.hiddenMore(d.hiddenCount), onSeePlus: PlanGate.seePlus, stripe: false, margin: DS.insets(l: 18, t: 12, r: 18)),
         ),
-      if (blocks.isNotEmpty) ...[
-        SliverToBoxAdapter(child: StaySectionHeaderRow(title: StayCalendarStrings.blockedDays, meter: StayCalendarStrings.stillBlocking(blocks.length))),
-        SliverList.builder(
-          itemCount: blocks.length,
-          itemBuilder: (context, i) => StayCardSegment(first: i == 0, last: i == blocks.length - 1, child: StayEntryRows.blockPlain(blocks[i])),
+      SliverToBoxAdapter(
+        child: StaySectionHeaderRow(title: StayCalendarStrings.blockedDays, meter: blocks.isEmpty ? null : StayCalendarStrings.stillBlocking(blocks.length)),
+      ),
+      if (blocks.isEmpty)
+        SliverToBoxAdapter(
+          child: PlainCard(
+            margin: DS.insets(l: 18, r: 18),
+            child: StayEmpty(art: ListingArt.calendar, line: StayCalendarStrings.noBlockedDays, margin: DS.sym(v: 12)),
+          ),
         ),
-      ],
+      SliverList.builder(
+        itemCount: blocks.length,
+        itemBuilder: (context, i) => StayCardSegment(first: i == 0, last: i == blocks.length - 1, child: StayEntryRows.blockPlain(blocks[i])),
+      ),
       if (rules.isNotEmpty || d.specialPrices.isEmpty)
         SliverToBoxAdapter(child: StaySectionHeaderRow(title: StayCalendarStrings.specialPrices, meter: StayCalendarStrings.liveCount(live))),
       if (rules.isEmpty && d.specialPrices.isEmpty)

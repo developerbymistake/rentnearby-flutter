@@ -28,7 +28,7 @@ Future<KeysetPage<String>> failingSecondPage(String? cursor, {bool force = false
   return KeysetPage<String>(items: ['a'], nextCursor: 'c2');
 }
 
-// The rows the paged lists added: the report count with more to come, the retry row and the chats "Show more" row.
+// The rows the paged lists added: the report count with more to come, the retry row and the chats failed-page row.
 class _Ledger extends FakeLedgerApi {
   _Ledger(super.answers);
 
@@ -58,7 +58,10 @@ class _Chat extends ChatController {
   void onInit() {}
 
   @override
-  Future<void> loadConversations({bool forceRefresh = false}) async => hasMoreConversations.value = true;
+  Future<void> loadConversations({bool forceRefresh = false}) async {
+    hasMoreConversations.value = true;
+    moreConversationsFailed.value = true;
+  }
 
   @override
   Future<void> loadMoreConversations() async {
@@ -130,7 +133,7 @@ void main() {
       await frameShot(t, 'rows_earlier_payments', s);
     });
 
-    testWidgets('chats "Show more" at $s', (t) async {
+    testWidgets('chats failed next page at $s', (t) async {
       Get.testMode = true;
       final auth = Get.put<AuthController>(_Auth());
       auth.shellKind.value = ShellKind.stayOwner;
@@ -140,7 +143,7 @@ void main() {
       for (var i = 0; i < 40; i++) {
         await t.pump(const Duration(milliseconds: 50));
       }
-      expect(find.text('Show more'), findsOneWidget);
+      expect(find.text("Couldn't load more. Tap to retry"), findsOneWidget);
       await _art(t);
       await frameShot(t, 'rows_chats_more', s);
     });

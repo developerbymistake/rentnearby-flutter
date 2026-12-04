@@ -269,6 +269,12 @@ class _ListChat extends ChatController {
 
   @override
   Future<void> loadMoreConversations() async {}
+
+  @override
+  Future<void> loadFound() async {
+    final q = criteria.q.toLowerCase();
+    found.value = rows.where((c) => '${c.otherPartyName} ${c.listingTitle} ${c.area ?? ''}'.toLowerCase().contains(q)).toList();
+  }
 }
 
 final _mainRows = [
@@ -322,9 +328,11 @@ void main() {
       await t.tap(find.byTooltip('Search'));
       await t.pump(const Duration(milliseconds: 500));
       await t.enterText(find.byType(TextField), 'e');
+      await t.pump(const Duration(milliseconds: 500));
       await t.pump(const Duration(milliseconds: 300));
       await _snap(t, 'list_search_360_10');
       await t.enterText(find.byType(TextField), 'xyz');
+      await t.pump(const Duration(milliseconds: 500));
       await t.pump(const Duration(milliseconds: 300));
       await _snap(t, 'list_nomatch_360_10');
       expect(find.text('No matches for "xyz"'), findsOneWidget);

@@ -123,6 +123,7 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
       final discard = await BuddyConfirmBox.ask(
         context,
         art: ExpenseLook.warning,
+        artInside: true,
         title: ExpenseStrings.discardTitle,
         cancelLabel: ExpenseStrings.discardKeep,
         confirmLabel: ExpenseStrings.discard,

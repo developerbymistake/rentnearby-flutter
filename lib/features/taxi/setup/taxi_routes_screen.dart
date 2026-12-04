@@ -223,7 +223,6 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
   Future<void> _confirmDiscard() async {
     final ok = await showTaxiSetupDialog(
       context,
-      art: ListingArt.clipboard,
       title: 'Discard changes?',
       body: 'Unsaved changes will be lost.',
       cancelLabel: 'Keep Editing',

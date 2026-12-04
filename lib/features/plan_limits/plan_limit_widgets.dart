@@ -83,13 +83,66 @@ class PlanStripRow extends StatelessWidget {
             children: [
               Expanded(child: Text(text, style: Ink3D.text(13.5, FontWeight.w400, ink, height: 1.4, letterSpacing: 0))),
               Gap.h(10),
-              Text(action, style: Ink3D.text(13, FontWeight.w700, PlanLimitLook.stripAction(tone), letterSpacing: 0)),
+              PlanPillLabel(label: action, color: PlanLimitLook.stripAction(tone)),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// The white pill drawn on a strip or locked card; the tap belongs to its parent.
+class PlanPillLabel extends StatelessWidget {
+  const PlanPillLabel({super.key, required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: DS.sym(h: 14, v: 7),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(16)),
+        child: Text(label, style: Ink3D.text(13, FontWeight.w700, color, letterSpacing: 0)),
+      );
+}
+
+/// The grey locked card (L6): text, then white pill buttons side by side.
+class PlanLockedBox extends StatelessWidget {
+  const PlanLockedBox({super.key, required this.text, required this.actions, this.margin});
+
+  final String text;
+  final List<(String, Color, VoidCallback)> actions;
+  final EdgeInsets? margin;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin ?? DS.insets(l: 20, t: 12, r: 20),
+        padding: DS.insets(l: 14, t: 12, r: 14, b: 6),
+        decoration: BoxDecoration(color: PlanLimitLook.noteFill(PlanNoteTone.grey), borderRadius: DS.circular(18)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(text, style: Ink3D.text(13.5, FontWeight.w400, PlanLimitLook.noteInk(PlanNoteTone.grey), height: 1.45, letterSpacing: 0)),
+            Wrap(
+              spacing: DS.s(8),
+              children: [
+                for (final a in actions)
+                  Tap3D(
+                    onTap: a.$3,
+                    label: a.$1,
+                    exclude: true,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: DS.s(44)),
+                      child: Align(widthFactor: 1, heightFactor: 1, child: PlanPillLabel(label: a.$1, color: a.$2)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
 }
 
 /// Blue text action (`.cta2`, `.lnk`): as wide as its text, 44 dp touch height.

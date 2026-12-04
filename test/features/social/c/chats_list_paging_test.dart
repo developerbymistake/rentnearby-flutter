@@ -29,7 +29,7 @@ class _Chat extends ChatController {
   void onInit() {}
 }
 
-/// GET /chat/conversations answered page by page: the cursor is the page number.
+/// GET /chat/conversations answered page by page: the cursor is the page number. `q` is filtered as the server does it.
 class _Pages implements HttpClientAdapter {
   _Pages(this.pages);
 
@@ -42,10 +42,20 @@ class _Pages implements HttpClientAdapter {
     queries.add(Map.of(options.queryParameters));
     final index = int.parse('${options.queryParameters['cursor'] ?? 0}');
     if (index >= failFrom) return ResponseBody.fromString('{}', 500, headers: _json);
-    final next = index + 1 < pages.length ? '${index + 1}' : null;
+    final q = options.queryParameters['q'] as String?;
+    final served = q == null
+        ? pages
+        : [
+            [
+              for (final page in pages)
+                for (final row in page)
+                  if ((row['otherPartyName'] as String).toLowerCase().contains(q.toLowerCase())) row,
+            ],
+          ];
+    final next = index + 1 < served.length ? '${index + 1}' : null;
     return ResponseBody.fromString(
       jsonEncode({
-        'data': {'items': pages[index], 'hasMore': next != null, 'nextCursor': next},
+        'data': {'items': served[index], 'hasMore': next != null, 'nextCursor': next},
       }),
       200,
       headers: _json,
@@ -60,7 +70,7 @@ class _Pages implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Map<String, dynamic> _row(String id, {String name = 'Meera Joshi', bool enquiryOnly = false}) => {
+Map<String, dynamic> _row(String id, {String name = 'Meera Joshi'}) => {
       'id': id,
       'listingType': 'Stay',
       'listingId': 'l$id',
@@ -72,8 +82,6 @@ Map<String, dynamic> _row(String id, {String name = 'Meera Joshi', bool enquiryO
       'lastMessageAt': '2026-11-26T08:00:00Z',
       'lastMessagePreview': 'hello $id',
       'unreadCount': 0,
-      if (enquiryOnly) 'tripEnquiry': {'id': 'e$id', 'status': 'Asked'},
-      if (enquiryOnly) 'hasChat': false,
     };
 
 void main() {
@@ -98,72 +106,79 @@ void main() {
     }
   }
 
-  testWidgets('a first page of enquiry-only rows with more pages never says "No chats": the older chat shows', (t) async {
+  testWidgets('the first page decides: its chats show, no further page is asked without a scroll, never "No chats"', (t) async {
     final api = owner([
-      [for (var i = 0; i < 20; i++) _row('e$i', enquiryOnly: true)],
-      [for (var i = 20; i < 40; i++) _row('e$i', enquiryOnly: true)],
+      [for (var i = 0; i < 20; i++) _row('p0i$i')],
       [_row('real')],
     ]);
     await pumpSocial(t, const ChatsListScreen());
     await pumpAll(t);
     expect(find.text(ChatsStrings.noChats), findsNothing);
-    expect(find.text('hello real'), findsOneWidget);
-    expect(api.queries.map((q) => q['cursor']), [null, '1', '2']);
+    expect(find.text('hello p0i0'), findsOneWidget);
+    expect(api.queries.map((q) => q['cursor']), [null]);
     expect(api.queries.every((q) => q['chatsOnly'] == true), isTrue);
     await disposeSocial(t);
   });
 
-  testWidgets('only enquiry rows on every page: "No chats" only after the last page', (t) async {
-    final api = owner([
-      [_row('a', enquiryOnly: true)],
-      [_row('b', enquiryOnly: true)],
-    ]);
+  testWidgets('an empty answer with no cursor says "No chats" after one request', (t) async {
+    final api = owner([<Map<String, dynamic>>[]]);
     await pumpSocial(t, const ChatsListScreen());
     await pumpAll(t);
-    expect(api.queries.length, 2);
+    expect(api.queries.length, 1);
     expect(find.text(ChatsStrings.noChats), findsOneWidget);
     await disposeSocial(t);
   });
 
-  testWidgets('a search never claims "no matches" while pages are unloaded: five pages, then "Show more" goes on', (t) async {
+  testWidgets('a search is answered by the server: one request with q, no page walking, "no matches" only after it', (t) async {
     final api = owner([
       for (var p = 0; p < 8; p++) [for (var i = 0; i < 20; i++) _row('p${p}i$i')],
       [_row('last', name: 'Zubin Rare')],
     ]);
     await pumpSocial(t, const ChatsListScreen());
     await pumpAll(t);
+    expect(api.queries.length, 1);
     await t.tap(find.byTooltip('Search'));
     await t.pump(const Duration(milliseconds: 500));
     await t.enterText(find.byType(TextField), 'zubin');
-    await pumpAll(t);
+    await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('No matches'), findsNothing);
-    expect(api.queries.length, 6, reason: 'page 1 and five automatic pages');
-    await t.tap(find.text(PagingStrings.showMore));
     await pumpAll(t);
-    expect(find.textContaining('No matches'), findsNothing);
+    expect(api.queries.length, 2);
+    expect(api.queries.last['q'], 'zubin');
+    expect(api.queries.last['limit'], 20);
     expect(find.text('Zubin Rare'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'nobody');
+    await pumpAll(t);
+    expect(api.queries.length, 3);
+    expect(find.text('No matches for "nobody"'), findsOneWidget);
     await disposeSocial(t);
   });
 
-  testWidgets('forty pages and no match: no more than five pages without a tap', (t) async {
-    final api = owner([for (var p = 0; p < 40; p++) [_row('p$p', enquiryOnly: true)]]);
+  testWidgets('the next 20 load on scroll only and the list stops at the end', (t) async {
+    final api = owner([
+      for (var p = 0; p < 3; p++) [for (var i = 0; i < 20; i++) _row('p${p}i$i')],
+    ]);
     await pumpSocial(t, const ChatsListScreen());
     await pumpAll(t);
-    expect(api.queries.length, 6);
-    expect(find.text(ChatsStrings.noChats), findsNothing);
-    await t.tap(find.text(PagingStrings.showMore));
-    await pumpAll(t);
-    expect(api.queries.length, 11);
+    expect(api.queries.length, 1);
+    for (var drag = 0; drag < 4; drag++) {
+      await t.drag(find.byType(ListView).last, const Offset(0, -6000));
+      await pumpAll(t);
+    }
+    expect(api.queries.map((q) => q['cursor']), [null, '1', '2']);
+    expect(find.text(PagingStrings.loadMoreFailed), findsNothing);
     await disposeSocial(t);
   });
 
   testWidgets('a failed next page offers a retry, is not asked again by itself, and retry continues', (t) async {
     final api = owner([
-      [_row('a', enquiryOnly: true)],
+      [for (var i = 0; i < 20; i++) _row('p0i$i')],
       [_row('real')],
     ])
       ..failFrom = 1;
     await pumpSocial(t, const ChatsListScreen());
+    await pumpAll(t);
+    await t.drag(find.byType(ListView).last, const Offset(0, -6000));
     await pumpAll(t);
     expect(find.text(ChatsStrings.noChats), findsNothing);
     expect(find.text(PagingStrings.loadMoreFailed), findsOneWidget);

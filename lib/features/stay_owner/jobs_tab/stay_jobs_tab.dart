@@ -9,7 +9,6 @@ import '../../../widgets/paged_footer.dart';
 import '../../jobs/controllers/my_jobs_controller.dart';
 import '../../jobs/models/my_job_model.dart';
 import '../../owner_core/plan/plan_gate.dart';
-import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../../owner_core/ui/owner_ui.dart';
@@ -73,17 +72,23 @@ class _StayJobsTabState extends State<StayJobsTab> {
   }
 
   Future<void> _close(MyJobModel job) async {
-    final ok = await OwnerConfirm.ask(
+    final ok = await Dialog3D.show<bool>(
       context,
-      title: StayWorkStrings.closeJobTitle,
-      body: StayWorkStrings.closeJobBody,
-      confirm: StayWorkStrings.closeJob,
-      cancel: StayWorkStrings.keep,
-      destructive: true,
-      tone: OwnerUi.tone,
-      art: ListingArt.briefcase,
+      builder: (c) => Dialog3D(
+        tone: OwnerUi.tone,
+        title: StayWorkStrings.closeJobTitle,
+        body: StayWorkStrings.closeJobBody,
+        primaryLabel: StayWorkStrings.closeJob,
+        onPrimary: () => Navigator.of(c).pop(true),
+        primaryDanger: true,
+        secondaryLabel: StayWorkStrings.keep,
+        onSecondary: () => Navigator.of(c).pop(false),
+        familyCorner: true,
+        tight: true,
+        titleSize: 18,
+      ),
     );
-    if (!ok || !mounted) return;
+    if (ok != true || !mounted) return;
     await _ctrl.close(job.id);
   }
 

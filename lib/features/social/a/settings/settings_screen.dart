@@ -137,6 +137,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static String? _blockedLine(int? n) => n == null ? null : (n > 0 ? SettingsStrings.blocked(n) : SettingsStrings.blockedNone);
 
   Widget _blockedRow(int? n) => IconRow3D(
+        plain: true,
         key: SettingsScreen.blockedKey,
         art: ListingArt.shield,
         title: SettingsStrings.blockedPeople,
@@ -184,6 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final badgeOnSale = isPlus || me?.itemLimits.planState != PlanCardState.paymentOff;
     return LabeledRowsSection(label: SettingsStrings.perksLabel, children: [
       IconRow3D(
+        plain: true,
         key: SettingsScreen.travelModeKey,
         art: ListingArt.airplane,
         title: SettingsStrings.travelMode,
@@ -193,6 +195,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       if (badgeOnSale)
         IconRow3D(
+          plain: true,
           key: SettingsScreen.badgeKey,
           art: ListingArt.crown,
           title: SettingsStrings.plusBadge,
@@ -220,6 +223,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final verified = _auth.profilePhoneVerified.value;
         final locked = _auth.profilePhoneChangeLocked.value;
         return IconRow3D(
+          plain: true,
           art: ListingArt.mobilePhone,
           title: '+91 ${SocialFormats.maskPhone(_auth.profilePhone.value)}',
           subtitle: verified ? SettingsStrings.phone : SocialStringsA.notVerified,
@@ -253,6 +257,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _contactRow() => Obx(() {
         final on = _auth.user.value?.isContactVisible ?? true;
         return IconRow3D(
+          plain: true,
           key: SettingsScreen.contactKey,
           art: ListingArt.speechBalloon,
           title: SettingsStrings.contactVisible,
@@ -288,6 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Obx(() {
             final isPrivate = c.valueOf<bool>('isPrivate', p.isPrivate);
             return IconRow3D(
+              plain: true,
               key: SettingsScreen.visibilityKey,
               art: ListingArt.locked,
               title: SettingsStrings.profileVisibility,
@@ -299,6 +305,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Obx(() {
             final policy = MessagePolicies.of(c.valueOf<String>('messagePolicy', p.messagePolicy));
             return IconRow3D(
+              plain: true,
               key: SettingsScreen.policyKey,
               art: ListingArt.speechBalloon,
               title: SettingsStrings.whoCanMessage,
@@ -312,6 +319,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _profileState(),
         Obx(() => _blockedRow(_blocked.value)),
         IconRow3D(
+          plain: true,
           key: SettingsScreen.safetyKey,
           art: ListingArt.bulb,
           title: SettingsStrings.safetyTips,
@@ -339,6 +347,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             LabeledRowsSection(label: SettingsStrings.privacyLabel, children: _privacy(p)),
             LabeledRowsSection(label: SettingsStrings.notificationsLabel, children: [
               IconRow3D(
+                plain: true,
                 key: SettingsScreen.notificationsKey,
                 art: ListingArt.bell,
                 title: SettingsStrings.notifications,
@@ -348,8 +357,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
             LabeledRowsSection(label: SettingsStrings.supportLabel, children: [
-              IconRow3D(key: SettingsScreen.supportKey, art: ListingArt.speechBalloon, title: SettingsStrings.contactSupport, trailing: _chevron, onTap: SettingsPages.openHelp),
+              IconRow3D(plain: true, key: SettingsScreen.supportKey, art: ListingArt.speechBalloon, title: SettingsStrings.contactSupport, trailing: _chevron, onTap: SettingsPages.openHelp),
               IconRow3D(
+                plain: true,
                 key: SettingsScreen.feedbackKey,
                 art: ListingArt.memo,
                 title: SettingsStrings.sendFeedback,
@@ -358,13 +368,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: _chevron,
                 onTap: SettingsPages.openFeedback,
               ),
-              IconRow3D(art: ListingArt.star, title: SettingsStrings.rateApp, divider: true, trailing: _chevron, onTap: ProfileActions.rateApp),
-              IconRow3D(art: ListingArt.airplane, title: SettingsStrings.shareApp, divider: true, trailing: _chevron, onTap: ProfileActions.shareApp),
+              IconRow3D(plain: true, art: ListingArt.star, title: SettingsStrings.rateApp, divider: true, trailing: _chevron, onTap: ProfileActions.rateApp),
+              IconRow3D(plain: true, art: ListingArt.airplane, title: SettingsStrings.shareApp, divider: true, trailing: _chevron, onTap: ProfileActions.shareApp),
             ]),
             LabeledRowsSection(label: SettingsStrings.aboutLabel, children: [
-              IconRow3D(art: ListingArt.clipboard, title: SettingsStrings.privacyPolicy, trailing: _chevron, onTap: ProfileActions.openPrivacy),
-              IconRow3D(art: ListingArt.clipboard, title: SettingsStrings.terms, divider: true, trailing: _chevron, onTap: ProfileActions.openTerms),
+              IconRow3D(plain: true, art: ListingArt.clipboard, title: SettingsStrings.privacyPolicy, trailing: _chevron, onTap: ProfileActions.openPrivacy),
+              IconRow3D(plain: true, art: ListingArt.clipboard, title: SettingsStrings.terms, divider: true, trailing: _chevron, onTap: ProfileActions.openTerms),
               IconRow3D(
+                plain: true,
                 key: SettingsScreen.aboutKey,
                 art: ListingArt.gear,
                 title: SettingsStrings.about,

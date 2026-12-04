@@ -129,6 +129,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
   Future<void> _deleteInactive(CalendarEntry e) async {
     final ok = await OwnerConfirm.ask(
       context,
+      look: OwnerConfirmLook.driver,
       title: TaxiCalendarStrings.deleteTitle,
       body: TaxiCalendarStrings.deleteBody,
       confirm: TaxiCalendarStrings.delete,

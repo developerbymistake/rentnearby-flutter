@@ -256,6 +256,7 @@ class _StayRoomsScreenState extends State<StayRoomsScreen> {
     return OwnerManageCard(
       eyebrow: 'ROOM ${i + 1}',
       chip: '${StayOptionSets.guestsLabel(r.guests)} guests',
+      plainChip: true,
       title: r.name.isNotEmpty ? r.name : 'Room ${i + 1}',
       sub: '${BrowseItem.inr(r.price)} / night',
       actions: [

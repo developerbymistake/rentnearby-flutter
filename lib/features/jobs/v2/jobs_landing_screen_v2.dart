@@ -202,18 +202,19 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
       art: art,
       label: label,
       selected: selected,
-      onTap: () => _pickOption(title: title, options: options, selectedIndex: selectedIndex, onPicked: onPicked),
+      onTap: () => _pickOption(art: art, title: title, options: options, selectedIndex: selectedIndex, onPicked: onPicked),
     );
   }
 
   Future<void> _pickOption({
+    required String art,
     required String title,
     required List<String> options,
     required int selectedIndex,
     required void Function(int) onPicked,
   }) async {
     final gen = _ctrl.resetGeneration.value;
-    final picked = await showJobsOptionSheet(context, title: title, labels: options, selectedIndex: selectedIndex, large: true);
+    final picked = await showJobsOptionSheet(context, title: title, labels: options, selectedIndex: selectedIndex, art: art);
     if (picked == null || !mounted || gen != _ctrl.resetGeneration.value) return;
     onPicked(picked);
   }

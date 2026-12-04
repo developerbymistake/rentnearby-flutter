@@ -97,6 +97,7 @@ class _TaxiCalendarEntryScreenState extends State<TaxiCalendarEntryScreen> {
 
   Future<void> _editAmounts(CalendarEntry e) async {
     final saved = await EditAmountsSheet.show(
+      discardLook: OwnerConfirmLook.driver,
       context,
       look: TaxiCal.look,
       words: EditAmountsWords(
@@ -120,6 +121,7 @@ class _TaxiCalendarEntryScreenState extends State<TaxiCalendarEntryScreen> {
   Future<void> _delete(CalendarEntry e) async {
     final ok = await OwnerConfirm.ask(
       context,
+      look: OwnerConfirmLook.driver,
       title: TaxiCalendarStrings.deleteTitle,
       body: TaxiCalendarStrings.deleteBody,
       confirm: TaxiCalendarStrings.delete,

@@ -69,7 +69,7 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
       nav.pop();
       return;
     }
-    if (await OwnerConfirm.discard(context) && nav.mounted) nav.pop();
+    if (await OwnerConfirm.discard(context, look: OwnerConfirmLook.driver) && nav.mounted) nav.pop();
   }
 
   Future<void> _save() async {

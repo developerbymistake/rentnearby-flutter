@@ -1,3 +1,7 @@
+import 'package:bakhli/design/extra/dialog_3d.dart';
+import 'package:bakhli/design/extra/sheet_close_button.dart';
+import 'package:bakhli/design/extra/sheet_frame.dart';
+import 'package:bakhli/design/extra/traveller_kit.dart';
 import 'package:bakhli/features/owner_core/data/owner_cache.dart';
 import 'package:bakhli/features/owner_core/home/owner_home_models.dart';
 import 'package:bakhli/features/owner_core/look/owner_look.dart';
@@ -162,6 +166,14 @@ void main() {
     expect(h.calendar.ownActive.where((e) => e.id == 'old1'), isEmpty);
   });
 
+  testWidgets('after Plus with no blocks: Blocked days stays, with the empty line', (t) async {
+    final h = CalendarHarness.setUp(month: monthJson(hiddenCount: 8, entriesUsed: 4, blocks: [], blocksUsed: 0));
+    await pumpPhone(t, StayCalendarScreen(controller: h.calendar), size: const Size(360, 4000));
+    await settle(t);
+    expect(find.text('Blocked days'), findsOneWidget);
+    expect(find.text('No blocked days.'), findsOneWidget);
+  });
+
   testWidgets('add booking: name needed, phone guard, received above final', (t) async {
     final h = CalendarHarness.setUp();
     await pumpPhone(t, StayCalendarScreen(controller: h.calendar));
@@ -250,6 +262,9 @@ void main() {
     expect(find.text('Check-in · 27 – 29 Nov · Deluxe Room'), findsOneWidget);
     expect(find.text('No special price on these dates yet'), findsOneWidget);
     expect(find.text('Set a price for these days'), findsOneWidget);
+    final sheet = t.widget<SheetFrame>(find.byType(SheetFrame));
+    expect([sheet.largeTitle, sheet.grip], [true, true]);
+    expect(find.byType(SheetCloseButton), findsNothing);
   });
 
   testWidgets('entry detail: cancelled app booking and enquiry gone', (t) async {
@@ -282,6 +297,9 @@ void main() {
     await t.tap(find.text('Delete'));
     await settle(t);
     expect(find.text('Delete this booking?'), findsOneWidget);
+    expect(t.widget<Dialog3D>(find.byType(Dialog3D)).artInside, isTrue);
+    expect(find.widgetWithText(SheetLinkButton, 'Cancel'), findsOneWidget);
+    expect(t.getCenter(find.text('Cancel')).dy, greaterThan(t.getCenter(find.text('Delete').last).dy));
     await t.tap(find.text('Cancel'));
     await settle(t);
     expect(h.transport.calls.where((c) => c.startsWith('DELETE')), isEmpty);

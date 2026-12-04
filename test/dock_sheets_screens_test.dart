@@ -1,7 +1,5 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/stay/guest/stay_bottom_sheet.dart';
-import 'package:bakhli/features/stay/guest/stay_guest_controller.dart';
-import 'package:bakhli/features/stay/guest/stay_nearby_list_sheet.dart';
 import 'package:bakhli/features/stay/models/stay_nearby_model.dart';
 import 'package:bakhli/widgets/nearest_confirm_sheet.dart';
 import 'package:flutter/material.dart';
@@ -71,15 +69,6 @@ void main() {
     final stay = StayNearbyModel(id: 's', name: 'Deodar Cottage', latitude: 29.3, longitude: 79.5, minPricePerNight: 3600, distanceKm: 1, isActive: true);
     await _open(t, (c) => StayBottomSheet.show(c, stay));
     final sheet = find.byType(StayBottomSheet);
-    expect(sheet, findsOneWidget);
-    expect(t.getBottomLeft(sheet).dy, moreOrLessEquals(_screenBottom, epsilon: 0.5));
-    _coversBar();
-  });
-
-  testWidgets('view list sheet sits at the screen bottom, over the tab bar', (t) async {
-    final guest = Get.put(StayGuestController());
-    await _open(t, (c) => StayNearbyListSheet.show(c, guest));
-    final sheet = find.byType(StayNearbyListSheet);
     expect(sheet, findsOneWidget);
     expect(t.getBottomLeft(sheet).dy, moreOrLessEquals(_screenBottom, epsilon: 0.5));
     _coversBar();

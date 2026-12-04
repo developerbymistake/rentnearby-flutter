@@ -6,6 +6,7 @@ import '../../../../controllers/auth_controller.dart';
 import '../../../buddy/shared/buddy_result.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_models.dart';
+import 'chat_criteria.dart';
 import 'data/social_chat_api.dart';
 import 'dm_hub_bridge.dart';
 import 'models/chat_models.dart';
@@ -44,10 +45,48 @@ class RoomsController extends GetxController {
   final people = RoomsList(RoomBucket.people);
   final trips = RoomsList(RoomBucket.trips);
   final requests = RoomsList(RoomBucket.requests);
+  // The server's answer to the Chats chip / search; the plain lists above stay whole for their other readers.
+  final foundPeople = RoomsList(RoomBucket.people);
+  final foundTrips = RoomsList(RoomBucket.trips);
+  ChatCriteria criteria = ChatCriteria.none;
+  Set<String> _asked = const {};
   StreamSubscription<DmEvent>? _sub;
   Worker? _meWorker;
 
   List<RoomsList> get all => [people, trips, requests];
+
+  List<RoomsList> get _found => [foundPeople, foundTrips];
+
+  RoomsList _foundOf(String bucket) => bucket == RoomBucket.trips ? foundTrips : foundPeople;
+
+  bool _searching(String bucket) => !criteria.isNone && _asked.contains(bucket);
+
+  void setCriteria(ChatCriteria next, Set<String> buckets) {
+    criteria = next;
+    _asked = buckets;
+    for (final list in _found) {
+      _reset(list);
+    }
+    if (next.isNone) return;
+    for (final bucket in buckets) {
+      unawaited(_loadInto(_foundOf(bucket), next));
+    }
+  }
+
+  // The page closes: no more silent reloads. No list is touched, the widgets are going away.
+  void dropCriteria() {
+    criteria = ChatCriteria.none;
+    _asked = const {};
+  }
+
+  void _reset(RoomsList list) {
+    list.gen++;
+    list.items.clear();
+    list.nextCursor = null;
+    list.state.value = RoomsLoad.idle;
+    list.loadingMore.value = false;
+    list.moreFailed.value = false;
+  }
 
   RoomsList listOf(String bucket) => switch (bucket) {
         RoomBucket.trips => trips,
@@ -80,10 +119,17 @@ class RoomsController extends GetxController {
   Future<void> reloadAll() => Future.wait([for (final l in all) load(l.bucket)]);
 
   Future<void> load(String bucket) async {
-    final list = listOf(bucket);
+    await Future.wait([
+      _loadInto(listOf(bucket), ChatCriteria.none),
+      if (_searching(bucket)) _loadInto(_foundOf(bucket), criteria),
+    ]);
+  }
+
+  Future<void> _loadInto(RoomsList list, ChatCriteria query) async {
     final gen = ++list.gen;
+    list.loadingMore.value = false;
     if (list.items.isEmpty) list.state.value = RoomsLoad.loading;
-    final r = await _api.rooms(bucket);
+    final r = await _api.rooms(list.bucket, query: query);
     if (gen != list.gen) return;
     switch (r) {
       case BuddyOk(:final value):
@@ -99,16 +145,19 @@ class RoomsController extends GetxController {
     }
   }
 
-  Future<void> loadMore(String bucket) async {
-    final list = listOf(bucket);
+  Future<void> loadMore(String bucket) => _more(listOf(bucket), ChatCriteria.none);
+
+  Future<void> loadMoreFound(String bucket) => _more(_foundOf(bucket), criteria);
+
+  Future<void> _more(RoomsList list, ChatCriteria query) async {
     final cursor = list.nextCursor;
     if (cursor == null || list.loadingMore.value) return;
     list.loadingMore.value = true;
     list.moreFailed.value = false;
     final gen = list.gen;
-    final r = await _api.rooms(bucket, cursor: cursor);
-    list.loadingMore.value = false;
+    final r = await _api.rooms(list.bucket, cursor: cursor, query: query);
     if (gen != list.gen) return;
+    list.loadingMore.value = false;
     if (r case BuddyOk(:final value)) {
       final known = {for (final x in list.items) x.roomId};
       list.nextCursor = value.nextCursor == cursor ? null : value.nextCursor;
@@ -125,11 +174,23 @@ class RoomsController extends GetxController {
   }
 
   void applyRead(String roomId, int seq) {
-    for (final list in all) {
+    for (final list in [...all, ..._found]) {
       final i = list.items.indexWhere((x) => x.roomId == roomId);
       if (i < 0) continue;
       final r = list.items[i];
-      if (seq > r.lastReadSeq) list.items[i] = r.copyWith(lastReadSeq: seq, unread: 0);
+      if (seq <= r.lastReadSeq) continue;
+      list.items[i] = r.copyWith(lastReadSeq: seq, unread: 0);
+      // A read room leaves the Unread chip's answer.
+      if (criteria.unread && _found.contains(list)) _drop(list, roomId);
+    }
+  }
+
+  // A list emptied here while the server holds more asks it again.
+  void _drop(RoomsList list, String roomId) {
+    final before = list.items.length;
+    list.items.removeWhere((x) => x.roomId == roomId);
+    if (list.items.length < before && list.items.isEmpty && list.hasMore && list != requests) {
+      unawaited(_loadInto(list, _found.contains(list) ? criteria : ChatCriteria.none));
     }
   }
 
@@ -140,8 +201,8 @@ class RoomsController extends GetxController {
   }
 
   void removeRoom(String roomId) {
-    for (final list in all) {
-      list.items.removeWhere((x) => x.roomId == roomId);
+    for (final list in [...all, ..._found]) {
+      _drop(list, roomId);
     }
   }
 
@@ -170,24 +231,35 @@ class RoomsController extends GetxController {
     final open = OpenRoomTracker.current == e.roomId;
     // Trip rooms send no DmUnread (the server computes their unread): +1 here until the next read or sync.
     if (e.kind == RoomKind.trip && !mine && !open && !m.isSystem) _bumpTripUnread();
-    for (final list in all) {
-      final i = list.items.indexWhere((x) => x.roomId == e.roomId);
-      if (i < 0) continue;
-      final r = list.items[i];
-      final preview = r.isTrip ? _tripPreview(m) : m.text;
-      final next = r.copyWith(
-        status: e.roomStatus,
-        lastSeq: m.seq > r.lastSeq ? m.seq : r.lastSeq,
-        lastMessageAt: m.createdAt ?? DateTime.now().toUtc(),
-        preview: preview,
-        unread: mine || open ? r.unread : r.unread + 1,
-      );
-      list.items
-        ..removeAt(i)
-        ..insert(0, next);
-      return;
+    final bucket = e.kind == RoomKind.trip ? RoomBucket.trips : (e.roomStatus == RoomStatus.request && !mine ? RoomBucket.requests : RoomBucket.people);
+    var found = false;
+    for (final list in _found) {
+      found = _bumpRow(list, e, mine: mine, open: open) || found;
     }
-    unawaited(load(e.kind == RoomKind.trip ? RoomBucket.trips : (e.roomStatus == RoomStatus.request && !mine ? RoomBucket.requests : RoomBucket.people)));
+    // A new message can bring a room into the unread filter: only the server says whether it matches.
+    if (!found && criteria.unread && !mine && !open && _searching(bucket)) unawaited(_loadInto(_foundOf(bucket), criteria));
+    for (final list in all) {
+      if (_bumpRow(list, e, mine: mine, open: open)) return;
+    }
+    unawaited(load(bucket));
+  }
+
+  bool _bumpRow(RoomsList list, DmMessageEvent e, {required bool mine, required bool open}) {
+    final m = e.message;
+    final i = list.items.indexWhere((x) => x.roomId == e.roomId);
+    if (i < 0) return false;
+    final r = list.items[i];
+    final next = r.copyWith(
+      status: e.roomStatus,
+      lastSeq: m.seq > r.lastSeq ? m.seq : r.lastSeq,
+      lastMessageAt: m.createdAt ?? DateTime.now().toUtc(),
+      preview: r.isTrip ? _tripPreview(m) : m.text,
+      unread: mine || open ? r.unread : r.unread + 1,
+    );
+    list.items
+      ..removeAt(i)
+      ..insert(0, next);
+    return true;
   }
 
   void _bumpTripUnread() {
@@ -199,7 +271,7 @@ class RoomsController extends GetxController {
 
   void _onRoomChanged(String roomId, String status, String lock) {
     var moved = false;
-    for (final list in all) {
+    for (final list in [...all, ..._found]) {
       final i = list.items.indexWhere((x) => x.roomId == roomId);
       if (i < 0) continue;
       final r = list.items[i];
@@ -214,13 +286,9 @@ class RoomsController extends GetxController {
   }
 
   void clear() {
-    for (final list in all) {
-      list.gen++;
-      list.items.clear();
-      list.nextCursor = null;
-      list.state.value = RoomsLoad.idle;
-      list.loadingMore.value = false;
-      list.moreFailed.value = false;
+    dropCriteria();
+    for (final list in [...all, ..._found]) {
+      _reset(list);
     }
     unread.value = ChatUnread.zero;
   }

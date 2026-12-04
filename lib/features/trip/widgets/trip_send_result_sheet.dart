@@ -62,6 +62,7 @@ class _ResultBody extends StatelessWidget {
     return TripSheetFrame(
       tone: _tone,
       large: !taxi,
+      headerArt: taxi ? null : ListingArt.clipboard,
       art: !taxi ? null : (nothing ? ListingArt.clipboard : ListingArt.star),
       size: SheetSize.confirm,
       title: nothing ? TripStringsA5.couldNotSend : TripStringsShortlist.sentTitle(sentCount),
@@ -103,6 +104,7 @@ class _ResultBody extends StatelessWidget {
     return TripSheetFrame(
       tone: _tone,
       large: !taxi,
+      headerArt: taxi ? null : ListingArt.clipboard,
       art: !taxi ? null : (empty ? ListingArt.clipboard : ListingArt.star),
       size: SheetSize.confirm,
       title: empty ? TripStringsA5.couldNotSend : TripStringsV2Easy.sentTo(batch.items.length),

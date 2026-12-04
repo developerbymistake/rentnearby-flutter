@@ -156,6 +156,7 @@ class StayConfirmDialog extends StatelessWidget {
     return Dialog3D(
       tone: ListingTone.indigo,
       art: art ?? ListingArt.clipboard,
+      artInside: true,
       title: title,
       body: body,
       primaryLabel: confirmLabel,

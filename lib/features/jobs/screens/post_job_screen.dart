@@ -348,7 +348,7 @@ class _PostJobScreenState extends State<PostJobScreen> {
     return _stepBody(1, [
       _card([
         _label('Salary Type', first: true),
-        JobsChoiceWrap(
+        JobsEqualChoices(
           labels: l.salaryTypes.map((e) => e.name).toList(),
           isActive: (i) => salaryTypeId == l.salaryTypes[i].id,
           onTap: (i) => _ctrl.salaryTypeId.value = l.salaryTypes[i].id,
@@ -431,13 +431,13 @@ class _PostJobScreenState extends State<PostJobScreen> {
     return _stepBody(2, [
       _card([
         _label('Job Type', first: true),
-        JobsChoiceWrap(
+        JobsEqualChoices(
           labels: l.jobTypes.map((e) => e.name).toList(),
           isActive: (i) => jobTypeId == l.jobTypes[i].id,
           onTap: (i) => _ctrl.jobTypeId.value = l.jobTypes[i].id,
         ),
         _label('Shift'),
-        JobsChoiceWrap(
+        JobsEqualChoices(
           labels: l.shiftTypes.map((e) => _shiftLabel(e.name)).toList(),
           isActive: (i) => shiftId == l.shiftTypes[i].id,
           onTap: (i) => _ctrl.shiftTypeId.value = l.shiftTypes[i].id,

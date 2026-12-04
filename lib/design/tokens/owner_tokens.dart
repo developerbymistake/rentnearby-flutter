@@ -18,7 +18,7 @@ abstract final class OwnerTokens {
   static const Color greySoft = Color(0xFFF1F2F5);
 
   static const Color calStayOwn = Color(0xFF8B5CF6);
-  static const Color calDriverApp = Color(0xFF2FA866);
+  static const Color calDriverApp = DesignColors.brandRoyal;
   static const Color calDriverOwn = Color(0xFFE0525C);
   static const Color calOffFill = Color(0xFFFDE3E5);
   static const Color calOffText = Color(0xFFB83A40);

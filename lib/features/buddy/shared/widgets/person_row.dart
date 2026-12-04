@@ -13,6 +13,7 @@ class PersonRow extends StatelessWidget {
     this.titleWidget,
     this.titleBadge,
     this.subtitle,
+    this.subtitleLines = 1,
     this.line2,
     this.line2Tone = PersonLineTone.amber,
     this.trailing,
@@ -25,6 +26,7 @@ class PersonRow extends StatelessWidget {
   final Widget? titleWidget;
   final Widget? titleBadge;
   final String? subtitle;
+  final int subtitleLines;
   final String? line2;
   final PersonLineTone line2Tone;
   final Widget? trailing;
@@ -60,7 +62,7 @@ class PersonRow extends StatelessWidget {
                 children: [
                   badge == null ? name : Row(children: [Flexible(child: name), Gap.h(8), badge]),
                   if (sub != null && sub.isNotEmpty)
-                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                    Text(sub, maxLines: subtitleLines, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
                   if (l2 != null && l2.isNotEmpty)
                     Text(
                       l2,

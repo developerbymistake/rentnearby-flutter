@@ -56,6 +56,7 @@ abstract final class StayCalendarStrings {
   static String shownCount(int shown, int limit) => '$shown of $limit shown';
   static String hiddenMore(int n) => n == 1 ? '1 more booking is hidden. It shows as dates pass.' : '$n more bookings are hidden. They show as dates pass.';
   static const blockedDays = 'Blocked days';
+  static const noBlockedDays = 'No blocked days.';
   static String stillBlocking(int n) => '$n still blocking';
   static const specialPrices = 'Special prices';
   static String liveCount(int n) => '$n live';

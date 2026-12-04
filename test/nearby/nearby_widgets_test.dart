@@ -1,6 +1,5 @@
 import 'package:bakhli/features/nearby/models/nearby_models.dart';
 import 'package:bakhli/features/nearby/nearby_strings.dart';
-import 'package:bakhli/features/nearby/widgets/nearby_centre_bar.dart';
 import 'package:bakhli/features/nearby/widgets/nearby_featured_slot.dart';
 import 'package:bakhli/features/nearby/widgets/nearby_header_strip.dart';
 import 'package:bakhli/features/nearby/widgets/nearby_label_text.dart';
@@ -40,7 +39,6 @@ void main() {
           w,
           s,
           Column(children: [
-            NearbyCentreBarView(text: NearbyStrings.usingPin('A very long place name, Uttarakhand'), hasPin: true, onSearch: () {}, onClear: () {}, onUseMyLocation: () {}),
             const NearbyHeaderStrip(header: header, hasPin: true),
             NearbyFeaturedSlot<String>(items: const ['a', 'b', 'c'], builder: (_, x) => Text('card $x')),
             const NearbyLabelText(distance: far),
@@ -81,28 +79,10 @@ void main() {
     expect(find.textContaining('Cities are loading'), findsOneWidget);
   });
 
-  testWidgets('centre bar buttons', (t) async {
-    var cleared = 0, searched = 0;
-    await _pump(t, 360, 1, NearbyCentreBarView(text: 'Showing near you', hasPin: false, onSearch: () => searched++, onClear: () => cleared++, onUseMyLocation: () {}));
-    expect(find.byIcon(Icons.close_rounded), findsNothing);
-    await t.tap(find.text(NearbyStrings.searchAnyPlace));
-    expect(searched, 1);
-    await _pump(t, 360, 1, NearbyCentreBarView(text: 'Showing near Delhi', hasPin: true, onSearch: () {}, onClear: () => cleared++, onUseMyLocation: () {}));
-    await t.tap(find.byIcon(Icons.close_rounded));
-    expect(cleared, 1);
-    expect(find.text(NearbyStrings.useMyLocation), findsOneWidget);
-  });
-
   testWidgets('error retry', (t) async {
     var n = 0;
     await _pump(t, 360, 1, NearbyError(onRetry: () => n++));
     await t.tap(find.text(NearbyStrings.tryAgain));
     expect(n, 1);
-  });
-
-  testWidgets('centre bar far with GPS avoids near you wording', (t) async {
-    await _pump(t, 360, 1, NearbyCentreBarView(text: NearbyStrings.usingGps, hasPin: false, far: true, onSearch: () {}, onClear: () {}, onUseMyLocation: () {}));
-    expect(find.text('Showing near you'), findsNothing);
-    expect(find.text(NearbyStrings.usingMyLocation), findsOneWidget);
   });
 }

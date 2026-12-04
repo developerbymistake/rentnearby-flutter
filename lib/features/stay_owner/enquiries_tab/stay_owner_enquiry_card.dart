@@ -364,8 +364,9 @@ class _StayOwnerEnquiryCardState extends State<StayOwnerEnquiryCard> {
           onMenu: () => _closedMenu(context),
         )),
         if (v.problemReported) EnquiryNote(text: StayWorkStrings.problemStrip, art: ListingArt.warning, tone: EnquiryChipTone.red),
+        if (_open && (cancelledByYou || kind == StayClosedKind.cancelledByGuest) && reason != null && reason.trim().isNotEmpty)
+          EnquiryRows(rows: [EnquiryKv(StayWorkStrings.reason, reason.trim())]),
         if (_open && cancelledByYou) ...[
-          if (reason != null && reason.trim().isNotEmpty) EnquiryRows(rows: [EnquiryKv(StayWorkStrings.reason, reason.trim())]),
           EnquiryButtons(buttons: [
             if (entry != null) EnquiryButton(StayWorkStrings.calendarEntry, EnquiryButtonKind.plain, () => StayOwnerDeps.openEntry(entry)),
           ]),

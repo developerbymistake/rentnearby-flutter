@@ -219,7 +219,6 @@ class WayDriver {
 
   bool get isOnTheWay => section == sectionOnTheWay;
 
-  bool get repliesInApp => tripReplyLabel == 'app';
 
   // Per car for this stretch: the road-share estimate of a partial route, else the driver's quote.
   int get fare => estimatedFare ?? listedFare;

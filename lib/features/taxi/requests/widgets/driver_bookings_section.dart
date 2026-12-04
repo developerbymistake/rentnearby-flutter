@@ -92,6 +92,7 @@ class _DriverBookingsSectionState extends State<DriverBookingsSection> {
   Future<void> _end(DriverBooking b) async {
     final ok = await OwnerConfirm.ask(
       context,
+      look: OwnerConfirmLook.driver,
       title: TaxiWorkStrings.endTripTitle,
       body: TaxiWorkStrings.endTripBody(DriverBookingLook._first(b.travellerName)),
       confirm: TaxiWorkStrings.endTrip,

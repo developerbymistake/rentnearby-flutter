@@ -28,7 +28,6 @@ class ChangeDriverController extends GetxController {
 
   final seats6 = false.obs;
   final suv = false.obs;
-  final repliesOnly = false.obs;
   final sort = ChangeDriverSort.bestFit.obs;
 
   int _page = 1;
@@ -47,11 +46,6 @@ class ChangeDriverController extends GetxController {
 
   void toggleSuv() {
     suv.toggle();
-    loadFirst();
-  }
-
-  void toggleReplies() {
-    repliesOnly.toggle();
     loadFirst();
   }
 
@@ -131,7 +125,6 @@ class ChangeDriverController extends GetxController {
         people: people,
         minSeats: seats6.value ? 6 : null,
         category: suv.value ? 'SUV' : null,
-        repliesInApp: repliesOnly.value,
         sort: sort.value == ChangeDriverSort.lowestPrice ? 'lowestPrice' : 'bestFit',
         page: page,
         pageSize: pageSize,

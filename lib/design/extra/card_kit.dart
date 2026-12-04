@@ -531,6 +531,7 @@ class ListRow extends StatelessWidget {
     this.priceCaption,
     this.thumbnailUrl,
     this.iconAsset = TravelIcon.stay,
+    this.prefix,
     this.leading,
     this.trailing,
     this.trailingTop = false,
@@ -564,6 +565,8 @@ class ListRow extends StatelessWidget {
   final String? priceCaption;
   final String? thumbnailUrl;
   final String iconAsset;
+  /// Control before the picture (a tick box).
+  final Widget? prefix;
   final Widget? leading;
   final Widget? trailing;
   final bool trailingTop;
@@ -699,6 +702,7 @@ class ListRow extends StatelessWidget {
                 Row(
                   crossAxisAlignment: trailingTop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                   children: [
+                    if (prefix != null) ...[prefix!, SizedBox(width: DS.s(10))],
                     lead,
                     SizedBox(width: DS.s(12)),
                     Expanded(

@@ -5,7 +5,6 @@ import '../../../design/design.dart';
 // Blue version of showTaxiOwnerDialog for the taxi setup, route and lead pages.
 Future<bool?> showTaxiSetupDialog(
   BuildContext context, {
-  required String art,
   required String title,
   required String body,
   required String cancelLabel,
@@ -18,7 +17,6 @@ Future<bool?> showTaxiSetupDialog(
     barrierDismissible: barrierDismissible,
     builder: (ctx) => Dialog3D(
       tone: ListingTone.indigo,
-      art: art,
       title: title,
       body: body,
       secondaryLabel: cancelLabel,

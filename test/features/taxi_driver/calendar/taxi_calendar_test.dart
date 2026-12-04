@@ -1,3 +1,7 @@
+import 'package:bakhli/design/extra/dialog_3d.dart';
+import 'package:bakhli/design/extra/pill_buttons_3d.dart';
+import 'package:bakhli/design/tokens/design_colors.dart';
+import 'package:bakhli/features/owner_core/calendar/calendar_look.dart';
 import 'package:bakhli/features/owner_core/calendar/models/calendar_models.dart';
 import 'package:bakhli/features/owner_core/home/owner_home_models.dart';
 import 'package:bakhli/features/owner_core/money/money_note_math.dart';
@@ -442,6 +446,10 @@ void main() {
       await settle(tester);
       expect(find.text('Delete this trip?'), findsOneWidget);
       expect(find.text('Its money notes go with it.'), findsOneWidget);
+      expect(tester.widget<Dialog3D>(find.byType(Dialog3D)).artInside, isTrue);
+      expect(find.widgetWithText(WhitePillButton, 'Keep'), findsOneWidget);
+      expect(tester.getCenter(find.text('Keep')).dy, greaterThan(tester.getCenter(find.text('Delete').last).dy));
+      expect(CalFill.driverApp.color, DesignColors.brandRoyal);
       await tester.tap(find.text('Keep'));
       await settle(tester);
       expect(fake.count('DELETE'), 0);

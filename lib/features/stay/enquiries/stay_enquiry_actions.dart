@@ -61,6 +61,7 @@ class StayEnquiryActions {
       builder: (ctx) => Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.calendar,
+        artInside: true,
         title: TripStrings.acceptChange,
         body: change == null ? StayEnquiryStrings.changeBodyFallback : TripStrings.acceptKeepsPrice(BrowseItem.inr(change.total)),
         content: _summary(e, change == null ? null : _range(change.checkIn, change.checkOut, change.nights), change == null ? null : BrowseItem.inr(change.total)),
@@ -80,6 +81,7 @@ class StayEnquiryActions {
       builder: (ctx) => Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.calendar,
+        artInside: true,
         title: StayWorkStrings.blockedAcceptAnyway,
         secondaryLabel: StayEnquiryStrings.cancelAction,
         onSecondary: () => Navigator.pop(ctx, false),
@@ -168,6 +170,7 @@ class StayEnquiryActions {
         builder: (ctx) => Dialog3D(
           tone: ListingTone.indigo,
           art: ListingArt.speechBalloon,
+          artInside: true,
           title: StayShareStrings.confirmTitle,
           lines: [
             if (upi.isNotEmpty) DialogLine('${StayShareStrings.upiLabel} · $upi', art: ListingArt.moneyBag),
@@ -191,6 +194,7 @@ class StayEnquiryActions {
       builder: (ctx) => Dialog3D(
         tone: ListingTone.indigo,
         art: ListingArt.clipboard,
+        artInside: true,
         title: StayEnquiryStrings.notAvailableTitle,
         body: StayEnquiryStrings.notAvailableBody,
         content: _summary(e, [_dates(e), e.context.peopleLabel].whereType<String>().where((t) => t.isNotEmpty).join(' · '), TripStrings.nights(e.nights)),

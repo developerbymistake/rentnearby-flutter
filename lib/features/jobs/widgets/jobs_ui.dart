@@ -143,6 +143,85 @@ class JobsChoiceWrap extends StatelessWidget {
   }
 }
 
+/// Equal-width choice buttons: up to three per row, fewer when a word would not fit; long labels wrap onto more lines.
+class JobsEqualChoices extends StatelessWidget {
+  const JobsEqualChoices({super.key, required this.labels, required this.isActive, required this.onTap});
+
+  final List<String> labels;
+  final bool Function(int) isActive;
+  final void Function(int) onTap;
+
+  static TextStyle _style(Color color) => Ink3D.text(13, FontWeight.w600, color, letterSpacing: 0);
+
+  int _columns(BuildContext context, double width) {
+    final painter = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context));
+    var word = 0.0;
+    for (final label in labels) {
+      painter.text = TextSpan(text: label, style: DefaultTextStyle.of(context).style.merge(_style(Ink3D.body)));
+      painter.layout();
+      if (painter.minIntrinsicWidth > word) word = painter.minIntrinsicWidth;
+    }
+    painter.dispose();
+    var columns = labels.length < 3 ? labels.length : 3;
+    while (columns > 1 && (width - DS.gh(8) * (columns - 1)) / columns < word + DS.s(16)) {
+      columns--;
+    }
+    return columns;
+  }
+
+  Widget _cell(int i) {
+    final selected = isActive(i);
+    return Tap3D(
+      onTap: () => onTap(i),
+      label: labels[i],
+      selected: selected,
+      exclude: true,
+      child: Container(
+        constraints: BoxConstraints(minHeight: DS.s(44)),
+        alignment: Alignment.center,
+        padding: DS.sym(h: 6, v: 6),
+        decoration: BoxDecoration(
+          color: selected ? null : Colors.white,
+          gradient: selected ? JobsUi.look.gradient : null,
+          borderRadius: DS.circular(17),
+          border: Border.all(color: selected ? Colors.transparent : Form3D.outline, width: 1.5),
+        ),
+        child: Text(labels[i], textAlign: TextAlign.center, style: _style(selected ? Colors.white : Ink3D.body)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (labels.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = _columns(context, box.maxWidth);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var start = 0; start < labels.length; start += columns)
+              Padding(
+                padding: EdgeInsets.only(top: start == 0 ? 0 : DS.gv(8)),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = start; i < start + columns; i++) ...[
+                        if (i > start) SizedBox(width: DS.gh(8)),
+                        Expanded(child: i < labels.length ? _cell(i) : const SizedBox.shrink()),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class JobsDropdownChip extends StatelessWidget {
   const JobsDropdownChip({super.key, required this.label, required this.selected, required this.onTap});
 
@@ -213,7 +292,7 @@ Future<int?> showJobsOptionSheet(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < labels.length; i++)
-            JobsOptionRow(tone: JobsUi.look, label: labels[i], selected: i == selectedIndex, divider: i > 0, onTap: () => Navigator.pop(ctx, i)),
+            JobsOptionRow(tone: JobsUi.look, label: labels[i], selected: i == selectedIndex, divider: i > 0, plainTick: !large, onTap: () => Navigator.pop(ctx, i)),
         ],
       ),
     ),

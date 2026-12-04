@@ -204,13 +204,18 @@ void main() {
 
       for (final width in [320.0, 360.0, 411.0]) {
         for (final scale in [1.0, 1.3]) {
-          testWidgets('PhotoTile3D 80 px at $width @$scale: no overflow, Change and remove do not overlap', (t) async {
-            await _pumpTile(t, PhotoTile3D(image: const ColoredBox(color: Colors.grey), coverLabel: 'Cover', onRemove: () {}, onChange: () {}), scale: scale, width: width);
+          for (final wide in [false, true]) {
+          testWidgets('PhotoTile3D 80 px at $width @$scale wide $wide: no overflow, Change sits at the bottom, nothing overlaps', (t) async {
+            await _pumpTile(t, PhotoTile3D(image: const ColoredBox(color: Colors.grey), coverLabel: 'Cover', onRemove: () {}, onChange: () {}, wideChange: wide), scale: scale, width: width);
             expect(t.takeException(), isNull);
             final change = t.getRect(find.ancestor(of: find.text('Change'), matching: find.byType(Tap3D)).first);
             final remove = t.getRect(find.byTooltip('Remove photo'));
             expect(change.overlaps(remove), isFalse, reason: '$change vs $remove');
+            final cover = t.getRect(find.text('Cover'));
+            expect(change.overlaps(cover), isFalse, reason: '$change vs $cover');
+            expect(change.center.dy, greaterThan(t.getRect(find.byType(PhotoTile3D)).center.dy));
           });
+          }
         }
       }
 

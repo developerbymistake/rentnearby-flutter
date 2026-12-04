@@ -309,11 +309,14 @@ class FlowHeader extends StatelessWidget {
 
 /// Segmented progress (mock `.seg`): height 4, gap 5, radius 3; done and current segments use the tone gradient.
 class FlowStepBar extends StatelessWidget {
-  const FlowStepBar({super.key, required this.tone, required this.count, required this.index});
+  const FlowStepBar({super.key, required this.tone, required this.count, required this.index, this.inline = false});
 
   final ListingTone tone;
   final int count;
   final int index;
+
+  /// Only the segments, to sit beside a back button on the same line.
+  final bool inline;
 
   static int debugBuilds = 0;
 
@@ -329,9 +332,9 @@ class FlowStepBar extends StatelessWidget {
       child: Semantics(
         label: 'Step ${index + 1} of $count',
         child: Container(
-          height: rowHeight,
-          alignment: Alignment.bottomCenter,
-          padding: DS.insets(l: 18, r: 18),
+          height: inline ? null : rowHeight,
+          alignment: inline ? null : Alignment.bottomCenter,
+          padding: inline ? EdgeInsets.zero : DS.insets(l: 18, r: 18),
           child: Row(
             children: [
               for (var i = 0; i < count; i++) ...[

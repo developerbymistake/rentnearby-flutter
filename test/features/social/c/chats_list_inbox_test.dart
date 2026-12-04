@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:bakhli/config/app_routes.dart';
-import 'package:bakhli/config/paging_strings.dart';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
@@ -15,6 +14,7 @@ import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/friends/screens/new_chat_screen.dart';
 import 'package:bakhli/features/social/c/chat/social_room_rows.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
+import 'package:bakhli/features/social/c/chat/chat_criteria.dart';
 import 'package:bakhli/features/social/c/chat/chat_requests_screen.dart';
 import 'package:bakhli/features/social/c/chat/chats_inbox_widgets.dart';
 import 'package:bakhli/features/social/c/chat/chats_strings.dart';
@@ -50,6 +50,9 @@ class _EmptyChat extends ChatController {
 
   @override
   Future<void> loadConversations({bool forceRefresh = false}) async => conversations.clear();
+
+  @override
+  Future<void> loadFound() async {}
 }
 
 class _SlowChatApi extends FakeChatApi {
@@ -58,7 +61,7 @@ class _SlowChatApi extends FakeChatApi {
   void release() => _gate.complete();
 
   @override
-  Future<BuddyResult<RoomsPage>> rooms(String bucket, {String? cursor}) async {
+  Future<BuddyResult<RoomsPage>> rooms(String bucket, {String? cursor, ChatCriteria query = ChatCriteria.none}) async {
     await _gate.future;
     return const BuddyOk(RoomsPage(items: []));
   }
@@ -88,11 +91,27 @@ class _FakeChat extends ChatController {
       ),
     ];
   }
+
+  // The server's filtered answer.
+  @override
+  Future<void> loadFound() async {
+    final q = criteria.q.toLowerCase();
+    found.value = conversations
+        .where((c) => (!criteria.unread || c.unreadCount > 0) && (q.isEmpty || '${c.otherPartyName} ${c.listingTitle} ${c.area ?? ''}'.toLowerCase().contains(q)))
+        .toList();
+  }
 }
 
 /// A history of forty pages with nothing unread.
 class _LongChat extends _FakeChat {
   int asked = 0;
+  final List<ChatCriteria> filtered = [];
+
+  @override
+  Future<void> loadFound() {
+    filtered.add(criteria);
+    return super.loadFound();
+  }
 
   @override
   Future<void> loadConversations({bool forceRefresh = false}) async {
@@ -138,7 +157,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('Unread over a long history: five pages without a tap, then "Show more", never "No unread chats."', (t) async {
+  testWidgets('Unread over a long history asks the server once, walks no page and then says "No unread chats."', (t) async {
     final auth = Get.put<AuthController>(_Auth());
     auth.shellKind.value = ShellKind.seeker;
     auth.roleKey.value = UserRoleKeys.seeker;
@@ -157,15 +176,35 @@ void main() {
 
     await pumpSocial(t, const ChatsListScreen());
     await settle();
-    final before = chat.asked;
-    expect(before, 5);
+    expect(chat.asked, 0, reason: 'older pages load on scroll only');
     await tapChip(t, ChatFilter.unread);
     await settle();
-    expect(chat.asked - before, 5);
-    expect(find.text(ChatsStrings.noUnread), findsNothing);
-    await t.tap(find.text(PagingStrings.showMore));
-    await settle();
-    expect(chat.asked - before, 10);
+    expect(chat.asked, 0);
+    expect(chat.filtered, [const ChatCriteria(unread: true)]);
+    expect(api.asked, [(RoomBucket.people, const ChatCriteria(unread: true)), (RoomBucket.trips, const ChatCriteria(unread: true))]);
+    expect(find.text(ChatsStrings.noUnread), findsOneWidget);
+    await disposeSocial(t);
+  });
+
+  testWidgets('the Friends chip asks the server for friend rooms only, and typing is sent once after a pause', (t) async {
+    seeker(ShellKind.seeker, UserRoleKeys.seeker);
+    final api = FakeChatApi();
+    Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
+    await pumpSocial(t, const ChatsListScreen());
+    await tapChip(t, ChatFilter.friends);
+    expect(api.asked, [(RoomBucket.people, const ChatCriteria(friends: true))]);
+    api.asked.clear();
+    await t.tap(find.byTooltip('Search'));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.enterText(find.byType(TextField), 'ka');
+    await t.pump(const Duration(milliseconds: 100));
+    await t.enterText(find.byType(TextField), 'kav');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(api.asked, isEmpty);
+    expect(find.byType(SocialChatCardSkeleton), findsWidgets);
+    expect(find.text(ChatsStrings.noFriendChats), findsNothing);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(api.asked, [(RoomBucket.people, const ChatCriteria(friends: true, q: 'kav'))]);
     await disposeSocial(t);
   });
 
@@ -330,12 +369,14 @@ void main() {
     expect(find.byTooltip('Close search'), findsOneWidget);
     expect(find.byKey(const ValueKey('chat_filter_chips')), findsOneWidget);
     await t.enterText(find.byType(TextField), 'mana');
+    await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('social_trip_room_t1')), findsOneWidget);
     expect(find.byKey(const ValueKey('social_trip_room_t9')), findsNothing);
     expect(find.byKey(const ValueKey('social_room_p1')), findsNothing);
     expect(find.text('Yes, dates are free'), findsNothing);
     await t.enterText(find.byType(TextField), 'kavya');
+    await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('social_room_p1')), findsOneWidget);
     expect(find.byKey(const ValueKey('social_trip_room_t1')), findsNothing);
@@ -652,6 +693,7 @@ void main() {
       await t.tap(find.byTooltip('Search'));
       await t.pump(const Duration(milliseconds: 500));
       await t.enterText(find.byType(TextField), 'kav');
+      await t.pump(const Duration(milliseconds: 500));
       await shot(t, 'CH1d');
     });
 

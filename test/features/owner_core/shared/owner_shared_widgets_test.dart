@@ -1,6 +1,5 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/owner_core/calendar/models/calendar_models.dart';
-import 'package:bakhli/features/owner_core/calendar/owner_upcoming_heading.dart';
 import 'package:bakhli/features/owner_core/data/owner_args.dart';
 import 'package:bakhli/features/owner_core/data/owner_error_types.dart';
 import 'package:bakhli/features/owner_core/data/owner_result.dart';
@@ -349,14 +348,6 @@ void main() {
       expect(find.byType(MealsRail), findsOneWidget);
       final y = t.getTopLeft(find.text('Edit fares')).dy;
       expect(t.getTopLeft(find.text('My rating')).dy, y);
-    });
-
-    testWidgets('OwnerUpcomingHeading See all taps', (t) async {
-      var n = 0;
-      await pumpPhone(t, _page([OwnerUpcomingHeading(title: 'Upcoming bookings', sub: 'next 15 days', seeAll: 'See all', onSeeAll: () => n++, linkColor: DesignColors.primary)]));
-      expect(find.text('next 15 days'), findsOneWidget);
-      await t.tap(find.text('See all ›'));
-      expect(n, 1);
     });
 
     test('card corners are capped at the moderated notch', () {

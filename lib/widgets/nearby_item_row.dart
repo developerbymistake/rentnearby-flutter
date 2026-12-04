@@ -17,6 +17,7 @@ class NearbyItemRow extends StatelessWidget {
   final bool elevated;
   final bool isFeatured;
   final VoidCallback onTap;
+  final Widget? prefix;
   final Widget? trailing;
   final List<Widget>? actions;
   final Animation<double>? animation;
@@ -37,6 +38,7 @@ class NearbyItemRow extends StatelessWidget {
     this.placeholderAsset,
     this.elevated = false,
     this.isFeatured = false,
+    this.prefix,
     this.trailing,
     this.actions,
     this.animation,
@@ -68,6 +70,7 @@ class NearbyItemRow extends StatelessWidget {
           : null,
       thumbnailUrl: thumbnailUrl,
       iconAsset: placeholderAsset ?? TravelIcon.stay,
+      prefix: prefix,
       tone: tone,
       elevated: elevated,
       onTap: onTap,

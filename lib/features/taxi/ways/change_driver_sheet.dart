@@ -53,7 +53,6 @@ class _ChangeDriverBodyState extends State<_ChangeDriverBody> with TickerProvide
     super.dispose();
   }
 
-  String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
   void _pick(WayDriver d) {
     final isCurrent = widget.current?.taxiId == d.taxiId;
@@ -83,7 +82,6 @@ class _ChangeDriverBodyState extends State<_ChangeDriverBody> with TickerProvide
                 children: [
                   _filter(TaxiWaysStrings.seats6, _ctrl.seats6.value, _ctrl.toggleSeats6),
                   _filter(TaxiWaysStrings.suv, _ctrl.suv.value, _ctrl.toggleSuv),
-                  _filter(_cap(TaxiWaysStrings.repliesInApp), _ctrl.repliesOnly.value, _ctrl.toggleReplies),
                   _filter(TaxiWaysStrings.lowestPrice, _ctrl.sort.value == ChangeDriverSort.lowestPrice, _ctrl.toggleLowestPrice),
                 ],
               ),
@@ -206,7 +204,6 @@ class _DriverRow extends StatelessWidget {
     return [
       if (vehicle.isNotEmpty) vehicle,
       if (seats != null) TaxiWaysStrings.seatsCount(seats),
-      if (driver.tripReplyLabel == 'app') TaxiWaysStrings.repliesInApp,
       if (driver.basedHere) TaxiWaysStrings.basedHere,
     ].join(' · ');
   }

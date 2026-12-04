@@ -1766,19 +1766,33 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       context,
       builder: (sheetCtx) => Sheet3D(
         tone: _tone,
-        art: ListingArt.clipboard,
-        artRight: true,
-        centerTitle: false,
-        title: 'Registration type',
-        padding: DS.insets(l: 22, r: 22),
+        grip: true,
+        showClose: false,
+        padding: DS.insets(l: 18, r: 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Padding(
+              padding: DS.gapInsets(b: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text('Registration type', style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.2)),
+                    ),
+                  ),
+                  Gap.h(10),
+                  ExcludeSemantics(child: Art3D(asset: ListingArt.clipboard, size: 52, shadowBlur: 4, shadowOffset: const Offset(3, 5))),
+                ],
+              ),
+            ),
             for (var i = 0; i < types.length; i++)
               BigOptionRow(
                 title: types[i].name,
                 compact: true,
                 radio: false,
+                outlined: true,
                 selected: types[i].id == _regTypeId,
                 onTap: () => Navigator.pop(sheetCtx, types[i].id),
               ),
@@ -1904,6 +1918,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       onRemove: () => _removePhoto(i),
       onChange: p.remote != null ? () => _changePhoto(i) : null,
       changeLabel: StaySetupStrings.changePhoto,
+      wideChange: true,
     );
   }
 

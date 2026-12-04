@@ -1203,6 +1203,7 @@ class IconRow3D extends StatelessWidget {
     this.tile = 56,
     this.titleStyle,
     this.subtitleChild,
+    this.plain = false,
   });
 
   final String art;
@@ -1216,6 +1217,11 @@ class IconRow3D extends StatelessWidget {
   final double tile;
   final TextStyle? titleStyle;
 
+  /// Small art straight on the row, no tinted tile.
+  final bool plain;
+
+  static const double plainArt = 42;
+
   @override
   Widget build(BuildContext context) {
     final t = tone ?? ListingTone.indigo;
@@ -1227,38 +1233,42 @@ class IconRow3D extends StatelessWidget {
             )
           : null,
       padding: DS.sym(h: 18, v: 13),
+      constraints: plain ? BoxConstraints(minHeight: DS.s(72)) : null,
       child: Row(
         children: [
-          SizedBox(
-            width: DS.s(tile),
-            height: DS.s(tile),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: t.haloBase.withValues(alpha: 0.14),
-                      borderRadius: DS.circular(tile > 56 ? 18 : 16),
+          if (plain)
+            ExcludeSemantics(child: Art3D(asset: art, size: plainArt, shadowBlur: 3, shadowOffset: const Offset(2, 3), shadowAlpha: 0.22))
+          else
+            SizedBox(
+              width: DS.s(tile),
+              height: DS.s(tile),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: t.haloBase.withValues(alpha: 0.14),
+                        borderRadius: DS.circular(tile > 56 ? 18 : 16),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: DS.s(-2),
-                  top: DS.s(tile > 56 ? -12 : -10),
-                  child: ExcludeSemantics(
-                    child: Art3D(
-                      asset: art,
-                      size: tile + 10,
-                      shadowBlur: 4,
-                      shadowOffset: const Offset(3, 5),
-                      shadowAlpha: 0.28,
+                  Positioned(
+                    left: DS.s(-2),
+                    top: DS.s(tile > 56 ? -12 : -10),
+                    child: ExcludeSemantics(
+                      child: Art3D(
+                        asset: art,
+                        size: tile + 10,
+                        shadowBlur: 4,
+                        shadowOffset: const Offset(3, 5),
+                        shadowAlpha: 0.28,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           SizedBox(width: DS.s(14)),
           Expanded(
             child: Column(

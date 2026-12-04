@@ -460,6 +460,17 @@ void main() {
       expect(find.text('Open chat'), findsNothing);
     });
 
+    testWidgets('closed card shows the reason a guest gave when cancelling', (t) async {
+      setUpEnquiries({StayEnquiryBucket.closed: pageJson([_closed('k7', 'Rohit Sharma', '2026-11-24', '2026-11-26', 'CancelledByGuest', reason: 'Our plans changed.')])});
+      await pumpPhone(t, const StayEnquiriesTab());
+      await _settle(t);
+      await _openBucket(t, 'Closed');
+      await t.tap(find.text('Rohit Sharma'));
+      await _settle(t);
+      expect(find.text('Our plans changed.'), findsOneWidget);
+      expect(find.text('Calendar entry'), findsNothing);
+    });
+
     testWidgets('o_st_57_problemStripOnConfirmedWithOpen', (t) async {
       setUpEnquiries({StayEnquiryBucket.confirmed: pageJson([_confirmed(problem: true)], confirmed: 1)});
       await pumpPhone(t, const StayEnquiriesTab());

@@ -4,7 +4,7 @@ import '../../../design/design.dart';
 import '../look/owner_look.dart';
 
 class OwnerManageCard extends StatelessWidget {
-  const OwnerManageCard({super.key, required this.eyebrow, this.chip, required this.title, this.sub, this.actions = const [], this.margin, this.footer, this.muted = false});
+  const OwnerManageCard({super.key, required this.eyebrow, this.chip, required this.title, this.sub, this.actions = const [], this.margin, this.footer, this.muted = false, this.plainChip = false});
 
   final String eyebrow;
   final String? chip;
@@ -15,13 +15,20 @@ class OwnerManageCard extends StatelessWidget {
   final Widget? footer;
   final bool muted;
 
+  /// The chip is plain blue text (grey when muted) and a muted card turns grey.
+  final bool plainChip;
+
   @override
   Widget build(BuildContext context) {
     final radius = OwnerLook.cardRadius();
     return Padding(
       padding: margin ?? DS.insets(l: 18, t: 14, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: radius, boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(
+          color: plainChip && muted ? OwnerLook.greySoft : Colors.white,
+          borderRadius: radius,
+          boxShadow: plainChip && muted ? null : DS.shadows(Ink3D.softShadow),
+        ),
         child: Padding(
           padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
           child: Column(
@@ -31,7 +38,10 @@ class OwnerManageCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(child: Text(eyebrow, style: Ink3D.text(11, FontWeight.w700, Ink3D.grey, letterSpacing: 0.6))),
-                  if (chip != null) ...[
+                  if (chip != null && plainChip) ...[
+                    Gap.h(8),
+                    Text(chip!, style: Ink3D.text(11, FontWeight.w600, muted ? Ink3D.grey : DesignColors.brandNavy, letterSpacing: 0)),
+                  ] else if (chip != null) ...[
                     Gap.h(8),
                     DecoratedBox(
                       decoration: BoxDecoration(color: OwnerLook.greySoft, borderRadius: DS.circular(10)),

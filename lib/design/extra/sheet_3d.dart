@@ -38,6 +38,7 @@ class Sheet3D extends StatelessWidget {
     this.closeEnabled = true,
     this.largeTitle = false,
     this.grip = false,
+    this.headerArt,
   });
 
   final ListingTone tone;
@@ -62,6 +63,9 @@ class Sheet3D extends StatelessWidget {
   final bool closeEnabled;
 
   final bool largeTitle;
+
+  /// Art on the right of a left-aligned title.
+  final String? headerArt;
 
   /// Small drag handle at the top of the panel; it overlays the top padding, so the layout does not change.
   final bool grip;
@@ -206,6 +210,10 @@ class Sheet3D extends StatelessWidget {
               ],
             ),
           ),
+          if (headerArt != null && !compact) ...[
+            SizedBox(width: DS.s(10)),
+            ExcludeSemantics(child: Art3D(asset: headerArt!, size: 68, shadowBlur: 5, shadowOffset: const Offset(3, 6))),
+          ],
           if (action != null) ...[
             SizedBox(width: DS.s(12)),
             Padding(

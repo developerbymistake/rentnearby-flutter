@@ -251,8 +251,8 @@ class _PlaceSearchPageState extends State<PlaceSearchPage> {
           tone: _tone,
           art: ListingArt.compass,
           layout: StateLayout.plain,
-          title: OutingStrings.noCityTitle,
-          message: OutingStrings.noCityLine,
+          title: _logic.browsing ? OutingStrings.noCityTitle : SearchStrings.nothingFoundTitle,
+          message: _logic.browsing ? OutingStrings.noCityLine : SearchStrings.nothingFoundLine,
         );
     }
   }

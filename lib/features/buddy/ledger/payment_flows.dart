@@ -24,6 +24,7 @@ abstract final class PaymentFlows {
       final to = LedgerRules.plainName(receiver);
       final ok = await BuddyConfirmBox.ask(
         context,
+        artInside: true,
         art: LedgerLook.alarm,
         title: LedgerStrings.paidTitle(row.amount),
         body: payerIsOwner ? LedgerStrings.paidBodyOwner(to) : LedgerStrings.paidBody(to, ownerName),
@@ -67,6 +68,7 @@ abstract final class PaymentFlows {
     try {
       final ok = await BuddyConfirmBox.ask(
         context,
+        artInside: true,
         art: LedgerLook.moneyBag,
         title: LedgerStrings.notPaidTitle,
         body: LedgerStrings.notPaidBody(ownerName),
@@ -110,6 +112,7 @@ abstract final class PaymentFlows {
       final to = LedgerRules.plainName(receiver);
       final ok = await BuddyConfirmBox.ask(
         context,
+        artInside: true,
         art: LedgerLook.alarm,
         title: receiver.isMe ? LedgerStrings.receivedTitle(row.amount) : LedgerStrings.receivedByTitle(row.amount, to),
         body: receiver.isMe ? LedgerStrings.receivedBody(from) : LedgerStrings.receivedByBody(to, from),
@@ -139,6 +142,7 @@ abstract final class PaymentFlows {
     try {
       final ok = await BuddyConfirmBox.ask(
         context,
+        artInside: true,
         art: LedgerLook.warning,
         title: LedgerStrings.notReceivedTitle,
         body: LedgerStrings.notReceivedBody(BuddyFormat.moneyName(payer), row.amount, LedgerRules.plainName(payer)),

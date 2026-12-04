@@ -17,6 +17,7 @@ class TripSheetFrame extends StatelessWidget {
     this.showClose = true,
     this.closeEnabled = true,
     this.large = false,
+    this.headerArt,
   });
 
   final String title;
@@ -33,6 +34,7 @@ class TripSheetFrame extends StatelessWidget {
 
   /// The big left title of the traveller stay sheets (no [art] there).
   final bool large;
+  final String? headerArt;
 
   static Future<T?> show<T>(BuildContext context, Widget child) =>
       SheetFrame.show<T>(context, builder: (_) => child);
@@ -47,6 +49,7 @@ class TripSheetFrame extends StatelessWidget {
       subtitle: description,
       centerTitle: !large && art != null,
       largeTitle: large,
+      headerArt: headerArt,
       size: size,
       showClose: showClose,
       closeEnabled: closeEnabled,

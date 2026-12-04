@@ -223,28 +223,44 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
     gradient: DesignGradients.brand,
   );
 
-  Widget _row(SimilarStay s, ListingTone tone) {
+  Widget _row(SimilarStay s) {
     final on = _ticked.contains(s.id);
     final price = s.pricePerNight;
     return Padding(
       padding: EdgeInsets.only(top: DS.gv(8)),
-      child: NearbyItemRow(
-        key: ValueKey('similar-row-${s.id}'),
-        thumbnailUrl: s.thumbnailUrl,
-        tag: s.stayTypeName ?? '',
-        title: s.name,
-        subtitle: _subtitle(s),
-        caption: '',
-        value: price == null ? '' : BrowseItem.inr(price),
-        unit: price == null ? '' : TripStringsRc.perNight,
-        palette: _rowPalette,
-        placeholderIcon: Icons.festival_rounded,
-        elevated: true,
-        onTap: () => _toggle(s),
-        trailing: Icon(on ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: DS.s(22), color: tone.g2),
+      child: Semantics(
+        checked: on,
+        child: NearbyItemRow(
+          key: ValueKey('similar-row-${s.id}'),
+          thumbnailUrl: s.thumbnailUrl,
+          tag: s.stayTypeName ?? '',
+          title: s.name,
+          subtitle: _subtitle(s),
+          caption: '',
+          value: price == null ? '' : BrowseItem.inr(price),
+          unit: price == null ? '' : TripStringsRc.perNight,
+          palette: _rowPalette,
+          placeholderIcon: Icons.festival_rounded,
+          elevated: true,
+          onTap: () => _toggle(s),
+          prefix: _tickBox(s.id, on),
+          trailing: const SizedBox.shrink(),
+        ),
       ),
     );
   }
+
+  Widget _tickBox(String id, bool on) => Container(
+        key: ValueKey('similar-tick-$id'),
+        width: DS.s(28),
+        height: DS.s(28),
+        decoration: BoxDecoration(
+          color: on ? DesignColors.brandNavy : DesignColors.surface,
+          borderRadius: DS.circular(8),
+          border: Border.all(color: DesignColors.brandNavy, width: DS.s(2)),
+        ),
+        child: on ? Icon(Icons.check_rounded, size: DS.s(20), color: DesignColors.onPrimary) : null,
+      );
 
   Widget _empty(String text, ListingTone tone) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,7 +305,7 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
       children: [
         ...head,
         if (widget.sheet) Text(TripStringsEnq.placesFree(data.free), textAlign: TextAlign.center, style: RepliesLook.foot),
-        for (final s in data.items) _row(s, tone),
+        for (final s in data.items) _row(s),
         Gap.v(12),
         Text(TripStringsEnq.phoneShared, textAlign: TextAlign.center, style: RepliesLook.foot),
         Gap.v(8),

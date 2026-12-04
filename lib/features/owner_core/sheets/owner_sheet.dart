@@ -17,12 +17,15 @@ abstract final class OwnerSheet {
     SheetSize size = SheetSize.form,
     bool largeTitle = false,
     bool grip = false,
+    bool showClose = true,
+    OwnerConfirmLook discardLook = OwnerConfirmLook.stay,
   }) {
     return SheetFrame.show<T>(
       context,
       isDismissible: dirty == null,
       builder: (c) => _DirtyGuard(
         dirty: dirty,
+        discardLook: discardLook,
         child: SheetFrame(
           tone: look.tone,
           art: art,
@@ -31,6 +34,7 @@ abstract final class OwnerSheet {
           size: size,
           largeTitle: largeTitle,
           grip: grip,
+          showClose: showClose,
           footer: footer?.call(c),
           child: child(c),
         ),
@@ -40,10 +44,11 @@ abstract final class OwnerSheet {
 }
 
 class _DirtyGuard extends StatelessWidget {
-  const _DirtyGuard({required this.child, this.dirty});
+  const _DirtyGuard({required this.child, required this.discardLook, this.dirty});
 
   final Widget child;
   final bool Function()? dirty;
+  final OwnerConfirmLook discardLook;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +63,7 @@ class _DirtyGuard extends StatelessWidget {
           nav.pop();
           return;
         }
-        final discard = await OwnerConfirm.discard(context);
+        final discard = await OwnerConfirm.discard(context, look: discardLook);
         // The sheet itself may have been closed while the question was open.
         if (discard && context.mounted) nav.pop();
       },

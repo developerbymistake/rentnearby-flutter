@@ -99,15 +99,7 @@ class JourneyDriverCard extends StatelessWidget {
             ],
           ),
           Container(height: DS.s(1), margin: EdgeInsets.symmetric(vertical: DS.gv(10)), color: Ink3D.line),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: DS.gh(8),
-            children: [
-              if (d.repliesInApp) const TaxiTag(TaxiWaysStrings.repliesInApp),
-              Text(fareText(d), style: Ink3D.text(18, FontWeight.w700, ListingTone.indigo.text, letterSpacing: 0)),
-            ],
-          ),
+          Text(fareText(d), style: Ink3D.text(18, FontWeight.w700, ListingTone.indigo.text, letterSpacing: 0)),
           if (seats != null) Text(seats, style: line),
           Gap.v(10),
           Row(

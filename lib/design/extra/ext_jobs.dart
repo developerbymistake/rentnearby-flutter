@@ -341,13 +341,14 @@ class JobsStateBlock extends StatelessWidget {
 }
 
 class JobsOptionRow extends StatelessWidget {
-  const JobsOptionRow({super.key, required this.tone, required this.label, required this.selected, required this.onTap, this.divider = true});
+  const JobsOptionRow({super.key, required this.tone, required this.label, required this.selected, required this.onTap, this.divider = true, this.plainTick = false});
 
   final ListingTone tone;
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final bool divider;
+  final bool plainTick;
 
   @override
   Widget build(BuildContext context) {
@@ -365,7 +366,8 @@ class JobsOptionRow extends StatelessWidget {
             Expanded(
               child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, selected ? FontWeight.w700 : FontWeight.w400, selected ? tone.text : Ink3D.body, letterSpacing: 0)),
             ),
-            if (selected)
+            if (selected && plainTick) Icon(Icons.check_rounded, size: DS.s(18), color: tone.text),
+            if (selected && !plainTick)
               Container(
                 width: DS.s(26),
                 height: DS.s(26),

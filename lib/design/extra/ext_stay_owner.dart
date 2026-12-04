@@ -26,6 +26,7 @@ abstract final class StayOwnerInk {
   static const Color mapBase = Color(0xFFE8EEDD);
   static const Color waitBase = DesignColors.scaffold;
   static const Color danger = Color(0xFFE0525C);
+  static const Color dangerSoft = Color(0xFFFDE9EA);
   static const Color newBadge = Color(0xFFC0404A);
   static const Color live = Color(0xFF2E7D32);
   static const Color paused = Color(0xFF8A8F99);
@@ -61,10 +62,11 @@ class SectionCaption3D extends StatelessWidget {
 }
 
 class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({required this.icon, required this.color, required this.onTap, required this.tooltip});
+  const _RoundIcon({required this.icon, required this.color, required this.fill, required this.onTap, required this.tooltip});
 
   final IconData icon;
   final Color color;
+  final Color fill;
   final VoidCallback? onTap;
   final String tooltip;
 
@@ -80,10 +82,10 @@ class _RoundIcon extends StatelessWidget {
             height: DS.s(44),
             child: Center(
               child: Container(
-                width: DS.s(32),
-                height: DS.s(32),
-                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: DS.shadows(StayOwnerInk.roundButton)),
-                child: Icon(icon, size: DS.s(16), color: color),
+                width: DS.s(42),
+                height: DS.s(42),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+                child: Icon(icon, size: DS.s(18), color: color),
               ),
             ),
           ),
@@ -99,7 +101,6 @@ class RoomCard3D extends StatelessWidget {
     required this.title,
     required this.line1,
     required this.line2,
-    this.art = ListingArt.bed,
     this.onEdit,
     this.onRemove,
     this.editTooltip = 'Edit room',
@@ -111,7 +112,6 @@ class RoomCard3D extends StatelessWidget {
   final String title;
   final String line1;
   final String line2;
-  final String art;
   final VoidCallback? onEdit;
   final VoidCallback? onRemove;
   final String editTooltip;
@@ -119,63 +119,42 @@ class RoomCard3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < 340;
-    final artSize = narrow ? 88.0 : 104.0;
-    final left = narrow ? 100.0 : 120.0;
-    final line = Ink3D.text(12.5, FontWeight.w400, Colors.white.withValues(alpha: 0.95), height: 1.38, letterSpacing: 0);
+    final line = Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, height: 1.38, letterSpacing: 0);
     return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(44), DS.s(18), 0),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            constraints: BoxConstraints(minHeight: DS.s(108)),
-            padding: EdgeInsets.fromLTRB(DS.s(left), DS.s(12), DS.s(8), DS.s(14)),
-            decoration: BoxDecoration(borderRadius: DS.br(CardRadius.card), gradient: tone.gradient, boxShadow: [BoxShadow(color: tone.shadow, offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(10))]),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(14), DS.s(18), 0),
+      child: Container(
+        padding: DS.sym(h: 16, v: 16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.br(CardRadius.card), boxShadow: DS.shadows(Ink3D.softShadow)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(top: DS.s(2)),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(eyebrow.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w700, Colors.white.withValues(alpha: 0.92), letterSpacing: 0.7)),
-                            Padding(
-                              padding: EdgeInsets.only(top: DS.s(2)),
-                              child: FitLine3D(text: title, style: Ink3D.text(17, FontWeight.w700, Colors.white, height: 1.3)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    _RoundIcon(icon: Icons.edit_rounded, color: tone.button, onTap: onEdit, tooltip: editTooltip),
-                    _RoundIcon(icon: Icons.close_rounded, color: StayOwnerInk.danger, onTap: onRemove, tooltip: removeTooltip),
-                  ],
-                ),
-                Padding(
-                  padding: EdgeInsets.only(right: DS.s(10)),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(line1, maxLines: 1, overflow: TextOverflow.ellipsis, style: line),
-                      Text(line2, maxLines: 2, overflow: TextOverflow.ellipsis, style: line),
+                      Text(eyebrow.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w700, Ink3D.grey, letterSpacing: 0.7)),
+                      Padding(
+                        padding: EdgeInsets.only(top: DS.s(2)),
+                        child: FitLine3D(text: title, style: Ink3D.text(17, FontWeight.w700, Ink3D.title, height: 1.3)),
+                      ),
                     ],
                   ),
                 ),
+                Gap.h(8),
+                _RoundIcon(icon: Icons.edit_rounded, color: DesignColors.brandNavy, fill: DesignColors.brandTint, onTap: onEdit, tooltip: editTooltip),
+                Gap.h(6),
+                _RoundIcon(icon: Icons.close_rounded, color: StayOwnerInk.danger, fill: StayOwnerInk.dangerSoft, onTap: onRemove, tooltip: removeTooltip),
               ],
             ),
-          ),
-          Positioned(left: DS.s(8), top: -DS.s(26) - ArtLift.of(art, DS.s(artSize)), child: IgnorePointer(child: Container(width: DS.s(artSize - 4), height: DS.s(artSize - 4), decoration: BoxDecoration(shape: BoxShape.circle, color: tone.halo)))),
-          Positioned(left: DS.s(8), top: -DS.s(30) - ArtLift.of(art, DS.s(artSize)), child: IgnorePointer(child: Art3D(asset: art, size: artSize))),
-        ],
+            Gap.v(8),
+            Text(line1, maxLines: 1, overflow: TextOverflow.ellipsis, style: line),
+            Text(line2, maxLines: 2, overflow: TextOverflow.ellipsis, style: line),
+          ],
+        ),
       ),
     );
   }
@@ -551,11 +530,12 @@ class PlanStrip3D extends StatelessWidget {
   final Widget? badge;
   final EdgeInsets? margin;
 
+  static const double _artSize = 34;
+
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 340;
-    final tileRaw = narrow ? 54.0 : 62.0;
-    final tile = DS.s(tileRaw);
+    final tile = DS.s(_artSize);
     final scaler = MediaQuery.textScalerOf(context);
     final titleStyle = Ink3D.text(16, FontWeight.w700, Ink3D.title);
     final subStyle = Ink3D.text(13, FontWeight.w400, subtitleColor ?? Ink3D.grey);
@@ -563,7 +543,7 @@ class PlanStrip3D extends StatelessWidget {
         ? null
         : ConstrainedBox(
             constraints: BoxConstraints(maxWidth: DS.s(narrow ? 104 : 128)),
-            child: GradientPillButton(tone: tone, label: actionLabel!, onTap: onAction, height: 40, fontSize: 14, expand: false),
+            child: _SoftPlanPill(label: actionLabel!, onTap: onAction),
           );
     double lineW(String s, TextStyle st) {
       final p = TextPainter(text: TextSpan(text: s, style: st), maxLines: 1, textDirection: TextDirection.ltr, textScaler: scaler)..layout();
@@ -574,15 +554,15 @@ class PlanStrip3D extends StatelessWidget {
 
     return Container(
       margin: margin ?? EdgeInsets.fromLTRB(DS.s(18), DS.gv(26), DS.s(18), 0),
-      padding: DS.sym(h: narrow ? 16 : 22, v: 18),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: _card68, boxShadow: DS.shadows(Form3D.cardShadow)),
+      padding: DS.sym(h: 14, v: 12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: DS.shadows(Form3D.cardShadow)),
       child: LayoutBuilder(builder: (context, box) {
         final sub = subtitle;
         final pillW = action == null ? 0.0 : (lineW(actionLabel!, Ink3D.text(14, FontWeight.w700, Ink3D.title)) + DS.s(36)).clamp(0.0, DS.s(narrow ? 104.0 : 128.0));
-        final textW = box.maxWidth - tile - DS.gh(narrow ? 12 : 16) - (action == null ? 0 : DS.gh(8) + pillW);
+        final textW = box.maxWidth - tile - DS.gh(12) - (action == null ? 0 : DS.gh(8) + pillW);
         final longestTitleWord = title.split(' ').fold<double>(0, (m, w) => w.isEmpty ? m : (lineW(w, titleStyle) > m ? lineW(w, titleStyle) : m));
         final under = action != null && ((sub != null && sub.isNotEmpty && lineW(sub, subStyle) > textW) || longestTitleWord > textW);
-        final row = _row(tileRaw, narrow, titleStyle, subStyle, under ? null : action);
+        final row = _row(titleStyle, subStyle, under ? null : action);
         if (!under) return row;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -593,22 +573,11 @@ class PlanStrip3D extends StatelessWidget {
     );
   }
 
-  Widget _row(double tileRaw, bool narrow, TextStyle titleStyle, TextStyle subStyle, Widget? action) {
-    final tile = DS.s(tileRaw);
+  Widget _row(TextStyle titleStyle, TextStyle subStyle, Widget? action) {
     return Row(
         children: [
-          SizedBox(
-            width: tile,
-            height: tile,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(decoration: BoxDecoration(color: Form3D.wash(tone, 0.14), borderRadius: DS.circular(18))),
-                Positioned(left: -DS.s(2), top: -DS.s(12), child: Art3D(asset: art, size: tileRaw + 10, shadowBlur: 4, shadowOffset: const Offset(3, 5), shadowAlpha: 0.28)),
-              ],
-            ),
-          ),
-          Gap.h(narrow ? 12 : 16),
+          ExcludeSemantics(child: Art3D(asset: art, size: _artSize, shadowBlur: 4, shadowOffset: const Offset(3, 5), shadowAlpha: 0.28)),
+          Gap.h(12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -627,8 +596,32 @@ class PlanStrip3D extends StatelessWidget {
   }
 }
 
+class _SoftPlanPill extends StatelessWidget {
+  const _SoftPlanPill({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Tap3D(
+        onTap: onTap,
+        label: label,
+        exclude: true,
+        child: Container(
+          constraints: BoxConstraints(minHeight: DS.s(40)),
+          padding: DS.sym(h: 14, v: 4),
+          decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(20)),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w700, DesignColors.brandNavy)),
+          ),
+        ),
+      );
+}
+
 class PhotoTile3D extends StatelessWidget {
-  const PhotoTile3D({super.key, required this.image, this.coverLabel, this.onRemove, this.removeTooltip = 'Remove photo', this.onChange, this.changeLabel = 'Change'});
+  const PhotoTile3D({super.key, required this.image, this.coverLabel, this.onRemove, this.removeTooltip = 'Remove photo', this.onChange, this.changeLabel = 'Change', this.wideChange = false});
 
   final Widget image;
   final String? coverLabel;
@@ -637,6 +630,9 @@ class PhotoTile3D extends StatelessWidget {
   final VoidCallback? onChange;
   final String changeLabel;
 
+  /// The Change pill spans the tile bottom instead of sitting bottom right. With Change, the cover label is top left.
+  final bool wideChange;
+
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: BoxDecoration(borderRadius: _tile24, boxShadow: DS.shadows(StayOwnerInk.tileShadow)),
@@ -644,7 +640,27 @@ class PhotoTile3D extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             ClipRRect(borderRadius: _tile24, child: image),
-            if (coverLabel != null)
+            if (coverLabel != null && onChange != null)
+              Positioned(
+                top: DS.s(8),
+                left: DS.s(8),
+                right: DS.s(30),
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topLeft,
+                      child: Container(
+                        padding: DS.sym(h: 10, v: 2),
+                        decoration: BoxDecoration(color: DesignColors.brandNavy, borderRadius: DS.circular(11)),
+                        child: Text(coverLabel!, maxLines: 1, style: Ink3D.text(11, FontWeight.w700, Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else if (coverLabel != null)
               Positioned(
                 left: 0,
                 right: 0,
@@ -660,25 +676,15 @@ class PhotoTile3D extends StatelessWidget {
               ),
             if (onChange != null)
               Positioned(
-                top: DS.s(4),
-                left: DS.s(4),
-                right: DS.s(34),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topLeft,
-                    child: Tap3D(
-                      onTap: onChange,
-                      label: '$changeLabel photo',
-                      child: Container(
-                        padding: DS.sym(h: 6, v: 3),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(8), boxShadow: DS.shadows(StayOwnerInk.tileShadow)),
-                        child: Text(changeLabel, maxLines: 1, style: Ink3D.text(10, FontWeight.w700, DesignColors.brandNavy)),
+                bottom: DS.s(6),
+                left: DS.s(wideChange ? 8 : 6),
+                right: DS.s(wideChange ? 8 : 6),
+                child: wideChange
+                    ? _changePill(wide: true)
+                    : Align(
+                        alignment: Alignment.bottomRight,
+                        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomRight, child: _changePill(wide: false)),
                       ),
-                    ),
-                  ),
-                ),
               ),
             Positioned(
               top: -DS.s(5),
@@ -707,6 +713,20 @@ class PhotoTile3D extends StatelessWidget {
           ],
         ),
       );
+
+  Widget _changePill({required bool wide}) {
+    final text = Text(changeLabel, maxLines: 1, style: Ink3D.text(10, FontWeight.w700, DesignColors.brandNavy));
+    return Tap3D(
+      onTap: onChange,
+      label: '$changeLabel photo',
+      child: Container(
+        width: wide ? double.infinity : null,
+        padding: DS.sym(h: 9, v: 4),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(12), boxShadow: DS.shadows(StayOwnerInk.tileShadow)),
+        child: wide ? Center(heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: text)) : text,
+      ),
+    );
+  }
 }
 
 class PhotoAddTile3D extends StatelessWidget {

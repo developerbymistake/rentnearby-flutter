@@ -64,6 +64,7 @@ void main() {
     await _height(t, _d(basedHere: true));
     expect(find.text('Driver confirms the final fare'), findsNothing);
     expect(find.textContaining('Based here'), findsOneWidget);
+    expect(find.textContaining('replies in app'), findsNothing);
   });
 
   testWidgets('based-in, cars count, no reply and on-the-way text sit in the shared slots', (t) async {

@@ -86,6 +86,7 @@ class _TaxiUpcomingScreenState extends State<TaxiUpcomingScreen> {
   Future<void> _deleteInactive(CalendarEntry e) async {
     final ok = await OwnerConfirm.ask(
       context,
+      look: OwnerConfirmLook.driver,
       title: TaxiCalendarStrings.deleteTitle,
       body: TaxiCalendarStrings.deleteBody,
       confirm: TaxiCalendarStrings.delete,

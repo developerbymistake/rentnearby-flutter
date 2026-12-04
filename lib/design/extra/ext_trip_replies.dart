@@ -4,7 +4,6 @@ import 'package:bakhli/design/tokens/design_colors.dart';
 import '../tokens/listing_palette.dart';
 import 'art_3d.dart';
 import 'dialog_3d.dart';
-import 'page_header_3d.dart';
 import 'pill_buttons_3d.dart';
 import 'reply_card_3d.dart';
 import 'status_pill.dart';
@@ -35,67 +34,6 @@ abstract final class RepliesLook {
 
   static TextStyle get section => Ink3D.text(12, FontWeight.w700, Ink3D.grey, letterSpacing: 0.6);
   static TextStyle get foot => Ink3D.text(12, FontWeight.w400, muted, height: 1.45, letterSpacing: 0);
-}
-
-class RepliesScaffold extends StatelessWidget {
-  const RepliesScaffold({super.key, required this.tone, required this.title, required this.art, required this.body, this.subtitle, this.leg, this.onBack, this.top});
-
-  final ListingTone tone;
-  final String title;
-  final String? subtitle;
-  final String art;
-  final String? leg;
-  final VoidCallback? onBack;
-  final Widget? top;
-  final Widget body;
-
-  @override
-  Widget build(BuildContext context) {
-    final legText = leg;
-    final narrow = MediaQuery.sizeOf(context).width < Form3D.narrow;
-    return Scaffold(
-      backgroundColor: RepliesLook.pageOf(tone),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PageHeader3D(
-              tone: tone,
-              title: title,
-              subtitle: subtitle,
-              art: art,
-              artSize: narrow ? 104 : 116,
-              inlineTitle: true,
-              onBack: onBack,
-              bottom: legText == null
-                  ? null
-                  : Padding(
-                      padding: EdgeInsets.fromLTRB(DS.s(18) + PageHeader3D.buttonSize + DS.s(12), 0, DS.s(18), 0),
-                      child: Align(alignment: Alignment.centerLeft, child: RepliesLegPill(tone: tone, text: legText)),
-                    ),
-            ),
-            ?top,
-            Expanded(child: body),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class RepliesLegPill extends StatelessWidget {
-  const RepliesLegPill({super.key, required this.tone, required this.text});
-
-  final ListingTone tone;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(horizontal: DS.s(11), vertical: DS.s(3)),
-    decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.circular(12), boxShadow: tone.glow(blur: 6, dy: 3)),
-    child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w700, Colors.white, letterSpacing: 0)),
-  );
 }
 
 class ReplySummaryStrip extends StatelessWidget {
@@ -360,102 +298,6 @@ Future<void> showReplyMenu(GlobalKey anchorKey, List<MenuItem3D> items) async {
   await showMenu3D(ctx, anchor: rect, items: items);
 }
 
-class ProblemOption3D extends StatelessWidget {
-  const ProblemOption3D({super.key, required this.tone, required this.art, required this.label, required this.onTap, this.selected = false, this.busy = false});
-
-  final ListingTone tone;
-  final String art;
-  final String label;
-  final VoidCallback? onTap;
-  final bool selected;
-  final bool busy;
-
-  static BorderRadius get _radius => DS.br(CardRadius.card);
-
-  @override
-  Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < Form3D.narrow;
-    final size = narrow ? 70.0 : 88.0;
-    return Padding(
-      padding: EdgeInsets.only(top: DS.gv(30)),
-      child: Tap3D(
-        onTap: onTap,
-        label: label,
-        selected: selected,
-        exclude: true,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              constraints: BoxConstraints(minHeight: DS.s(narrow ? 70 : 80)),
-              padding: EdgeInsets.fromLTRB(DS.s(size + 28), DS.s(14), DS.s(16), DS.s(14)),
-              decoration: BoxDecoration(
-                gradient: tone.gradient,
-                borderRadius: _radius,
-                border: selected ? Border.all(color: Colors.white, width: DS.s(3)) : null,
-                boxShadow: tone.glow(blur: selected ? 14 : 8),
-              ),
-              child: Row(
-                children: [
-                  Expanded(child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, Colors.white, height: 1.3, letterSpacing: 0))),
-                  Gap.h(8),
-                  if (busy)
-                    SizedBox(width: DS.s(20), height: DS.s(20), child: CircularProgressIndicator(strokeWidth: DS.s(2.4), color: Colors.white))
-                  else
-                    Icon(selected ? Icons.expand_more_rounded : Icons.chevron_right_rounded, size: DS.s(26), color: Colors.white),
-                ],
-              ),
-            ),
-            Positioned(
-              left: DS.s(10),
-              top: DS.s(narrow ? -20 : -28),
-              child: IgnorePointer(child: Art3D(asset: art, size: size, halo: size + 6, haloColor: const Color(0x38FFFFFF), shadowBlur: 5, shadowOffset: const Offset(4, 6))),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class CandidateRow3D extends StatelessWidget {
-  const CandidateRow3D({super.key, required this.title, required this.onTap, this.subtitle, this.warn});
-
-  final String title;
-  final String? subtitle;
-  final String? warn;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final sub = subtitle;
-    final w = warn;
-    return Padding(
-      padding: EdgeInsets.only(top: DS.gv(8)),
-      child: Tap3D(
-        onTap: onTap,
-        label: title,
-        exclude: true,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(minHeight: DS.s(56)),
-          padding: EdgeInsets.symmetric(horizontal: DS.s(16), vertical: DS.s(10)),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(18), boxShadow: DS.shadows(Form3D.cardShadow)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-              if (sub != null && sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w500, RepliesLook.muted, letterSpacing: 0)),
-              if (w != null) Text(w, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w500, Form3D.amber, height: 1.35, letterSpacing: 0)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 BorderRadius get _kChatCardRadius => DS.br(CardRadius.hero);
 
 class ChatTripCard3D extends StatelessWidget {
@@ -705,54 +547,6 @@ class ChatTripCard3D extends StatelessWidget {
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class BucketChip3D extends StatelessWidget {
-  const BucketChip3D({super.key, required this.tone, required this.art, required this.label, this.off = false, this.onTap});
-
-  final ListingTone tone;
-  final String art;
-  final String label;
-  final bool off;
-  final VoidCallback? onTap;
-
-  static BorderRadius get _radius => DS.br(CardRadius.card);
-
-  @override
-  Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < Form3D.narrow;
-    final artSize = narrow ? 44.0 : 58.0;
-    return Tap3D(
-      onTap: onTap,
-      label: label,
-      selected: !off,
-      exclude: true,
-      child: Opacity(
-        opacity: off ? 0.62 : 1,
-        child: Stack(
-          clipBehavior: Clip.none,
-          fit: StackFit.passthrough,
-          children: [
-            Padding(
-              padding: EdgeInsets.only(top: DS.gv(20)),
-              child: DecoratedBox(
-                decoration: BoxDecoration(borderRadius: _radius, gradient: tone.gradient, boxShadow: off ? const [] : tone.glow(blur: 8)),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(DS.s(artSize + 4), DS.s(12), narrow ? DS.s(8) : DS.s(12), DS.s(12)),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(label, maxLines: 1, softWrap: false, style: Ink3D.text(narrow ? 12.5 : 14, FontWeight.w700, Colors.white, letterSpacing: 0)),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(left: DS.s(4), top: DS.s(narrow ? 6 : 0), child: IgnorePointer(child: Art3D(asset: art, size: artSize, shadowBlur: 4, shadowOffset: const Offset(3, 5), shadowAlpha: 0.28))),
           ],
         ),
       ),

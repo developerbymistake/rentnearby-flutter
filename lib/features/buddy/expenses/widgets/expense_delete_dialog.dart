@@ -81,6 +81,8 @@ class _ExpenseDeleteDialogState extends State<ExpenseDeleteDialog> {
           tone: BuddyConfirmBox.toneOf(ConfirmKind.danger),
           art: ExpenseLook.moneyBag,
           artDanger: true,
+          artInside: true,
+          artSize: BuddyConfirmBox.moneyArtSize,
           tight: true,
           title: ExpenseStrings.deleteTitle,
           body: e == null ? null : ExpenseStrings.deleteBody(e.amount, ExpenseRules.shortTitle(e.title)),

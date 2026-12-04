@@ -262,11 +262,12 @@ class StackedActions extends StatelessWidget {
 
 /// The quiet text action under the main button of a sheet or dialog.
 class SheetLinkButton extends StatelessWidget {
-  const SheetLinkButton({super.key, required this.label, required this.onTap, this.tone});
+  const SheetLinkButton({super.key, required this.label, required this.onTap, this.tone, this.muted = false});
 
   final String label;
   final VoidCallback? onTap;
   final ListingTone? tone;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) => Tap3D(
@@ -282,7 +283,7 @@ class SheetLinkButton extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: Ink3D.text(14, FontWeight.w700, onTap == null ? Ink3D.grey : (tone ?? ListingTone.indigo).text, letterSpacing: 0),
+                style: Ink3D.text(14, FontWeight.w700, onTap == null ? Ink3D.grey : (muted ? Ink3D.sub : (tone ?? ListingTone.indigo).text), letterSpacing: 0),
               ),
             ),
           ),

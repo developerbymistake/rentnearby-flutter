@@ -25,15 +25,13 @@ class LockedItemsBanner extends StatelessWidget {
       final plans = kind == ItemKind.event ? 0 : l.plans.locked;
       final events = kind == ItemKind.plan ? 0 : l.events.locked;
       if (l.isUnknown || plans + events == 0) return const SizedBox.shrink();
-      return PlanNoteBox(
+      return PlanLockedBox(
         key: const ValueKey('locked_items_banner'),
         margin: margin,
         text: l.canUpgrade ? ItemLimitStrings.lockedBanner(plans, events) : ItemLimitStrings.lockedBannerOverLimit(plans, events),
-        tone: PlanNoteTone.amber,
-        icon: NoteIcon.lock,
         actions: [
-          if (l.canUpgrade) (ItemLimitStrings.subscribe, LockedItemsSheet.actions.openPlans),
-          (ItemLimitStrings.delete, () => LockedItemsSheet.show(context, kind: kind)),
+          if (l.canUpgrade) (ItemLimitStrings.subscribe, PlanLimitLook.link, LockedItemsSheet.actions.openPlans),
+          (ItemLimitStrings.delete, PlanLimitLook.deleteInk, () => LockedItemsSheet.show(context, kind: kind)),
         ],
       );
     });

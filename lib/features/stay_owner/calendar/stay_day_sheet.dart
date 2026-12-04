@@ -38,6 +38,9 @@ abstract final class StayDaySheet {
       look: OwnerLook.blue,
       title: StayCalendarStrings.dayTitle(d),
       subtitle: sub,
+      largeTitle: true,
+      grip: true,
+      showClose: false,
       child: (ctx) => StayDayBody(
         day: d,
         entries: entries,

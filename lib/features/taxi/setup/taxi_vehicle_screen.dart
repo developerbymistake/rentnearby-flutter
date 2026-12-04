@@ -412,7 +412,6 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   Future<void> _confirmDiscard() async {
     final ok = await showTaxiSetupDialog(
       context,
-      art: ListingArt.clipboard,
       title: 'Discard changes?',
       body: 'Unsaved changes will be lost.',
       cancelLabel: 'Keep Editing',
@@ -797,7 +796,6 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     try {
       send = await showTaxiSetupDialog(
         context,
-        art: ListingArt.clipboard,
         title: TaxiReviewStrings.confirmTitle,
         body: TaxiReviewStrings.confirmBody,
         cancelLabel: TaxiReviewStrings.notNow,
@@ -916,7 +914,6 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
 
   Future<bool?> _askRetry(String body) => showTaxiSetupDialog(
         context,
-        art: ListingArt.camera,
         title: TaxiPhotoStrings.uploadFailedTitle,
         body: body,
         cancelLabel: TaxiPhotoStrings.skip,
@@ -1153,7 +1150,13 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
 
   Widget _header() => Padding(
         padding: DS.insets(l: 18, t: 8, r: 18),
-        child: Align(alignment: Alignment.centerLeft, child: _backButton()),
+        child: Row(children: [
+          _backButton(),
+          if (_flow.length > 1) ...[
+            Gap.h(14),
+            Expanded(child: FlowStepBar(tone: _tone, count: _flow.length, index: _pos, inline: true)),
+          ],
+        ]),
       );
 
   ({String title, String sub}) get _question => switch (_step) {
@@ -1176,7 +1179,6 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
           constraints: const BoxConstraints(maxWidth: FlowLook.maxWidth),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _header(),
-            if (_flow.length > 1) FlowStepBar(tone: _tone, count: _flow.length, index: _pos),
             Expanded(
               child: SingleChildScrollView(
                 padding: EdgeInsets.only(bottom: DS.s(24)),

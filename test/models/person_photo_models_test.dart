@@ -53,8 +53,6 @@ void main() {
   _each('BuddyItem', {...person, 'isNew': true}, (j) => BuddyItem.fromJson(j).photoUrl);
   _each('BuddyItem.person', {...person, 'isNew': true}, (j) => BuddyItem.fromJson(j).person.photoUrl);
   _each('BlockedPerson', person, (j) => BlockedPerson.fromJson(j).photoUrl);
-  _each('JoinedMember', {...person, 'last4': '1234', 'role': 'Viewer', 'isMe': false}, (j) => JoinedMember.fromJson(j).photoUrl);
-  _each('InvitedMember', {...person, 'memberId': 'm1'}, (j) => InvitedMember.fromJson(j).photoUrl);
   _each('TravellerDot', const {'userId': 'u1', 'initial': 'A', 'name': 'Aman'}, (j) => TravellerDot.fromJson(j).photoUrl,
       roundTrip: (j) => TravellerDot.fromJson(j).toJson());
 

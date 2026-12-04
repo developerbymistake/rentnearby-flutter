@@ -16,6 +16,8 @@ abstract final class SearchStrings {
   static const String startEnd = 'Start Date – End Date';
   static String startOnly(String start) => '$start – End Date';
   static const String searchPlaces = 'Search for places...';
+  static const String nothingFoundTitle = 'Nothing found';
+  static const String nothingFoundLine = 'Check the spelling and try again.';
   static const String clearSearch = 'Clear search';
 
   // Place search groups and the "Near <City>" section.

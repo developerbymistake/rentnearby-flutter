@@ -466,7 +466,7 @@ class StayEntryFormState extends State<StayEntryForm> {
     final overlaps = overlapBookings;
     final info = overlaps > 0 ? StayCalendarStrings.alreadyBookings(overlaps) : (overlapBlocked ? StayCalendarStrings.alreadyBlocked : null);
     final entries = c.meter(StayMeterKeys.entries);
-    return Column(
+    return PillFieldOutline(child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SheetCard(children: [
@@ -533,7 +533,7 @@ class StayEntryFormState extends State<StayEntryForm> {
         if (serverLine != null) _error(serverLine!),
         Gap.v(8),
       ],
-    );
+    ));
   }
 
   Widget _meterCard(String label, Meter m, String? offText) {

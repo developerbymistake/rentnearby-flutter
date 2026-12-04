@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
+import 'package:bakhli/features/social/c/chat/chat_criteria.dart';
 import 'package:bakhli/features/social/c/chat/data/social_chat_api.dart';
 import 'package:bakhli/features/social/c/chat/dm_hub_bridge.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
@@ -156,8 +157,26 @@ class FakeChatApi extends SocialChatApi {
     return startResult!;
   }
 
+  /// Every chip / search request; the answer is filtered the way the server filters it.
+  final List<(String, ChatCriteria)> asked = [];
+
   @override
-  Future<BuddyResult<RoomsPage>> rooms(String bucket, {String? cursor}) async => pages[bucket] ?? const BuddyOk(RoomsPage(items: []));
+  Future<BuddyResult<RoomsPage>> rooms(String bucket, {String? cursor, ChatCriteria query = ChatCriteria.none}) async {
+    final result = pages[bucket] ?? const BuddyOk(RoomsPage(items: []));
+    if (query.isNone) return result;
+    asked.add((bucket, query));
+    if (result case BuddyOk(:final value)) {
+      final q = query.q.toLowerCase();
+      bool named(ChatRoomModel r) => bucket == RoomBucket.trips
+          ? r.lock != RoomLock.left && r.title.toLowerCase().contains(q)
+          : (r.peer?.name.toLowerCase().contains(q) ?? false);
+      final items = value.items
+          .where((r) => (!query.unread || r.unread > 0) && (!query.friends || bucket != RoomBucket.people || r.peerIsFriend) && (q.isEmpty || named(r)))
+          .toList();
+      return BuddyOk(RoomsPage(items: items, unread: value.unread));
+    }
+    return result;
+  }
 
   @override
   Future<BuddyResult<ChatUnread>> read(String roomId, int seq) async => const BuddyOk(ChatUnread.zero);

@@ -22,7 +22,7 @@ class StayPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = ListingTone.forest;
+    final tone = ListingTone.indigo;
     final action = OwnerUi.tone;
     const white = Colors.white;
     final from = stay.minPricePerNight;

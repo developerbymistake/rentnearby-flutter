@@ -1,55 +1,9 @@
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/features/jobs/widgets/job_list_card.dart';
 import 'package:bakhli/features/jobs/widgets/jobs_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../golden_support.dart';
-
-Widget _cards() => Column(children: [
-      JobListCard(
-        title: 'Front desk executive for a mountain homestay',
-        roleLabel: 'Reception',
-        experienceTag: '1+ yrs',
-        metaLine: 'Mussoorie, Uttarakhand',
-        salaryLabel: '₹18,000 - 25,000',
-        salaryUnit: '/month',
-        topRightText: '2d ago',
-        trailingChip: 'Full time',
-        accent: JobsUi.tone.accent,
-        accentDark: JobsUi.tone.accentDark,
-        onTap: () {},
-      ),
-      JobListCard(
-        title: 'Cook',
-        roleLabel: 'Kitchen',
-        experienceTag: 'Fresher',
-        metaLine: 'Stay name · 3d ago',
-        salaryLabel: '₹12,000',
-        badgeLabel: 'ACTIVE',
-        accent: JobsUi.tone.accent,
-        accentDark: JobsUi.tone.accentDark,
-        onTap: () {},
-        actions: [
-          JobListCardAction(icon: Icons.visibility_outlined, label: 'View', color: JobsUi.tone.accentDark, onTap: () {}),
-          const JobListCardAction(icon: Icons.close_rounded, label: 'Close', color: DesignColors.error),
-        ],
-      ),
-      JobListCard(
-        title: 'Driver',
-        roleLabel: 'Transport',
-        experienceTag: '3+ yrs',
-        metaLine: 'Closed job',
-        salaryLabel: '₹20,000',
-        salaryUnit: '/month',
-        badgeLabel: 'CLOSED',
-        dimmed: true,
-        accent: JobsUi.tone.accent,
-        accentDark: JobsUi.tone.accentDark,
-        onTap: () {},
-      ),
-      const WideCardSkeleton(),
-    ]);
 
 Widget _chips() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(spacing: 8, children: [
@@ -71,7 +25,7 @@ void main() {
 
   for (final scale in [1.0, 1.3]) {
     final tag = scale == 1.0 ? '1_0' : '1_3';
-    for (final entry in {'job_cards': _cards, 'job_chips': _chips}.entries) {
+    for (final entry in {'job_chips': _chips}.entries) {
       testWidgets('${entry.key} at $scale', (t) async {
         setGoldenView(t, const Size(360, 1100));
         await t.pumpWidget(goldenHost(entry.value(), scale: scale));
@@ -87,7 +41,7 @@ void main() {
 
   for (final w in [300.0, 360.0, 412.0, 560.0]) {
     for (final scale in [1.0, 1.3]) {
-      for (final entry in {'job_cards': _cards, 'job_chips': _chips}.entries) {
+      for (final entry in {'job_chips': _chips}.entries) {
         testWidgets('${entry.key} fits ${w.toInt()}dp at $scale', (t) async {
           setGoldenView(t, Size(w, 1400));
           await t.pumpWidget(goldenHost(

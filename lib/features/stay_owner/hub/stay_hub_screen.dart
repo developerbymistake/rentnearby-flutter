@@ -383,6 +383,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
       builder: (c) => Dialog3D(
         tone: OwnerUi.tone,
         art: ListingArt.warning,
+        artInside: true,
         title: StayHubStrings.deleteTitle,
         body: '${StayHubStrings.deleteBody}${n > 0 ? StayHubStrings.deleteBookings(n) : ''}',
         familyCorner: true,

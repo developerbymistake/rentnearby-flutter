@@ -30,6 +30,7 @@ abstract final class TripDeleteFlow {
     final open = await BuddyConfirmBox.ask(
       context,
       art: BuddyArt.moneyBag,
+      artInside: true,
       title: SharingStrings.settleFirstTitle,
       body: SharingStrings.settleFirstBody,
       cancelLabel: SharingStrings.close,

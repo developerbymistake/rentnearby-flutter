@@ -79,6 +79,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
     final ok = await BuddyConfirmBox.ask(
       context,
       art: BuddyArt.moneyBag,
+      artInside: true,
       title: ViewerStrings.havePaidTitle(row.amount),
       body: ViewerStrings.havePaidBody(_name(row.toUserId)),
       cancelLabel: ViewerStrings.notYet,
@@ -92,6 +93,7 @@ class _FormerShareScreenState extends State<FormerShareScreen> {
     final ok = await BuddyConfirmBox.ask(
       context,
       art: BuddyArt.moneyBag,
+      artInside: true,
       title: ViewerStrings.notPaidTitle,
       body: ViewerStrings.notPaidBody(_name(row.toUserId)),
       cancelLabel: ViewerStrings.keepIt,

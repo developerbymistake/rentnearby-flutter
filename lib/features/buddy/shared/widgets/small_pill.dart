@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../design/design.dart';
 import '../buddy_look.dart';
 
-enum SmallPillKind { white, teal, green, rose, indigo, dangerOutline, off }
+enum SmallPillKind { white, soft, teal, green, rose, indigo, dangerOutline, off }
 
 class SmallPill extends StatelessWidget {
   const SmallPill({super.key, required this.label, required this.onTap, this.kind = SmallPillKind.white, this.busy = false, this.expand = false, this.tall = false});
@@ -28,7 +28,7 @@ class SmallPill extends StatelessWidget {
     final tone = _tone;
     final enabled = onTap != null && !busy && kind != SmallPillKind.off;
     final fg = switch (kind) {
-      SmallPillKind.white => BuddyLook.indigoText,
+      SmallPillKind.white || SmallPillKind.soft => BuddyLook.indigoText,
       SmallPillKind.dangerOutline => BuddyLook.dangerText,
       SmallPillKind.off => BuddyLook.greyText,
       _ => DesignColors.onPrimary,
@@ -40,6 +40,7 @@ class SmallPill extends StatelessWidget {
           borderRadius: DS.circular(h / 2),
           boxShadow: [BoxShadow(color: DesignColors.textStrong.withValues(alpha: Alpha.v18), offset: DS.shadowOffset(const Offset(2, 4)), blurRadius: DS.shadowBlur(8))],
         ),
+      SmallPillKind.soft => BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(h / 2)),
       SmallPillKind.dangerOutline => BoxDecoration(
           color: DesignColors.surface,
           borderRadius: DS.circular(h / 2),

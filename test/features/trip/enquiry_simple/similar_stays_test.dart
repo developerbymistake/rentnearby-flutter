@@ -80,6 +80,9 @@ void main() {
     expect(repo.calls, ['t1|like']);
     expect(find.text(TripStringsEnq.askThese(2)), findsOneWidget);
     expect(find.textContaining(TripStringsEnq.repliesInDay), findsOneWidget);
+    expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNothing);
+    final tick = find.byKey(const ValueKey('similar-tick-a'));
+    expect(t.getRect(tick).right, lessThan(t.getRect(find.text('Stay a')).left), reason: 'tick box leads the row');
     await t.tap(find.text('Stay c'));
     await t.pump();
     expect(find.text(TripStringsEnq.askThese(2)), findsOneWidget, reason: 'never more ticks than free places');

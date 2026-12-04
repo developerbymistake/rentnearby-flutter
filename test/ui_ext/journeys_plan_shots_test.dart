@@ -220,7 +220,7 @@ void main() {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
         await t.pump(const Duration(milliseconds: 600));
         if (name == 'cd_on') {
-          await t.tap(find.text('Replies in app'));
+          await t.tap(find.text('SUV'));
           await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
           await t.pump(const Duration(milliseconds: 600));
         }

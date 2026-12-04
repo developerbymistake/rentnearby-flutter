@@ -155,13 +155,15 @@ void main() {
     expect(find.text(OutingStrings.popular), findsNothing);
   });
 
-  testWidgets('a not Ready city never shows; no match shows the no-city card', (t) async {
+  testWidgets('a not Ready city never shows; no city and no place shows the "Nothing found" card', (t) async {
     await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities)));
     await t.enterText(find.byKey(PlaceSearchPage.fieldKey), 'nainag');
     await t.pump(const Duration(milliseconds: 350));
     expect(find.byKey(PlaceSearchPage.rowKey(closed.cityKey)), findsNothing);
     expect(find.byKey(PlaceSearchPage.noMatchKey), findsOneWidget);
-    expect(find.text(OutingStrings.noCityTitle), findsOneWidget);
+    expect(find.text(SearchStrings.nothingFoundTitle), findsOneWidget);
+    expect(find.text(SearchStrings.nothingFoundLine), findsOneWidget);
+    expect(find.text(OutingStrings.noCityTitle), findsNothing);
   });
 
   testWidgets('loading rows until the catalog answers; failed card with Retry', (t) async {

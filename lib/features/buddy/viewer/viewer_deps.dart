@@ -8,11 +8,8 @@ import '../ledger/data/ledger_api.dart';
 import '../shared/buddy_result.dart';
 import '../shared/strings_shared.dart';
 import '../shared/widgets/buddy_snack.dart';
-import '../sharing/data/trip_members_api.dart';
 
 abstract final class ViewerDeps {
-  static TripMembersApi get members => Get.isRegistered<TripMembersApi>() ? Get.find<TripMembersApi>() : const TripMembersApi();
-
   static LedgerApi get ledger => Get.isRegistered<LedgerApi>() ? Get.find<LedgerApi>() : const LedgerApi();
 
   static ExpensesApi get expenses => Get.isRegistered<ExpensesApi>() ? Get.find<ExpensesApi>() : const ExpensesApi();
