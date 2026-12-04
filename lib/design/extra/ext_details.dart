@@ -87,8 +87,8 @@ abstract final class DetailLook {
 
   static ListingPalette paletteOf(ListingTone t) {
     if (identical(t, ListingTone.coral)) return ListingPalette.coral;
-    if (identical(t, ListingTone.indigo)) return ListingPalette.indigo;
-    return ListingPalette.forest;
+    if (identical(t, ListingTone.forest)) return ListingPalette.forest;
+    return ListingPalette.indigo;
   }
 
   static Color get secondary => DesignColors.textSecondaryHigh;
@@ -358,6 +358,7 @@ class DetailTitleCard extends StatelessWidget {
     this.was,
     this.chip,
     this.place,
+    this.showArt = true,
   });
 
   final ListingTone tone;
@@ -370,6 +371,7 @@ class DetailTitleCard extends StatelessWidget {
   final String? was;
   final String? chip;
   final String? place;
+  final bool showArt;
 
   static const double topRoom = 26;
   static const double priceShare = 0.45;
@@ -458,7 +460,7 @@ class DetailTitleCard extends StatelessWidget {
               },
             ),
           ),
-          Positioned(
+          if (showArt) Positioned(
             right: DS.s(12),
             top: DS.s(-30),
             child: const ExcludeSemantics(
@@ -804,7 +806,7 @@ class DetailAboutCard extends StatelessWidget {
     width: double.infinity,
     margin: DS.sym(h: 18),
     padding: DS.insets(l: 18, t: 16, r: 18, b: 16),
-    decoration: DetailLook.calmCard(DetailLook.paletteOf(tone ?? ListingTone.forest)),
+    decoration: DetailLook.calmCard(DetailLook.paletteOf(tone ?? ListingTone.indigo)),
     child: Text(text, style: DetailLook.calmText(14, FontWeight.w400, Ink3D.sub, height: 1.6)),
   );
 }
@@ -959,7 +961,7 @@ class GettingThereHeader extends StatelessWidget {
     return Container(
       margin: DS.sym(h: 18),
       padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
-      decoration: DetailLook.calmCard(ListingPalette.forest),
+      decoration: DetailLook.calmCard(DetailLook.paletteOf(tone)),
       child: Row(
         children: [
           const ExcludeSemantics(child: Art3D(asset: ListingArt.taxi, size: 52)),
@@ -1021,7 +1023,7 @@ class GettingThereNote extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(16), DS.s(18), 0),
       constraints: BoxConstraints(minHeight: DS.s(112)),
       padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
-      decoration: DetailLook.calmCard(ListingPalette.forest),
+      decoration: DetailLook.calmCard(DetailLook.paletteOf(tone)),
       child: Row(
         children: [
           ExcludeSemantics(child: Art3D(asset: art, size: 52)),

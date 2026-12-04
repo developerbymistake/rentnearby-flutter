@@ -5,7 +5,6 @@ import '../config/notification_types.dart';
 import '../features/buddy/buddy_live.dart';
 import '../features/owner_core/session/owner_session_hooks.dart';
 import '../features/stay/enquiries/stay_enquiries_controller.dart';
-import '../features/taxi/journeys/journeys_controller.dart';
 import '../features/taxi/leads/trip_leads_controller.dart';
 import '../features/taxi/requests/controllers/driver_bookings_controller.dart';
 import '../features/taxi/requests/controllers/driver_rating_controller.dart';
@@ -31,11 +30,7 @@ class TripPushSync {
     OutingRouteNames.myOutings,
     AppRoutes.stayEnquiries,
     AppRoutes.tripLeads,
-    AppRoutes.myJourneys,
-    AppRoutes.savedJourney,
   };
-
-  static const _journeyRoutes = {AppRoutes.myJourneys, AppRoutes.savedJourney};
 
   static const _taxiRoutes = {AppRoutes.tripTaxiStatus, OutingRouteNames.page};
 
@@ -52,7 +47,6 @@ class TripPushSync {
   static bool _driver = false;
   static bool _driverReady = false;
   static bool _driverRating = false;
-  static bool _journeys = false;
   static bool _taxi = false;
   static bool _enquiries = false;
   static String? _focusRoute;
@@ -71,7 +65,6 @@ class TripPushSync {
     final trip = taxi || isTripType(type) || _tripRoutes.contains(actionRoute);
     if (!driver && !trip) return;
     if (trip) {
-      if ((type?.startsWith('Journey') ?? false) || _journeyRoutes.contains(actionRoute)) _journeys = true;
       _markTaxi(taxi || _taxiRoutes.contains(actionRoute));
     }
     _debounce?.cancel();
@@ -80,7 +73,6 @@ class TripPushSync {
 
   static void refreshNow(String route, {String? enquiryId}) {
     _markDriver(null, route);
-    if (_journeyRoutes.contains(route)) _journeys = true;
     _markTaxi(_taxiRoutes.contains(route));
     if (enquiryId != null && enquiryId.isNotEmpty) {
       _focusRoute = route;
@@ -138,8 +130,6 @@ class TripPushSync {
 
   static void _run() {
     _debounce = null;
-    final journeys = _journeys;
-    _journeys = false;
     final taxi = _taxi;
     final enquiries = _enquiries;
     _taxi = false;
@@ -156,7 +146,7 @@ class TripPushSync {
     _driverRating = false;
     if (driver) _refreshDriver(ready: driverReady, rating: driverRating);
     if (driver || enquiries) unawaited(OwnerSessionHooks.refreshHome());
-    if (!journeys && !taxi && !enquiries) return;
+    if (!taxi && !enquiries) return;
     final route = Get.currentRoute;
     if (Get.isRegistered<StayEnquiriesController>()) {
       final c = Get.find<StayEnquiriesController>();
@@ -192,8 +182,5 @@ class TripPushSync {
     }
     if (taxi) TripTaxiRequestController.onTaxiPushIfRegistered();
     MyOutingsController.maybe?.reloadAll();
-    if (Get.isRegistered<JourneysController>() && (journeys || _journeyRoutes.contains(route))) {
-      Get.find<JourneysController>().load(force: true);
-    }
   }
 }

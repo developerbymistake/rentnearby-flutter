@@ -18,6 +18,19 @@ class MoneyHero extends StatelessWidget {
   static BorderRadius get cellRadius =>
       DS.br(CardRadius.card);
 
+  static Widget cell((String, String) c) => Container(
+        padding: DS.sym(h: 12, v: 8),
+        decoration: BoxDecoration(color: DesignColors.surface.withValues(alpha: Alpha.v22), borderRadius: cellRadius),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+            Text(c.$2, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w600, DesignColors.onPrimary, letterSpacing: 0)),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final shadow = [Shadow(color: DesignColors.textStrong.withValues(alpha: Alpha.v22), offset: DS.shadowOffset(const Offset(0, 1)), blurRadius: DS.shadowBlur(3))];
@@ -45,20 +58,7 @@ class MoneyHero extends StatelessWidget {
               children: [
                 for (var i = 0; i < cells.length; i++) ...[
                   if (i > 0) Gap.h(10),
-                  Expanded(
-                    child: Container(
-                      padding: DS.sym(h: 12, v: 8),
-                      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: cellRadius),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(cells[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
-                          Text(cells[i].$2, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w600, BuddyLook.subText, letterSpacing: 0)),
-                        ],
-                      ),
-                    ),
-                  ),
+                  Expanded(child: cell(cells[i])),
                 ],
               ],
             ),

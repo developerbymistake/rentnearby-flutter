@@ -6,11 +6,9 @@ import 'package:bakhli/design/extra/ext_journeys.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:bakhli/design/extra/ways_kit.dart';
 import '../../../models/place_result_model.dart';
-import '../../../navigation/traveller_gate.dart';
 import '../../../widgets/listing_contact_actions.dart';
 import '../../trip/trip_strings_final_aa.dart';
-import '../journeys/journey_models.dart';
-import '../journeys/journeys_controller.dart';
+import 'change_driver_sheet.dart';
 import 'destination_section.dart';
 import 'widgets/journey_driver_card.dart';
 import 'models/taxi_ways_models.dart';
@@ -38,7 +36,7 @@ class TaxiWaysFeedScreen extends StatefulWidget {
 class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     with TickerProviderStateMixin {
   static const double _maxWidth = 720;
-  static final Color _page = ListingPalette.coral.page;
+  static const Color _page = DesignColors.scaffold;
 
   final _scroll = ScrollController();
   final _scrolled = ValueNotifier<bool>(false);
@@ -97,7 +95,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         tag: _tag,
       );
       _c = c;
-      if (TravellerGate.allowed) JourneysController.ensure().load();
     }
   }
 
@@ -127,6 +124,58 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     );
   }
 
+  Widget _back() => Tap3D(
+        key: FlowHeader.backKey,
+        onTap: () => Get.back(),
+        label: MaterialLocalizations.of(context).backButtonTooltip,
+        exclude: true,
+        child: Container(
+          width: HeaderButton3D.size,
+          height: HeaderButton3D.size,
+          decoration: const BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle),
+          child: Icon(Icons.chevron_left_rounded, size: HeaderButton3D.art, color: DesignColors.brandNavy),
+        ),
+      );
+
+  Widget _hero(BuildContext context, {List<Widget> children = const []}) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Container(
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + DS.s(8), bottom: DS.s(14)),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [DesignColors.brandRoyal, DesignColors.brandNavy]),
+            borderRadius: DS.br(const BorderRadius.vertical(bottom: Radius.circular(28))),
+          ),
+          child: _centred(
+            Padding(
+              padding: DS.sym(h: 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      _back(),
+                      Gap.h(12),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(TaxiWaysStrings.title, maxLines: 1, style: Ink3D.text(24, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  ...children,
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final c = _c;
@@ -135,17 +184,12 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         backgroundColor: _page,
         body: Column(
           children: [
-            WaysTopBar(
-              animation: WaysKit.topBar(_ac),
-              child: Padding(
-                padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-                child: TopBar3D(tone: ListingTone.coral, title: TaxiWaysStrings.title, onBack: () => Get.back()),
-              ),
-            ),
+            WaysTopBar(animation: WaysKit.topBar(_ac), child: _hero(context)),
             Expanded(
               child: ListView(
                 children: [
                   JourneyEmpty3D(
+                    tone: ListingTone.indigo,
                     art: ListingArt.compass,
                     title: TaxiWaysStrings.noWays,
                     body: TripStringsA6.waysGoneBody,
@@ -164,7 +208,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
       body: Stack(
         children: [
           RefreshIndicator(
-            color: ListingPalette.coral.text,
+            color: ListingPalette.indigo.text,
             onRefresh: c.pullRefresh,
             child: CustomScrollView(
               controller: _scroll,
@@ -207,87 +251,38 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     builder: (_, scrolled, _) => IgnorePointer(
       child: Container(
         height: scrolled ? MediaQuery.paddingOf(context).top : 0,
-        color: _page,
+        color: DesignColors.brandNavy,
       ),
     ),
   );
 
   Widget _header(BuildContext context, TaxiWaysController c) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Padding(
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: DS.gv(4)),
-        child: _centred(
-          Obx(() {
-            final r = c.result.value;
-            final from = c.from.value.name.isNotEmpty ? c.from.value.name : (r?.from.name ?? '');
-            final to = r != null && r.to.name.isNotEmpty ? r.to.name : c.to.value.name;
-            return TopBar3D(
-              tone: ListingTone.coral,
-              title: TaxiWaysStrings.title,
-              subtitle: from.isEmpty || to.isEmpty ? '' : TaxiWaysStrings.subtitle(from, to),
-              onBack: () => Get.back(),
-              trailing: TravellerGate.allowed ? _journeysButton() : null,
-              bottom: Padding(
-                padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      spacing: DS.gh(8),
-                      runSpacing: DS.gv(8),
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [_dateChip(context, c), _peopleStepper(c)],
-                    ),
-                    if (c.lockedDate)
-                      Padding(
-                        padding: EdgeInsets.only(top: DS.gv(6), left: DS.s(4)),
-                        child: Text(
-                          TripStringsMcbA2.travelDayOfTrip,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Ink3D.text(11, FontWeight.w400, Ink3D.sub, letterSpacing: 0),
-                        ),
-                      ),
-                    Gap.v(12),
-                    _routeCard(c),
-                  ],
-                ),
+    return Obx(
+      () => _hero(
+        context,
+        children: [
+          Gap.v(12),
+          _routeCard(c),
+          Gap.v(10),
+          Wrap(
+            spacing: DS.gh(8),
+            runSpacing: DS.gv(8),
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [_dateChip(context, c), _peopleStepper(c)],
+          ),
+          if (c.lockedDate)
+            Padding(
+              padding: EdgeInsets.only(top: DS.gv(6), left: DS.s(4)),
+              child: Text(
+                TripStringsMcbA2.travelDayOfTrip,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Ink3D.text(11, FontWeight.w400, DesignColors.onPrimary, letterSpacing: 0),
               ),
-            );
-          }),
-        ),
+            ),
+        ],
       ),
     );
-  }
-
-  Widget _journeysButton() {
-    final j = JourneysController.ensure();
-    return Obx(() {
-      final alert = j.journeys.any(
-        (e) => e.status == JourneyStatus.driverUnavailable,
-      );
-      return Tooltip(
-        message: TaxiWaysStrings.myJourneys,
-        child: RoundIconButton3D(
-          asset: TravelIcon.note,
-          onTap: () => TaxiWaysNavigation.openMyJourneys(),
-          semanticsLabel: TaxiWaysStrings.myJourneys,
-          scaled: false,
-          badge: alert
-              ? Container(
-                  width: DS.s(12),
-                  height: DS.s(12),
-                  decoration: BoxDecoration(
-                    color: WaysTokens.confirmEnd,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: DesignColors.surface, width: 1.5),
-                  ),
-                )
-              : null,
-        ),
-      );
-    });
   }
 
   Widget _pill({required Widget child, VoidCallback? onTap}) => DecoratedBox(
@@ -324,7 +319,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
                 ? Icon(
                     Icons.lock_rounded,
                     size: DS.s(14),
-                    color: ListingTone.coral.text,
+                    color: ListingTone.indigo.text,
                   )
                 : const TravelIcon(TravelIcon.calendar, size: 18),
             SizedBox(width: DS.s(6)),
@@ -361,7 +356,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
       initial: c.date.value,
       first: TaxiWaysController.firstDate(),
       last: TaxiWaysController.lastDate(),
-      tone: KitTone.taxi,
+      tone: KitTone.brand,
     );
     if (picked != null) c.setDate(picked);
   }
@@ -395,7 +390,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
           icon,
           size: DS.s(18),
           color: enabled
-              ? ListingTone.coral.text
+              ? ListingTone.indigo.text
               : Ink3D.hint,
         ),
       ),
@@ -427,8 +422,9 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         ? r.to.name
         : c.to.value.name;
     final locked = c.lockedEnds;
-    Widget end(String label, String name, CrossAxisAlignment align) => Column(
-      crossAxisAlignment: align,
+    Widget end(String label, String name) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -460,12 +456,19 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
           name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: FitnessAppTheme.title.copyWith(
-            fontSize: DS.f(14),
-            color: ListingPalette.coral.text,
-          ),
+          style: FitnessAppTheme.title.copyWith(fontSize: DS.f(16), color: DesignColors.textStrong),
         ),
       ],
+    );
+    Widget dot(bool filled) => Container(
+      width: DS.s(12),
+      height: DS.s(12),
+      margin: EdgeInsets.only(right: DS.s(12)),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: filled ? DesignColors.brandRoyal : DesignColors.surface,
+        border: Border.all(color: DesignColors.brandRoyal, width: DS.s(3)),
+      ),
     );
     final fromLabel = c.fromMyLocation.value
         ? TaxiWaysStrings.fromMyLocationLabel
@@ -482,28 +485,9 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: end(fromLabel, fromName, CrossAxisAlignment.start),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: DS.s(8)),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  size: DS.s(18),
-                  color: PickKit.taxi,
-                ),
-              ),
-              Expanded(
-                child: end(
-                  TaxiWaysStrings.toLabel,
-                  toName,
-                  CrossAxisAlignment.end,
-                ),
-              ),
-            ],
-          ),
+          Row(children: [dot(false), Expanded(child: end(fromLabel, fromName))]),
+          Container(height: DS.s(1), margin: DS.insets(l: 24, t: 6, b: 6), color: ListingPalette.indigo.line),
+          Row(children: [dot(true), Expanded(child: end(TaxiWaysStrings.toLabel, toName))]),
           if (locked && day != null) ...[
             Gap.v(8),
             Container(
@@ -524,7 +508,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
                       style: FitnessAppTheme.caption.copyWith(
                         fontSize: DS.f(11.5),
                         fontWeight: FontWeight.w600,
-                        color: ListingPalette.coral.text,
+                        color: ListingPalette.indigo.text,
                       ),
                     ),
                   ),
@@ -543,6 +527,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     if (r == null) {
       if (c.isLoading.value) return _skeleton();
       final empty = JourneyEmpty3D(
+        tone: ListingTone.indigo,
         artSize: MediaQuery.sizeOf(context).height < 700 ? 56 : null,
         compact: MediaQuery.sizeOf(context).height < 700,
         art: c.isOffline.value ? ListingArt.worldMap : ListingArt.taxi,
@@ -569,15 +554,23 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
       children.add(
         LinearProgressIndicator(
           minHeight: 2,
-          color: ListingPalette.coral.text,
+          color: ListingPalette.indigo.text,
           backgroundColor: Colors.transparent,
         ),
       );
     }
     if (c.isOffline.value) children.add(_offlineBanner());
-    final planOnly = r.hasWays && r.allTheWay.isEmpty && r.plans.isNotEmpty;
-    final fares = DisclaimerBanner(text: '${TaxiWaysStrings.faresNote} ${TaxiWaysStrings.payLine}', margin: _bannerMargin);
-    if (r.hasWays && !planOnly) children.add(_enter(fares));
+    if (r.allTheWay.isEmpty && r.plans.isNotEmpty) {
+      children.add(
+        _enter(
+          DisclaimerBanner(
+            art: ListingArt.taxi,
+            margin: _bannerMargin,
+            text: r.plans.first.legs.length >= 3 ? TaxiWaysStrings.noDirect3 : TaxiWaysStrings.noDirect2,
+          ),
+        ),
+      );
+    }
     if (rows.length > 1) {
       children.add(
         _enter(
@@ -601,6 +594,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
       children.add(
         _enter(
           JourneyEmpty3D(
+            tone: ListingTone.indigo,
             art: ListingArt.compass,
             compact: true,
             title: TaxiWaysStrings.noWays,
@@ -611,22 +605,9 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         ),
       );
     } else {
-      if (r.allTheWay.isEmpty && r.plans.isNotEmpty) {
-        children.add(
-          _enter(
-            DisclaimerBanner(
-              art: ListingArt.taxi,
-              margin: _bannerMargin,
-              text: r.plans.first.legs.length >= 3
-                  ? TaxiWaysStrings.noDirect3
-                  : TaxiWaysStrings.noDirect2,
-            ),
-          ),
-        );
-      }
       children.addAll(_rows(context, c, r, rows, sort));
-      if (planOnly) children.add(_enter(fares));
     }
+    if (r.hasWays) children.add(_enter(_foot('${TaxiWaysStrings.faresNote} ${TaxiWaysStrings.payLine}', center: true)));
     if (!c.inTrip) {
       children.add(Gap.v(8));
       children.add(
@@ -727,20 +708,17 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     final out = <Widget>[];
     var lastCars = 0;
     var bestShown = false;
-    var noteShown = false;
-    final canUse = c.inTrip;
     final people = c.people.value;
-    var driverIndex = 0;
     final hasOnTheWay = rows.any((e) => e is WayDriver && e.isOnTheWay);
     var onTheWayShown = false;
     if (hasOnTheWay && rows.first is WayDriver) {
-      out.add(_enter(TitleRow3D(title: TaxiWaysStrings.directHeader, tone: ListingTone.coral)));
+      out.add(_enter(TitleRow3D(title: TaxiWaysStrings.directHeader, tone: ListingTone.indigo)));
     }
     for (final row in rows) {
       if (row is WayDriver && row.isOnTheWay && !onTheWayShown) {
         onTheWayShown = true;
         lastCars = 0;
-        out.add(_enter(TitleRow3D(title: TaxiWaysStrings.onTheWayHeader, subtitle: TaxiWaysStrings.onTheWayBody, tone: ListingTone.coral)));
+        out.add(_enter(TitleRow3D(title: TaxiWaysStrings.onTheWayHeader, subtitle: TaxiWaysStrings.onTheWayBody, tone: ListingTone.indigo)));
       }
       final cars = rowCars(row, people);
       if (sort == WaysSort.fewestCars && lastCars != 0 && cars != lastCars) {
@@ -753,9 +731,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
         if (reason != null) bestShown = true;
       }
       if (row is WayDriver) {
-        final tone = ListingTone.list(ListingTone.coral, driverIndex++);
         WayDriverRow build() => WayDriverRow(
-          tone: tone,
           key: ValueKey('d-${row.taxiId}'),
           driver: row,
           people: people,
@@ -764,31 +740,40 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
           onCall: row.hasContact
               ? () => JourneyDriverCard.call(row)
               : () => ListingContactActions.call(context, kind: ListingKind.taxi, id: row.taxiId),
+          onWhatsApp: row.whatsApp != null ? () => JourneyDriverCard.whatsApp(row) : null,
           callBusy: ListingContactActions.isBusy(ListingKind.taxi, row.taxiId),
-          onUse: canUse ? () => _useDriver(context, c, r, row) : null,
-          useBusy: c.busyPlans.isNotEmpty,
         );
         out.add(_enter(Obx(build)));
       } else if (row is WayPlan) {
         out.add(
           _enter(
-            WayPlanRibbonCard(
-              key: ValueKey('p-${row.planKey}'),
-              plan: row,
-              planIndex: r.plans.indexOf(row),
-              bestReason: reason,
-              onOpen: () => TaxiWaysNavigation.openPlan(c.openArgs(row)),
-              onUse: canUse
-                  ? () => c.actions.useForTrip(row, context: context)
-                  : null,
-              useBusy: c.busyPlans.contains(row.planKey),
-              useNote: canUse && !noteShown && (noteShown = true),
+            Obx(
+              () => WayPlanRibbonCard(
+                key: ValueKey('p-${row.planKey}'),
+                plan: row,
+                planIndex: r.plans.indexOf(row),
+                bestReason: reason,
+                chosen: Map<int, WayDriver>.from(c.chosenOf(row.planKey)),
+                people: people,
+                onChangeDriver: (leg) => _changeDriver(context, c, row, leg),
+                onOpen: () => TaxiWaysNavigation.openPlan(c.openArgs(row)),
+              ),
             ),
           ),
         );
       }
     }
     return out;
+  }
+
+  Future<void> _changeDriver(BuildContext context, TaxiWaysController c, WayPlan plan, WayLeg leg) async {
+    final picked = await ChangeDriverSheet.show(
+      context,
+      leg: leg,
+      people: c.people.value,
+      current: c.chosenFor(plan.planKey, leg.index) ?? leg.driverFor(null),
+    );
+    if (picked != null) c.choose(plan.planKey, leg.index, picked);
   }
 
   Widget _groupHeader(TaxiWaysResult r, int cars, int people) {
@@ -815,7 +800,7 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
           );
       }
     }
-    return TitleRow3D(title: TaxiWaysStrings.orInCars(cars), subtitle: sub, tone: ListingTone.coral);
+    return TitleRow3D(title: TaxiWaysStrings.orInCars(cars), subtitle: sub, tone: ListingTone.indigo);
   }
 
   List<WayDriver> _companions(TaxiWaysResult r, WayDriver first) {
@@ -829,13 +814,6 @@ class _TaxiWaysFeedScreenState extends State<TaxiWaysFeedScreen>
     ...list.where((d) => d.basedHere),
     ...list.where((d) => !d.basedHere),
   ];
-
-  Future<void> _useDriver(
-    BuildContext context,
-    TaxiWaysController c,
-    TaxiWaysResult r,
-    WayDriver d,
-  ) => c.actions.useForTrip(c.singlePlan(_companions(r, d)), context: context);
 
   void _openDriver(TaxiWaysController c, TaxiWaysResult r, WayDriver d) {
     final plan = c.singlePlan(_companions(r, d));

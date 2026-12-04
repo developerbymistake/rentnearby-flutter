@@ -34,7 +34,7 @@ void main() {
         _Who.unknown => auth.signIn(role: 'SOMETHING_NEW'),
       };
 
-  test('travellerOnly is exactly the trip pages, the buddy pages, the two journey pages, the social pages, the outing pages and the seven Explore / People pages', () {
+  test('travellerOnly is exactly the trip pages, the buddy pages, the social pages, the outing pages and the seven Explore / People pages', () {
     const social = {
       AppRoutes.settings,
       AppRoutes.notificationSettings,
@@ -47,8 +47,6 @@ void main() {
     final want = {
       for (final p in tripPages) p.name,
       for (final p in buddyPages) p.name,
-      AppRoutes.myJourneys,
-      AppRoutes.savedJourney,
       ...social,
       ...OutingRouteNames.travellerOnly,
       ...ExploreRouteNames.travellerOnly,

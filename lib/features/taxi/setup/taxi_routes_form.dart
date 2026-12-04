@@ -417,21 +417,6 @@ class TaxiRouteFormCard extends StatelessWidget {
   final ListingTone tone;
   final bool flat;
 
-  Widget _placeField(BuildContext context, {required String label, required bool first, required TaxiRoutePlace? place, required bool ring, required bool isFrom}) {
-    final field = PillPickerField(
-      tone: tone,
-      label: label,
-      value: place?.name,
-      sublabel: place?.label,
-      hint: TaxiRouteStrings.chooseCity,
-      helperText: place != null && place.cityKey == null ? TaxiRouteStrings.otherPlaceNote : null,
-      errorRing: ring,
-      trailing: Image.asset(ListingArt.pushpin, width: DS.s(26), height: DS.s(26)),
-      onTap: () => controller.pickPlace(context, isFrom),
-    );
-    return first ? field : Padding(padding: EdgeInsets.only(top: DS.gv(14)), child: field);
-  }
-
   // Onboarding page of the approved mock: label above each control.
   Widget _onboardingFields(BuildContext context, TaxiRoutesFormController c) {
     List<Widget> place(String label, TaxiRoutePlace? p, TaxiRouteRing ring, bool isFrom) => [
@@ -478,39 +463,14 @@ class TaxiRouteFormCard extends StatelessWidget {
                   ? TaxiSetupStrings.editRoute
                   : TaxiSetupStrings.newRoute;
           if (flat) return KeyedSubtree(key: c.formKey, child: _onboardingFields(context, c));
-          final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _placeField(context, label: 'From *', first: true, place: c.from, ring: c.ring == TaxiRouteRing.from, isFrom: true),
-              _placeField(context, label: 'To *', first: false, place: c.to, ring: c.ring == TaxiRouteRing.to, isFrom: false),
-              PillField(
-                tone: tone,
-                label: 'Fare (₹) *',
-                firstLabel: false,
-                controller: c.fareCtrl,
-                focusNode: c.fareFocusNode,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
-                prefixText: '₹',
-                hint: 'e.g. 4500',
-                errorRing: c.ring == TaxiRouteRing.fare,
-                onChanged: (_) => c.onFareChanged(),
-              ),
-              const FieldLabel('Trip *'),
-              SegmentPills(
-                tone: tone,
-                labels: [for (final t in TaxiOptionSets.tripTypes) t.label],
-                selected: c.tripType == null ? null : TaxiOptionSets.tripTypes.indexWhere((t) => t.value == c.tripType),
-                errorRing: c.ring == TaxiRouteRing.trip,
-                onTap: c.pickTrip,
-              ),
-            ]);
-          return FormSectionCard(
+          return PlainCard(
             key: c.formKey,
-            tone: tone,
-            art: ListingArt.compass,
-            artSide: FormArtSide.right,
-            title: TaxiSetupStrings.routeNumber(number),
-            hint: hint,
-            child: fields,
+            padding: DS.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Semantics(header: true, child: Text(TaxiSetupStrings.routeNumber(number), style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+              Padding(padding: DS.insets(t: 2, b: 12), child: Text(hint, style: FieldMessage.helperStyle)),
+              _onboardingFields(context, c),
+            ]),
           );
         },
       );

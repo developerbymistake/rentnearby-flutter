@@ -103,8 +103,8 @@ class _SheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TripSheetFrame(
-        tone: ListingTone.forest,
-        art: ListingArt.roundPushpin,
+        tone: ListingTone.indigo,
+        large: true,
         size: SheetSize.list,
         title: title ?? TripStringsEnq.similarTitle,
         description: TripStringsEnq.similarSub,
@@ -215,6 +215,14 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
         if (s.repliesFast) TripStringsEnq.repliesInDay,
       ].whereType<String>().where((t) => t.trim().isNotEmpty).join(' · ');
 
+  static const _rowPalette = ModulePalette(
+    accent: DesignColors.brandRoyal,
+    accentDark: DesignColors.brandNavy,
+    accentLight: DesignColors.brandButton,
+    surface: DesignColors.brandTint,
+    gradient: DesignGradients.brand,
+  );
+
   Widget _row(SimilarStay s, ListingTone tone) {
     final on = _ticked.contains(s.id);
     final price = s.pricePerNight;
@@ -229,7 +237,7 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
         caption: '',
         value: price == null ? '' : BrowseItem.inr(price),
         unit: price == null ? '' : TripStringsRc.perNight,
-        palette: ModulePalette.stays,
+        palette: _rowPalette,
         placeholderIcon: Icons.festival_rounded,
         elevated: true,
         onTap: () => _toggle(s),
@@ -253,7 +261,7 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
 
   @override
   Widget build(BuildContext context) {
-    final tone = ListingTone.forest;
+    final tone = ListingTone.indigo;
     final data = _data;
     final head = widget.sheet
         ? <Widget>[]

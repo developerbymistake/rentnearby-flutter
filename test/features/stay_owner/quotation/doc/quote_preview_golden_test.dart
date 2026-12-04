@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('Q6 preview page golden', (t) async {
     await frame(t, FakeEngine()..previewPages = [_page()]);
-    expect(find.byType(RawImage), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is RawImage && w.fit == BoxFit.fill), findsOneWidget);
     await expectLater(find.byKey(_root), matchesGoldenFile('goldens/quote_preview_page.png'));
   });
 

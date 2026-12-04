@@ -333,6 +333,7 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
   Widget build(BuildContext context) => CreateFlowScaffold(
         tone: OutingLook.tone(widget.kind),
         title: OutingStrings.inviteFriends,
+        largeHeader: true,
         body: _body(),
         footer: _load == _Load.ready ? _footer() : const SizedBox.shrink(),
       );

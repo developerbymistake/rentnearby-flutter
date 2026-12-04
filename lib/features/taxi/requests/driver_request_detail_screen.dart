@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/taxi_status_look.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/app_toast.dart';
 import '../../../utils/contact_launcher.dart';
+import '../../taxi_driver/widgets/taxi_page.dart';
 import '../../taxi_driver/strings/taxi_work_strings.dart';
 import '../../taxi_driver/taxi_driver_deps.dart';
 import '../../trip/trip_strings_taxi_driver.dart';
@@ -180,30 +180,16 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
-      body: Obx(() {
-        final o = _c.offer(_id);
-        _syncTicker(o);
-        final content = o == null ? _loading() : _content(o);
-        return Column(
+    return Obx(() {
+      final o = _c.offer(_id);
+      _syncTicker(o);
+      final content = o == null ? _loading() : _content(o);
+      return TaxiPlainPage(
+        title: o == null ? _S.titleRinging : _titleOf(o),
+        subtitle: o != null && o.pickupName.isNotEmpty ? TripStringsTaxiDriver.pickupCity(o.pickupName) : null,
+        onBack: _back,
+        child: Column(
           children: [
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: ModuleHeader(
-                title: o == null ? _S.titleRinging : _titleOf(o),
-                subtitle: o != null && o.pickupName.isNotEmpty ? TripStringsTaxiDriver.pickupCity(o.pickupName) : null,
-                titleStyle: TripCustomizeLook.headerTitle,
-                subtitleWidget: o != null && o.pickupName.isNotEmpty
-                    ? Text(TripStringsTaxiDriver.pickupCity(o.pickupName), maxLines: 1, overflow: TextOverflow.ellipsis, style: TripCustomizeLook.headerSubtitle)
-                    : null,
-                autoHeight: true,
-                compact: true,
-                tone: KitTone.taxiDriver,
-                gradient: ListingTone.coral.gradient,
-                onBack: _back,
-              ),
-            ),
             Expanded(
               child: Align(
                 alignment: Alignment.topCenter,
@@ -218,9 +204,9 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
             ),
             if (content.bar.isNotEmpty) TaxiBottomBar(children: content.bar),
           ],
-        );
-      }),
-    );
+        ),
+      );
+    });
   }
 
   static String _titleOf(DriverOffer o) => switch (o.state) {
@@ -248,16 +234,20 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
     if (failed) {
       return (
         content: [
-          const TaxiStatusHero(art: ListingArt.warning, title: TaxiWorkStrings.loadThisFailed, titleSize: 20),
-          Gap.v(16),
-          WhitePillButton(key: const ValueKey('request_retry'), tone: ListingTone.coral, label: TaxiWorkStrings.tryAgain, onTap: () => _c.loadOffer(_id)),
+          TaxiStateCircle(
+            art: ListingArt.warning,
+            title: TaxiWorkStrings.loadThisFailed,
+            action: TaxiWorkStrings.tryAgain,
+            actionKey: const ValueKey('request_retry'),
+            onAction: () => _c.loadOffer(_id),
+          ),
         ],
         bar: const [],
       );
     }
     return (
       content: [
-        const TaxiStatusHero(art: ListingArt.taxi, title: _S.loading, titleSize: 20),
+        const TaxiStateCircle(art: ListingArt.taxi, title: _S.loading),
         Gap.v(16),
         const Center(child: CircularProgressIndicator(color: DesignColors.primary)),
       ],
@@ -274,9 +264,9 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
     return (
       content: [
         if (state == OfferState.selected && !showConflict)
-          ValueListenableBuilder<int>(valueListenable: _ticks, builder: (context, _, _) => _Hero(offer: o, line: _heroLine(o), chip: null))
+          ValueListenableBuilder<int>(valueListenable: _ticks, builder: (context, _, _) => _Hero(offer: o, line: _heroLine(o), lineInk: _lineInk(o), chip: null))
         else
-          _Hero(offer: o, line: showConflict ? null : _heroLine(o), chip: live ? null : _chipOf(o)),
+          _Hero(offer: o, line: showConflict ? null : _heroLine(o), lineInk: _lineInk(o), chip: live ? null : _chipOf(o)),
         if (showConflict) ...[Gap.v(20), _ConflictBanner(from: conflict.from, to: conflict.to)],
         if (state == OfferState.accepted || state == OfferState.selected) ..._manualLine(o),
         if (_error != null) ...[
@@ -300,6 +290,8 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
     return [Gap.v(16), _AmberLine(key: const ValueKey('request_manual_trip'), text: TaxiWorkStrings.manualTrips(days))];
   }
 
+  static Color _lineInk(DriverOffer o) => o.state == OfferState.selected ? TaxiTagInk.amber : TaxiTagInk.blue;
+
   String? _heroLine(DriverOffer o) => switch (o.state) {
         OfferState.ringing => o.trip?.name,
         OfferState.accepted => TaxiWorkStrings.waitingNote,
@@ -319,7 +311,7 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
   List<Widget> _bar(DriverOffer o, {required bool hasConflict}) {
     final decline = WhitePillButton(
       key: const ValueKey('request_decline'),
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       label: TaxiWorkStrings.decline,
       enabled: !_c.isBusy(DriverRequestAction.decline, _id),
       onTap: _decline,
@@ -329,14 +321,13 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
         ? null
         : GradientPillButton(
             key: const ValueKey('request_call'),
-            tone: ListingTone.coral,
+            tone: ListingTone.indigo,
             label: TaxiWorkStrings.callTraveller,
-            shadows: TaxiStatusLook.redPill,
             onTap: () => _call(phone),
           );
     final withdraw = WhitePillButton(
       key: const ValueKey('request_withdraw'),
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       label: TaxiWorkStrings.withdraw,
       enabled: !_c.isBusy(DriverRequestAction.withdraw, _id),
       onTap: () => _withdraw(o),
@@ -347,9 +338,8 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
           decline,
           GradientPillButton(
             key: const ValueKey('request_accept'),
-            tone: ListingTone.coral,
+            tone: ListingTone.indigo,
             label: TaxiWorkStrings.accept,
-            shadows: TaxiStatusLook.redPill,
             loading: _c.isBusy(DriverRequestAction.accept, _id),
             onTap: () => _act(() => _c.accept(_id)),
           ),
@@ -362,9 +352,8 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
           decline,
           GradientPillButton(
             key: const ValueKey('request_confirm'),
-            tone: ListingTone.coral,
+            tone: ListingTone.indigo,
             label: TaxiWorkStrings.confirmBooking,
-            shadows: TaxiStatusLook.redPill,
             offColor: TripLook.disabledFill,
             enabled: !hasConflict && !over,
             loading: _c.isBusy(DriverRequestAction.confirm, _id),
@@ -384,7 +373,7 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
               Gap.v(10),
               WhitePillButton(
                 key: const ValueKey('request_open_bookings'),
-                tone: ListingTone.coral,
+                tone: ListingTone.indigo,
                 label: TaxiWorkStrings.myBookings,
                 onTap: _openBookings,
               ),
@@ -398,7 +387,9 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.offer, required this.line, required this.chip});
+  const _Hero({required this.offer, required this.line, required this.lineInk, required this.chip});
+
+  final Color lineInk;
 
   final DriverOffer offer;
   final String? line;
@@ -435,11 +426,11 @@ class _Hero extends StatelessWidget {
               Text(line!, key: const ValueKey('request_hero_line'), textAlign: TextAlign.center, style: small),
             ] else ...[
               Gap.v(10),
-              DriverStateChip(key: const ValueKey('request_hero_line'), label: line!),
+              DriverStateChip(key: const ValueKey('request_hero_line'), label: line!, flat: true, ink: lineInk),
             ],
           if (c != null) ...[
             Gap.v(10),
-            DriverStateChip(label: c.label, muted: c.muted, positive: !c.muted),
+            DriverStateChip(label: c.label, muted: c.muted, positive: !c.muted, flat: true),
             if (c.note != null) ...[
               Gap.v(6),
               Text(c.note!, textAlign: TextAlign.center, style: small),
@@ -462,19 +453,17 @@ class _ConflictBanner extends StatelessWidget {
     final a = DateTime.tryParse(from);
     final b = DateTime.tryParse(to);
     final text = TaxiWorkStrings.datesBooked(a == null ? from : _S.shortDate(a), b == null ? to : _S.shortDate(b));
-    return Stack(
+    return Container(
       key: const ValueKey('request_conflict_banner'),
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          constraints: BoxConstraints(minHeight: DS.s(64)),
-          padding: DS.insets(l: 80, t: 14, r: 16, b: 14),
-          alignment: Alignment.centerLeft,
-          decoration: BoxDecoration(color: TaxiStatusLook.warnFill, borderRadius: DS.br(TaxiStatusLook.bannerRadius)),
-          child: Text(text, style: Ink3D.text(13, FontWeight.w600, TaxiStatusLook.warnText, height: 1.45, letterSpacing: 0)),
-        ),
-        Positioned(left: DS.s(14), top: DS.s(-8), child: const Art3D(asset: ListingArt.warning, size: 52, shadowAlpha: 0)),
-      ],
+      padding: DS.sym(h: 14, v: 12),
+      decoration: BoxDecoration(color: TaxiStatusLook.warnFill, borderRadius: DS.br(TaxiStatusLook.bannerRadius)),
+      child: Row(
+        children: [
+          const Art3D(asset: ListingArt.warning, size: 30, shadowAlpha: 0),
+          Gap.h(10),
+          Expanded(child: Text(text, style: Ink3D.text(13, FontWeight.w600, TaxiStatusLook.warnText, height: 1.45, letterSpacing: 0))),
+        ],
+      ),
     );
   }
 }

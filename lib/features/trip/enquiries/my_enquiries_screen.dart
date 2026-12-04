@@ -30,7 +30,7 @@ class _MyEnquiriesScreenState extends State<MyEnquiriesScreen> {
   Timer? _flashTimer;
   bool _similar = false;
 
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
 
   @override
   void initState() {
@@ -117,18 +117,23 @@ class _MyEnquiriesScreenState extends State<MyEnquiriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return RepliesScaffold(
-      tone: _tone,
-      title: TripStringsEnq.myEnquiries,
-      subtitle: TripStringsEnq.staysYouAsked,
-      art: ListingArt.clipboard,
-      onBack: () => Get.back(),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _pills(),
-          Expanded(child: Obx(_body)),
-        ],
+    return Scaffold(
+      backgroundColor: DesignColors.scaffold,
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PlainHeader(
+              title: TripStringsEnq.myEnquiries,
+              subtitle: TripStringsEnq.staysYouAsked,
+              onBack: () => Get.back(),
+              trailing: const ExcludeSemantics(child: Art3D(asset: ListingArt.clipboard, size: 52)),
+            ),
+            _pills(),
+            Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: Obx(_body))),
+          ],
+        ),
       ),
     );
   }

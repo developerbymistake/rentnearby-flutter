@@ -1,6 +1,5 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/taxi_status_look.dart';
-import 'package:bakhli/design/extra/trip_customize_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -8,8 +7,10 @@ import 'package:get/get.dart';
 import '../../../config/app_insets.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/contact_launcher.dart';
+import '../../owner_core/calendar/calendar_look.dart';
+import '../../owner_core/ui/owner_ui.dart';
+import '../../taxi_driver/widgets/taxi_page.dart';
 import '../../trip/utils/taxi_result.dart';
-import '../../trip/widgets/taxi_status/taxi_driver_card.dart' show TaxiStateChip;
 import 'controllers/driver_bookings_controller.dart';
 import 'models/driver_request_models.dart';
 import 'strings/driver_bookings_strings.dart';
@@ -69,29 +70,14 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DesignColors.scaffold,
-      body: Column(
-        children: [
-          Obx(() {
-            final sub = DriverBookingsStrings.monthName(_c.month.value);
-            return MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: ModuleHeader(
-                title: DriverBookingsStrings.title,
-                subtitle: sub,
-                titleStyle: TripCustomizeLook.headerTitle,
-                subtitleWidget: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TripCustomizeLook.headerSubtitle),
-                autoHeight: true,
-                compact: true,
-                tone: KitTone.brand,
-                gradient: ListingTone.indigo.gradient,
-                onBack: () => Get.back(),
-              ),
-            );
-          }),
-          Expanded(child: Obx(_body)),
-        ],
-      ),
+      backgroundColor: OwnerUi.headerFill,
+      body: Obx(() => OwnerPlainFrame(
+            title: DriverBookingsStrings.title,
+            subtitle: DriverBookingsStrings.monthName(_c.month.value),
+            onBack: () => Get.back(),
+            showIcons: false,
+            child: Obx(_body),
+          )),
     );
   }
 
@@ -118,16 +104,13 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
               Gap.v(22),
               const _SectionTitle(DriverBookingsStrings.bookings),
               if (failed)
-                Padding(
+                TaxiStateCircle(
                   key: const ValueKey('driver_bookings_error'),
-                  padding: EdgeInsets.symmetric(vertical: DS.gv(12)),
-                  child: StateCard.error(
-                    title: DriverBookingsStrings.loadFailedTitle,
-                    message: DriverBookingsStrings.loadFailedMessage,
-                    kit: KitTone.trip,
-                    actionLabel: DriverBookingsStrings.retry,
-                    onAction: _c.reload,
-                  ),
+                  art: ListingArt.warning,
+                  title: DriverBookingsStrings.loadFailedTitle,
+                  body: DriverBookingsStrings.loadFailedMessage,
+                  action: DriverBookingsStrings.retry,
+                  onAction: _c.reload,
                 )
               else if (data == null)
                 for (var i = 0; i < 2; i++)
@@ -136,14 +119,10 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
                     child: SkeletonBox(height: DS.s(96), radius: DS.radius(20)),
                   )
               else if (data.items.isEmpty)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: DS.gv(12)),
-                  child: const StateCard(
-                    title: DriverBookingsStrings.emptyTitle,
-                    message: DriverBookingsStrings.emptyMessage,
-                    kit: KitTone.trip,
-                    asset: ListingArt.taxi,
-                  ),
+                const TaxiStateCircle(
+                  art: ListingArt.taxi,
+                  title: DriverBookingsStrings.emptyTitle,
+                  body: DriverBookingsStrings.emptyMessage,
                 )
               else
                 for (final b in data.items)
@@ -195,105 +174,76 @@ class _MonthCalendar extends StatelessWidget {
     return false;
   }
 
-  Widget _nav(IconData icon, String tip, VoidCallback onTap) => Tap3D(
-        onTap: busy ? null : onTap,
-        label: tip,
-        child: SizedBox(
-          width: DS.s(44),
-          height: DS.s(44),
-          child: Center(child: Icon(icon, size: DS.s(26), color: ListingTone.indigo.text)),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
-    final tone = ListingTone.indigo;
     final lead = DateTime(month.year, month.month).weekday - 1;
     final days = DateTime(month.year, month.month + 1, 0).day;
     final rows = ((lead + days) / 7).ceil();
-    return Column(
-      children: [
-        Gap.v(12),
-        Row(
-          children: [
-            _nav(Icons.chevron_left_rounded, DriverBookingsStrings.previousMonth, () => onMonth(DateTime(month.year, month.month - 1))),
-            Expanded(
-              child: Text(
-                DriverBookingsStrings.monthYear(month),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Ink3D.text(16, FontWeight.w700, Ink3D.title),
-              ),
-            ),
-            _nav(Icons.chevron_right_rounded, DriverBookingsStrings.nextMonth, () => onMonth(DateTime(month.year, month.month + 1))),
-          ],
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: DS.s(6)),
-          child: Row(
-            children: [
-              for (final d in DriverBookingsStrings.weekdays)
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(d, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, Ink3D.hint, letterSpacing: 0)),
-                  ),
-                ),
-            ],
+    return Container(
+      margin: EdgeInsets.only(top: DS.gv(12)),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(28), boxShadow: OwnerUi.shadow),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CalendarMonthHeader(
+            title: DriverBookingsStrings.monthYear(month),
+            backLabel: DriverBookingsStrings.previousMonth,
+            nextLabel: DriverBookingsStrings.nextMonth,
+            onBack: busy ? null : () => onMonth(DateTime(month.year, month.month - 1)),
+            onNext: busy ? null : () => onMonth(DateTime(month.year, month.month + 1)),
           ),
-        ),
-        for (var r = 0; r < rows; r++)
           Padding(
-            padding: EdgeInsets.only(bottom: DS.s(6)),
-            child: Row(
+            padding: DS.insets(l: 8, t: 12, r: 8, b: 8),
+            child: Column(
               children: [
-                for (var k = 0; k < 7; k++)
-                  Expanded(
-                    child: () {
-                      final n = r * 7 + k - lead + 1;
-                      if (n < 1 || n > days) return SizedBox(height: DS.s(44));
-                      return _DayCell(day: n, taken: _taken(DateTime(month.year, month.month, n)), tone: tone);
-                    }(),
+                const CalendarWeekdays(weekdays: DriverBookingsStrings.weekdays),
+                for (var r = 0; r < rows; r++)
+                  Padding(
+                    padding: EdgeInsets.only(top: DS.gv(6)),
+                    child: Row(
+                      children: [
+                        for (var k = 0; k < 7; k++)
+                          Expanded(
+                            child: () {
+                              final n = r * 7 + k - lead + 1;
+                              if (n < 1 || n > days) return SizedBox(height: DS.s(CalendarDayCell.height));
+                              final taken = _taken(DateTime(month.year, month.month, n));
+                              return _DayCell(
+                                day: n,
+                                taken: taken,
+                                joinLeft: taken && k > 0 && n > 1 && _taken(DateTime(month.year, month.month, n - 1)),
+                                joinRight: taken && k < 6 && n < days && _taken(DateTime(month.year, month.month, n + 1)),
+                              );
+                            }(),
+                          ),
+                      ],
+                    ),
                   ),
               ],
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
 
 class _DayCell extends StatelessWidget {
-  const _DayCell({required this.day, required this.taken, required this.tone});
+  const _DayCell({required this.day, required this.taken, required this.joinLeft, required this.joinRight});
 
   final int day;
   final bool taken;
-  final ListingTone tone;
+  final bool joinLeft;
+  final bool joinRight;
 
   @override
   Widget build(BuildContext context) => Semantics(
         label: taken ? '$day, ${DriverBookingsStrings.occupiedDay}' : '$day',
         excludeSemantics: true,
-        child: Container(
+        child: KeyedSubtree(
           key: ValueKey(taken ? 'cal_taken_$day' : 'cal_free_$day'),
-          height: DS.s(44),
-          margin: EdgeInsets.symmetric(horizontal: DS.gh(3)),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            gradient: taken ? tone.gradient : null,
-            color: taken ? null : Colors.white,
-            borderRadius: DS.circular(12),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '$day',
-              maxLines: 1,
-              textScaler: TextScaler.noScaling,
-              style: Ink3D.text(13, FontWeight.w600, taken ? Colors.white : Ink3D.title, letterSpacing: 0),
-            ),
-          ),
+          child: CalendarDayCell(day: day, fill: taken ? CalFill.stayApp : CalFill.none, joinLeft: joinLeft, joinRight: joinRight),
         ),
       );
 }
@@ -331,12 +281,12 @@ class _BookingCard extends StatelessWidget {
     final canCall = live && phone != null && phone.isNotEmpty;
     final busy = withdrawBusy || endBusy;
     return Container(
-      padding: DS.all(16),
+      padding: DS.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: DS.br(TripCustomizeLook.addDayRadius),
+        borderRadius: OwnerUi.radius,
         border: live ? Border.all(color: TaxiStatusLook.goodLine, width: DS.s(2)) : null,
-        boxShadow: DS.shadows(TripLook.cardShadowSoft),
+        boxShadow: OwnerUi.shadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,15 +310,13 @@ class _BookingCard extends StatelessWidget {
                       ),
                       style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0),
                     ),
+                    Gap.v(4),
+                    TaxiDotTag(
+                      key: ValueKey('booking_chip_${b.bookingId}'),
+                      label: _chip,
+                      color: b.state == BookingState.cancelled ? TaxiTagInk.grey : TaxiTagInk.green,
+                    ),
                   ],
-                ),
-              ),
-              Gap.h(8),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: DS.s(112)),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: TaxiStateChip(key: ValueKey('booking_chip_${b.bookingId}'), label: _chip),
                 ),
               ),
             ],
@@ -376,32 +324,40 @@ class _BookingCard extends StatelessWidget {
           if (canWithdraw || canEnd || canCall)
             Padding(
               padding: EdgeInsets.only(top: DS.gv(12)),
-              child: Wrap(
-                spacing: DS.gh(10),
-                runSpacing: DS.gv(8),
+              child: Row(
                 children: [
                   if (canWithdraw)
-                    PillAction(
-                      key: ValueKey('booking_withdraw_${b.bookingId}'),
-                      label: DriverBookingsStrings.withdraw,
-                      tone: KitTone.taxi,
-                      onTap: busy ? null : onWithdraw,
+                    Expanded(
+                      child: SecondaryButton(
+                        key: ValueKey('booking_withdraw_${b.bookingId}'),
+                        label: DriverBookingsStrings.withdraw,
+                        height: 44,
+                        compact: true,
+                        onPressed: busy ? null : onWithdraw,
+                      ),
                     ),
+                  if (canWithdraw && (canEnd || canCall)) Gap.h(10),
                   if (canEnd)
-                    PillAction(
-                      key: ValueKey('booking_end_${b.bookingId}'),
-                      label: DriverBookingsStrings.endTrip,
-                      tone: KitTone.trip,
-                      filled: true,
-                      onTap: busy ? null : onEnd,
+                    Expanded(
+                      child: PrimaryButton(
+                        key: ValueKey('booking_end_${b.bookingId}'),
+                        label: DriverBookingsStrings.endTrip,
+                        height: 44,
+                        compact: true,
+                        onPressed: busy ? null : onEnd,
+                      ),
                     ),
+                  if (canEnd && canCall) Gap.h(10),
                   if (canCall)
-                    PillAction(
-                      key: ValueKey('booking_call_${b.bookingId}'),
-                      label: DriverBookingsStrings.call,
-                      tone: KitTone.trip,
-                      icon: Icon(Icons.call_rounded, size: DS.s(16), color: KitTone.trip.accentDark),
-                      onTap: () => onCall(phone),
+                    Expanded(
+                      child: SecondaryButton(
+                        key: ValueKey('booking_call_${b.bookingId}'),
+                        label: DriverBookingsStrings.call,
+                        height: 44,
+                        compact: true,
+                        icon: Icon(Icons.call_rounded, size: DS.s(16), color: KitTone.brand.accentDark),
+                        onPressed: () => onCall(phone),
+                      ),
                     ),
                 ],
               ),

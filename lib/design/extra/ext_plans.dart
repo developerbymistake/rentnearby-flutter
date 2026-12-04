@@ -50,17 +50,9 @@ class PlanInk {
 class PlanLook {
   const PlanLook._();
 
-  static ListingPalette paletteOf(String? featureKey) => switch (featureKey) {
-        'Stay' => ListingPalette.forest,
-        'Taxi' => ListingPalette.coral,
-        _ => ListingPalette.indigo,
-      };
+  static ListingPalette paletteOf(String? featureKey) => ListingPalette.indigo;
 
-  static ListingTone toneOf(String? featureKey) => switch (featureKey) {
-        'Stay' => ListingTone.forest,
-        'Taxi' => ListingTone.coral,
-        _ => ListingTone.indigo,
-      };
+  static ListingTone toneOf(String? featureKey) => ListingTone.indigo;
 
   static Color pageOf(String? featureKey) => paletteOf(featureKey).page;
 

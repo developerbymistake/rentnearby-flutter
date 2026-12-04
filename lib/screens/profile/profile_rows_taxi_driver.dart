@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../config/app_routes.dart';
 import '../../design/design.dart';
 import '../../features/owner_core/home/owner_home_models.dart';
+import '../../features/owner_core/ui/owner_ui.dart';
 import '../../features/taxi_driver/home/taxi_driver_home_controller.dart';
 import '../../features/taxi_driver/strings/taxi_hub_strings.dart';
 
@@ -23,18 +24,17 @@ class TaxiDriverProfileRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(top: DS.gv(16)),
-      child: WhiteCard3D(
-        child: Column(
-          children: [
-            Builder(builder: (_) {
-              final c = TaxiDriverHomeController.maybe;
-              if (c == null) return _ratingRow(null);
-              return Obx(() => _ratingRow(c.load.value.valueOrNull?.numbers));
-            }),
-          ],
-        ),
+    return OwnerCard(
+      margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), 0),
+      padding: DS.sym(v: 6),
+      child: Column(
+        children: [
+          Builder(builder: (_) {
+            final c = TaxiDriverHomeController.maybe;
+            if (c == null) return _ratingRow(null);
+            return Obx(() => _ratingRow(c.load.value.valueOrNull?.numbers));
+          }),
+        ],
       ),
     );
   }

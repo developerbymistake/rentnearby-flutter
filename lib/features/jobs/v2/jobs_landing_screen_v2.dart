@@ -14,7 +14,7 @@ import '../../nearby/widgets/nearby_state_views.dart';
 import '../models/job_experience_bucket.dart';
 import '../models/job_lookups_model.dart';
 import '../models/job_summary_model.dart';
-import '../widgets/job_list_card.dart';
+import '../widgets/jobs_traveller.dart';
 import '../widgets/jobs_ui.dart';
 import '../../nearby/widgets/place_search_bar.dart';
 import 'jobs_feed_controller.dart';
@@ -29,7 +29,6 @@ class JobsLandingScreenV2 extends StatefulWidget {
 }
 
 class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
-  static const KitTone _tone = JobsUi.tone;
   ListingTone get _look => JobsLook.page;
   late final JobsFeedController _ctrl;
   final _scroll = ScrollController();
@@ -97,9 +96,8 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Obx(
-          () => JobsHeader(
-            tone: _look,
-            art: ListingArt.briefcase,
+          () => PlainHeader(
+            safeTop: false,
             title: Get.find<TabConfigController>().displayName(AppTabKeys.jobs, 'Jobs'),
             subtitle: 'Work at stays, nearest first',
             onBack: () => Get.back(),
@@ -122,7 +120,7 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
       return PlaceSearchBarView(
         label: label,
         hint: 'Search a place',
-        margin: EdgeInsets.symmetric(horizontal: DS.s(16), vertical: DS.gv(10)),
+        margin: EdgeInsets.symmetric(horizontal: DS.s(18), vertical: DS.gv(10)),
         onTap: _searchPlace,
         onClear: label == null ? null : _ctrl.useMyLocation,
       );
@@ -148,10 +146,10 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
       final experience = _ctrl.selectedExperience.value;
       final salary = _ctrl.minSalary.value;
       final salaryOptions = JobsFilterSheetV2.salaryOptions;
-      return JobsFilterTiles(
+      return PlainChipLine(
+        padding: DS.gapInsets(l: 18, t: 2, r: 18, b: 4),
         children: [
           _dropdownChip(
-            tone: ListingTone.cB,
             art: ListingArt.cardIndex,
             label: JobLookups.nameOf(departments, deptId) ?? 'Department',
             selected: deptId != null,
@@ -161,7 +159,6 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
             onPicked: (i) => _ctrl.setDepartment(i == 0 ? null : departments[i - 1].id),
           ),
           _dropdownChip(
-            tone: ListingTone.cD,
             art: ListingArt.seedling,
             label: experience?.label ?? 'Experience',
             selected: experience != null,
@@ -175,7 +172,6 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
             ),
           ),
           _dropdownChip(
-            tone: ListingTone.cF,
             art: ListingArt.moneyBag,
             label: salary == null ? 'Salary' : '₹${salaryOptions.firstWhere((o) => o.value == salary).label}',
             selected: salary != null,
@@ -194,7 +190,6 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
   }
 
   Widget _dropdownChip({
-    required ListingTone tone,
     required String art,
     required String label,
     required bool selected,
@@ -203,24 +198,22 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
     required int selectedIndex,
     required void Function(int) onPicked,
   }) {
-    return JobsFilterTile(
-      tone: tone,
+    return JobFilterChip(
       art: art,
       label: label,
       selected: selected,
-      onTap: () => _pickOption(title: title, art: art, options: options, selectedIndex: selectedIndex, onPicked: onPicked),
+      onTap: () => _pickOption(title: title, options: options, selectedIndex: selectedIndex, onPicked: onPicked),
     );
   }
 
   Future<void> _pickOption({
     required String title,
-    required String art,
     required List<String> options,
     required int selectedIndex,
     required void Function(int) onPicked,
   }) async {
     final gen = _ctrl.resetGeneration.value;
-    final picked = await showJobsOptionSheet(context, title: title, labels: options, selectedIndex: selectedIndex, art: art);
+    final picked = await showJobsOptionSheet(context, title: title, labels: options, selectedIndex: selectedIndex, large: true);
     if (picked == null || !mounted || gen != _ctrl.resetGeneration.value) return;
     onPicked(picked);
   }
@@ -309,28 +302,23 @@ class _JobsLandingScreenV2State extends State<JobsLandingScreenV2> {
     return KitCardEntrance(
       key: ValueKey(job.id),
       index: i,
-      child: JobListCard(
-        tone: JobsLook.card(i),
+      child: JobFeedCard(
         title: job.title,
         roleLabel: job.roleName,
-        experienceTag: job.experienceLabel,
-        metaLine: job.locationLabel,
-        topRightText: job.postedAgo,
-        salaryLabel: job.salaryLabel,
-        salaryShort: job.salaryCompact,
+        postedAgo: job.postedAgo,
+        place: job.locationLabel,
+        tags: [if (job.experienceLabel.isNotEmpty) job.experienceLabel, if (job.jobTypeName.isNotEmpty) job.jobTypeName],
+        salary: MediaQuery.sizeOf(context).width < 340 ? job.salaryCompact : job.salaryLabel,
         salaryUnit: job.salaryUnit,
-        trailingChip: job.jobTypeName.isEmpty ? null : job.jobTypeName,
         label: d == null ? null : NearbyLabelText.textFor(d),
         labelNote: d != null && d.isFar ? NearbyStrings.byRoad : null,
-        accent: _tone.accent,
-        accentDark: _tone.accentDark,
         onTap: () => _viewDetails(job),
       ),
     );
   }
 
   Widget _buildPlaceholderList() {
-    return SliverList.builder(itemCount: 5, itemBuilder: (_, _) => const WideCardSkeleton());
+    return SliverList.builder(itemCount: 5, itemBuilder: (_, _) => const JobFeedSkeleton());
   }
 
   Widget _buildFooter() {

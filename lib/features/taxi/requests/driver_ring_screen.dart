@@ -11,12 +11,14 @@ import '../../../widgets/ring/ring_call_parts.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../taxi_driver/strings/taxi_work_strings.dart';
 import '../../taxi_driver/taxi_driver_deps.dart';
+import '../../taxi_driver/widgets/taxi_page.dart';
 import '../../trip/utils/taxi_result.dart';
 import 'controllers/driver_requests_controller.dart';
 import 'data/driver_request_repository.dart';
 import 'models/driver_request_models.dart';
 import 'models/ring_end.dart';
 import 'strings/driver_ring_strings.dart';
+import 'widgets/driver_ring_page.dart';
 import '../../../widgets/ring/ring_countdown.dart';
 
 enum DriverRingAction {
@@ -314,7 +316,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return RingCallPage(onClose: () => unawaited(_close()), child: Obx(_body));
+    return DriverRingPage(onClose: () => unawaited(_close()), child: Obx(_body));
   }
 
   String _leftForFailed() {
@@ -325,7 +327,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
   }
 
   Widget _opening() =>
-      const RingStateView(key: ValueKey('ring_opening'), eyebrow: TaxiWorkStrings.incomingRequest, spinner: true, title: TaxiWorkStrings.opening, sub: TaxiWorkStrings.oneMoment);
+      const DriverRingState(key: ValueKey('ring_opening'), eyebrow: TaxiWorkStrings.incomingRequest, spinner: true, title: TaxiWorkStrings.opening, sub: TaxiWorkStrings.oneMoment);
 
   Widget _body() {
     final o = _c.offer(_id);
@@ -335,7 +337,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
     if (o == null) {
       if (!_loadFailed) return _opening();
       final left = _leftForFailed();
-      return RingStateView(
+      return DriverRingState(
         key: const ValueKey('ring_failed'),
         eyebrow: TaxiWorkStrings.taxiRequest,
         art: ListingArt.warning,
@@ -364,7 +366,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
       RingEndKind.ended => ListingArt.taxi,
     };
     final paused = end.kind == RingEndKind.pausedOnFree;
-    return RingStateView(
+    return DriverRingState(
       key: ValueKey('ring_end_${end.kind.name}'),
       eyebrow: TaxiWorkStrings.taxiRequest,
       art: art,
@@ -397,12 +399,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
           Gap.v(10),
           Text(TaxiWorkStrings.newTaxiRequest, textAlign: TextAlign.center, style: Ink3D.text(28, FontWeight.w700, _onDark, height: 1.25)),
           Gap.v(14),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: DS.gh(8),
-            runSpacing: DS.gv(8),
-            children: [for (final c in chips) RingChip(c)],
-          ),
+          TaxiDotLine(parts: chips, alignment: WrapAlignment.center, style: Ink3D.text(12.5, FontWeight.w600, _onDark)),
           _line(DriverRingStrings.summary(o.dayCount, o.nightCount, o.fromDay, o.toDay)),
           if (o.routeLine.isNotEmpty) _line(o.routeLine),
           _line(TaxiWorkStrings.seats(o.seats, o.travellers)),

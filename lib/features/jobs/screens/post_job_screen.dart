@@ -7,6 +7,7 @@ import '../../../config/app_routes.dart';
 import '../../../controllers/plan_controller.dart';
 import '../../../utils/input_formatters.dart';
 import '../../../widgets/app_loading_overlay.dart';
+import '../../../design/tokens/owner_tokens.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../../stay_owner/strings/stay_gate_strings_work.dart';
@@ -116,34 +117,78 @@ class _PostJobScreenState extends State<PostJobScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          JobsHeader(
+          PageHeader3D(
             tone: _look,
-            art: ListingArt.briefcase,
             title: StayWorkStrings.postAJobTitle,
             subtitle: StayWorkStrings.jobStepLine(_ctrl.step.value),
+            inlineTitle: true,
             onBack: _ctrl.isSubmitting.value ? null : _close,
           ),
-          StepProgressHeader(
-            tone: _look,
-            labels: _steps,
-            current: _ctrl.step.value,
-            activeLabelColor: Ink3D.title,
-            margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(16), DS.s(18), 0),
-          ),
+          _stepTabs(_ctrl.step.value),
           _blockBanner(),
         ],
       );
+
+  Widget _stepTabs(int current) => Padding(
+        padding: DS.gapInsets(l: 18, t: 12, r: 18),
+        child: Row(children: [
+          for (var i = 0; i < _steps.length; i++) ...[
+            if (i > 0) Gap.h(6),
+            Expanded(child: _stepTab(i, current)),
+          ],
+        ]),
+      );
+
+  Widget _stepTab(int i, int current) {
+    final done = i < current;
+    final on = i <= current;
+    final state = done ? 'done' : (i == current ? 'current' : 'to do');
+    return Semantics(
+      label: 'Step ${i + 1} of ${_steps.length}, ${_steps[i]}, $state',
+      excludeSemantics: true,
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: DS.s(24),
+            height: DS.s(24),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: on ? _look.g2 : Form3D.todo),
+            child: done
+                ? Icon(Icons.check_rounded, size: DS.s(16), color: DesignColors.textInverse)
+                : Text('${i + 1}', textScaler: TextScaler.noScaling, style: Ink3D.text(12, FontWeight.w700, on ? DesignColors.textInverse : Form3D.todoText, letterSpacing: 0)),
+          ),
+          Gap.h(6),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(_steps[i], maxLines: 1, softWrap: false, style: Ink3D.text(12.5, FontWeight.w700, on ? Ink3D.title : Form3D.todoText, letterSpacing: 0)),
+            ),
+          ),
+        ]),
+        Gap.v(6),
+        Container(height: DS.s(3), decoration: BoxDecoration(color: on ? _look.g2 : Form3D.todo, borderRadius: DS.circular(2))),
+      ]),
+    );
+  }
 
   Widget _blockBanner() {
     final message = _ctrl.blockMessage.value;
     if (message == null) return const SizedBox.shrink();
     final upgrade = _ctrl.limitReached.value && _ctrl.canUpgrade.value && Get.find<PlanController>().paymentEnabled;
+    final style = Ink3D.text(13, FontWeight.w600, OwnerTokens.amber, height: 1.4, letterSpacing: 0);
     return EntranceOnce(
-      child: JobsLimitBanner(
-        tone: _look,
-        message: message,
-        linkLabel: upgrade ? OwnerSharedStrings.seePlus : null,
-        onLink: upgrade ? () => Get.toNamed(AppRoutes.plansBilling) : null,
+      child: Padding(
+        padding: DS.gapInsets(l: 18, t: 12, r: 18),
+        child: Container(
+          padding: DS.sym(h: 14, v: 10),
+          decoration: BoxDecoration(color: OwnerTokens.amberSoft, borderRadius: DS.circular(18)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(message, style: style),
+            if (upgrade)
+              TextLink(label: OwnerSharedStrings.seePlus, onTap: () => Get.toNamed(AppRoutes.plansBilling)),
+          ]),
+        ),
       ),
     );
   }
@@ -195,24 +240,20 @@ class _PostJobScreenState extends State<PostJobScreen> {
     );
   }
 
-  Widget _sectionCard({required String title, required String art, required Widget child}) => FormSectionCard(
-        tone: _look,
-        art: art,
-        title: title,
-        requiredMark: true,
-        child: child,
+  Widget _card(List<Widget> children) => PlainCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
+
+  Widget _label(String text, {bool first = false}) => FieldLabel(text, requiredMark: true, first: first);
 
   Future<void> _pick({
     required String title,
-    required String art,
     required List<JobLookupItem> items,
     required String? selectedId,
     required void Function(String id) onPicked,
   }) async {
     final i = await _pickIndex(
       title: title,
-      art: art,
       labels: [for (final e in items) e.name],
       selectedIndex: items.indexWhere((e) => e.id == selectedId),
     );
@@ -221,12 +262,11 @@ class _PostJobScreenState extends State<PostJobScreen> {
 
   Future<int?> _pickIndex({
     required String title,
-    required String art,
     required List<String> labels,
     required int selectedIndex,
   }) {
     FocusScope.of(context).unfocus();
-    return showJobsOptionSheet(context, title: title, labels: labels, selectedIndex: selectedIndex, art: art);
+    return showJobsOptionSheet(context, title: title, labels: labels, selectedIndex: selectedIndex, large: true);
   }
 
   Widget _stepBody(int key, List<Widget> cards) => SingleChildScrollView(
@@ -246,10 +286,9 @@ class _PostJobScreenState extends State<PostJobScreen> {
     final l = _ctrl.lookups.value!;
     final deptId = _ctrl.departmentId.value;
     return _stepBody(0, [
-      _sectionCard(
-        title: 'Job Title',
-        art: ListingArt.luggage,
-        child: PillField(
+      _card([
+        _label('Job Title', first: true),
+        PillField(
           tone: _look,
           controller: _ctrl.titleCtrl,
           focusNode: _ctrl.titleFocus,
@@ -257,11 +296,8 @@ class _PostJobScreenState extends State<PostJobScreen> {
           textCapitalization: TextCapitalization.words,
           hint: 'e.g. Cook for homestay',
         ),
-      ),
-      _sectionCard(
-        title: 'Description',
-        art: ListingArt.memo,
-        child: PillField(
+        _label('Description'),
+        PillField(
           tone: _look,
           controller: _ctrl.descCtrl,
           focusNode: _ctrl.descFocus,
@@ -270,30 +306,23 @@ class _PostJobScreenState extends State<PostJobScreen> {
           textCapitalization: TextCapitalization.sentences,
           hint: 'Duties, timings, food or stay',
         ),
-      ),
-      _sectionCard(
-        title: 'Department',
-        art: ListingArt.clipboard,
-        child: PillPickerField(
+      ]),
+      _card([
+        _label('Department', first: true),
+        PillPickerField(
           tone: _look,
-          leadingArt: ListingArt.clipboard,
           value: _ctrl.departmentName,
           hint: 'Select',
           onTap: () => _pick(
             title: 'Department',
-            art: ListingArt.clipboard,
             items: l.departments,
             selectedId: deptId,
             onPicked: _ctrl.setDepartment,
           ),
         ),
-      ),
-      _sectionCard(
-        title: 'Job Role',
-        art: ListingArt.briefcase,
-        child: PillPickerField(
+        _label('Job Role'),
+        PillPickerField(
           tone: _look,
-          leadingArt: ListingArt.briefcase,
           value: _ctrl.roleName,
           hint: deptId == null ? 'Pick a department first' : 'Select',
           enabled: deptId != null,
@@ -301,13 +330,12 @@ class _PostJobScreenState extends State<PostJobScreen> {
               ? null
               : () => _pick(
                     title: 'Job Role',
-                    art: ListingArt.briefcase,
                     items: _ctrl.roles,
                     selectedId: _ctrl.roleId.value,
                     onPicked: _ctrl.setRole,
                   ),
         ),
-      ),
+      ]),
     ]);
   }
 
@@ -318,19 +346,15 @@ class _PostJobScreenState extends State<PostJobScreen> {
     final years = PostJobController.experienceYearOptions;
     final salaryFormatters = [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)];
     return _stepBody(1, [
-      _sectionCard(
-        title: 'Salary Type',
-        art: ListingArt.calendar,
-        child: JobsChoiceWrap(
+      _card([
+        _label('Salary Type', first: true),
+        JobsChoiceWrap(
           labels: l.salaryTypes.map((e) => e.name).toList(),
           isActive: (i) => salaryTypeId == l.salaryTypes[i].id,
           onTap: (i) => _ctrl.salaryTypeId.value = l.salaryTypes[i].id,
         ),
-      ),
-      _sectionCard(
-        title: 'Salary Range (₹)',
-        art: ListingArt.moneyBag,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _label('Salary Range (₹)'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: PillField(
               tone: _look,
@@ -355,27 +379,24 @@ class _PostJobScreenState extends State<PostJobScreen> {
             ),
           ),
         ]),
-      ),
-      _sectionCard(
-        title: 'Min Experience',
-        art: ListingArt.seedling,
-        child: PillPickerField(
+      ]),
+      _card([
+        _label('Min Experience', first: true),
+        PillPickerField(
           tone: _look,
-          leadingArt: ListingArt.seedling,
           value: minYears == null ? null : PostJobController.experienceOptionLabel(minYears),
           hint: 'Select',
           helperText: 'Fresher means no experience needed',
           onTap: () async {
             final i = await _pickIndex(
               title: 'Min Experience',
-              art: ListingArt.seedling,
               labels: [for (final y in years) PostJobController.experienceOptionLabel(y)],
               selectedIndex: minYears == null ? -1 : years.indexOf(minYears),
             );
             if (i != null) _ctrl.minExperienceYears.value = years[i];
           },
         ),
-      ),
+      ]),
       Padding(
         padding: DS.gapInsets(l: 16, t: 12, r: 16),
         child: Obx(() => ToggleRow(
@@ -408,60 +429,59 @@ class _PostJobScreenState extends State<PostJobScreen> {
       LengthLimitingTextInputFormatter(PostJobController.phoneLength),
     ];
     return _stepBody(2, [
-      _sectionCard(
-        title: 'Job Type',
-        art: ListingArt.alarmClock,
-        child: JobsChoiceWrap(
+      _card([
+        _label('Job Type', first: true),
+        JobsChoiceWrap(
           labels: l.jobTypes.map((e) => e.name).toList(),
           isActive: (i) => jobTypeId == l.jobTypes[i].id,
           onTap: (i) => _ctrl.jobTypeId.value = l.jobTypes[i].id,
         ),
-      ),
-      _sectionCard(
-        title: 'Shift',
-        art: ListingArt.alarmClock,
-        child: JobsChoiceWrap(
+        _label('Shift'),
+        JobsChoiceWrap(
           labels: l.shiftTypes.map((e) => _shiftLabel(e.name)).toList(),
           isActive: (i) => shiftId == l.shiftTypes[i].id,
           onTap: (i) => _ctrl.shiftTypeId.value = l.shiftTypes[i].id,
         ),
-      ),
-      _sectionCard(
-        title: 'Contact',
-        art: ListingArt.mobilePhone,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PillField(
-            tone: _look,
-            label: 'Phone Number',
-            controller: _ctrl.phoneCtrl,
-            focusNode: _ctrl.phoneFocus,
-            keyboardType: TextInputType.phone,
-            inputFormatters: phoneFormatters,
-            prefixText: '+91',
-            hint: '10-digit mobile',
+      ]),
+      _card([
+        Padding(
+          padding: DS.insets(l: 8, b: 4),
+          child: Text.rich(
+            const TextSpan(text: 'Contact', children: [TextSpan(text: ' *', style: TextStyle(color: Form3D.error))]),
+            style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0),
           ),
-          PillField(
-            key: ValueKey(same),
-            tone: _look,
-            label: 'WhatsApp Number',
-            firstLabel: false,
-            controller: same ? _ctrl.loginPhoneCtrl : _ctrl.whatsAppCtrl,
-            focusNode: same ? null : _ctrl.whatsAppFocus,
-            enabled: !same,
-            keyboardType: TextInputType.phone,
-            inputFormatters: phoneFormatters,
-            prefixText: '+91',
-            hint: '10-digit WhatsApp',
-          ),
-          Gap.v(8),
-          ToggleRow(
-            tone: _look,
-            label: 'Same as my login number',
-            value: same,
-            onChanged: _ctrl.hasLoginPhone ? (v) => _ctrl.sameAsPhone.value = v : null,
-          ),
-        ]),
-      ),
+        ),
+        PillField(
+          tone: _look,
+          label: 'Phone Number',
+          controller: _ctrl.phoneCtrl,
+          focusNode: _ctrl.phoneFocus,
+          keyboardType: TextInputType.phone,
+          inputFormatters: phoneFormatters,
+          prefixText: '+91',
+          hint: '10-digit mobile',
+        ),
+        PillField(
+          key: ValueKey(same),
+          tone: _look,
+          label: 'WhatsApp Number',
+          firstLabel: false,
+          controller: same ? _ctrl.loginPhoneCtrl : _ctrl.whatsAppCtrl,
+          focusNode: same ? null : _ctrl.whatsAppFocus,
+          enabled: !same,
+          keyboardType: TextInputType.phone,
+          inputFormatters: phoneFormatters,
+          prefixText: '+91',
+          hint: '10-digit WhatsApp',
+        ),
+        Gap.v(8),
+        ToggleRow(
+          tone: _look,
+          label: 'Same as my login number',
+          value: same,
+          onChanged: _ctrl.hasLoginPhone ? (v) => _ctrl.sameAsPhone.value = v : null,
+        ),
+      ]),
       Padding(
         padding: EdgeInsets.fromLTRB(DS.s(24), DS.gv(18), DS.s(24), 0),
         child: Text(

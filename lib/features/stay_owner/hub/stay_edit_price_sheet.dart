@@ -42,7 +42,7 @@ abstract final class StayEditPriceSheet {
     text.addListener(() => value.value = text.text);
     return OwnerSheet.show<void>(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       title: StayHubStrings.editPriceTitle,
       subtitle: StayHubStrings.priceFor(room.label),
       art: ListingArt.moneyBag,
@@ -59,7 +59,7 @@ abstract final class StayEditPriceSheet {
             children: [
               Gap.v(6),
               PillField(
-                tone: ListingTone.forest,
+                tone: ListingTone.indigo,
                 controller: text,
                 autofocus: true,
                 keyboardType: TextInputType.number,
@@ -89,7 +89,7 @@ abstract final class StayEditPriceSheet {
         valueListenable: value,
         builder: (_, t, _) => Obx(
           () => GradientPillButton(
-            tone: ListingTone.forest,
+            tone: ListingTone.indigo,
             label: StayHubStrings.save,
             loading: ctrl.priceBusy.value,
             enabled: valid(parse(t)) && !ctrl.priceBusy.value,

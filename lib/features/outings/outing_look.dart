@@ -9,7 +9,7 @@ abstract final class OutingLook {
   static ListingTone tone(OutingKind k) => k == OutingKind.event ? ListingTone.sunrise : ListingTone.indigo;
   static ListingTone get plan => ListingTone.indigo;
   static ListingTone get event => ListingTone.sunrise;
-  static ListingTone get stays => ListingTone.forest;
+  static ListingTone get stays => ListingTone.indigo;
 
   static String art(OutingKind k) => k == OutingKind.event ? ListingArt.loudspeaker : ListingArt.luggage;
 

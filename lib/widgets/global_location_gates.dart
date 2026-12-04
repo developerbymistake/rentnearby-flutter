@@ -53,7 +53,6 @@ class GlobalLocationGates extends StatelessWidget {
     AppRoutes.taxiWays,
     AppRoutes.journeyPlan,
     AppRoutes.journeyRoad,
-    AppRoutes.savedJourney,
   };
 
   static const Set<String> _tripChildRoutes = {

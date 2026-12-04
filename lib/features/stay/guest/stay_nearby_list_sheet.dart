@@ -20,26 +20,67 @@ class StayNearbyRow extends StatelessWidget {
     final hasPhoto = url != null && url.isNotEmpty;
     final place = [stay.cityName, stay.districtName].where((e) => e != null && e.isNotEmpty).join(', ');
     final price = stay.minPricePerNight;
+    final facts = [
+      if (stay.stayTypeName != null && stay.stayTypeName!.isNotEmpty) stay.stayTypeName!,
+      if (stay.maxGuests != null) '${stay.maxGuests} guests',
+    ].join(' · ');
+    final grey = Ink3D.text(12, FontWeight.w500, Ink3D.sub, letterSpacing: 0, height: 1.35);
+    final open = onOpen ?? () => Get.toNamed(AppRoutes.stayDetail, arguments: {'id': stay.id, 'distanceKm': stay.distanceKm});
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.6,
-      child: WideCard(
-        tone: ListingTone.list(ListingTone.forest, index),
-        kind: WideKind.photo,
-        photo: hasPhoto ? SizedBox.expand(child: KitPhoto(url: url, width: double.infinity, height: double.infinity)) : null,
-        art: hasPhoto ? null : ListingArt.stay,
-        badge: stay.isFeatured ? 'Featured' : null,
-        tag: 'FOR STAY',
-        title: stay.title,
-        subtitle: place,
-        chips: [
-          if (stay.stayTypeName != null && stay.stayTypeName!.isNotEmpty) stay.stayTypeName!,
-          if (stay.maxGuests != null) '${stay.maxGuests} guests',
-        ],
-        priceCaption: 'FROM',
-        number: price != null ? BrowseItem.inr(price) : 'On request',
-        unit: price != null ? '/night' : '',
-        label: '${stay.distanceKm.toStringAsFixed(1)} km away',
-        onTap: onOpen ?? () => Get.toNamed(AppRoutes.stayDetail, arguments: {'id': stay.id, 'distanceKm': stay.distanceKm}),
+      child: PlainCard(
+        onTap: open,
+        padding: DS.all(12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: DS.s(56),
+              height: DS.s(56),
+              child: hasPhoto
+                  ? KitPhoto(url: url, width: DS.s(56), height: DS.s(56), radius: DS.circular(16))
+                  : const Art3D(asset: ListingArt.stay, size: 56),
+            ),
+            Gap.h(12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: DS.gh(6),
+                    runSpacing: DS.gv(4),
+                    children: [
+                      const CalmChip('FOR STAY', palette: ListingPalette.indigo, kind: CalmChipKind.tag),
+                      if (stay.isFeatured) const CalmChip('Featured', palette: ListingPalette.indigo, kind: CalmChipKind.solid),
+                    ],
+                  ),
+                  Gap.v(4),
+                  Text(stay.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, height: 1.25)),
+                  if (place.isNotEmpty) Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: grey),
+                  if (facts.isNotEmpty) Text(facts, maxLines: 2, overflow: TextOverflow.ellipsis, style: grey),
+                  Text('${stay.distanceKm.toStringAsFixed(1)} km away', style: grey),
+                ],
+              ),
+            ),
+            Gap.h(8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: DS.s(96)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('FROM', style: grey),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(price != null ? BrowseItem.inr(price) : 'On request', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
+                  ),
+                  if (price != null) Text('/night', style: grey),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -69,7 +110,7 @@ class StayNearbyListSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(color: DesignColors.sheet, borderRadius: DS.br(CardRadius.sheet), boxShadow: DS.shadows(DesignShadows.top)),
+      decoration: BoxDecoration(color: DesignColors.scaffold, borderRadius: DS.br(CardRadius.sheet), boxShadow: DS.shadows(DesignShadows.top)),
       child: Column(
         children: [
           Container(
@@ -83,13 +124,13 @@ class StayNearbyListSheet extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Obx(() {
+                Expanded(child: Obx(() {
                   final count = guest.nearbyStays.length;
                   return Text(
                     '$count Stay${count == 1 ? '' : 's'} Nearby',
-                    style: TypeTokens.style(18, FontWeight.w700, color: DesignColors.textStrong, letterSpacing: 0.27),
+                    style: Ink3D.text(24, FontWeight.w700, Ink3D.title, height: 1.2),
                   );
-                }),
+                })),
                 PressScale(
                   child: SizedBox(
                     width: DS.s(KitMetrics.touch),
@@ -113,8 +154,6 @@ class StayNearbyListSheet extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: DesignColors.dividerSoft),
-          Gap.v(8),
           Expanded(
             child: Obx(() {
               final items = guest.nearbyStays.toList();

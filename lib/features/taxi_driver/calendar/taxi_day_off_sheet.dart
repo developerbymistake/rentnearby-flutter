@@ -19,7 +19,6 @@ import '../availability/taxi_availability_store.dart';
 import '../strings/taxi_availability_strings.dart';
 import '../strings/taxi_calendar_strings.dart';
 import '../taxi_driver_deps.dart';
-import '../widgets/taxi_widgets.dart';
 import 'taxi_calendar_controller.dart';
 import 'taxi_calendar_widgets.dart';
 import 'taxi_trip_sheet.dart';
@@ -59,25 +58,27 @@ abstract final class TaxiDayFlow {
       title: TaxiCalendarStrings.daySheetTitle(d),
       subtitle: TaxiAvailabilityStrings.choiceSub,
       size: SheetSize.hug,
-      child: (c) => TaxiRowsCard(
-        margin: DS.insets(b: 8),
-        rows: [
-          TaxiRowData(
-            art: ListingArt.taxi,
-            title: TaxiAvailabilityStrings.booked,
-            sub: TaxiAvailabilityStrings.bookedSub,
-            locked: !book,
-            semantics: TaxiAvailabilityStrings.booked,
-            onTap: book ? () => Navigator.of(c).pop(_Choice.booked) : null,
-          ),
-          TaxiRowData(
-            art: ListingArt.sunrise,
-            title: TaxiAvailabilityStrings.dayOff,
-            sub: TaxiAvailabilityStrings.dayOffSub,
-            semantics: TaxiAvailabilityStrings.dayOff,
-            onTap: () => Navigator.of(c).pop(_Choice.dayOff),
-          ),
-        ],
+      child: (c) => Padding(
+        padding: DS.insets(b: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _ChoiceTile(
+              art: ListingArt.taxi,
+              title: TaxiAvailabilityStrings.booked,
+              sub: TaxiAvailabilityStrings.bookedSub,
+              onTap: book ? () => Navigator.of(c).pop(_Choice.booked) : null,
+            ),
+            Gap.v(12),
+            _ChoiceTile(
+              art: ListingArt.sunrise,
+              title: TaxiAvailabilityStrings.dayOff,
+              sub: TaxiAvailabilityStrings.dayOffSub,
+              onTap: () => Navigator.of(c).pop(_Choice.dayOff),
+            ),
+          ],
+        ),
       ),
     );
     if (pick == null || !context.mounted) return;
@@ -144,6 +145,60 @@ abstract final class TaxiDayFlow {
   }
 }
 
+/// One option of the day question; a locked one shows a lock and does nothing.
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({required this.art, required this.title, required this.sub, required this.onTap});
+
+  final String art;
+  final String title;
+  final String sub;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = onTap == null;
+    return Semantics(
+      button: true,
+      enabled: !locked,
+      label: title,
+      child: Material(
+        color: TaxiCal.softFill,
+        borderRadius: DS.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: DS.sym(h: 14, v: 12),
+            child: Row(
+              children: [
+                ExcludeSemantics(child: Opacity(opacity: locked ? Alpha.v45 : Alpha.full, child: Art3D(asset: art, size: 42, shadowBlur: 4, shadowOffset: const Offset(3, 4)))),
+                Gap.h(14),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: Ink3D.text(15, FontWeight.w500, locked ? Ink3D.hint : Ink3D.title, height: 1.3, letterSpacing: 0)),
+                      Gap.v(3),
+                      Text(sub, style: Ink3D.text(12.5, FontWeight.w400, locked ? Ink3D.hint : Ink3D.grey, height: 1.35, letterSpacing: 0)),
+                    ],
+                  ),
+                ),
+                Gap.h(8),
+                ExcludeSemantics(
+                  child: locked
+                      ? Art3D(asset: ListingArt.locked, size: 22, shadowAlpha: 0)
+                      : Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 abstract final class TaxiDayOffSheet {
   static Future<TaxiDayOffPick?> show(BuildContext context, {required DateTime day, required bool off, String? reason, bool canBook = false}) {
     final text = TextEditingController(text: reason == null ? '' : TaxiReasonText.cut(reason));
@@ -179,7 +234,7 @@ abstract final class TaxiDayOffSheet {
                   onTap: () => Navigator.of(c).pop((action: TaxiDayOffAction.remove, reason: null)),
                   child: Padding(
                     padding: DS.sym(h: 6, v: 8),
-                    child: Text(TaxiAvailabilityStrings.removeDayOff, style: Ink3D.text(12.5, FontWeight.w600, TaxiCal.accent, letterSpacing: 0)),
+                    child: Text(TaxiAvailabilityStrings.removeDayOff, style: Ink3D.text(12.5, FontWeight.w600, DesignColors.primary, letterSpacing: 0)),
                   ),
                 ),
               ),

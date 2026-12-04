@@ -35,7 +35,7 @@ abstract final class StayDaySheet {
     final rooms = c.priceRooms.toList();
     await OwnerSheet.show<void>(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       title: StayCalendarStrings.dayTitle(d),
       subtitle: sub,
       child: (ctx) => StayDayBody(
@@ -46,34 +46,30 @@ abstract final class StayDaySheet {
         festivalName: festival?.name,
         firstRoom: rooms.isEmpty ? null : rooms.first,
       ),
-      footer: (ctx) => Row(
+      footer: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: PrimaryButton(
-              label: StayCalendarStrings.addOnDay,
-              tone: StayCalKit.green,
-              compact: true,
-              onPressed: canAdd
-                  ? () {
-                      Navigator.of(ctx).pop();
-                      onAdd(d);
-                    }
-                  : null,
-            ),
+          PrimaryButton(
+            label: StayCalendarStrings.addOnDay,
+            tone: StayCalKit.blue,
+            compact: true,
+            onPressed: canAdd
+                ? () {
+                    Navigator.of(ctx).pop();
+                    onAdd(d);
+                  }
+                : null,
           ),
-          Gap.h(10),
-          Expanded(
-            child: StayPill(
-              label: StayCalendarStrings.blockThisDay,
-              kind: canBlock ? StayPillKind.outline : StayPillKind.off,
-              expand: true,
-              onTap: canBlock
-                  ? () {
-                      Navigator.of(ctx).pop();
-                      onBlock(d);
-                    }
-                  : null,
-            ),
+          Gap.v(8),
+          StayLineButton(
+            label: StayCalendarStrings.blockThisDay,
+            onTap: canBlock
+                ? () {
+                    Navigator.of(ctx).pop();
+                    onBlock(d);
+                  }
+                : null,
           ),
         ],
       ),
@@ -119,10 +115,8 @@ class StayDayBody extends StatelessWidget {
           Gap.v(10),
           const _BaseBand(),
           Gap.v(10),
-          StayPill(
+          StayLineButton(
             label: StayCalendarStrings.setPriceForDays,
-            kind: StayPillKind.outline,
-            expand: true,
             onTap: () {
               Navigator.of(context).pop();
               StayOwnerDeps.openSpecialPrice(dateFrom: OwnerDates.dayText(day), dateTo: OwnerDates.dayText(day));
@@ -145,7 +139,7 @@ class _DayCard extends StatelessWidget {
         margin: EdgeInsets.only(bottom: DS.gv(10)),
         decoration: BoxDecoration(
           color: DesignColors.surface,
-          borderRadius: DS.circular(14),
+          borderRadius: DS.circular(18),
           border: Border.all(color: DesignColors.border, width: DS.s(1)),
         ),
         clipBehavior: Clip.antiAlias,
@@ -208,9 +202,9 @@ class _BaseBand extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: DS.sym(h: 12, v: 10),
         decoration: BoxDecoration(
-          color: StayLook.amberSoft,
-          borderRadius: DS.circular(12),
-          border: Border.all(color: OwnerLook.amberSoft, width: DS.s(1)),
+          color: DesignColors.surface,
+          borderRadius: DS.circular(18),
+          border: Border.all(color: DesignColors.border, width: DS.s(1)),
         ),
         child: Row(
           children: [
@@ -252,9 +246,9 @@ class _RuleRow extends StatelessWidget {
     return Container(
       padding: DS.sym(h: 12, v: 10),
       decoration: BoxDecoration(
-        color: StayLook.amberSoft,
-        borderRadius: DS.circular(12),
-        border: Border.all(color: OwnerLook.amberSoft, width: DS.s(1)),
+        color: DesignColors.surface,
+        borderRadius: DS.circular(18),
+        border: Border.all(color: DesignColors.border, width: DS.s(1)),
       ),
       child: Row(
         children: [
@@ -265,7 +259,7 @@ class _RuleRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(StayCalendarStrings.rulePriceTitle(name, rule.percent, lower), style: Ink3D.text(12, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                Text(line, style: Ink3D.text(10.5, FontWeight.w500, StayLook.amberText, letterSpacing: 0)),
+                Text(line, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
               ],
             ),
           ),

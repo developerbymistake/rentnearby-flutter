@@ -14,6 +14,8 @@ import '../../owner_core/money/money_note_math.dart';
 import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
+import '../widgets/taxi_page.dart';
 import '../strings/taxi_calendar_strings.dart';
 import '../taxi_driver_deps.dart';
 import 'taxi_calendar_controller.dart';
@@ -124,7 +126,7 @@ class _TaxiCalendarEntryScreenState extends State<TaxiCalendarEntryScreen> {
       cancel: TaxiCalendarStrings.keep,
       destructive: true,
       art: ListingArt.warning,
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
     );
     if (!ok || !mounted) return;
     final r = await _c.delete(e.id);
@@ -157,24 +159,23 @@ class _TaxiCalendarEntryScreenState extends State<TaxiCalendarEntryScreen> {
   Widget build(BuildContext context) {
     final e = _load.valueOrNull;
     final manual = e?.isManual ?? false;
-    return Scaffold(
-      backgroundColor: TaxiCal.page,
-      body: Column(
+    return TaxiPlainPage(
+      title: manual ? TaxiCalendarStrings.trip : TaxiCalendarStrings.booking,
+      subtitle: e == null
+          ? null
+          : manual
+              ? OwnerSharedStrings.addedByYou
+              : (e.cancelled ? TaxiCalendarStrings.fromTheAppCancelled : TaxiCalendarStrings.fromTheApp),
+      child: Column(
         children: [
-          TaxiCalPageHeader(
-            title: manual ? TaxiCalendarStrings.trip : TaxiCalendarStrings.booking,
-            subtitle: e == null
-                ? null
-                : manual
-                    ? OwnerSharedStrings.addedByYou
-                    : (e.cancelled ? TaxiCalendarStrings.fromTheAppCancelled : TaxiCalendarStrings.fromTheApp),
-          ),
           Expanded(
-            child: OwnerStateView<CalendarEntry>(
-              load: _gone ? const OwnerLoadError() : _load,
+            child: _gone
+                ? const SingleChildScrollView(child: TaxiStateCircle(art: ListingArt.warning, title: TaxiCalendarStrings.bookingGone))
+                : OwnerStateView<CalendarEntry>(
+              load: _load,
               look: TaxiCal.look,
-              words: OwnerStateWords(errorTitle: _gone ? TaxiCalendarStrings.bookingGone : OwnerSharedStrings.couldNotLoad),
-              onRetry: _gone ? null : _fetch,
+              words: const OwnerStateWords(),
+              onRetry: _fetch,
               data: (context, entry, stale) => RefreshIndicator(
                 color: TaxiCal.accent,
                 onRefresh: _fetch,
@@ -188,6 +189,7 @@ class _TaxiCalendarEntryScreenState extends State<TaxiCalendarEntryScreen> {
           ),
           if (e != null)
             TaxiBottomActions(
+              vertical: !manual,
               children: manual
                   ? [
                       if (TaxiTripEnded.of(e, _c.serverToday))
@@ -198,7 +200,7 @@ class _TaxiCalendarEntryScreenState extends State<TaxiCalendarEntryScreen> {
                         )
                       else
                         SecondaryButton(label: TaxiCalendarStrings.edit, tone: TaxiCal.kit, onPressed: () => _edit(e)),
-                      SecondaryButton(label: TaxiCalendarStrings.delete, tone: TaxiCal.kit, onPressed: () => _delete(e)),
+                      OwnerButton(label: TaxiCalendarStrings.delete, kind: OwnerButtonKind.danger, full: true, onTap: () => _delete(e)),
                     ]
                   : [
                       PrimaryButton(label: TaxiCalendarStrings.openBooking, tone: TaxiCal.kit, onPressed: () => _openBooking(e)),
@@ -267,7 +269,7 @@ class TaxiEntryBody extends StatelessWidget {
       TaxiKv(label: OwnerSharedStrings.finalAmount, value: _money(e.finalAmount), divider: false),
       TaxiKv(label: OwnerSharedStrings.receivedSoFar, value: _money(received)),
       TaxiKv(label: OwnerSharedStrings.balanceToCollect, value: _money(balance)),
-      if (chip != MoneyChip.none) TaxiKv(label: OwnerSharedStrings.status, trailing: TaxiChip(entry: e, markCancelled: false)),
+      if (chip != MoneyChip.none) TaxiKv(label: OwnerSharedStrings.status, trailing: TaxiChip(entry: e, markCancelled: false, flat: true)),
     ];
     final hasMoney = e.finalAmount != null || e.receivedSoFar != null || e.paidInFull;
     final note = e.isManual
@@ -310,15 +312,24 @@ class TaxiEntryBody extends StatelessWidget {
               ),
               Gap.v(8),
               Wrap(
-                spacing: DS.gh(6),
+                spacing: DS.gh(14),
                 children: [
-                  TaxiBadge(kind: TaxiBadge.of(e)),
-                  if (e.isAuto) TaxiBadge(kind: e.cancelled ? TaxiBadgeKind.cancelled : TaxiBadgeKind.confirmed),
+                  TaxiBadge(kind: TaxiBadge.of(e), flat: true),
+                  if (e.isAuto) TaxiBadge(kind: e.cancelled ? TaxiBadgeKind.cancelled : TaxiBadgeKind.confirmed, flat: true),
                 ],
               ),
               Gap.v(6),
               ...rows,
-              Gap.v(10),
+            ],
+          ),
+        ),
+        Gap.v(12),
+        Container(
+          padding: DS.all(14),
+          decoration: TaxiCal.card(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Row(
                 children: [
                   Expanded(child: Text(OwnerSharedStrings.moneyNotes, style: Ink3D.text(13, FontWeight.w700, Ink3D.title, letterSpacing: 0))),

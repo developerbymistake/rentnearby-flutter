@@ -214,7 +214,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
   @override
   Widget build(BuildContext context) {
     if (!c.ready.value) {
-      return CreateFlowScaffold(tone: tone, title: OutingStrings.createHeader(kind), body: const SizedBox.shrink(), footer: const SizedBox.shrink());
+      return CreateFlowScaffold(tone: tone, title: OutingStrings.createHeader(kind), largeHeader: true, body: const SizedBox.shrink(), footer: const SizedBox.shrink());
     }
     if (c.isEvent && c.gateState.value != EventGateState.ready) {
       return EventLocationStep(c: c, onMakePlan: widget.onMakePlan ?? () => OutingCreateEntry.switchTo(OutingKind.plan));
@@ -230,6 +230,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
         key: ValueKey('create_${kind.wire}'),
         tone: tone,
         title: OutingStrings.createHeader(kind),
+        largeHeader: true,
         stepIndex: c.step.value,
         stepCount: c.steps.length,
         onBack: _back,

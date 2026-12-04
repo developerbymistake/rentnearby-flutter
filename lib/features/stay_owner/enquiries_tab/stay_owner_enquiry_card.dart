@@ -11,6 +11,7 @@ import '../../stay/enquiries/stay_enquiry_owner_view.dart';
 import '../../trip/models/trip_enquiry_model.dart';
 import '../../trip/models/trip_offer_model.dart';
 import '../../owner_core/home/numbers_row.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../../config/app_routes.dart';
 import '../quotation/model/quote_prefill.dart';
 import '../stay_owner_deps.dart';
@@ -90,7 +91,7 @@ class _StayOwnerEnquiryCardState extends State<StayOwnerEnquiryCard> {
       final card = _card(context, busy);
       if (!widget.highlighted) return card;
       return DecoratedBox(
-        decoration: BoxDecoration(color: ListingTone.forest.tint, borderRadius: DS.circular(28)),
+        decoration: BoxDecoration(color: OwnerUi.tone.tint, borderRadius: OwnerUi.radius),
         child: card,
       );
     });
@@ -120,7 +121,7 @@ class _StayOwnerEnquiryCardState extends State<StayOwnerEnquiryCard> {
 
   void _makeQuotation() => Get.toNamed(AppRoutes.stayQuotationEdit, arguments: {'prefill': QuotePrefill.fromEnquiry(e).toArgs()});
 
-  Widget _quoteRow(bool busy) => EnquiryButtons(busy: busy, buttons: [EnquiryButton(StayQuoteStrings.makeQuotation, EnquiryButtonKind.plain, _makeQuotation)]);
+  Widget _quoteRow(bool busy) => EnquiryButtons(busy: busy, buttons: [EnquiryButton(StayQuoteStrings.makeQuotation, EnquiryButtonKind.soft, _makeQuotation)]);
 
   MenuItem3D _quoteItem() => MenuItem3D(label: StayQuoteStrings.makeQuotation, art: ListingArt.memo, onTap: _makeQuotation);
 

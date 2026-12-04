@@ -24,9 +24,6 @@ class WhoPaysCard extends StatelessWidget {
   final PaymentRow row;
   final EdgeInsets? margin;
 
-  static BorderRadius get radius =>
-      DS.br(CardRadius.tile);
-
   static Key keyOf(PaymentRow r) => ValueKey('who_pays_${LedgerRules.rowKey(r)}');
 
   @override
@@ -60,11 +57,10 @@ class WhoPaysCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           );
     final waitLine = paysMe && row.isSaidPaid ? LedgerStrings.saysPaidWait(LedgerRules.plainName(from), b.ownerName) : null;
-    return Container(
+    return PlainCard(
       key: keyOf(row),
       margin: margin ?? DS.insets(l: 18, t: 12, r: 18),
-      padding: DS.sym(h: 16, v: 14),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: radius, boxShadow: BuddyLook.cardShadows(DS.size)),
+      padding: DS.sym(h: 14, v: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -213,11 +209,7 @@ class RemindPill extends StatelessWidget {
         constraints: BoxConstraints(minHeight: h),
         padding: DS.sym(h: 16),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: DesignColors.surface,
-          borderRadius: BorderRadius.all(Radius.circular(h / 2)),
-          boxShadow: [BoxShadow(color: DesignColors.textStrong.withValues(alpha: Alpha.v18), offset: DS.shadowOffset(const Offset(2, 4)), blurRadius: DS.shadowBlur(8))],
-        ),
+        decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: BorderRadius.all(Radius.circular(h / 2))),
         child: busy
             ? SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: BuddyLook.indigoText))
             : Text(LedgerStrings.sendReminder, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),

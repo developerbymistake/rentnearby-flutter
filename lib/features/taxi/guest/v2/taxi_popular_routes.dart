@@ -138,7 +138,7 @@ class TaxiPopularRoutesRail extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TitleRow3D(title: TaxiSearchStrings.popularRoutes, tone: ListingTone.coral),
+          TitleRow3D(title: TaxiSearchStrings.popularRoutes, tone: ListingTone.indigo),
           const EmptySectionLine(TaxiSearchStrings.noPopularRoutes),
         ],
       );
@@ -146,7 +146,7 @@ class TaxiPopularRoutesRail extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TitleRow3D(title: TaxiSearchStrings.popularRoutes, tone: ListingTone.coral),
+        TitleRow3D(title: TaxiSearchStrings.popularRoutes, tone: ListingTone.indigo),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(2), DS.s(18), DS.gv(8)),
@@ -180,7 +180,7 @@ class _PopularCard extends StatelessWidget {
     final fareText = fare == null ? null : TaxiSearchStrings.fromFare(BrowseItem.inr(fare));
     final count = TaxiSearchStrings.taxis(route.taxiCount);
     final label = [TaxiSearchStrings.routeSemantics(route.fromName, route.toName), ?fareText, count].join(', ');
-    final tone = ListingTone.list(ListingTone.coral, index);
+    final wash = index.isEven ? ListingPalette.indigo.tint : ListingPalette.forest.tint;
     final radius = DS.br(CardRadius.hero);
     return Tap3D(
       onTap: onTap,
@@ -194,8 +194,8 @@ class _PopularCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(gradient: tone.gradient),
+              ColoredBox(
+                color: wash,
                 child: SizedBox(
                   height: DS.s(72),
                   child: Center(child: Art3D(asset: index.isEven ? ListingArt.sunriseMountains : ListingArt.mountain, size: 52)),
@@ -215,7 +215,7 @@ class _PopularCard extends StatelessWidget {
                     ),
                     if (fareText != null) ...[
                       SizedBox(height: DS.gv(4)),
-                      Text(fareText, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w600, ListingPalette.coral.text)),
+                      Text(fareText, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w600, ListingPalette.indigo.text)),
                     ],
                     SizedBox(height: DS.gv(2)),
                     Text(count, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w500, Ink3D.sub, height: 1.45)),

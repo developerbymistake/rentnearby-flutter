@@ -6,6 +6,7 @@ import 'package:bakhli/features/jobs/models/job_summary_model.dart';
 import 'package:bakhli/features/jobs/models/my_job_model.dart';
 import 'package:bakhli/features/owner_core/plan/gate_keys.dart';
 import 'package:bakhli/features/owner_core/plan/plan_gate.dart';
+import 'package:bakhli/features/owner_core/ui/owner_ui.dart';
 import 'package:bakhli/features/stay_owner/jobs_tab/stay_jobs_tab.dart';
 import 'package:bakhli/features/stay_owner/strings/stay_work_strings.dart';
 import 'package:bakhli/design/design.dart';
@@ -175,8 +176,8 @@ void main() {
     expect(find.text('Close'), findsNWidgets(3));
     final views = t.widgetList<GradientPillButton>(find.widgetWithText(GradientPillButton, 'View')).toList();
     expect(views.where((b) => b.onTap == null).length, 2);
-    final edits = t.widgetList<WhitePillButton>(find.widgetWithText(WhitePillButton, 'Edit')).toList();
-    expect(edits.where((b) => b.onTap == null || !b.enabled).length, 2);
+    final edits = t.widgetList<OwnerButton>(find.widgetWithText(OwnerButton, 'Edit')).toList();
+    expect(edits.where((b) => b.onTap == null).length, 2);
   });
 
   testWidgets('o_st_69_b_closeDialogTextAndKeep', (t) async {

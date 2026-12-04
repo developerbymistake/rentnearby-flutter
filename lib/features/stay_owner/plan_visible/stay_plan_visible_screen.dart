@@ -20,7 +20,6 @@ import '../calendar/widgets/stay_calendar_widgets.dart';
 import '../hub/stay_hub_controller.dart';
 import '../stay_owner_deps.dart';
 import '../strings/stay_special_price_strings.dart';
-import '../widgets/stay_widgets.dart';
 
 class StayPlanVisibleController extends GetxController {
   StayPlanVisibleController({this.api = const StayPlanVisibleApi(), void Function()? refreshPlan}) : refreshPlan = refreshPlan ?? _invalidatePlan;
@@ -212,9 +211,12 @@ class _StayPlanVisibleScreenState extends State<StayPlanVisibleScreen> {
           c.photoIds.length;
           c.roomIds.length;
           c.errorLine.value;
+          if (load is OwnerLoadEmpty<StayPlanVisibleState>) {
+            return const SingleChildScrollView(child: StayEmpty(art: ListingArt.framedPicture, line: StayPlanVisibleStrings.notNeeded));
+          }
           return OwnerStateView<StayPlanVisibleState>(
             load: load,
-            look: OwnerLook.stay,
+            look: OwnerLook.blue,
             words: const OwnerStateWords(emptyTitle: StayPlanVisibleStrings.notNeeded),
             onRetry: c.fetch,
             data: (context, s, stale) => _body(s, inlineBar),
@@ -232,18 +234,18 @@ class _StayPlanVisibleScreenState extends State<StayPlanVisibleScreen> {
               return Container(
                 decoration: BoxDecoration(
                   color: DesignColors.surface,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(22))),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(24))),
                   boxShadow: DS.shadows(Ink3D.topEdge),
                 ),
                 padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(10), DS.s(14), MediaQuery.viewPaddingOf(context).bottom + DS.s(12)),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   SingleFlightButton(
                     onPressed: c.ready ? _save : null,
-                    builder: (ctx, onPressed, busy) => PrimaryButton(label: StayPlanVisibleStrings.save, tone: StayCalKit.green, loading: busy, onPressed: onPressed),
+                    builder: (ctx, onPressed, busy) => PrimaryButton(label: StayPlanVisibleStrings.save, tone: StayCalKit.blue, loading: busy, onPressed: onPressed),
                   ),
                   if (PlanGate.canUpgrade) ...[
                     Gap.v(8),
-                    StayPill(label: StayPlanVisibleStrings.seePlus, kind: StayPillKind.outline, expand: true, onTap: PlanGate.seePlus),
+                    SizedBox(width: double.infinity, child: StayLineButton(label: StayPlanVisibleStrings.seePlus, onTap: PlanGate.seePlus)),
                   ],
                 ]),
               );
@@ -256,16 +258,21 @@ class _StayPlanVisibleScreenState extends State<StayPlanVisibleScreen> {
         SliverToBoxAdapter(
           child: _title(StayPlanVisibleStrings.photos, StayPlanVisibleStrings.chosen(c.photoIds.length, s.photoTarget)),
         ),
-        SliverPadding(
-          padding: DS.insets(l: 18, r: 18),
-          sliver: SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: DS.gv(8), crossAxisSpacing: DS.gh(8), childAspectRatio: 1.35),
-            itemCount: s.photos.length,
-            itemBuilder: (context, i) {
-              final p = s.photos[i];
-              final on = c.photoIds.contains(p.id);
-              return _PhotoTile(photo: p, index: i, on: on, cover: p.id == cover, onTap: () => c.togglePhoto(p.id));
-            },
+        SliverToBoxAdapter(
+          child: PlainCard(
+            margin: DS.insets(l: 18, r: 18),
+            child: GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: DS.gv(8), crossAxisSpacing: DS.gh(8), childAspectRatio: 1.13),
+              itemCount: s.photos.length,
+              itemBuilder: (context, i) {
+                final p = s.photos[i];
+                final on = c.photoIds.contains(p.id);
+                return _PhotoTile(photo: p, index: i, on: on, cover: p.id == cover, onTap: () => c.togglePhoto(p.id));
+              },
+            ),
           ),
         ),
         SliverToBoxAdapter(child: _title(StayPlanVisibleStrings.roomTypes, StayPlanVisibleStrings.chosen(c.roomIds.length, s.roomTarget))),
@@ -337,7 +344,7 @@ class _Tick extends StatelessWidget {
         height: DS.s(22),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: on ? StayLook.greenText : DesignColors.surface,
+          color: on ? DesignColors.brandRoyal : DesignColors.surface,
           border: on ? null : Border.all(color: DesignColors.border, width: DS.s(1.5)),
         ),
         child: on ? Icon(Icons.check_rounded, size: DS.s(15), color: DesignColors.onPrimary) : null,
@@ -369,7 +376,7 @@ class _PhotoTile extends StatelessWidget {
                 Positioned.fill(
                   child: Opacity(
                     opacity: on ? Alpha.full : Alpha.v55,
-                    child: KitPhoto(url: photo.url, width: box.maxWidth, height: box.maxHeight, tone: StayCalKit.green),
+                    child: KitPhoto(url: photo.url, width: box.maxWidth, height: box.maxHeight, tone: StayCalKit.blue),
                   ),
                 ),
                 Positioned(top: DS.s(6), right: DS.s(6), child: _Tick(on: on)),

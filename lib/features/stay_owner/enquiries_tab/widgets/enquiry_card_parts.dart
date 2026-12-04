@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 
 enum EnquiryChipTone { green, amber, indigo, red, grey }
 
@@ -20,7 +21,7 @@ class EnquiryChip {
   final EnquiryChipTone tone;
 }
 
-enum EnquiryButtonKind { primary, plain, danger, dangerFilled }
+enum EnquiryButtonKind { primary, plain, soft, danger, dangerFilled }
 
 class EnquiryButton {
   const EnquiryButton(this.label, this.kind, this.onTap);
@@ -30,6 +31,7 @@ class EnquiryButton {
 }
 
 const double _btnFont = 12.5;
+const double _btnHeight = 42;
 const double _wideFont = 14;
 
 class EnquiryKv {
@@ -53,14 +55,8 @@ class EnquiryCardFrame extends StatelessWidget {
     return Semantics(
       container: true,
       label: semantics,
-      child: Container(
-        margin: DS.gapInsets(l: 14, t: 12, r: 14),
-        padding: DS.insets(l: 14, t: 16, r: 14, b: 14),
-        decoration: BoxDecoration(
-          color: DesignColors.surface,
-          borderRadius: DS.br(CardRadius.tile),
-          boxShadow: DS.shadows(Ink3D.softShadow),
-        ),
+      child: OwnerCard(
+        padding: DS.all(15),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children),
       ),
     );
@@ -79,21 +75,10 @@ class EnquiryHead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
     final chip = this.chip;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(
-          child: Container(
-            width: DS.s(40),
-            height: DS.s(40),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: ListingTone.forest.gradient, boxShadow: ListingTone.forest.glow(blur: 6, dy: 3)),
-            child: Text(initial, style: Ink3D.text(14, FontWeight.w700, DesignColors.onPrimary)),
-          ),
-        ),
-        Gap.h(10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,7 +258,7 @@ class EnquiryNote extends StatelessWidget {
       child: Container(
         margin: EdgeInsets.only(top: DS.gv(10)),
         padding: DS.sym(h: 12, v: 10),
-        decoration: BoxDecoration(color: c.withValues(alpha: Alpha.faint), borderRadius: DS.circular(12)),
+        decoration: BoxDecoration(color: c.withValues(alpha: Alpha.faint), borderRadius: DS.circular(18)),
         child: Row(
           children: [
             if (art != null) ...[
@@ -326,30 +311,33 @@ class EnquiryButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (buttons.isEmpty) return const SizedBox.shrink();
+    final rows = <List<EnquiryButton>>[];
+    var rest = buttons;
+    if (rest.first.kind == EnquiryButtonKind.primary) {
+      rows.add([rest.first]);
+      rest = rest.sublist(1);
+    }
+    for (var i = 0; i < rest.length; i += 2) {
+      rows.add(rest.sublist(i, (i + 2).clamp(0, rest.length)));
+    }
     return Padding(
-      padding: EdgeInsets.only(top: DS.gv(12)),
-      child: LayoutBuilder(builder: (context, c) {
-        final perRow = buttons.length == 3 && c.maxWidth < DS.s(300) ? 2 : buttons.length;
-        final rows = <List<EnquiryButton>>[];
-        for (var i = 0; i < buttons.length; i += perRow) {
-          rows.add(buttons.sublist(i, (i + perRow).clamp(0, buttons.length)));
-        }
-        return Column(
-          children: [
-            for (var r = 0; r < rows.length; r++) ...[
-              if (r > 0) Gap.v(8),
-              Row(
-                children: [
-                  for (var i = 0; i < rows[r].length; i++) ...[
-                    if (i > 0) Gap.h(8),
-                    Expanded(child: _button(rows[r][i])),
-                  ],
+      padding: EdgeInsets.only(top: DS.gv(10)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var r = 0; r < rows.length; r++) ...[
+            if (r > 0) Gap.v(8),
+            Row(
+              children: [
+                for (var i = 0; i < rows[r].length; i++) ...[
+                  if (i > 0) Gap.h(8),
+                  Expanded(child: _button(rows[r][i])),
                 ],
-              ),
-            ],
+              ],
+            ),
           ],
-        );
-      }),
+        ],
+      ),
     );
   }
 
@@ -357,11 +345,12 @@ class EnquiryButtons extends StatelessWidget {
     final onTap = busy ? null : b.onTap;
     return switch (b.kind) {
       EnquiryButtonKind.primary =>
-        GradientPillButton(tone: ListingTone.forest, label: b.label, height: 42, fontSize: _btnFont, loading: busy, onTap: onTap, enabled: onTap != null),
+        GradientPillButton(tone: OwnerUi.tone, label: b.label, height: _btnHeight, fontSize: _btnFont, loading: busy, onTap: onTap, enabled: onTap != null),
       EnquiryButtonKind.dangerFilled =>
-        GradientPillButton(tone: ListingTone.forest, label: b.label, height: 46, fontSize: _wideFont, danger: true, loading: busy, onTap: onTap, enabled: onTap != null),
-      EnquiryButtonKind.plain => WhitePillButton(tone: ListingTone.indigo, label: b.label, height: 42, fontSize: _btnFont, onTap: onTap, enabled: onTap != null),
-      EnquiryButtonKind.danger => WhitePillButton(tone: ListingTone.indigo, label: b.label, height: 42, fontSize: _btnFont, danger: true, onTap: onTap, enabled: onTap != null),
+        GradientPillButton(tone: OwnerUi.tone, label: b.label, height: 46, fontSize: _wideFont, danger: true, loading: busy, onTap: onTap, enabled: onTap != null),
+      EnquiryButtonKind.plain => OwnerButton(label: b.label, kind: OwnerButtonKind.line, full: true, fontSize: _btnFont, minHeight: _btnHeight, onTap: onTap),
+      EnquiryButtonKind.soft => OwnerButton(label: b.label, kind: OwnerButtonKind.soft, full: true, fontSize: _btnFont, minHeight: _btnHeight, onTap: onTap),
+      EnquiryButtonKind.danger => OwnerButton(label: b.label, kind: OwnerButtonKind.danger, full: true, fontSize: _btnFont, minHeight: _btnHeight, onTap: onTap),
     };
   }
 }
@@ -378,7 +367,7 @@ class BucketPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = ListingTone.forest;
+    final tone = OwnerUi.tone;
     return Semantics(
       button: true,
       selected: selected,

@@ -11,7 +11,7 @@ class TaxiWaysStrings {
   static const String estimateShort = 'estimate';
   static const String onTheWayHeader = 'On the way';
   static const String onTheWayBody = 'Estimated. Driver confirms the fare.';
-  static String going(String from, String to) => 'Going $from to $to, passes through your stretch';
+  static String going(String from, String to) => 'Going $from to $to';
   static String dateChip(DateTime d) => TripFormat.shortDate(d);
   static String peopleChip(int n) => '$n people';
   static String people(int n) => n == 1 ? '1 person' : '$n people';
@@ -57,9 +57,6 @@ class TaxiWaysStrings {
   static const String meetNext = 'Meet the next driver here';
   static const String viewOnRoad = 'View on road';
   static const String onTheRoad = 'On the road';
-  static String passes(List<String> places) => 'Passes ${places.join(' · ')}';
-  static String aboutKm(num km) => 'about ${km.round()} km';
-  static const String noRoadLine = 'Road line not available here';
   static const String listedFares = 'Listed fares. Each driver confirms his own.';
   static String carOf(int i, int n) => 'Car $i of $n';
   static String comesFrom(String place) => 'Comes from $place with another driver';
@@ -69,12 +66,8 @@ class TaxiWaysStrings {
   static String callName(String name) => 'Call $name';
   static String whatsAppName(String name) => 'WhatsApp $name';
   static String toPlace(String to) => to.isEmpty ? '' : 'to $to';
-  static const String savePlan = 'Save plan';
-  static const String useNote = 'Saves the way in your trip. Nobody is contacted.';
   static const String faresNote = 'Fares are listed by drivers. Nobody is booked from this screen.';
   static const String whatsApp = 'WhatsApp';
-  static const String saveJourney = 'Save journey';
-  static const String saved = 'Journey saved';
 
   static const String changeDriver = 'Change driver';
   static String driversOn(String from, String to, int n) => '$from to $to · $n drivers';
@@ -89,35 +82,6 @@ class TaxiWaysStrings {
   static String seatsCount(int n) => '${TaxiOptionSets.seatsLabel(n)} seats';
   static const String noDriversMatch = 'No driver matches';
   static const String noDriversMatchBody = 'Try removing a filter';
-
-  static const String savedJourney = 'Saved journey';
-  static const String savedOnPhone = 'Contacts saved on this phone';
-  static const String refresh = 'Refresh';
-  static String backup(List<String> names) => 'Backup: ${names.join(', ')}';
-  static String checkedAgo(String ago) => 'Checked $ago';
-  static const String worksOffline = 'Works without internet: names, numbers and the plan are on your phone.';
-  static const String offlineSaved = 'Offline · showing saved details';
-
-  static const String myJourneys = 'My journeys';
-  static const String myJourneysTile = 'My journeys';
-  static const String noJourneys = 'No journeys yet';
-  static const String noJourneysBody = 'Save a journey from Taxi ways';
-  static String journeyLine(DateTime date, int cars, int people) =>
-      '${TripFormat.shortDate(date)} · $cars ${cars == 1 ? 'car' : 'cars'} · ${TaxiWaysStrings.people(people)}';
-  static const String statusReady = 'Ready';
-  static String statusUnavailable(int n) => '$n ${n == 1 ? 'driver' : 'drivers'} unavailable';
-  static const String statusNotAsked = 'Saved';
-  static const String statusCompleted = 'Completed';
-  static String pausedBody(String name, String backup) => '$name paused his taxi. Backup ready: $backup.';
-  static String pausedNoBackup(String name) => '$name paused his taxi. Pick another driver.';
-  static String replaceWith(String name) => 'Replace with $name';
-  static const String open = 'Open';
-  static const String deleteJourney = 'Delete journey';
-  static String legFree(String ago) => 'Free · asked $ago';
-  static const String legNotFree = 'Not available';
-  static String legNoAnswer(String ago) => 'No answer yet · asked $ago';
-  static const String legNotAsked = 'Saved';
-  static String fareChanged(int old, int now) => 'Fare changed: ${BrowseItem.inr(old)} → ${BrowseItem.inr(now)}';
 
   static String atPlace(String city) => 'At $city';
   static String localTaxis(int n) => 'Local taxis · $n';
@@ -146,15 +110,5 @@ class TaxiWaysStrings {
   static const String noWays = 'No way found yet';
   static String noWaysBody(String to) => 'No driver reaches $to from here yet';
 
-  static const String saveFailed = "Couldn't save this journey. Try again.";
   static const String taxisOff = 'Taxis are not available right now';
-  static const String journeyLimit = 'Up to 20 saved journeys';
-
-  static String ago(DateTime at, {DateTime? now}) {
-    final d = (now ?? DateTime.now()).difference(at);
-    if (d.inMinutes < 1) return 'just now';
-    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-    if (d.inHours < 24) return '${d.inHours} h ago';
-    return '${d.inDays} d ago';
-  }
 }

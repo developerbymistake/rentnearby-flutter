@@ -47,6 +47,7 @@ class JobsFeedController extends GetxController {
   final loadFailed = false.obs;
   final loadMoreFailed = false.obs;
   final lookups = Rxn<JobLookups>();
+  final lookupsFailed = false.obs;
   final selectedDepartmentId = Rxn<String>();
   final selectedExperience = Rxn<JobExperienceBucket>();
   final minSalary = Rxn<int>();
@@ -134,10 +135,12 @@ class JobsFeedController extends GetxController {
   Future<void> loadLookups() async {
     if (lookups.value != null || _lookupsLoading) return;
     _lookupsLoading = true;
+    lookupsFailed.value = false;
     try {
       lookups.value = await _lookupsLoader();
     } catch (_) {
       // Retried on the next refresh.
+      lookupsFailed.value = true;
     } finally {
       _lookupsLoading = false;
     }

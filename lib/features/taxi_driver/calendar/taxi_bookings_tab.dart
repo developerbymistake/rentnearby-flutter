@@ -5,6 +5,7 @@ import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../design/design.dart';
+import '../../owner_core/calendar/calendar_look.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/calendar/month_grid_data.dart';
 import '../../owner_core/json/owner_dates.dart';
@@ -15,6 +16,7 @@ import '../../owner_core/plan/soft_lock.dart';
 import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../../utils/app_toast.dart';
 import '../../owner_core/data/owner_result.dart';
 import '../availability/taxi_availability_store.dart';
@@ -133,7 +135,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
       cancel: TaxiCalendarStrings.keep,
       destructive: true,
       art: ListingArt.warning,
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
     );
     if (!ok || !mounted) return;
     final r = await _c.delete(e.id);
@@ -148,6 +150,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
     return OwnerInactive(
       reason: TaxiGateStringsCalendar.entryInactive(TaxiGateStringsCalendar.freeEntries),
       taxi: true,
+      tone: ListingTone.indigo,
       onDelete: () => _deleteInactive(e),
       child: row,
     );
@@ -164,7 +167,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
             onTap: () => Get.toNamed(AppRoutes.taxiPast),
             child: Padding(
               padding: DS.sym(h: 6, v: 8),
-              child: Text(TaxiWorkStrings.pastTrips, style: Ink3D.text(12.5, FontWeight.w600, TaxiCal.accent, letterSpacing: 0)),
+              child: Text(TaxiWorkStrings.pastTrips, style: Ink3D.text(12.5, FontWeight.w600, DesignColors.primary, letterSpacing: 0)),
             ),
           ),
         ),
@@ -183,36 +186,28 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
 
   @override
   Widget build(BuildContext context) {
+    final canBack = !widget.root && (ModalRoute.of(context)?.canPop ?? false);
     return Scaffold(
-      backgroundColor: TaxiCal.page,
-      body: Column(
-        children: [
-          Obx(() => TaxiTabHeader(
-                title: TaxiCalendarStrings.bookings,
-                subtitle: OwnerSharedStrings.monthTitle(_c.month.value),
-              )),
-          Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              child: RefreshIndicator(
-                color: TaxiCal.accent,
-                onRefresh: _reload,
-                child: Obx(() {
-                  final load = _c.load.value;
-                  final parts = _parts(load);
-                  return ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(DS.s(16), DS.s(4), DS.s(16), DS.s(24) + BarMetrics.bodyBottomOf(context)),
-                    itemCount: parts.length,
-                    itemBuilder: (context, i) => parts[i](context),
-                  );
-                }),
-              ),
+      backgroundColor: OwnerUi.headerFill,
+      body: Obx(() => OwnerPlainFrame(
+            title: TaxiCalendarStrings.bookings,
+            subtitle: OwnerSharedStrings.monthTitle(_c.month.value),
+            onBack: canBack ? () => Navigator.of(context).maybePop() : null,
+            child: RefreshIndicator(
+              color: OwnerUi.refresh,
+              onRefresh: _reload,
+              child: Obx(() {
+                final load = _c.load.value;
+                final parts = _parts(load);
+                return ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(4), DS.s(18), DS.s(24) + BarMetrics.bodyBottomOf(context)),
+                  itemCount: parts.length,
+                  itemBuilder: (context, i) => parts[i](context),
+                );
+              }),
             ),
-          ),
-        ],
-      ),
+          )),
     );
   }
 
@@ -226,7 +221,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
       } else {
         out.add((_) => Padding(
               padding: DS.insets(t: 24),
-              child: StateCard.error(title: TaxiCalendarStrings.couldNotLoadBookings, kit: TaxiCal.kit, actionLabel: OwnerSharedStrings.tryAgain, onAction: _reload),
+              child: StateCard.error(title: TaxiCalendarStrings.couldNotLoadBookings, kit: KitTone.brand, actionLabel: OwnerSharedStrings.tryAgain, onAction: _reload),
             ));
       }
       out.addAll(_fromApp());
@@ -249,19 +244,20 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
             child: TaxiMonthChips(month: _c.month.value, window: window, today: today, onMonth: _open),
           ));
     }
-    out.add((_) => TaxiMonthPager(month: _c.month.value, window: window, today: today, onMonth: _open));
-    out.add((_) => Obx(() => TaxiMonthGrid(
-          cells: _c.grid.toList(),
-          selected: _selected.value,
-          offDays: _store?.offKeys ?? const <String>{},
-          onTap: _tapDay,
-        )));
-    out
-      ..add((_) => Padding(padding: DS.insets(t: 12, b: 6), child: const TaxiLegend()))
-      ..add((_) => Padding(
-            padding: DS.insets(b: 10),
-            child: Text(TaxiAvailabilityStrings.hiddenRule, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
-          ));
+    out.add((_) => CalendarCard(
+          header: TaxiMonthPager(month: _c.month.value, window: window, today: today, onMonth: _open),
+          body: Obx(() => TaxiMonthGrid(
+                cells: _c.grid.toList(),
+                selected: _selected.value,
+                offDays: _store?.offKeys ?? const <String>{},
+                onTap: _tapDay,
+              )),
+          legend: const TaxiLegend(),
+        ));
+    out.add((_) => Padding(
+          padding: DS.insets(t: 10, b: 10),
+          child: Text(TaxiAvailabilityStrings.hiddenRule, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+        ));
     final f = view.festival;
     if (f != null) out.add((_) => _FestivalCard(festival: f));
     final meter = _c.entriesMeter;
@@ -272,29 +268,30 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
               padding: DS.insets(t: 6, b: 12),
               child: TaxiMeterPair(left: ownTile, right: TaxiMeterTile(value: '${view.appCount}', label: TaxiCalendarStrings.fromAppThisMonth)),
             ))
-        ..add((_) => PrimaryButton(label: TaxiCalendarStrings.add, tone: TaxiCal.kit, onPressed: _addAction))
+        ..add((_) => PrimaryButton(label: TaxiCalendarStrings.add, tone: KitTone.brand, onPressed: _addAction))
         ..addAll(_fullLine())
         ..add((_) => Padding(padding: DS.insets(t: 14), child: TaxiMoneyCard(month: _c.month.value, locked: true)));
-      if (view.monthRows.isNotEmpty) {
-        out.add((_) => const TaxiTitleRow(title: TaxiCalendarStrings.tripsThisMonth, sub: TaxiCalendarStrings.amountsStayFree));
-        for (var i = 0; i < view.monthRows.length; i++) {
-          final e = view.monthRows[i];
-          final first = i == 0;
-          final last = i == view.monthRows.length - 1;
-          out.add((_) => TaxiCardSegment(
-                first: first,
-                last: last,
-                child: _row(
-                  e,
-                  TaxiTripRow(
-                    entry: e,
-                    line: TaxiTripText.monthLine(e),
-                    trailing: TaxiChip(entry: e),
-                    onTap: () => TaxiDriverDeps.openEntry(e.id),
-                  ),
+      out.add((_) => const TaxiTitleRow(title: TaxiCalendarStrings.tripsThisMonth, sub: TaxiCalendarStrings.amountsStayFree));
+      if (view.monthRows.isEmpty) {
+        out.add((_) => const OwnerEmptyLine(text: TaxiCalendarStrings.noTripsThisMonth, art: ListingArt.calendar, margin: EdgeInsets.zero));
+      }
+      for (var i = 0; i < view.monthRows.length; i++) {
+        final e = view.monthRows[i];
+        final first = i == 0;
+        final last = i == view.monthRows.length - 1;
+        out.add((_) => TaxiCardSegment(
+              first: first,
+              last: last,
+              child: _row(
+                e,
+                TaxiTripRow(
+                  entry: e,
+                  line: TaxiTripText.monthLine(e),
+                  trailing: TaxiChip(entry: e),
+                  onTap: () => TaxiDriverDeps.openEntry(e.id),
                 ),
-              ));
-        }
+              ),
+            ));
       }
       out.add((_) => _pastLink());
       out.add((_) => Padding(padding: DS.insets(t: 10), child: TaxiReminderRow(controller: _c)));
@@ -309,7 +306,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
                 right: TaxiMeterTile(value: TaxiCalendarStrings.monthsAhead(PlanGate.limit(PlanKey.monthsAhead)), label: TaxiCalendarStrings.aheadYouCanSee),
               ),
             ))
-        ..add((_) => PrimaryButton(label: TaxiCalendarStrings.add, tone: TaxiCal.kit, onPressed: _addAction))
+        ..add((_) => PrimaryButton(label: TaxiCalendarStrings.add, tone: KitTone.brand, onPressed: _addAction))
         ..addAll(_fullLine())
         ..add((_) => _pastLink());
     }
@@ -356,6 +353,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
               child: SoftLock.row(
                 text: TaxiCalendarStrings.hiddenTrips(view.hiddenCount),
                 taxi: true,
+                gold: true,
                 unlocked: Padding(
                   padding: DS.all(6),
                   child: Text(TaxiCalendarStrings.hiddenTrips(view.hiddenCount), style: Ink3D.text(12, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
@@ -368,7 +366,7 @@ class _TaxiBookingsTabState extends State<TaxiBookingsTab> {
   }
 
   List<WidgetBuilder> _fromApp() => [
-        (_) => const TaxiTitleRow(title: TaxiCalendarStrings.fromTheApp, sub: TaxiCalendarStrings.allConfirmedTrips),
+        (_) => TaxiTitleRow(title: TaxiCalendarStrings.fromTheApp, sub: TaxiCalendarStrings.allConfirmedLast90, padding: DS.insets(t: 18)),
         (_) => TaxiDriverDeps.appBookings(),
       ];
 }
@@ -387,11 +385,7 @@ class _FestivalCard extends StatelessWidget {
     return Container(
       margin: DS.insets(b: 10),
       padding: DS.sym(h: 14, v: 10),
-      decoration: BoxDecoration(
-        color: TaxiCal.amberFill,
-        borderRadius: DS.circular(14),
-        border: Border.all(color: TaxiCal.look.lockLine, width: DS.s(1)),
-      ),
+      decoration: BoxDecoration(color: TaxiCal.amberFill, borderRadius: OwnerUi.radius),
       child: Row(
         children: [
           Art3D(asset: ListingArt.diyaLamp, size: 30),

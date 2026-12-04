@@ -5,6 +5,7 @@ import '../../../../design/design.dart';
 import '../../shared/buddy_format.dart';
 import '../../shared/buddy_look.dart';
 import '../../shared/widgets/buddy_page.dart';
+import '../../shared/widgets/money_chrome.dart';
 import '../../shared/widgets/money_hero.dart';
 import '../../shared/widgets/note_banner.dart';
 import '../../shared/widgets/small_pill.dart';
@@ -52,12 +53,15 @@ class _MoneySummaryScreenState extends State<MoneySummaryScreen> {
     final s = _c.summary.value;
     return BuddyPage(
       title: LedgerStrings.summaryTitle,
-      subtitle: s == null ? null : LedgerStrings.summaryLine(BuddyFormat.dateRange(s.startDate, s.endDate), s.dayCount, s.travellerCount),
-      trailing: [
-        LedgerMenu(
-          items: [LedgerMenuItem(label: LedgerStrings.expensesTitle, art: LedgerLook.moneyBag, onTap: () => LedgerDeps.openExpenses(widget.tripId))],
-        ),
-      ],
+      header: MoneyHeader(
+        title: LedgerStrings.summaryTitle,
+        subtitle: s == null ? null : LedgerStrings.summaryLine(BuddyFormat.dateRange(s.startDate, s.endDate), s.dayCount, s.travellerCount),
+        trailing: [
+          LedgerMenu(
+            items: [LedgerMenuItem(label: LedgerStrings.expensesTitle, art: LedgerLook.moneyBag, onTap: () => LedgerDeps.openExpenses(widget.tripId))],
+          ),
+        ],
+      ),
       scroll: false,
       body: RefreshIndicator(
         color: BuddyLook.indigoText,
@@ -91,10 +95,6 @@ class MoneySummaryBody extends StatelessWidget {
   final String tripId;
   final ExpenseSummary summary;
 
-  static BorderRadius get _cardRadius => DS.br(
-    CardRadius.tile,
-  );
-
   @override
   Widget build(BuildContext context) {
     final s = summary;
@@ -114,7 +114,7 @@ class MoneySummaryBody extends StatelessWidget {
           onTap: () => LedgerDeps.openPlanATrip(),
           label: LedgerStrings.planNext,
           exclude: true,
-          child: const NoteBanner(art: LedgerLook.luggage, text: LedgerStrings.planNext),
+          child: const NoteBanner(art: LedgerLook.luggage, text: LedgerStrings.planNext, plain: true),
         ),
       ],
     );
@@ -166,7 +166,7 @@ class MoneySummaryBody extends StatelessWidget {
           if (r > 0) Gap.v(10),
           Row(
             children: [
-              for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.h(10), Expanded(child: i < rows[r].length ? _cell(rows[r][i]) : const SizedBox.shrink())],
+              for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.h(10), Expanded(child: i < rows[r].length ? MoneyHero.cell(rows[r][i]) : const SizedBox.shrink())],
             ],
           ),
         ],
@@ -174,26 +174,12 @@ class MoneySummaryBody extends StatelessWidget {
     );
   }
 
-  static Widget _cell((String, String) c) => Container(
-    padding: DS.sym(h: 12, v: 8),
-    decoration: BoxDecoration(color: DesignColors.surface, borderRadius: MoneyHero.cellRadius),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, BuddyLook.indigoText, letterSpacing: 0)),
-        Text(c.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w600, BuddyLook.subText, letterSpacing: 0)),
-      ],
-    ),
-  );
-
   Widget _categories(List<CategoryTotal> cats) {
     final top = cats.isEmpty ? 0 : cats.first.amount;
     final rowStyle = Ink3D.text(13, FontWeight.w600, Ink3D.title, letterSpacing: 0);
-    return Container(
-      margin: DS.insets(l: 18, t: 16, r: 18),
-      padding: DS.sym(h: 16, v: 14),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: _cardRadius, boxShadow: BuddyLook.cardShadows(DS.size)),
+    return PlainCard(
+      margin: DS.insets(l: 18, t: 12, r: 18),
+      padding: DS.sym(h: 14, v: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

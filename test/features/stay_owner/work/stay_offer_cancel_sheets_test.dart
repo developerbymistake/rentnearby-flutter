@@ -82,8 +82,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Cancel booking'), findsWidgets);
     expect(find.text('Rohit Verma · 27 – 29 Nov'), findsOneWidget);
-    expect(find.text('Reason'), findsOneWidget);
-    expect(find.text('Required'), findsOneWidget);
+    expect(find.text('Reason\u00a0*'), findsOneWidget);
     expect(find.text('0 / 300'), findsOneWidget);
     expect(find.text('Rohit is told at once. Your calendar entry stays, marked Cancelled, with your money notes.'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'The water supply is down that week. Very sorry.');

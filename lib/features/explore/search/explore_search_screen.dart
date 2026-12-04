@@ -17,8 +17,10 @@ import '../../trip/models/trip_city_model.dart';
 import '../../trip/widgets/trip_popular_rail.dart';
 import '../explore_nav.dart';
 import '../home/destinations_store.dart';
+import '../home/explore_strings.dart';
 import 'explore_search_controller.dart';
 import 'search_strings.dart';
+import 'search_widgets.dart';
 
 /// The place page and the range calendar of the search journey (S2, S8, S10, S11 all open them the same way).
 abstract final class SearchPickers {
@@ -51,8 +53,8 @@ abstract final class SearchPickers {
       RangeCalendarPage.open(context, calendarPage(start: current?.start, end: current?.end, now: DateTime.now()));
 }
 
-/// S2 / S4 / S5d / S6 search page: back, title and line, the place row (opens S3), the When row (opens the calendar; x clears
-/// to Any time), Popular Destinations (title only), the pinned Search button. No text field on this page.
+/// S2 / S4 / S5d / S6 search page: back, title and line, one card with the place row (opens S3) and the When row (opens the
+/// calendar; x clears to Any time), Popular Destinations (title only), the pinned Search button. No text field on this page.
 class ExploreSearchScreen extends StatefulWidget {
   const ExploreSearchScreen({super.key, this.controller, this.store});
 
@@ -94,18 +96,48 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
     if (!_c.submit()) AppToast.error(SearchStrings.selectLocation);
   }
 
+  Widget _formRow({required String art, required Widget label, required String value, required bool filled, Widget? trailing}) => ConstrainedBox(
+        constraints: BoxConstraints(minHeight: DS.s(80)),
+        child: Padding(
+          padding: DS.sym(v: 8),
+          child: Row(
+            children: [
+              ExcludeSemantics(child: Art3D(asset: art, size: 40, shadowBlur: 2, shadowOffset: const Offset(2, 3), shadowAlpha: 0.22)),
+              Gap.h(12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    label,
+                    FitLine3D(text: value, style: Ink3D.text(17, filled ? FontWeight.w600 : FontWeight.w400, filled ? Ink3D.title : Form3D.hint, letterSpacing: 0)),
+                  ],
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
+      );
+
+  static TextStyle get _rowLabel => Ink3D.text(12.5, FontWeight.w500, Ink3D.sub, letterSpacing: 0);
+
   Widget _location() => Obx(() {
         final city = _c.city.value;
-        return PillPickerField(
+        return Tap3D(
           key: ExploreSearchScreen.locationKey,
-          tone: OutingLook.plan,
-          raised: true,
-          leadingArt: ListingArt.search,
-          value: city?.name,
-          hint: SearchStrings.enterLocation,
-          trailing: const SizedBox.shrink(),
-          semanticsLabel: city == null ? SearchStrings.enterLocation : '${PeopleStrings.location}, ${city.name}',
           onTap: _place,
+          label: city == null ? SearchStrings.enterLocation : '${PeopleStrings.location}, ${city.name}',
+          exclude: true,
+          child: _formRow(
+            art: ListingArt.search,
+            label: Text.rich(
+              TextSpan(text: PeopleStrings.location, children: [TextSpan(text: ' *', style: TextStyle(color: Form3D.error))]),
+              style: _rowLabel,
+            ),
+            value: city?.name ?? SearchStrings.enterLocation,
+            filled: city != null,
+          ),
         );
       });
 
@@ -113,38 +145,51 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
         final r = _c.range.value;
         final value = r == null ? SearchStrings.anyTime : OutingFormat.range(r.start, r.end);
         final clear = DS.s(40);
+        final chevron = DS.s(24);
         return Stack(
           children: [
-            PillPickerField(
+            Tap3D(
               key: ExploreSearchScreen.whenKey,
-              tone: OutingLook.plan,
-              raised: true,
-              leadingArt: ListingArt.calendar,
-              sublabel: SearchStrings.when,
-              value: value,
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (r != null) SizedBox(width: clear),
-                Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.grey),
-              ]),
-              semanticsLabel: '${SearchStrings.when}, $value',
               onTap: _dates,
+              label: '${SearchStrings.when}, $value',
+              exclude: true,
+              child: _formRow(
+                art: ListingArt.calendar,
+                label: Text(SearchStrings.when, style: _rowLabel),
+                value: value,
+                filled: true,
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (r != null) SizedBox(width: clear),
+                  Icon(Icons.chevron_right_rounded, size: chevron, color: Ink3D.hint),
+                ]),
+              ),
             ),
             if (r != null)
               Positioned(
                 top: 0,
                 bottom: 0,
-                right: DS.s(14) + DS.s(24),
+                right: chevron,
                 width: clear,
                 child: Tap3D(
                   tapKey: ExploreSearchScreen.clearDatesKey,
                   onTap: _c.clearDates,
                   label: SearchStrings.clearDates,
-                  child: Center(child: Icon(Icons.close_rounded, size: DS.s(20), color: Ink3D.grey)),
+                  child: Center(child: Icon(Icons.close_rounded, size: DS.s(20), color: Ink3D.sub)),
                 ),
               ),
           ],
         );
       });
+
+  Widget _form() => Container(
+        padding: DS.sym(h: 16, v: 4),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(26), boxShadow: ApprovedShadows.white),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_location(), const Divider(height: 1, thickness: 1, color: Ink3D.line), _when()],
+        ),
+      );
 
   static void _openCity(TripCityModel c) => ExploreNav.openCityPlans(cityKey: c.cityKey, cityName: c.name);
 
@@ -156,16 +201,19 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
         return KeyedSubtree(
           key: ExploreSearchScreen.railKey,
           child: items.isEmpty
-              ? const TripPopularRail(
-                  key: ValueKey('search_catalog_rail'),
+              ? TripPopularRail(
+                  key: const ValueKey('search_catalog_rail'),
+                  empty: Padding(padding: DS.gapInsets(l: 18, r: 18, b: 8), child: const SearchEmptyCard(ExploreStrings.destinationsEmpty)),
                   title: SearchStrings.popularDestinations,
                   trailing: SizedBox.shrink(),
                   onTileTap: _openCity,
+                  scenic: true,
                 )
               : TripPopularRail(
                   key: const ValueKey('search_plan_rail'),
                   title: SearchStrings.popularDestinations,
                   cities: [for (final d in items) (city: d.toTileCity(), activePlans: d.activePlans)],
+                  scenic: true,
                   onTileTap: _openCity,
                 ),
         );
@@ -186,30 +234,18 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TopBar3D(
-                      key: ExploreSearchScreen.headerKey,
-                      tone: OutingLook.plan,
-                      title: SearchStrings.title,
-                      subtitle: SearchStrings.sub,
-                      onBack: () => Navigator.of(context).maybePop(),
-                    ),
+                    const SearchHeader(key: ExploreSearchScreen.headerKey, title: SearchStrings.title, subtitle: SearchStrings.sub),
                     Expanded(
                       child: ListView(
-                        padding: DS.gapInsets(t: 18, b: 24),
+                        padding: DS.gapInsets(t: 16, b: 8),
                         children: [
-                          Padding(padding: DS.sym(h: 20), child: _location()),
-                          Gap.v(12),
-                          Padding(padding: DS.sym(h: 20), child: _when()),
-                          Gap.v(8),
+                          Padding(padding: DS.sym(h: 18), child: _form()),
                           _rail(),
                         ],
                       ),
                     ),
-                    PinnedFooter(
-                      child: Padding(
-                        padding: DS.gapInsets(l: 20, t: 8, r: 20, b: 14),
-                        child: GradientPillButton(key: ExploreSearchScreen.searchKey, tone: OutingLook.plan, label: SearchStrings.search, onTap: _search),
-                      ),
+                    PinnedBar(
+                      children: [GradientPillButton(key: ExploreSearchScreen.searchKey, tone: OutingLook.plan, label: SearchStrings.search, onTap: _search)],
                     ),
                   ],
                 ),

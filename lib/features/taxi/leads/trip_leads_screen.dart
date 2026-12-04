@@ -14,7 +14,9 @@ import '../../../widgets/notification_off_banner.dart';
 import '../../trip/widgets/trip_status.dart';
 import '../../stay/stay_strings_fin_c1.dart';
 import '../setup/taxi_setup_controller.dart';
+import '../setup/taxi_setup_dialog.dart';
 import 'journey_leg_tag.dart';
+import 'trip_lead_card.dart';
 import 'trip_fare_sheet.dart';
 import 'trip_lead_format.dart';
 import 'trip_leads_controller.dart';
@@ -116,7 +118,7 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
   }
 
 
-  static final ListingTone _tone = ListingTone.coral;
+  static final ListingTone _tone = ListingTone.indigo;
 
   Widget _embedded() => Column(children: [
         _framePills(),
@@ -155,7 +157,7 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
   Widget build(BuildContext context) {
     if (widget.embedded) return _embedded();
     return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
+      backgroundColor: ListingPalette.indigo.page,
       body: KitStatusBar(
         lightIcons: false,
         child: SafeArea(
@@ -163,15 +165,9 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
           child: Column(children: [
             _enter(0, 3, _header()),
             const NotificationOffBanner(),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, box) => Column(children: [
-                  _enter(1, 3, _chips(compact: box.maxHeight < _compactBelow)),
-                  Obx(() => Get.find<AuthController>().taxisEnabled ? const SizedBox.shrink() : _pausedNote()),
-                  Expanded(child: Obx(_body)),
-                ]),
-              ),
-            ),
+            _enter(1, 3, _chips()),
+            Obx(() => Get.find<AuthController>().taxisEnabled ? const SizedBox.shrink() : _pausedNote()),
+            Expanded(child: Obx(_body)),
           ]),
         ),
       ),
@@ -189,7 +185,6 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
           tone: _tone,
           title: TripStrings.tripLeads,
           subtitle: sub.isEmpty ? null : sub,
-          art: ListingArt.taxi,
           inlineTitle: true,
           onBack: () => Get.back(),
         );
@@ -202,16 +197,7 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
     TripLeadBucket.closed: ListingArt.key,
   };
 
-  static ListingTone _bucketTone(String key) => switch (key) {
-        TripLeadBucket.replied => ListingTone.cB,
-        TripLeadBucket.booked => ListingTone.teal,
-        TripLeadBucket.closed => ListingTone.cD,
-        _ => ListingTone.cA,
-      };
-
-  static const double _compactBelow = 480;
-
-  Widget _chips({required bool compact}) {
+  Widget _chips() {
     return Obx(() {
       final selected = _ctrl.bucket.value;
       final n = _ctrl.newCount.value;
@@ -221,42 +207,11 @@ class _TripLeadsScreenState extends State<TripLeadsScreen> with WidgetsBindingOb
         TripLeadBucket.booked: TripStrings.bookedChip,
         TripLeadBucket.closed: TripStrings.closedChip,
       };
-      Widget chip(String key) => TaxiBucketChip(
-            tone: _bucketTone(key),
-            art: _bucketLook[key]!,
-            label: labels[key]!,
-            selected: selected == key,
-            onTap: () => _ctrl.selectBucket(key),
-            compact: compact,
-          );
       const all = TripLeadBucket.all;
-      if (compact) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(10), DS.s(18), DS.gv(6)),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 0; i < all.length; i++) ...[if (i > 0) Gap.h(8), chip(all[i])],
-              ]),
-            ),
-          ),
-        );
-      }
-      return Padding(
-        padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(8), DS.s(18), DS.gv(4)),
-        child: Column(children: [
-          for (var r = 0; r < all.length; r += 2) ...[
-            if (r > 0) Gap.v(8),
-            Row(children: [
-              Expanded(child: chip(all[r])),
-              Gap.h(12),
-              Expanded(child: r + 1 < all.length ? chip(all[r + 1]) : const SizedBox.shrink()),
-            ]),
-          ],
-        ]),
+      return BucketTabs(
+        items: [for (final k in all) BucketTabItem(art: _bucketLook[k]!, label: labels[k]!)],
+        selected: all.indexOf(selected),
+        onTap: (i) => _ctrl.selectBucket(all[i]),
       );
     });
   }
@@ -392,15 +347,12 @@ class _LeadCard extends StatelessWidget {
   final bool highlighted;
   final TripLeadsController ctrl;
 
-  static ListingTone _toneOf(TripDisplayStatus s) => switch (s) {
-        TripDisplayStatus.asked => ListingTone.cA,
-        TripDisplayStatus.fareSent => ListingTone.cB,
-        TripDisplayStatus.bookedByYou => ListingTone.cF,
-        TripDisplayStatus.confirmedByBoth => ListingTone.cE,
-        _ => ListingTone.cD,
+  static TripLeadState _stateOf(TripDisplayStatus s) => switch (s) {
+        TripDisplayStatus.asked => TripLeadState.fresh,
+        TripDisplayStatus.fareSent || TripDisplayStatus.bookedByYou => TripLeadState.waiting,
+        TripDisplayStatus.confirmedByBoth => TripLeadState.booked,
+        _ => TripLeadState.closed,
       };
-
-  static bool _closed(TripDisplayStatus s) => _toneOf(s) == ListingTone.cD;
 
   @override
   Widget build(BuildContext context) {
@@ -419,22 +371,22 @@ class _LeadCard extends StatelessWidget {
     final extra = tail.isEmpty || summary.toLowerCase().contains(tail) ? null : rawExtra;
     return Obx(() {
       final busy = ctrl.busyIds.contains(e.id);
-      return TaxiLeadCard3D(
-        tone: _toneOf(e.display),
+      return TripLeadCard(
+        state: _stateOf(e.display),
         guest: TripLeadFormat.guest(e),
         city: e.context.city.isNotEmpty ? city : '',
         urgent: e.isUrgent && e.isUnconfirmed ? TripStrings.urgent : null,
-        pills: [if (status.isNotEmpty) status],
+        status: status,
         summary: summary,
         journey: journeyLine ?? JourneyLegTag.fromLead(e),
         places: TripLeadFormat.spots(e),
         detail: _detail(e),
         extra: extra,
-        pillColor: _closed(e.display) ? TaxiOwnerLook.rejected : null,
         highlighted: highlighted,
         menuKey: menuKey,
         onMenu: (e.traveller.id ?? '').isNotEmpty ? () => _menu(context, menuKey, e) : null,
-        buttons: _buttons(context, e, busy),
+        buttons: _buttons(context, e),
+        busy: busy,
       );
     });
   }
@@ -472,7 +424,7 @@ class _LeadCard extends StatelessWidget {
     required String action,
     bool danger = false,
   }) async {
-    final ok = await showTaxiOwnerDialog(
+    final ok = await showTaxiSetupDialog(
       context,
       art: art,
       title: title,
@@ -516,42 +468,42 @@ class _LeadCard extends StatelessWidget {
     if (ok) await ctrl.deny(lead.id);
   }
 
-  List<TaxiLeadButton?> _buttons(BuildContext context, TripEnquiryModel e, bool busy) {
+  List<TripLeadButton> _buttons(BuildContext context, TripEnquiryModel e) {
     final phone = e.traveller.phone;
     final canCall = phone != null && ContactLauncher.tenDigits(phone).isNotEmpty;
-    TaxiLeadButton btn(String label, VoidCallback onTap, {bool solid = false}) =>
-        TaxiLeadButton(label: label, onTap: onTap, busy: busy, kind: solid ? TaxiLeadButtonKind.solid : TaxiLeadButtonKind.glass);
-    TaxiLeadButton? call({bool solid = false}) => canCall ? btn(TripStrings.callTraveller, () => ContactLauncher.call(phone), solid: solid) : null;
+    TripLeadButton btn(String label, VoidCallback onTap, [TripLeadAction kind = TripLeadAction.outline]) =>
+        TripLeadButton(label: label, onTap: onTap, kind: kind);
+    List<TripLeadButton> call([TripLeadAction kind = TripLeadAction.outline]) =>
+        [if (canCall) btn(TripStrings.callTraveller, () => ContactLauncher.call(phone), kind)];
 
     switch (e.display) {
       case TripDisplayStatus.asked:
         return [
-          call(solid: true),
-          btn(TripStrings.confirmFare, () => TripFareSheet.show(context, lead: e), solid: true),
-          btn(TripStrings.notAvailableAction, () => _notAvailable(context)),
+          ...call(),
+          btn(TripStrings.confirmFare, () => TripFareSheet.show(context, lead: e), TripLeadAction.primary),
+          btn(TripStrings.notAvailableAction, () => _notAvailable(context), TripLeadAction.link),
         ];
       case TripDisplayStatus.fareSent:
         final left = e.taxi?.fareEditsLeft ?? 0;
         return [
-          call(solid: true),
+          ...call(),
           btn(TripStrings.changeFare,
-              left > 0 ? () => TripFareSheet.show(context, lead: e) : () => AppToast.warning(TripStrings.fareLimit)),
-          btn(TripStrings.notAvailableAction, () => _notAvailable(context)),
+              left > 0 ? () => TripFareSheet.show(context, lead: e) : () => AppToast.warning(TripStrings.fareLimit), TripLeadAction.primary),
+          btn(TripStrings.notAvailableAction, () => _notAvailable(context), TripLeadAction.link),
         ];
       case TripDisplayStatus.bookedByYou:
         return [
-          call(),
-          btn(TripStrings.yesConfirm, () => _yes(context), solid: true),
-          btn(TripStrings.notMe, () => _notMe(context)),
+          ...call(),
+          btn(TripStrings.yesConfirm, () => _yes(context), TripLeadAction.primary),
+          btn(TripStrings.notMe, () => _notMe(context), TripLeadAction.link),
         ];
       case TripDisplayStatus.confirmedByBoth:
         return [
-          call(),
-          if (!TripLeadBucket.hasEnded(e)) btn(TripStrings.cancelBooking, () => ctrl.cancel(context, e)) else null,
-          null,
+          ...call(TripLeadAction.primary),
+          if (!TripLeadBucket.hasEnded(e)) btn(TripStrings.cancelBooking, () => ctrl.cancel(context, e), TripLeadAction.danger),
         ];
       default:
-        return const [null, null, null];
+        return const [];
     }
   }
 }

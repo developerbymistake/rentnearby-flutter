@@ -12,22 +12,20 @@ import '../utils/city_search_rank.dart';
 import '../utils/input_formatters.dart';
 import '../utils/search_fold.dart';
 
-// Module colour for shared overlays: Stay forest, Taxi coral, others indigo.
-ListingTone moduleToneFor([ModulePalette? palette]) {
-  if (identical(palette, ModulePalette.stays) ||
-      identical(palette, ModulePalette.jobs))
-    return ListingTone.forest;
-  if (identical(palette, ModulePalette.taxi)) return ListingTone.coral;
+// Module art for the shared overlays (null = neither); their colour is always the primary blue.
+String? moduleArtFor([ModulePalette? palette]) {
+  if (identical(palette, ModulePalette.stays) || identical(palette, ModulePalette.jobs)) return ListingArt.stay;
+  if (identical(palette, ModulePalette.taxi)) return ListingArt.taxi;
   final top = TopRouteObserver.top.value ?? '';
-  if (top.startsWith('/trip')) return ListingTone.indigo;
-  if (top.contains('taxi')) return ListingTone.coral;
-  if (top.contains('stay') || top.contains('job')) return ListingTone.forest;
+  if (top.startsWith('/trip')) return null;
+  if (top.contains('taxi')) return ListingArt.taxi;
+  if (top.contains('stay') || top.contains('job')) return ListingArt.stay;
   if (Get.isRegistered<AuthController>()) {
     final tab = Get.find<AuthController>().tabIndex.value;
-    if (tab == AppTabs.stays) return ListingTone.forest;
-    if (tab == AppTabs.taxi) return ListingTone.coral;
+    if (tab == AppTabs.stays) return ListingArt.stay;
+    if (tab == AppTabs.taxi) return ListingArt.taxi;
   }
-  return ListingTone.indigo;
+  return null;
 }
 
 // Fixed height (art included) of the list sheets with a search field, from the keyboard-closed room only.
@@ -118,7 +116,8 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
   )..forward();
   final _locationCtrl = Get.find<LocationController>();
   final _searchCtrl = TextEditingController();
-  late final ListingTone _tone = moduleToneFor(widget.palette);
+  final ListingTone _tone = ListingTone.indigo;
+  late final String? _moduleArt = moduleArtFor(widget.palette);
 
   _Level _level = _Level.city;
   String _query = '';
@@ -341,7 +340,7 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
 
   String get _art => switch (_level) {
     _Level.city =>
-      widget.pickOnly && identical(_tone, ListingTone.coral)
+      widget.pickOnly && _moduleArt == ListingArt.taxi
           ? ListingArt.taxi
           : ListingArt.roundPushpin,
     _Level.district => ListingArt.compass,

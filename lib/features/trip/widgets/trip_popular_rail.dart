@@ -14,7 +14,10 @@ import 'trip_city_tile.dart';
 typedef PopularRailCity = ({TripCityModel city, int activePlans});
 
 class TripPopularRail extends StatefulWidget {
-  const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title, this.scenic = false});
+  const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title, this.scenic = false, this.empty});
+
+  /// Shown when there is no destination; null = the plain line under the heading.
+  final Widget? empty;
 
   /// Home only: tall photo or drawn-mountain cards with a glass name panel.
   final bool scenic;
@@ -128,7 +131,7 @@ class _TripPopularRailState extends State<TripPopularRail> {
         if (cities.isEmpty)
           _loading
               ? Padding(padding: DS.insets(l: 18, r: 18), child: SkeletonBox(width: double.infinity, height: DS.s(96), borderRadius: DS.circular(22), tone: SkeletonTone.sunrise))
-              : const EmptySectionLine(ExploreStrings.destinationsEmpty)
+              : widget.empty ?? const EmptySectionLine(ExploreStrings.destinationsEmpty)
         else
           LayoutBuilder(builder: (context, box) {
             final scenic = widget.scenic;

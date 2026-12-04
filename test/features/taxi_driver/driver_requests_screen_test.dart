@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bakhli/features/owner_core/ui/owner_ui.dart';
 import 'package:bakhli/features/taxi/requests/controllers/driver_requests_controller.dart';
 import 'package:bakhli/features/taxi/requests/data/driver_request_repository.dart';
 import 'package:bakhli/features/taxi/requests/driver_requests_screen.dart';
@@ -189,6 +190,16 @@ void main() {
     await _open(tester, size: _tall);
     expect(find.text('Aarav Sharma'), findsOneWidget);
     expect(find.text('Traveller'), findsNWidgets(2));
+  });
+
+  testWidgets('pushed_page_back_button_goes_back', (tester) async {
+    var backs = 0;
+    final rig = _Rig();
+    await pumpAtSize(tester, DriverRequestsScreen(controller: rig.controller, onBack: () => backs++), phoneSize);
+    await tester.pump();
+    await tester.tap(find.byKey(OwnerPlainFrame.backKey));
+    await tester.pump();
+    expect(backs, 1);
   });
 
   testWidgets('tap_opens_the_offer', (tester) async {

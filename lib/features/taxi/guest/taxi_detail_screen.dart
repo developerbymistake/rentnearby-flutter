@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -5,11 +6,13 @@ import '../../../controllers/auth_controller.dart';
 import '../../../controllers/report_controller.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_details.dart';
+import '../../../design/extra/ext_journeys.dart';
 import '../../../models/browse_item.dart';
 import '../../../services/listing_share_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/contact_message.dart';
 import '../../../utils/dio_error_mapper.dart';
+import '../../../utils/photo_url.dart';
 import '../../../widgets/detail_action_bar.dart';
 import '../../../widgets/listing_contact_actions.dart';
 import '../../../widgets/scroll_reveal_bar.dart';
@@ -18,11 +21,11 @@ import '../models/taxi_detail_model.dart';
 import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
 import 'taxi_browse_repository.dart';
+import 'taxi_card.dart';
 import 'taxi_detail_strings.dart';
 import '../../../widgets/empty_section_line.dart';
 
-final _kTone = ListingTone.coral;
-final _kPage = ListingPalette.coral.page;
+final _kTone = ListingTone.indigo;
 
 class TaxiDetailScreen extends StatefulWidget {
   const TaxiDetailScreen({super.key});
@@ -31,6 +34,7 @@ class TaxiDetailScreen extends StatefulWidget {
 }
 
 class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProviderStateMixin {
+  static const double _pillText = 13;
   final _auth = Get.find<AuthController>();
   final _isSharing = false.obs;
   late final AnimationController _anim;
@@ -42,19 +46,12 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
   bool _loading = true;
   bool _notFound = false;
   final _scroll = ScrollController();
-  final _barOn = ValueNotifier<bool>(false);
   final _photoIndex = ValueNotifier<int>(0);
   final _reveal = RevealBarController();
 
   bool get _isOwner => _taxi != null && _auth.user.value?.id == _taxi!.userId;
 
-  double _heroHeight(BuildContext context) => DS.s(242) + MediaQuery.paddingOf(context).top;
-
-  void _onScroll() {
-    if (!_scroll.hasClients) return;
-    final on = _scroll.offset > _heroHeight(context) - DetailTopBar.heightOf(context) - DS.s(26);
-    if (on != _barOn.value) _barOn.value = on;
-  }
+  static const double _photoHeight = 200;
 
   @override
   void initState() {
@@ -71,7 +68,6 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
     } else {
       _id = args as String;
     }
-    _scroll.addListener(_onScroll);
     _reveal.attach(_scroll);
     _load();
   }
@@ -79,9 +75,7 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
   @override
   void dispose() {
     _anim.dispose();
-    _scroll.removeListener(_onScroll);
     _scroll.dispose();
-    _barOn.dispose();
     _photoIndex.dispose();
     _reveal.dispose();
     super.dispose();
@@ -147,63 +141,86 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
   Widget build(BuildContext context) {
     return Stack(children: [
       Scaffold(
-      backgroundColor: _kPage,
-      body: Stack(children: [
-        Column(children: [
-          ToastSlot(
-            margin: EdgeInsets.fromLTRB(
-                DS.s(18), !_loading && _taxi != null ? DetailTopBar.heightOf(context) + DS.s(14) : MediaQuery.paddingOf(context).top + DS.s(64), DS.s(18), 0),
-          ),
-          Expanded(child: _loading ? _buildLoader() : _buildContent()),
-        ]),
-        if (!_loading && _taxi != null) _topBar(_taxi!) else _backAt(context, strong: _taxi == null && !_loading),
-        if (!_loading && _taxi != null && !_isOwner) Positioned(left: 0, right: 0, bottom: 0, child: ScrollRevealBar(controller: _reveal, child: _buildActionBar()!)),
-      ]),
+        backgroundColor: DesignColors.scaffold,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: Stack(children: [
+            Column(children: [
+              _topRow(),
+              ToastSlot(margin: EdgeInsets.fromLTRB(DS.s(18), DS.gv(8), DS.s(18), 0)),
+              Expanded(child: _loading ? _buildLoader() : _buildContent()),
+            ]),
+            if (!_loading && _taxi != null && !_isOwner)
+              Positioned(left: 0, right: 0, bottom: 0, child: ScrollRevealBar(controller: _reveal, child: _buildActionBar()!)),
+          ]),
+        ),
       ),
       Obx(() => _isSharing.value ? Positioned.fill(child: DetailSharingOverlay(tone: _kTone)) : const SizedBox.shrink()),
     ]);
   }
 
-  Widget _backAt(BuildContext context, {bool strong = false}) => Positioned(
-        top: MediaQuery.paddingOf(context).top + DS.s(10),
-        left: DS.s(14),
-        child: DetailGlassButton(onTap: () => Get.back(), dark: true, strong: strong),
-      );
+  Widget _topRow() {
+    final t = _loading ? null : _taxi;
+    final canShare = t != null && !_isOwner && t.slug != null;
+    return KitStatusBar(
+      lightIcons: false,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: DS.insets(l: 18, t: 8, r: 18),
+          child: Row(children: [
+            Tap3D(
+              key: FlowHeader.backKey,
+              onTap: () => Get.back(),
+              label: 'Back',
+              exclude: true,
+              child: Container(
+                width: HeaderButton3D.size,
+                height: HeaderButton3D.size,
+                decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
+                child: Icon(Icons.chevron_left_rounded, size: HeaderButton3D.art, color: _kTone.text),
+              ),
+            ),
+            const Spacer(),
+            if (canShare)
+              WhitePillButton(
+                key: const ValueKey('taxi-share'),
+                tone: _kTone,
+                label: 'Share',
+                icon: Icons.ios_share_rounded,
+                height: 44,
+                fontSize: _pillText,
+                expand: false,
+                onTap: () => _share(t),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
 
-  Widget _buildLoader() => KitStatusBar(
-        lightIcons: false,
-        child: Stack(children: [
-          DetailSkeleton(heroHeight: _heroHeight(context), taxi: true),
-        ]),
-      );
+  Widget _buildLoader() => DetailSkeleton(heroHeight: DS.s(_photoHeight), taxi: true);
 
   Widget _buildContent() {
     if (_taxi == null) {
-      return KitStatusBar(
-        lightIcons: false,
-        child: Stack(children: [
-          Positioned.fill(
-            child: TemplateEntrance(
-              animation: templateInterval(_anim, 0, 1),
-              animationController: _anim,
-              child: _notFound
-                  ? DetailStateView(
-                      tone: _kTone,
-                      art: ListingArt.taxi,
-                      title: 'Taxi not found',
-                      message: 'It may be offline now',
-                    )
-                  : DetailStateView(
-                      tone: _kTone,
-                      art: ListingArt.taxi,
-                      title: "Couldn't load the taxi",
-                      message: 'Please try again',
-                      actionLabel: 'Retry',
-                      onAction: _retry,
-                    ),
-            ),
-          ),
-        ]),
+      return TemplateEntrance(
+        animation: templateInterval(_anim, 0, 1),
+        animationController: _anim,
+        child: ListView(
+          padding: EdgeInsets.only(top: DS.gv(12)),
+          children: [
+            _notFound
+                ? StateCard3D(tone: _kTone, art: ListingArt.taxi, title: 'Taxi not found', message: 'It may be offline now')
+                : StateCard3D(
+                    tone: _kTone,
+                    art: ListingArt.taxi,
+                    title: "Couldn't load the taxi",
+                    message: 'Please try again',
+                    actionLabel: 'Retry',
+                    onAction: _retry,
+                  ),
+          ],
+        ),
       );
     }
     final t = _taxi!;
@@ -211,7 +228,6 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
     final category = TaxiOptionSets.categoryLabel(t.vehicleCategory);
     final kind = (category.isNotEmpty ? category : t.vehicleTypeName).replaceAll(' ', ' ');
     final sections = <Widget>[
-      if (_isOwner && !t.isAvailable) const DetailHiddenBanner(text: 'Hidden from search'),
       DetailTitleCard(
         tone: _kTone,
         eyebrow: TaxiDetailStrings.tag,
@@ -220,6 +236,7 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
         caption: matched ? TaxiDetailStrings.to(_matchedToName!) : TaxiDetailStrings.from,
         value: matched ? BrowseItem.inr(_matchedFare!) : (t.minFare != null ? BrowseItem.inr(t.minFare!) : 'On request'),
         compact: true,
+        showArt: false,
       ),
       _vehicleCard(t),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -228,73 +245,86 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
       ]),
       DetailPosted(text: 'Posted ${_timeAgo(t.createdAt)}'),
     ];
-    return KitStatusBar(
-      child: _reveal.wrap(CustomScrollView(
-        controller: _scroll,
-        physics: const BouncingScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _hero(t),
-              for (var i = 0; i < sections.length; i++)
-                TemplateEntrance(
-                  animation: templateInterval(_anim, i, sections.length),
-                  animationController: _anim,
-                  child: sections[i],
-                ),
-              Gap.v(28),
-            ]),
-          ),
-          RevealBarPad(_reveal),
-        ],
-      )),
-    );
+    return _reveal.wrap(CustomScrollView(
+      controller: _scroll,
+      physics: const BouncingScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_isOwner && !t.isAvailable) _hiddenBanner(),
+            _photoCard(t),
+            for (var i = 0; i < sections.length; i++)
+              TemplateEntrance(
+                animation: templateInterval(_anim, i, sections.length),
+                animationController: _anim,
+                child: sections[i],
+              ),
+            Gap.v(28),
+          ]),
+        ),
+        RevealBarPad(_reveal),
+      ],
+    ));
   }
 
-  Widget _topBar(TaxiDetailModel t) => Positioned(
-        top: 0,
-        left: 0,
-        right: 0,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: _barOn,
-          builder: (context, on, _) => DetailTopBar(
-            tone: _kTone,
-            coloured: true,
-            showBackground: on,
-            onBack: () => Get.back(),
-            onShare: !_isOwner && t.slug != null ? () => _share(t) : null,
-          ),
+  Widget _hiddenBanner() => Container(
+        margin: DS.gapInsets(l: 18, t: 12, r: 18),
+        padding: DS.sym(h: 16, v: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: JourneyInk.warnFill, borderRadius: DS.circular(24)),
+        child: Text('Hidden from search', textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w700, JourneyInk.warnText, letterSpacing: 0)),
+      );
+
+  Widget _photoCard(TaxiDetailModel t) => PlainCard(
+        key: const Key('taxi-hero'),
+        padding: EdgeInsets.zero,
+        clip: true,
+        child: SizedBox(
+          height: DS.s(_photoHeight),
+          child: Stack(children: [
+            Positioned.fill(child: _photos(t)),
+            if (t.photos.length > 1)
+              Positioned(
+                bottom: DS.s(10),
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _photoIndex,
+                    builder: (context, i, _) => Row(
+                      key: const Key('taxi-hero-dots'),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var n = 0; n < t.photos.length; n++)
+                          Container(
+                            margin: DS.sym(h: 3),
+                            width: DS.s(n == i ? 20 : 8),
+                            height: DS.s(8),
+                            decoration: BoxDecoration(color: n == i ? _kTone.text : DesignColors.brandRing, borderRadius: DS.circular(4)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ]),
         ),
       );
 
-  Widget _hero(TaxiDetailModel t) => SizedBox(
-        height: _heroHeight(context),
-        child: Stack(clipBehavior: Clip.none, children: [
-          Positioned.fill(child: _heroPhotos(t)),
-          if (t.photos.length > 1)
-            Positioned(
-              bottom: DS.s(42),
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _photoIndex,
-                  builder: (context, i, _) => DetailPhotoDots(count: t.photos.length, index: i),
-                ),
-              ),
-            ),
-          Positioned(left: 0, right: 0, bottom: -1, child: DetailEdge(page: _kPage)),
-        ]),
-      );
+  Widget _photo(TaxiDetailModel t, String? url) {
+    final fallback = Center(child: Art3D(asset: TaxiVehicleIcon.assetFor(t.vehicleTypeName), size: 140));
+    final src = PhotoUrl.parse(url);
+    if (src == null) return fallback;
+    return CachedNetworkImage(imageUrl: src, fit: BoxFit.cover, placeholder: (_, _) => fallback, errorWidget: (_, _, _) => fallback);
+  }
 
-  Widget _heroPhotos(TaxiDetailModel t) {
-    final art = TaxiVehicleIcon.assetFor(t.vehicleTypeName);
-    if (t.photos.length < 2) return DetailHeroArt(tone: _kTone, art: art, photoUrl: t.photos.isEmpty ? null : t.photos.first);
+  Widget _photos(TaxiDetailModel t) {
+    if (t.photos.length < 2) return _photo(t, t.photos.isEmpty ? null : t.photos.first);
     return PageView.builder(
       key: const Key('taxi-hero-gallery'),
       itemCount: t.photos.length,
       onPageChanged: (i) => _photoIndex.value = i,
-      itemBuilder: (_, i) => DetailHeroArt(tone: _kTone, art: art, photoUrl: t.photos[i]),
+      itemBuilder: (_, i) => _photo(t, t.photos[i]),
     );
   }
 
@@ -326,16 +356,29 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
   List<Widget> _routeCards(TaxiDetailModel t) {
     final matchIndex = t.routes.indexWhere(_isMatchedRoute);
     return [
-      for (var i = 0; i < t.routes.length; i++)
-        DetailSlimCard(
-          tone: _kTone,
-          art: ListingArt.roundPushpin,
-          title: '${t.routes[i].fromName} to ${t.routes[i].toName}',
-          tag: TaxiOptionSets.tripLabel(t.routes[i].tripType),
-          price: BrowseItem.inr(t.routes[i].fare),
-          highlight: i == matchIndex,
-        ),
+      for (var i = 0; i < t.routes.length; i++) _routeCard(t.routes[i], i == matchIndex),
     ];
+  }
+
+  Widget _routeCard(TaxiRouteModel r, bool matched) {
+    final tag = TaxiOptionSets.tripLabel(r.tripType);
+    return PlainCard(
+      border: matched ? _kTone.g2 : null,
+      child: Row(children: [
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${r.fromName} to ${r.toName}', style: Ink3D.text(14.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+              if (tag.isNotEmpty) ...[Gap.v(6), TaxiTag(tag)],
+            ],
+          ),
+        ),
+        Gap.h(10),
+        Text(BrowseItem.inr(r.fare), style: Ink3D.text(18, FontWeight.w700, _kTone.text, letterSpacing: 0)),
+      ]),
+    );
   }
 
   static String _timeAgo(DateTime dt) {
@@ -366,8 +409,7 @@ class _TaxiDetailScreenState extends State<TaxiDetailScreen> with TickerProvider
         safetyText: TaxiOptionSets.safetyLine,
         onReport: (t.hasReported || reportedLocally)
             ? null
-            : () => ReportListingSheet.show(context, listingId: t.id, listingType: 'Taxi', palette: templateTaxiPalette),
-        palette: templateTaxiPalette,
+            : () => ReportListingSheet.show(context, listingId: t.id, listingType: 'Taxi'),
         calm: true,
       );
     });

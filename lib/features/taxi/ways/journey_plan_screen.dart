@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_journeys.dart';
-import '../../../navigation/traveller_gate.dart';
-import '../../trip/trip_strings_steps_a3.dart';
 import 'journey_plan_controller.dart';
 import 'models/taxi_ways_models.dart';
 import 'taxi_ways_navigation.dart';
@@ -16,8 +14,14 @@ import 'widgets/journey_total_bar.dart';
 class JourneyPlanScreen extends StatefulWidget {
   const JourneyPlanScreen({super.key});
 
-  static Widget header(BuildContext context, {required String title, String? subtitle, Widget? below, String art = JourneyArt.automobile}) =>
-      JourneyHeader3D(title: title, subtitle: subtitle, art: art, bottom: below);
+  static Widget header(BuildContext context, {required String title, String? subtitle, Widget? below}) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PlainHeader(title: title, subtitle: subtitle),
+          if (below != null) Padding(padding: DS.insets(l: 18, t: 12, r: 18), child: below),
+        ],
+      );
 
   static Widget invalidBody(Object? raw) {
     final feed = JourneyOpenArgs.feedOf(raw);
@@ -83,18 +87,23 @@ class _JourneyPlanScreenState extends State<JourneyPlanScreen> with TickerProvid
     final c = _c;
     if (c == null) {
       return Scaffold(
-        backgroundColor: ListingPalette.coral.page,
-        body: Column(children: [
-          TemplateEntrance(animation: templateInterval(_ac, 0, 2), animationController: _ac, offset: 0, child: JourneyPlanScreen.header(context, title: TaxiWaysStrings.yourJourney)),
-          Expanded(child: JourneyPlanScreen.invalidBody(_raw)),
-        ]),
+        backgroundColor: DesignColors.scaffold,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: Column(children: [
+            TemplateEntrance(animation: templateInterval(_ac, 0, 2), animationController: _ac, offset: 0, child: JourneyPlanScreen.header(context, title: TaxiWaysStrings.yourJourney)),
+            Expanded(child: JourneyPlanScreen.invalidBody(_raw)),
+          ]),
+        ),
       );
     }
     return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
-      body: Obx(() {
-        final plan = c.plan.value;
-        return Column(children: [
+      backgroundColor: DesignColors.scaffold,
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+        child: Obx(() {
+          final plan = c.plan.value;
+          return Column(children: [
           if (plan.legs.isEmpty) TemplateEntrance(animation: templateInterval(_ac, 0, 3), animationController: _ac, offset: 0, child: _header(context, c, plan)),
           Expanded(child: _content(context, c, plan)),
           if (plan.legs.isNotEmpty)
@@ -102,16 +111,11 @@ class _JourneyPlanScreenState extends State<JourneyPlanScreen> with TickerProvid
               animation: templateInterval(_ac, 2, 3),
               animationController: _ac,
               offset: -30,
-              child: JourneyTotalBar(
-                total: plan.totalWith(c.chosen, people: c.args.people),
-                busy: c.isBusy || c.loading.value,
-                onSave: c.args.inTrip || !TravellerGate.allowed ? null : c.saveJourney,
-                onUse: c.args.inTrip ? () => c.useForTrip(context) : null,
-                useLabel: TripStringsStepsA3.useForMyTrip,
-              ),
+              child: JourneyTotalBar(total: plan.totalWith(c.chosen, people: c.args.people)),
             ),
-        ]);
-      }),
+          ]);
+        }),
+      ),
     );
   }
 
@@ -161,7 +165,7 @@ class _JourneyPlanScreenState extends State<JourneyPlanScreen> with TickerProvid
       ]);
     }
     return RefreshIndicator(
-      color: ListingPalette.coral.g2,
+      color: ListingPalette.indigo.g2,
       onRefresh: c.load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -173,7 +177,7 @@ class _JourneyPlanScreenState extends State<JourneyPlanScreen> with TickerProvid
               constraints: const BoxConstraints(maxWidth: _maxWidth),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (c.loading.value)
-                  LinearProgressIndicator(minHeight: 2, color: ListingPalette.coral.g2, backgroundColor: Colors.transparent),
+                  LinearProgressIndicator(minHeight: 2, color: ListingPalette.indigo.g2, backgroundColor: Colors.transparent),
                 if (c.offline.value) _enter(1, const JourneyBanner3D(error: true, art: ListingArt.worldMap, text: TaxiWaysStrings.offlineTitle)),
                 if (c.refreshFailed.value && !c.loading.value) _enter(1, _refreshFailed(c)),
                 JourneyRail(

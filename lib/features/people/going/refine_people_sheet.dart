@@ -198,35 +198,43 @@ class _RefinePeopleSheetState extends State<RefinePeopleSheet> {
             ExcludeSemantics(
               child: IgnorePointer(
                 child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: DS.s(3.5), sigmaY: DS.s(3.5)),
-                  child: Opacity(opacity: 0.75, child: _advanced(live: false)),
+                  imageFilter: ui.ImageFilter.blur(sigmaX: DS.s(5), sigmaY: DS.s(5)),
+                  child: Opacity(opacity: Alpha.v30, child: _advanced(live: false)),
                 ),
               ),
             ),
             Positioned.fill(
               child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: DS.s(34),
-                      height: DS.s(34),
-                      decoration: const BoxDecoration(color: DesignColors.brandNavy, shape: BoxShape.circle),
-                      child: Icon(Icons.lock_rounded, size: DS.s(18), color: DesignColors.onPrimary),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    width: DS.s(290),
+                    padding: DS.sym(h: 14, v: 14),
+                    decoration: BoxDecoration(color: DesignColors.surface.withValues(alpha: Alpha.v95), borderRadius: DS.circular(24), boxShadow: ApprovedShadows.white),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: DS.s(38),
+                          height: DS.s(38),
+                          decoration: const BoxDecoration(color: DesignColors.brandNavy, shape: BoxShape.circle),
+                          child: Icon(Icons.lock_rounded, size: DS.s(20), color: DesignColors.onPrimary),
+                        ),
+                        Gap.v(8),
+                        Text(PeopleStrings.unlockFilters, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _heading),
+                        Text(PeopleStrings.unlockFiltersLine, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _label),
+                        Gap.v(10),
+                        GradientPillButton(
+                          key: RefinePeopleSheet.getPlusKey,
+                          tone: _tone,
+                          label: ItemLimitStrings.getPlus,
+                          height: 44,
+                          expand: false,
+                          onTap: _openPlus,
+                        ),
+                      ],
                     ),
-                    Gap.v(6),
-                    Text(PeopleStrings.unlockFilters, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _heading),
-                    Text(PeopleStrings.unlockFiltersLine, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: _label),
-                    Gap.v(10),
-                    GradientPillButton(
-                      key: RefinePeopleSheet.getPlusKey,
-                      tone: _tone,
-                      label: ItemLimitStrings.getPlus,
-                      height: 42,
-                      expand: false,
-                      onTap: _openPlus,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -239,9 +247,9 @@ class _RefinePeopleSheetState extends State<RefinePeopleSheet> {
     final nearest = live && _hasEventCity;
     // Taps can land before the next frame: each change reads _filters at tap time, never the build-time copy.
     void set(PeopleFilters Function(PeopleFilters now) change) => setState(() => _filters = change(_filters));
-    Widget pills(List<Widget> children) => Padding(
+    Widget pills(List<ChoicePill> children) => Padding(
           padding: DS.gapInsets(t: 6, b: 12),
-          child: Wrap(spacing: DS.gh(8), runSpacing: DS.gv(8), children: children),
+          child: RefineChips(children: children),
         );
     final ages = f.ageValues;
     final ageText = '${ages.start.round()} - ${f.ageMax == null ? PeopleStrings.agePlus : ages.end.round()}';

@@ -56,7 +56,7 @@ class QuoteFormController extends GetxController {
   static Future<QuoteFormController?> open(Map<String, dynamic> args, QuoteSource source, {DateTime Function()? now}) async {
     final existing = maybe;
     final id = args['documentId'];
-    if (existing != null && (id == null || existing.draft.value.documentId == id)) return existing;
+    if (existing != null && id is String && existing.draft.value.documentId == id) return existing;
     final uid = source.userId;
     if (uid == null) return null;
     final bank = await source.bank();
@@ -74,7 +74,7 @@ class QuoteFormController extends GetxController {
     if (fresh && prefill != null) c.applyPrefill(prefill);
     c._unwatch = source.watchBusiness(() => c.refreshBusiness(source).ignore());
     if (existing != null) Get.delete<QuoteFormController>(tag: tag, force: true);
-    return Get.put(c, tag: tag);
+    return Get.put<QuoteFormController>(c, tag: tag);
   }
 
   static QuoteDraft blank(String id, DateTime now, {String? template}) =>
@@ -213,11 +213,23 @@ class QuoteFormController extends GetxController {
 
   bool get canAddPayment => draft.value.payments.length < QuoteLimits.maxPayments;
 
-  QuotePayment? addPayment(QuotePayKind kind) {
+  // An unsaved payment for the sheet: nothing joins the draft until commitPayment.
+  QuotePayment? draftPayment(QuotePayKind kind) {
     if (!canAddPayment) return null;
     final now = _now();
-    final p = QuotePayment(id: _newId(), kind: kind, label: payLabel(kind), date: DateTime(now.year, now.month, now.day), amount: 0);
-    _set(draft.value.copyWith(payments: [...draft.value.payments, p]));
+    return QuotePayment(id: _newId(), kind: kind, label: payLabel(kind), date: DateTime(now.year, now.month, now.day), amount: 0);
+  }
+
+  bool commitPayment(QuotePayment p) {
+    if (!canAddPayment) return false;
+    final clean = p.copyWith(label: QuoteTextClean.line(p.label, QuoteLimits.payLabel), amount: p.amount < 0 ? 0 : p.amount);
+    _set(draft.value.copyWith(payments: [...draft.value.payments, clean]));
+    return true;
+  }
+
+  QuotePayment? addPayment(QuotePayKind kind) {
+    final p = draftPayment(kind);
+    if (p != null) commitPayment(p);
     return p;
   }
 

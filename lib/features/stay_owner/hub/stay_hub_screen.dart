@@ -6,7 +6,6 @@ import '../../../controllers/auth_controller.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
-import '../../../widgets/tab_header.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/data/owner_args.dart';
 import '../../owner_core/data/owner_result.dart';
@@ -14,6 +13,7 @@ import '../../owner_core/look/owner_look.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/plan/plan_keys.dart';
 import '../../owner_core/sheets/owner_states.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../stay/models/stay_owner_model.dart';
 import '../../stay/setup/stay_repository.dart';
 import '../plan/stay_plan_strings.dart';
@@ -85,17 +85,16 @@ class _StayHubScreenState extends State<StayHubScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ListingPalette.forest.page,
+      backgroundColor: OwnerUi.headerFill,
       body: Obx(() {
         final load = _c.load.value;
         final s = load.valueOrNull;
         final subtitle = s != null ? (s.name ?? '') : (load is OwnerLoadEmpty<StayOwnerModel> ? StayHubStrings.noStayYet : '');
-        return TabHeaderFrame(
+        return OwnerBlueFrame(
           title: StayHubStrings.title,
           subtitle: subtitle,
-          color: ListingPalette.forest.page,
           child: RefreshIndicator(
-            color: ListingPalette.forest.g2,
+            color: OwnerUi.refresh,
             onRefresh: _c.reload,
             child: SingleChildScrollView(
               controller: _scroll,
@@ -149,7 +148,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
           art: ListingArt.warning,
           tint: StayLook.artTintRed,
           title: StayHubStrings.reports(s.reportCount),
-          trailing: StayPill(label: StayHubStrings.view, kind: StayPillKind.white, onTap: () => _push(AppRoutes.listingReports, args: {'listingId': s.id, 'listingType': 'Stay', 'title': s.name ?? StayHubStrings.stayFallback})),
+          trailing: StayPill(label: StayHubStrings.view, kind: StayPillKind.outline, onTap: () => _push(AppRoutes.listingReports, args: {'listingId': s.id, 'listingType': 'Stay', 'title': s.name ?? StayHubStrings.stayFallback})),
         ),
       ]));
     }
@@ -204,7 +203,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
       ),
     ]));
 
-    children.add(Obx(() => StayDeleteRow(title: StayHubStrings.deleteStay, sub: StayHubStrings.removeListing, busy: _c.deleting.value, onDelete: () => _confirmDelete(s))));
+    children.add(Obx(() => StayDeleteRow(chevron: true, title: StayHubStrings.deleteStay, sub: StayHubStrings.removeListing, busy: _c.deleting.value, onDelete: () => _confirmDelete(s))));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }
 
@@ -223,14 +222,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
       final nameOnly = result.fieldsChanged.length == 1 && result.fieldsChanged.first == 'name';
       return StayStrip(art: ListingArt.stay, text: StayHubStrings.approvedStrip(nameOnly ? s.name : null), fill: StayLook.greenSoft, ink: StayLook.greenText);
     }
-    return StayStrip(
-      art: ListingArt.warning,
-      text: StayHubStrings.rejectedStrip(result.reason),
-      fill: StayLook.redSoft,
-      ink: StayLook.redText,
-      action: StayHubStrings.editAgain,
-      onAction: () => _push(AppRoutes.stayLiveEdit),
-    );
+    return _RejectedStrip(text: StayHubStrings.rejectedStrip(result.reason), onEdit: () => _push(AppRoutes.stayLiveEdit));
   }
 
   String? _specialMeter(StayOwnerModel s) {
@@ -293,7 +285,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
     return Padding(
       padding: DS.insets(l: 18, t: 12, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: StayLook.cardRadius(68), boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow),
         child: Padding(
           padding: DS.sym(h: 16, v: 14),
           child: Column(
@@ -321,7 +313,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
                 ),
                 Padding(
                   padding: EdgeInsets.only(top: DS.gv(6)),
-                  child: Align(alignment: Alignment.centerLeft, child: TextLink(label: StayPlanStrings.chooseWhatStays, tone: KitTone.stayOwner, onTap: _chooseVisible)),
+                  child: Align(alignment: Alignment.centerLeft, child: TextLink(label: StayPlanStrings.chooseWhatStays, onTap: _chooseVisible)),
                 ),
               ],
               if (capped && !s.isPendingReview)
@@ -342,7 +334,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (c) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: OwnerUi.tone,
         art: ListingArt.warning,
         title: StayHubStrings.deletePhotoTitle,
         body: StayGateStrings.photoInactive(PlanGate.limit(PlanKey.photos)),
@@ -389,7 +381,7 @@ class _StayHubScreenState extends State<StayHubScreen> {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (c) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: OwnerUi.tone,
         art: ListingArt.warning,
         title: StayHubStrings.deleteTitle,
         body: '${StayHubStrings.deleteBody}${n > 0 ? StayHubStrings.deleteBookings(n) : ''}',
@@ -405,6 +397,44 @@ class _StayHubScreenState extends State<StayHubScreen> {
     );
     if (ok == true) await _c.deleteStay();
   }
+}
+
+class _RejectedStrip extends StatelessWidget {
+  const _RejectedStrip({required this.text, required this.onEdit});
+
+  final String text;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: DS.insets(l: 18, t: 14, r: 18),
+        child: Semantics(
+          liveRegion: true,
+          container: true,
+          explicitChildNodes: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: StayLook.redSoft, borderRadius: DS.circular(14)),
+            child: Padding(
+              padding: DS.sym(h: 14, v: 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      ExcludeSemantics(child: Art3D(asset: ListingArt.warning, size: 32, shadowBlur: 3, shadowOffset: const Offset(2, 3))),
+                      Gap.h(12),
+                      Expanded(child: Text(text, style: Ink3D.text(12.5, FontWeight.w600, StayLook.redText, height: 1.35, letterSpacing: 0))),
+                    ],
+                  ),
+                  Gap.v(6),
+                  OwnerButton(label: StayHubStrings.editAgain, kind: OwnerButtonKind.white, full: true, onTap: onEdit),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _HubSkeleton extends StatelessWidget {
@@ -445,7 +475,7 @@ class _PhotoTile extends StatelessWidget {
       builder: (context, box) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: DS.circular(14),
-          gradient: LinearGradient(colors: [ListingPalette.forest.g1.withValues(alpha: Alpha.scrim), ListingPalette.forest.g2.withValues(alpha: Alpha.soft)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          gradient: LinearGradient(colors: [OwnerUi.palette.g1.withValues(alpha: Alpha.scrim), OwnerUi.palette.g2.withValues(alpha: Alpha.soft)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         ),
         child: ClipRRect(
           borderRadius: DS.circular(14),

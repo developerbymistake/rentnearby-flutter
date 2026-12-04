@@ -4,6 +4,7 @@ import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../taxi_driver/widgets/taxi_page.dart';
 import '../../trip/widgets/taxi_status/taxi_driver_card.dart' show TaxiStars;
 import 'controllers/driver_rating_controller.dart';
 import 'models/driver_request_models.dart';
@@ -32,32 +33,14 @@ class _DriverRatingScreenState extends State<DriverRatingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: DesignColors.scaffold,
-      body: Column(
-        children: [
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.3,
-            child: ModuleHeader(
-              title: DriverRatingStrings.title,
-              subtitle: DriverRatingStrings.subtitle,
-              titleStyle: TripCustomizeLook.headerTitle,
-              subtitleWidget: Text(DriverRatingStrings.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TripCustomizeLook.headerSubtitle),
-              autoHeight: true,
-              compact: true,
-              tone: KitTone.brand,
-              gradient: ListingTone.indigo.gradient,
-              onBack: widget.onBack ?? () => Get.back(),
-            ),
-          ),
-          Expanded(
-            child: Obx(() {
-              final r = _c.rating.value;
-              return r == null ? _empty() : _content(r);
-            }),
-          ),
-        ],
-      ),
+    return TaxiPlainPage(
+      title: DriverRatingStrings.title,
+      subtitle: DriverRatingStrings.subtitle,
+      onBack: widget.onBack ?? () => Get.back(),
+      child: Obx(() {
+        final r = _c.rating.value;
+        return r == null ? _empty() : _content(r);
+      }),
     );
   }
 
@@ -65,18 +48,12 @@ class _DriverRatingScreenState extends State<DriverRatingScreen> {
     if (_c.loading.value) return const Center(child: CircularProgressIndicator());
     if (!_c.failed.value) return const SizedBox.shrink();
     return Center(
-      child: Padding(
-        padding: DS.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(DriverRatingStrings.loadFailed, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w600, Ink3D.title)),
-            Gap.v(12),
-            TextButton(
-              onPressed: _c.load,
-              child: Text(DriverRatingStrings.tryAgain, style: Ink3D.text(14, FontWeight.w600, DesignColors.primary)),
-            ),
-          ],
+      child: SingleChildScrollView(
+        child: TaxiStateCircle(
+          art: ListingArt.warning,
+          title: DriverRatingStrings.loadFailed,
+          action: DriverRatingStrings.tryAgain,
+          onAction: _c.load,
         ),
       ),
     );
@@ -107,7 +84,7 @@ class _DriverRatingScreenState extends State<DriverRatingScreen> {
               if (r.latest.isNotEmpty) ...[
                 Gap.v(22),
                 Text(DriverRatingStrings.latest, style: Ink3D.text(19, FontWeight.w600, Ink3D.body, letterSpacing: 0)),
-                Gap.v(20),
+                Gap.v(14),
                 _LatestCard(rows: r.latest),
               ],
             ],
@@ -184,34 +161,29 @@ class _LatestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: DS.sym(h: 16, v: 6),
-      decoration: BoxDecoration(
-        color: DesignColors.card,
-        borderRadius: DS.br(CardRadius.tile),
-        boxShadow: DS.shadows(TripLook.cardShadowSoft),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: DS.s(1), thickness: DS.s(1), color: Ink3D.line),
-            Padding(
-              padding: DS.sym(v: 12),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: DS.s(24)),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(DriverRatingStrings.dateText(rows[i].date), style: Ink3D.text(14, FontWeight.w700, Ink3D.title, height: 1.5, letterSpacing: 0)),
-                    ),
-                    TaxiStars(filled: rows[i].stars, size: 18),
-                  ],
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) Gap.v(12),
+          Container(
+            padding: DS.sym(h: 16, v: 16),
+            decoration: BoxDecoration(
+              color: DesignColors.card,
+              borderRadius: DS.br(CardRadius.tile),
+              boxShadow: DS.shadows(TripLook.cardShadowSoft),
             ),
-          ],
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(DriverRatingStrings.dateText(rows[i].date), style: Ink3D.text(14, FontWeight.w700, Ink3D.title, height: 1.5, letterSpacing: 0)),
+                ),
+                TaxiStars(filled: rows[i].stars, size: 18),
+              ],
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

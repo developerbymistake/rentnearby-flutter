@@ -539,7 +539,7 @@ class JobsInfoCard extends StatelessWidget {
 }
 
 class JobsInfoRow extends StatelessWidget {
-  const JobsInfoRow({super.key, required this.tone, required this.art, required this.label, required this.value, this.onTap, this.divider = true});
+  const JobsInfoRow({super.key, required this.tone, required this.art, required this.label, required this.value, this.onTap, this.divider = true, this.tile = true});
 
   final ListingTone tone;
   final String art;
@@ -547,6 +547,7 @@ class JobsInfoRow extends StatelessWidget {
   final String value;
   final VoidCallback? onTap;
   final bool divider;
+  final bool tile;
 
   @override
   Widget build(BuildContext context) {
@@ -562,7 +563,7 @@ class JobsInfoRow extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: JobsLook.soft(tone), borderRadius: DS.circular(14)))),
+                if (tile) Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: JobsLook.soft(tone), borderRadius: DS.circular(14)))),
                 Positioned(left: DS.s(-3), top: DS.s(-8), child: ExcludeSemantics(child: Art3D(asset: art, size: 50, shadowBlur: 3, shadowOffset: const Offset(2, 4), shadowAlpha: 0.25))),
               ],
             ),

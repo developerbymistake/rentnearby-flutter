@@ -6,7 +6,7 @@ import '../../owner_core/calendar/calendar_api.dart';
 import '../../owner_core/data/owner_api.dart';
 import '../../owner_core/data/owner_cache.dart';
 import '../../owner_core/json/owner_dates.dart';
-import '../../owner_core/look/owner_look.dart';
+import '../../../design/design.dart';
 import '../strings/stay_calendar_strings.dart';
 import 'stay_entry_rows.dart';
 import 'stay_list_controller.dart';
@@ -56,8 +56,9 @@ class _StayPastScreenState extends State<StayPastScreen> {
   Widget build(BuildContext context) {
     final t = today;
     return Scaffold(
-      backgroundColor: OwnerLook.stay.page,
-      body: Column(
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageGround(
+        child: Column(
         children: [
           StayCalHeader(
             title: StayCalendarStrings.past3Months,
@@ -68,12 +69,14 @@ class _StayPastScreenState extends State<StayPastScreen> {
               c: c,
               groupTitle: (h) => StayCalendarStrings.monthUpper(h.month),
               entryRow: (i) => StayEntryRows.past(i.entry),
+              empty: const StayEmpty(art: ListingArt.calendar, line: StayCalendarStrings.noPast),
               blockRow: (b) => StayEntryRows.block(b.block, past: true),
               footer: (_) => const [StaySmallLine(text: StayCalendarStrings.olderRemoved)],
             ),
           ),
           StayCalBar(primary: StayCalendarStrings.viewCalendar, onPrimary: () => Get.toNamed(AppRoutes.stayCalendar)),
         ],
+        ),
       ),
     );
   }

@@ -160,13 +160,23 @@ class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProvid
   bool get _editable => (_travel?.writable ?? false) && !_ended;
 
   @override
-  Widget build(BuildContext context) => RepliesScaffold(
-        tone: _tone,
-        title: TripStrings.stayReplies,
-        subtitle: _subtitle(),
-        art: ListingArt.hotel,
-        onBack: () => Get.back(),
-        body: _buildBody(),
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: DesignColors.scaffold,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PlainHeader(
+                title: TripStrings.stayReplies,
+                subtitle: _subtitle(),
+                onBack: () => Get.back(),
+                trailing: const ExcludeSemantics(child: Art3D(asset: ListingArt.hotel, size: 52)),
+              ),
+              Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: _buildBody())),
+            ],
+          ),
+        ),
       );
 
   Widget _scroll(List<Widget> children, [String kind = 'list']) {
@@ -210,16 +220,22 @@ class _TripRepliesScreenState extends State<TripRepliesScreen> with TickerProvid
           ], 'empty');
         }
         final nothingToAsk = _editable && entries.every((e) => e.isRed);
-        return _scroll([
+        final list = _scroll([
           if (nothingToAsk)
             RepliesBanner(bad: true, art: ListingArt.roundPushpin, text: TripStrings.allAsksEnded, actionLabel: TripStrings.findAnother, onAction: _findAnother),
           for (var i = 0; i < entries.length; i++) _card(entries[i]),
           if (_similarRef(entries) case final ref?) SimilarStaysCard(reference: ref, onFindAnother: _findAnother),
-          if (_canAskAnother(entries)) ArtPillButton(tone: _tone, art: ListingArt.hotel, label: TripStringsA5.askAnotherStay, onTap: _findAnother),
         ], 'list');
+        if (!_canAskAnother(entries)) return list;
+        return Column(
+          children: [
+            Expanded(child: list),
+            PinnedBar(children: [ArtPillButton(tone: _tone, art: ListingArt.hotel, label: TripStringsA5.askAnotherStay, onTap: _findAnother, margin: EdgeInsets.zero)]),
+          ],
+        );
       });
 
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
 
   void _findAnother() {
     final id = _tripId;

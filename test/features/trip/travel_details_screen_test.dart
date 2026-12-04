@@ -98,12 +98,12 @@ void main() {
   });
 
   group('14k stay, dates still rough (+ R2 steppers)', () {
-    testWidgets('green stay copy, steppers capped at 12 in all', (tester) async {
+    testWidgets('stay copy, steppers capped at 12 in all', (tester) async {
       await pumpAtSize(tester, travelScreen(roughTravel(), TravelPurpose.stay), phoneSize);
       await _settle(tester);
       expect(find.text('When do you need the stay?'), findsOneWidget);
       expect(find.text('Owners need the nights and who is going'), findsOneWidget);
-      expect(find.text('Who is going?'), findsOneWidget);
+      expect(find.textContaining('Who is going?'), findsOneWidget);
       expect(find.text('Up to 12 people in all.'), findsOneWidget);
       for (var i = 0; i < 12; i++) {
         await tester.tap(find.byKey(PeopleSheet.adultsPlus));

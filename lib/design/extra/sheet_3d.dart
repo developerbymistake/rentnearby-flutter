@@ -36,6 +36,7 @@ class Sheet3D extends StatelessWidget {
     this.artRight = false,
     this.showClose = true,
     this.closeEnabled = true,
+    this.largeTitle = false,
   });
 
   final ListingTone tone;
@@ -58,6 +59,8 @@ class Sheet3D extends StatelessWidget {
   final bool artRight;
   final bool showClose;
   final bool closeEnabled;
+
+  final bool largeTitle;
 
   static const panelKey = ValueKey<String>('sheet3d.panel');
   static double get artRoom => DS.s(70);
@@ -191,11 +194,11 @@ class Sheet3D extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Semantics(
                       header: true,
-                      child: Text(title ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.2)),
+                      child: Text(title ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(largeTitle ? 24 : 21, FontWeight.w700, Ink3D.title, height: 1.2)),
                     ),
                   ),
                 ),
-                if (subtitle != null) Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.sub)),
+                if (subtitle != null) Text(subtitle, maxLines: largeTitle ? null : 2, overflow: largeTitle ? null : TextOverflow.ellipsis, style: Ink3D.text(largeTitle ? 14 : 13, FontWeight.w400, Ink3D.sub)),
               ],
             ),
           ),
@@ -244,7 +247,9 @@ class Sheet3D extends StatelessWidget {
     final hasHeader = title != null || subtitle != null || onBack != null || headerAction != null;
     final pad = padding ?? DS.insets(l: 22, r: 22);
     final scrollFooter = compact && scrollable && footer != null;
-    final scrollHeader = hasHeader && _scrollHeaderFor(context, panel: h, art: closedArt, compact: compact, footerScrolls: scrollFooter);
+    // A large header shows its whole subtitle, so with large text it scrolls with the body.
+    final tallHeader = scrollable && largeTitle && !centerTitle && subtitle != null && MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final scrollHeader = hasHeader && (tallHeader || _scrollHeaderFor(context, panel: h, art: closedArt, compact: compact, footerScrolls: scrollFooter));
     final header = hasHeader ? _header(context, compact: compact) : null;
     final footerBox = footer == null
         ? null
@@ -324,7 +329,7 @@ class Sheet3D extends StatelessWidget {
                       ),
                     ),
                   if (showClose)
-                    Positioned(top: DS.s(12), right: DS.s(12), child: SheetCloseButton(enabled: closeEnabled)),
+                    Positioned(top: DS.s(12), right: DS.s(12), child: SheetCloseButton(enabled: closeEnabled, large: largeTitle)),
                 ],
               ),
             ),

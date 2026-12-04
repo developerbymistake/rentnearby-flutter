@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/profile_avatar.dart';
+import '../tokens/design_colors.dart';
 import '../tokens/home_tokens.dart';
 import '../tokens/listing_palette.dart';
 import 'art_3d.dart';
@@ -32,16 +33,12 @@ abstract final class ChatLook3D {
   static List<BoxShadow> get badge => [BoxShadow(color: Color(0x38000000), offset: DS.shadowOffset(const Offset(3, 5)), blurRadius: DS.shadowBlur(8))];
   static List<BoxShadow> get avatar => [BoxShadow(color: Color(0x4D000000), offset: DS.shadowOffset(const Offset(4, 8)), blurRadius: DS.shadowBlur(12))];
   static const LinearGradient avatarGradient = LinearGradient(
-    colors: [Color(0xFF81C784), Color(0xFF1B5E20)],
+    colors: [DesignColors.brandRoyal, DesignColors.brandNavy],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  static ListingTone toneFor(String listingType) => switch (listingType) {
-    'Taxi' => ListingTone.coral,
-    'Stay' => ListingTone.forest,
-    _ => ListingTone.forest,
-  };
+  static ListingTone toneFor(String listingType) => ListingTone.indigo;
 
   static String artFor(String listingType) => switch (listingType) {
     'Stay' => ListingArt.stay,
@@ -100,7 +97,7 @@ class ChatRoundButton3D extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = tone ?? ListingTone.forest;
+    final t = tone ?? ListingTone.indigo;
     final ink = gradient || glass ? Colors.white : t.text;
     return Tooltip(
       message: tooltip,
@@ -194,7 +191,7 @@ class ChatThreadCard extends StatelessWidget {
     final left = DS.s(narrow ? 102.0 : 124.0);
     final right = DS.s(narrow ? 70.0 : 72.0);
     final tagRight = DS.s(narrow ? 52.0 : 56.0);
-    final t = tone ?? ListingTone.forest;
+    final t = tone ?? ListingTone.indigo;
     final hasBadge = unread.isNotEmpty;
     final head = ConstrainedBox(
       constraints: BoxConstraints(minHeight: DS.s(94) * _scale(context).clamp(1.0, 1.6)),
@@ -579,8 +576,10 @@ class ChatStripCard3D extends StatelessWidget {
     this.onMenu,
     this.menuKey,
     this.margin,
+    this.art = ListingArt.luggage,
   });
 
+  final String art;
   final Color barColor;
   final String title;
   final String detail;
@@ -610,8 +609,8 @@ class ChatStripCard3D extends StatelessWidget {
                     padding: EdgeInsets.fromLTRB(DS.s(8), DS.s(10), 0, DS.s(10)),
                     child: Row(
                       children: [
-                        const ExcludeSemantics(
-                          child: Art3D(asset: ListingArt.luggage, size: 42, shadowBlur: 3, shadowOffset: Offset(2, 4), shadowAlpha: 0.25),
+                        ExcludeSemantics(
+                          child: Art3D(asset: art, size: 42, shadowBlur: 3, shadowOffset: const Offset(2, 4), shadowAlpha: 0.25),
                         ),
                         Gap.h(8),
                         Expanded(
@@ -683,7 +682,10 @@ class ChatSafetyNote3D extends StatelessWidget {
 }
 
 class ChatNoticePanel3D extends StatelessWidget {
-  const ChatNoticePanel3D({super.key, required this.tone, required this.text, this.actionLabel, this.onAction});
+  const ChatNoticePanel3D({super.key, required this.tone, required this.text, this.actionLabel, this.onAction, this.plain = false});
+
+  /// No pushpin art above the panel.
+  final bool plain;
 
   final ListingTone tone;
   final String text;
@@ -701,7 +703,7 @@ class ChatNoticePanel3D extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: EdgeInsets.fromLTRB(DS.s(26), DS.s(46), DS.s(26), DS.s(22) + bottom),
+          padding: EdgeInsets.fromLTRB(DS.s(26), DS.s(plain ? 18 : 46), DS.s(26), DS.s(22) + bottom),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(32))),
@@ -725,7 +727,8 @@ class ChatNoticePanel3D extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(
+        if (!plain)
+          Positioned(
           top: DS.s(-overhang),
           child: ExcludeSemantics(
             child: Art3D(

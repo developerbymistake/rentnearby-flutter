@@ -7,7 +7,7 @@ import '../../../config/tab_slot.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../design/design.dart';
 import '../../../widgets/notification_off_banner.dart';
-import '../../../widgets/tab_header.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../taxi/requests/controllers/driver_requests_controller.dart';
 import '../../taxi/requests/widgets/driver_requests_body.dart';
 import '../home/taxi_driver_home_controller.dart';
@@ -65,16 +65,14 @@ class _TaxiRequestsTabState extends State<TaxiRequestsTab> {
   @override
   Widget build(BuildContext context) {
     final bottom = BarMetrics.bodyBottomOf(context);
-    final page = ListingPalette.coral.page;
     return Scaffold(
-      backgroundColor: page,
-      body: TabHeaderFrame(
+      backgroundColor: OwnerUi.headerFill,
+      body: OwnerPlainFrame(
         title: TaxiWorkStrings.requests,
         subtitle: TaxiWorkStrings.today,
-        color: page,
         child: Column(
           children: [
-            const NotificationOffBanner(body: NotificationOffBanner.requestsBody),
+            const NotificationOffBanner(body: NotificationOffBanner.requestsBody, owner: true),
             Expanded(
               child: DriverRequestsBody(
                 controller: _requests,

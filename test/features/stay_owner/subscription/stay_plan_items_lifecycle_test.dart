@@ -10,6 +10,7 @@ import 'package:bakhli/features/owner_core/data/owner_cache.dart';
 import 'package:bakhli/features/owner_core/plan/gate_keys.dart';
 import 'package:bakhli/features/owner_core/plan/plan_bindings.dart';
 import 'package:bakhli/features/owner_core/plan/plan_gate.dart';
+import 'package:bakhli/features/owner_core/ui/owner_ui.dart';
 import 'package:bakhli/features/owner_core/plan/plan_keys.dart';
 import 'package:bakhli/features/stay/setup/stay_rooms_screen.dart';
 import 'package:bakhli/features/stay/setup/stay_setup_controller.dart';
@@ -373,8 +374,8 @@ void main() {
       expect(find.text('INACTIVE'), findsNWidgets(3));
       expect(find.text('Inactive: the Free plan allows 1 active job.'), findsNWidgets(3));
       expect(find.text('Close'), findsNWidgets(4));
-      final edits = t.widgetList<WhitePillButton>(find.widgetWithText(WhitePillButton, 'Edit')).toList();
-      expect(edits.where((b) => b.onTap == null || !b.enabled).length, 3, reason: 'inactive jobs cannot be edited');
+      final edits = t.widgetList<OwnerButton>(find.widgetWithText(OwnerButton, 'Edit')).toList();
+      expect(edits.where((b) => b.onTap == null).length, 3, reason: 'inactive jobs cannot be edited');
       expect(post(t).enabled, isTrue);
 
       await serverChanges(t, OwnerPlans.plus, page([job('j1', 'Cook'), job('j2', 'Driver', daysAgo: 4), job('j3', 'Helper', daysAgo: 5), job('j4', 'Guard', daysAgo: 6)], max: 4, canUpgrade: false));

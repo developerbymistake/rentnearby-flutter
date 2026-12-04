@@ -30,6 +30,7 @@ class AboutScreen extends StatelessWidget {
     final chevron = Icon(Icons.chevron_right_rounded, size: DS.s(22), color: DesignColors.textDisabled);
     return BuddyPage(
       title: PagesStrings.aboutTitle,
+      header: const PlainHeader(title: PagesStrings.aboutTitle),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

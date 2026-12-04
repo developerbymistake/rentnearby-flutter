@@ -20,10 +20,9 @@ class BuddyLoadFailed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BuddyEmptyState(
-        art: BuddyArt.antenna,
+        art: BuddyArt.warning,
         title: BuddySharedStrings.couldNotLoad,
         line: BuddySharedStrings.couldNotLoadLine,
-        red: true,
         actionLabel: BuddySharedStrings.retry,
         onAction: onRetry,
       );

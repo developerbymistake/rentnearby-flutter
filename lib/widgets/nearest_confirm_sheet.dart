@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../config/module_palette.dart';
 import '../design/design.dart';
-import 'location_switch_sheet.dart';
 
 class NearestConfirmSheet extends StatelessWidget {
   final String itemLabel;
@@ -32,7 +31,7 @@ class NearestConfirmSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = moduleToneFor(palette);
+    final tone = ListingTone.indigo;
     return Sheet3D(
       tone: tone,
       art: ListingArt.worldMap,

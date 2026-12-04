@@ -10,6 +10,7 @@ import '../../../owner_core/sheets/owner_sheet.dart';
 import '../../../owner_core/sheets/sheet_disposables.dart';
 import '../../strings/stay_quote_setup_strings.dart';
 import '../controllers/quote_profile_controller.dart';
+import 'quote_line_card.dart';
 
 // Mock Q2 "Request a name change": goes to the admin through the existing pending-edit review.
 abstract final class QuoteNameChangeSheet {
@@ -18,10 +19,10 @@ abstract final class QuoteNameChangeSheet {
     final name = TextEditingController();
     final note = TextEditingController();
     final error = ValueNotifier<String?>(null);
-    final tone = OwnerLook.stay.tone;
+    final tone = OwnerLook.blue.tone;
     final ok = await OwnerSheet.show<bool>(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       title: QuoteSetupStrings.nameSheetTitle,
       subtitle: QuoteSetupStrings.nameSheetSub,
       child: (c) => SheetDisposables(
@@ -77,8 +78,11 @@ abstract final class QuoteNameChangeSheet {
                   if (sent && c.mounted) Navigator.of(c).pop(true);
                 },
               )),
-          Gap.v(8),
-          SecondaryButton(label: QuoteSetupStrings.notNow, neutral: true, onPressed: () => Navigator.of(c).pop(false)),
+          Gap.v(4),
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: Text(QuoteSetupStrings.notNow, style: QuoteText.head.copyWith(color: Ink3D.grey)),
+          ),
         ],
       ),
     );

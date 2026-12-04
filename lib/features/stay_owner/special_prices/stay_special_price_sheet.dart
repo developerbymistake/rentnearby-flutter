@@ -183,7 +183,7 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
       first: first,
       last: last,
       label: isFrom ? StaySpecialPriceStrings.from : StaySpecialPriceStrings.to,
-      tone: StayCalKit.green,
+      tone: StayCalKit.blue,
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -297,37 +297,31 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
         if (!didPop) _close();
       },
       child: SheetFrame(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         title: StaySpecialPriceStrings.sheetTitle,
         subtitle: StaySpecialPriceStrings.sheetSub(c.listingName),
         size: SheetSize.form,
         footer: SingleFlightButton(
           onPressed: canSave ? _save : null,
-          builder: (ctx, onPressed, busy) => PrimaryButton(label: StaySpecialPriceStrings.save, tone: StayCalKit.green, loading: busy, onPressed: onPressed),
+          builder: (ctx, onPressed, busy) => PrimaryButton(label: StaySpecialPriceStrings.save, tone: StayCalKit.blue, loading: busy, onPressed: onPressed),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _label(StaySpecialPriceStrings.dates),
-            Wrap(
-              spacing: DS.gh(8),
-              runSpacing: DS.gv(8),
-              children: [
-                for (final f in c.festivals)
-                  _chip(
-                    StaySpecialPriceStrings.festivalChip(f.name, StaySpecialPriceStrings.rangeTo(f.dateFrom ?? c.today, f.dateTo ?? c.today)),
-                    on: !picking && festivalId == f.id,
-                    art: f.name.toLowerCase().contains('diwali') ? ListingArt.diyaLamp : ListingArt.star,
-                    onTap: () => _pickFestival(f),
-                  ),
-                _chip(StaySpecialPriceStrings.pickDates, on: picking, art: ListingArt.calendar, onTap: () => setState(() {
-                      picking = true;
-                      festivalId = null;
-                      from ??= c.today;
-                      to ??= from;
-                    })),
-              ],
-            ),
+            for (final f in c.festivals)
+              _dateOption(
+                StaySpecialPriceStrings.festivalChip(f.name, StaySpecialPriceStrings.rangeTo(f.dateFrom ?? c.today, f.dateTo ?? c.today)),
+                on: !picking && festivalId == f.id,
+                art: f.name.toLowerCase().contains('diwali') ? ListingArt.diyaLamp : ListingArt.star,
+                onTap: () => _pickFestival(f),
+              ),
+            _dateOption(StaySpecialPriceStrings.pickDates, on: picking, art: ListingArt.calendar, onTap: () => setState(() {
+                  picking = true;
+                  festivalId = null;
+                  from ??= c.today;
+                  to ??= from;
+                })),
             if (picking) ...[
               Row(children: [
                 Expanded(child: StayDateBox(label: StaySpecialPriceStrings.from, date: from ?? c.today, red: ov != null, onTap: () => _pickDate(true))),
@@ -345,10 +339,8 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
                   style: Ink3D.text(10.5, FontWeight.w500, Ink3D.sub, height: 1.4, letterSpacing: 0),
                 ),
               ),
-              StayPill(
+              StayLineButton(
                 label: StaySpecialPriceStrings.editRule(ov.label),
-                kind: StayPillKind.outline,
-                expand: true,
                 onTap: () {
                   final target = _ruleById(ov.id);
                   Navigator.of(context).pop(target);
@@ -357,23 +349,23 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
             ],
             if (datesError != null) _error(datesError ?? ''),
             _label(StaySpecialPriceStrings.change),
-            Row(children: [
-              Expanded(child: _segment(StaySpecialPriceStrings.lowerPrice, lower, () => _direction(true))),
-              Gap.h(8),
-              Expanded(child: _segment(StaySpecialPriceStrings.higherPrice, !lower, () => _direction(false))),
-            ]),
-            Gap.v(10),
-            Row(
-              children: [
-                Expanded(
-                  child: Wrap(spacing: DS.gh(6), runSpacing: DS.gv(6), children: [
-                    for (final p in StaySpecialPriceStrings.percentChips)
-                      if (p <= SpecialPriceRules.maxFor(lower)) _percentChip(p),
-                  ]),
-                ),
-                _stepper(),
-              ],
+            Container(
+              padding: DS.all(4),
+              decoration: BoxDecoration(color: DesignColors.scaffold, borderRadius: DS.circular(26)),
+              child: Row(children: [
+                Expanded(child: _segment(StaySpecialPriceStrings.lowerPrice, lower, () => _direction(true))),
+                Gap.h(4),
+                Expanded(child: _segment(StaySpecialPriceStrings.higherPrice, !lower, () => _direction(false))),
+              ]),
             ),
+            Gap.v(10),
+            Row(children: [
+              for (final p in StaySpecialPriceStrings.percentChips)
+                if (p <= SpecialPriceRules.maxFor(lower))
+                  Expanded(child: Padding(padding: DS.sym(h: 3), child: _percentChip(p))),
+            ]),
+            Gap.v(8),
+            _stepper(),
             if (from != null && to != null && rooms.isNotEmpty && ov == null) _preview(rooms),
             if (ov == null) ...[
               Gap.v(8),
@@ -397,29 +389,21 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
         child: Semantics(liveRegion: true, child: Text(text, style: Ink3D.text(10.5, FontWeight.w600, DesignColors.error, letterSpacing: 0))),
       );
 
-  Widget _chip(String label, {required bool on, required String art, required VoidCallback onTap}) => Semantics(
-        button: true,
+  Widget _dateOption(String label, {required bool on, required String art, required VoidCallback onTap}) => BigOptionRow(
+        title: label,
+        compact: true,
         selected: on,
-        label: label,
-        excludeSemantics: true,
-        child: InkWell(
-          borderRadius: DS.circular(20),
-          onTap: onTap,
-          child: Container(
-            constraints: BoxConstraints(minHeight: DS.s(40)),
-            padding: DS.sym(h: 12, v: 8),
-            decoration: BoxDecoration(
-              gradient: on ? ListingTone.forest.gradient : null,
-              color: on ? null : DesignColors.surface,
-              borderRadius: DS.circular(20),
-              border: on ? null : Border.all(color: DesignColors.border, width: DS.s(1)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              ExcludeSemantics(child: Art3D(asset: art, size: 18)),
-              Gap.h(6),
-              Flexible(child: Text(label, style: Ink3D.text(11, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.title, letterSpacing: 0))),
-            ]),
+        onTap: onTap,
+        leading: ExcludeSemantics(child: Art3D(asset: art, size: 24)),
+        trailing: Container(
+          width: DS.s(22),
+          height: DS.s(22),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: on ? DesignColors.brandRoyal : DesignColors.surface,
+            border: on ? null : Border.all(color: DesignColors.border, width: DS.s(1.5)),
           ),
+          child: on ? Icon(Icons.check_rounded, size: DS.s(15), color: DesignColors.onPrimary) : null,
         ),
       );
 
@@ -427,18 +411,14 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
         button: true,
         selected: on,
         child: InkWell(
-          borderRadius: DS.circular(12),
+          borderRadius: DS.circular(22),
           onTap: onTap,
           child: Container(
-            height: DS.s(44),
+            constraints: BoxConstraints(minHeight: DS.s(44)),
+            padding: DS.sym(h: 8, v: 6),
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: on ? ListingTone.indigo.gradient : null,
-              color: on ? null : DesignColors.surface,
-              borderRadius: DS.circular(12),
-              border: on ? null : Border.all(color: DesignColors.border, width: DS.s(1)),
-            ),
-            child: Text(label, style: Ink3D.text(12, FontWeight.w700, on ? DesignColors.onPrimary : StayLook.indigoText, letterSpacing: 0)),
+            decoration: BoxDecoration(gradient: on ? ListingTone.indigo.gradient : null, borderRadius: DS.circular(22)),
+            child: Text(label, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.sub, letterSpacing: 0)),
           ),
         ),
       );
@@ -449,19 +429,18 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
       button: true,
       selected: on,
       child: InkWell(
-        customBorder: const CircleBorder(),
+        borderRadius: DS.circular(22),
         onTap: () => setState(() => percent = p),
         child: Container(
-          width: DS.s(44),
           height: DS.s(44),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
+            borderRadius: DS.circular(22),
             gradient: on ? ListingTone.indigo.gradient : null,
             color: on ? null : DesignColors.surface,
             border: on ? null : Border.all(color: DesignColors.border, width: DS.s(1)),
           ),
-          child: Text(StaySpecialPriceStrings.percent(p), style: Ink3D.text(11, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.title, letterSpacing: 0)),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(StaySpecialPriceStrings.percent(p), style: Ink3D.text(11, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.title, letterSpacing: 0))),
         ),
       ),
     );
@@ -476,20 +455,20 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: Container(
-              width: DS.s(32),
-              height: DS.s(32),
+              width: DS.s(40),
+              height: DS.s(40),
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: onTap == null ? StayLook.rowLine : StayLook.indigoSoft),
-              child: Text(t, style: Ink3D.text(14, FontWeight.w800, StayLook.indigoText, letterSpacing: 0)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: onTap == null ? StayLook.rowLine : DesignColors.brandTint),
+              child: Text(t, style: Ink3D.text(14, FontWeight.w800, DesignColors.brandNavy, letterSpacing: 0)),
             ),
           ),
         );
     return Container(
-      padding: DS.sym(h: 4, v: 4),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(22), border: Border.all(color: DesignColors.border, width: DS.s(1))),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      padding: DS.all(4),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(26), border: Border.all(color: DesignColors.border, width: DS.s(1))),
+      child: Row(children: [
         btn(StaySpecialPriceStrings.minus, StaySpecialPriceStrings.decrease, percent > SpecialPriceRules.min ? () => _step(-SpecialPriceRules.step) : null),
-        Padding(padding: DS.sym(h: 8), child: Text(StaySpecialPriceStrings.percent(percent), style: Ink3D.text(12, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+        Expanded(child: Text(StaySpecialPriceStrings.percent(percent), textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
         btn(StaySpecialPriceStrings.plusSign, StaySpecialPriceStrings.increase, percent < SpecialPriceRules.maxFor(lower) ? () => _step(SpecialPriceRules.step) : null),
       ]),
     );
@@ -503,16 +482,16 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
     final head = lower ? StaySpecialPriceStrings.previewLower(range, n, percent) : StaySpecialPriceStrings.previewHigher(range, n);
     return Container(
       margin: DS.insets(t: 12),
-      padding: DS.sym(h: 12, v: 10),
-      decoration: BoxDecoration(color: StayLook.greenSoft, borderRadius: DS.circular(12), border: Border.all(color: ListingTone.forest.tint, width: DS.s(1))),
+      padding: DS.sym(h: 14, v: 10),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(20), border: Border.all(color: DesignColors.border, width: DS.s(1))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(head, style: Ink3D.text(10.5, FontWeight.w700, StayLook.greenText, letterSpacing: 0)),
+          Padding(padding: DS.insets(b: 6), child: Text(head, style: Ink3D.text(10.5, FontWeight.w700, DesignColors.brandNavy, height: 1.45, letterSpacing: 0))),
           for (final room in rooms.take(8))
             Container(
               padding: DS.sym(v: 8),
-              decoration: BoxDecoration(border: Border(top: BorderSide(color: ListingTone.forest.tint, width: DS.s(1)))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: StayLook.rowLine, width: DS.s(1)))),
               child: Row(children: [
                 Expanded(child: Text(room.roomName, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.title, letterSpacing: 0))),
                 Text(Money.exact(room.basePrice),

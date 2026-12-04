@@ -4,7 +4,6 @@ import 'package:bakhli/features/stay/enquiries/stay_enquiries_controller.dart';
 import 'package:bakhli/features/stay_owner/enquiries_tab/stay_enquiries_tab.dart';
 import 'package:bakhli/features/stay_owner/enquiries_tab/stay_owner_enquiry_card.dart';
 import 'package:bakhli/features/stay_owner/enquiries_tab/stay_quiet_week_banner.dart';
-import 'package:bakhli/features/stay_owner/enquiries_tab/widgets/enquiry_card_parts.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -332,7 +331,7 @@ void main() {
       await pumpPhone(t, const StayEnquiriesTab());
       await _settle(t);
       await _openBucket(t, 'Offered');
-      expect(find.descendant(of: find.widgetWithText(BucketPill, 'Offered'), matching: find.text('1')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('segment-1')), matching: find.text('1')), findsOneWidget);
       expect(find.text('2 – 5 Dec · 6 guests'), findsOneWidget);
       expect(find.text('2 rooms x 3 nights'), findsOneWidget);
       expect(find.text('Family Room · ₹4,500 / night'), findsOneWidget);
@@ -365,7 +364,7 @@ void main() {
       await pumpPhone(t, const StayEnquiriesTab());
       await _settle(t);
       await _openBucket(t, 'Confirmed');
-      expect(find.descendant(of: find.widgetWithText(BucketPill, 'Confirmed'), matching: find.text('3')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('segment-2')), matching: find.text('3')), findsOneWidget);
       await t.tap(find.text('Rohit Verma'));
       await _settle(t);
       expect(find.text('1 room x 2 nights · Offer ₹7,200'), findsOneWidget);

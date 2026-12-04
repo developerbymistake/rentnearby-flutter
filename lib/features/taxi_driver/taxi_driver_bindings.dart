@@ -17,7 +17,7 @@ abstract final class TaxiDriverBindings {
     // A5 bindings
     // end A5
     // A6 bindings
-    TaxiDriverDeps.appBookings = () => const DriverBookingsSection();
+    TaxiDriverDeps.appBookings = () => const DriverBookingsSection(showHeader: false);
     // end A6
     // A7 bindings
     // end A7

@@ -2,7 +2,6 @@ import 'models/taxi_request_models.dart';
 
 class TripStringsTaxiStatus {
   static const String title = 'Request status';
-  static const String taxiRequest = 'Taxi request';
   static const String done = 'Done';
   static const String loading = 'Loading your request';
   static const String loadFailed = 'Could not load this request';

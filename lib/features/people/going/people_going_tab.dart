@@ -5,8 +5,8 @@ import 'package:get/get.dart';
 
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
-import '../../../widgets/empty_section_line.dart';
 import '../../explore/models/explore_models.dart';
+import '../../explore/search/search_widgets.dart';
 import '../../outings/list/outing_format.dart';
 import '../../outings/outing_strings.dart';
 import '../../plan_limits/plus_gate.dart';
@@ -27,7 +27,13 @@ class PeopleGoingTab extends StatefulWidget {
     this.filters = PeopleFilters.none,
     this.onFiltersReset,
     this.controller,
+    this.emptyText = PeopleStrings.noneFound,
+    this.emptyTextKey,
   });
+
+  /// The one line of the empty answer (the host's wording) and its key.
+  final String emptyText;
+  final Key? emptyTextKey;
 
   final int cityKey;
   final String cityName;
@@ -47,8 +53,8 @@ class PeopleGoingTab extends StatefulWidget {
   static Key cardKey(String userId) => ValueKey('people_going_card_$userId');
   static Key lockedKey(int i) => ValueKey('people_going_locked_$i');
 
-  static double get pad => DS.gh(13);
-  static double get gap => DS.gh(13);
+  static double get pad => DS.gh(16);
+  static double get gap => DS.gh(12);
 
   /// Grid card width for the content width [w].
   static double cardWidthOf(double w) => (w - pad * 2 - gap) / 2;
@@ -108,8 +114,10 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
             final slivers = <Widget>[
               if (hasData)
                 _grid(people, locked, cardW, bottom)
+              else if (st == PeopleLoad.idle || st == PeopleLoad.loading)
+                SliverToBoxAdapter(child: _skeleton(cardW))
               else
-                SliverToBoxAdapter(child: _state(st, cardW)),
+                SearchMidSliver(child: _state(st)),
             ];
             return RefreshIndicator(
               onRefresh: c.retry,
@@ -151,43 +159,37 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
             onTap: _openGate,
             label: PeopleStrings.lockedCardLabel,
             exclude: true,
-            child: LockedPersonCard(seed: 'going_$k', radius: 17, lockSize: 52),
+            child: LockedPersonCard(seed: 'going_$k', radius: 22, lockSize: 52),
           );
         },
       ),
     );
   }
 
-  Widget _state(PeopleLoad st, double cardW) {
-    switch (st) {
-      case PeopleLoad.idle || PeopleLoad.loading:
-        final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid, withWhen: true);
-        return Padding(
-          key: PeopleGoingTab.loadingKey,
-          padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, 0),
-          child: Column(children: [
-            for (var r = 0; r < 2; r++) ...[
-              if (r > 0) SizedBox(height: PeopleGoingTab.gap),
-              Row(children: [
-                SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
-                SizedBox(width: PeopleGoingTab.gap),
-                SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
-              ]),
-            ],
+  Widget _skeleton(double cardW) {
+    final extent = PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid, withWhen: true);
+    return Padding(
+      key: PeopleGoingTab.loadingKey,
+      padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, 0),
+      child: Column(children: [
+        for (var r = 0; r < 2; r++) ...[
+          if (r > 0) SizedBox(height: PeopleGoingTab.gap),
+          Row(children: [
+            SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
+            SizedBox(width: PeopleGoingTab.gap),
+            SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
           ]),
-        );
-      case PeopleLoad.failed || PeopleLoad.offline:
-        return Padding(
-          key: PeopleGoingTab.errorKey,
-          padding: DS.gapInsets(t: 40),
-          child: StateCard.error(
-            title: st == PeopleLoad.offline ? OutingStrings.offlineAction : OutingStrings.failed,
-            actionLabel: OutingStrings.retry,
-            onAction: c.retry,
-          ),
-        );
-      case PeopleLoad.ready:
-        return Padding(key: PeopleGoingTab.emptyKey, padding: DS.gapInsets(t: 16), child: const EmptySectionLine(PeopleStrings.noneFound));
-    }
+        ],
+      ]),
+    );
   }
+
+  Widget _state(PeopleLoad st) => st == PeopleLoad.ready
+      ? KeyedSubtree(key: PeopleGoingTab.emptyKey, child: SearchEmptyCard(widget.emptyText, key: widget.emptyTextKey))
+      : SearchErrorCard(
+          key: PeopleGoingTab.errorKey,
+          title: st == PeopleLoad.offline ? OutingStrings.offlineAction : OutingStrings.failed,
+          actionLabel: OutingStrings.retry,
+          onAction: c.retry,
+        );
 }

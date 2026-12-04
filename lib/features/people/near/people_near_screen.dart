@@ -6,7 +6,6 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../widgets/empty_section_line.dart';
-import '../../buddy/shared/widgets/buddy_page.dart';
 import '../../explore/models/explore_models.dart';
 import '../../friends/widgets/friend_list_parts.dart';
 import '../../outings/outing_strings.dart';
@@ -17,7 +16,7 @@ import '../people_strings.dart';
 import '../widgets/person_portrait_card.dart';
 import 'near_people_controller.dart';
 
-/// G1 "People Near You": back + title, 2-column portrait grid (pad 13, gap 13), keyset paging. No filter icon (Z19).
+/// G1 "People Near You": plain big header, 2-column portrait grid (pad 13, gap 13), keyset paging. No filter icon (Z19).
 class PeopleNearScreen extends StatefulWidget {
   const PeopleNearScreen({super.key, this.cityKey, this.controller});
 
@@ -80,10 +79,28 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BuddyPage(
-      title: PeopleStrings.nearTitle,
-      scroll: false,
-      body: LayoutBuilder(builder: (context, box) {
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      backgroundColor: DesignColors.scaffold,
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
+                child: const PlainHeader(title: PeopleStrings.nearTitle),
+              ),
+            ),
+            Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: _body())),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body() => LayoutBuilder(builder: (context, box) {
         final w = math.min(box.maxWidth, AppFrame.tabletMaxWidth);
         final cardW = PeopleGoingTab.cardWidthOf(w);
         return Center(
@@ -113,9 +130,7 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
             }),
           ),
         );
-      }),
-    );
-  }
+      });
 
   Widget _grid(List<PersonCard> people, double cardW, double bottom) => SliverPadding(
         padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(12), PeopleGoingTab.pad, bottom),

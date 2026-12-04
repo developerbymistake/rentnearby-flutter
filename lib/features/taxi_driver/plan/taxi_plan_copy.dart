@@ -20,7 +20,7 @@ class TaxiPlanCopy extends PlanRoleCopy {
   @override
   String get subtitle => TaxiPlanStrings.subtitle;
   @override
-  ListingTone get homeTone => ListingTone.coral;
+  ListingTone get homeTone => ListingTone.indigo;
   @override
   String get offLine => TaxiPlanStrings.offLine;
   @override

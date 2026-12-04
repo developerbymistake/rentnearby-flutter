@@ -42,7 +42,7 @@ class _FareBodyState extends State<_FareBody> with SingleTickerProviderStateMixi
   late final TextEditingController _note;
   bool _sending = false;
   bool _ring = false;
-  static final ListingTone _tone = ListingTone.coral;
+  static final ListingTone _tone = ListingTone.indigo;
 
   TripEnquiryModel get _lead => widget.lead;
 
@@ -145,11 +145,10 @@ class _FareBodyState extends State<_FareBody> with SingleTickerProviderStateMixi
     final fareHelp = cut < 0 ? null : TripStrings.yourFare.substring(cut + 2).replaceAll(')', '');
     return Sheet3D(
       tone: _tone,
-      art: ListingArt.moneyBag,
       title: TripStrings.fareForTrip,
       subtitle: [TripLeadFormat.guest(_lead), TripLeadFormat.dates(_lead)].where((s) => s.isNotEmpty).join(' · '),
       centerTitle: false,
-      artRight: true,
+      largeTitle: true,
       size: SheetSize.list,
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,6 +172,7 @@ class _FareBodyState extends State<_FareBody> with SingleTickerProviderStateMixi
             PillField(
               tone: _tone,
               label: fareLabel,
+              requiredMark: true,
               controller: _fare,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(7)],
@@ -199,15 +199,9 @@ class _FareBodyState extends State<_FareBody> with SingleTickerProviderStateMixi
           ),
           if (replied) Padding(padding: EdgeInsets.only(top: DS.gv(8), left: DS.s(4)), child: Text(TripStrings.changesLeft(left), style: FieldMessage.helperStyle)),
           Gap.v(12),
-          const Divider(height: 1, color: Ink3D.line),
-          Gap.v(10),
           Text(TripStrings.fareFooter, style: Ink3D.text(11.5, FontWeight.w400, Form3D.muted, height: 1.4, letterSpacing: 0)),
           Gap.v(6),
-          Row(children: [
-            Image.asset(ListingArt.moneyBag, width: DS.s(26), height: DS.s(26)),
-            Gap.h(8),
-            Expanded(child: Text(TripStrings.taxiPayLine, style: Ink3D.text(11.5, FontWeight.w700, Ink3D.sub, height: 1.4, letterSpacing: 0))),
-          ]),
+          Text(TripStrings.taxiPayLine, style: Ink3D.text(11.5, FontWeight.w700, Ink3D.sub, height: 1.4, letterSpacing: 0)),
         ],
       ),
     );

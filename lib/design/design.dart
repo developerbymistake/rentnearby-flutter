@@ -77,6 +77,8 @@ export 'extra/k2_states.dart';
 export 'extra/photo_circle.dart';
 export 'extra/calm_card_kit.dart';
 export 'extra/ext_create_flow.dart';
+export 'extra/bucket_tabs.dart';
 export 'tokens/home_tokens.dart';
 export 'extra/home_art.dart';
 export 'extra/onboarding_kit.dart';
+export 'extra/traveller_kit.dart';

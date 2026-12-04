@@ -198,7 +198,7 @@ class RoleLoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AuthStateCard(
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       art: ListingArt.compass,
       title: 'Could not load roles.',
       actionLabel: 'Retry',

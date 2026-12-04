@@ -13,11 +13,11 @@ import '../../../models/browse_item.dart';
 import '../../../services/listing_share_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
-import '../../../widgets/tab_header.dart';
 import '../../owner_core/data/owner_args.dart';
 import '../../owner_core/home/numbers_row.dart';
 import '../../owner_core/home/owner_home_models.dart';
 import '../../owner_core/sheets/owner_states.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../stay/models/stay_owner_model.dart';
 import '../../stay/setup/stay_setup_controller.dart';
 import '../stay_owner_deps.dart';
@@ -126,17 +126,16 @@ class _StayOwnerHomeScreenState extends State<StayOwnerHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ListingPalette.forest.page,
+      backgroundColor: OwnerUi.headerFill,
       body: Obx(() {
         final load = _c.load.value;
         final dto = load.valueOrNull;
         final subtitle = dto == null ? '' : StayHomeCompose.subtitle(StayHomeCompose.stateOf(dto.listing));
-        return TabHeaderFrame(
+        return OwnerBlueFrame(
           title: StayHomeStrings.hi(_name),
           subtitle: subtitle,
-          color: ListingPalette.forest.page,
           child: RefreshIndicator(
-            color: ListingPalette.forest.g2,
+            color: OwnerUi.refresh,
             onRefresh: _c.reload,
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -251,11 +250,13 @@ class StayHomeBody extends StatelessWidget {
           semantics: StayHomeStrings.needHelp,
         ),
       ]));
-    } else if (views.isNotEmpty) {
-      children.add(_attentionHeader(context, state, views.length));
-      children.add(StayRowsCard(rows: views.take(2).toList()));
+    } else if (state != StayHomeState.takenDown) {
+      children.add(_attentionHeader(state, views.length));
+      children.add(views.isEmpty
+          ? const OwnerEmptyLine(text: StayHomeStrings.nothingNeedsAttention, art: ListingArt.bell)
+          : StayRowsCard(rows: views.take(2).toList()));
     }
-    children.add(Padding(padding: DS.insets(l: 18, t: 16, r: 18), child: NumbersRow(tiles: tiles)));
+    children.add(OwnerCard(padding: EdgeInsets.zero, child: OwnerFacts(facts: tiles)));
     if (live || state == StayHomeState.takenDown) children.add(StayOwnerDeps.upcomingCard());
     if (state == StayHomeState.live || state == StayHomeState.areaPaused) {
       children.add(const StaySectionTitle(title: StayHomeStrings.quickActions));
@@ -281,7 +282,7 @@ class StayHomeBody extends StatelessWidget {
 
   Widget _hero(BuildContext context, StayHomeState state, OwnerHomeListing l, StayOwnerModel? hub) {
     final tone = StayHomeCompose.tone(state);
-    Widget? extra;
+    Widget? below;
     Widget? trailing;
     Widget? body;
     if (StayHomeCompose.showsSwitch(state)) {
@@ -313,7 +314,7 @@ class StayHomeBody extends StatelessWidget {
         ],
       );
     } else if (state == StayHomeState.rejected || state == StayHomeState.takenDown) {
-      extra = StayWhitePill(label: StayHomeStrings.fixAndResubmit, color: StayLook.redText, onTap: StayHomeActions.openSetupHub);
+      below = StayWhitePill(label: StayHomeStrings.fixAndResubmit, color: StayLook.redText, onTap: StayHomeActions.openSetupHub, expand: true);
     }
     return Semantics(
       container: true,
@@ -324,38 +325,22 @@ class StayHomeBody extends StatelessWidget {
         title: l.name,
         pill: StayHomeCompose.pill(state, l),
         line: StayHomeCompose.heroLine(state, l),
-        extra: extra,
+        below: below,
         trailing: trailing,
         body: body,
       ),
     );
   }
 
-  Widget _attentionHeader(BuildContext context, StayHomeState state, int total) => Padding(
-        padding: DS.insets(l: 18, t: 22, r: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  state == StayHomeState.review ? StayHomeStrings.whileYouWait : StayHomeStrings.needsAttention,
-                  style: Ink3D.text(19, FontWeight.w600, Ink3D.body, letterSpacing: 0),
-                ),
-              ),
-            ),
-            if (total > 2)
-              TextButton(
-                onPressed: () => Get.toNamed(AppRoutes.stayAttention),
-                child: Text(StayHomeStrings.seeAll(total), style: Ink3D.text(13, FontWeight.w600, DesignColors.primary, letterSpacing: 0)),
-              ),
-          ],
-        ),
+  Widget _attentionHeader(StayHomeState state, int total) => OwnerSectionTitle(
+        title: state == StayHomeState.review ? StayHomeStrings.whileYouWait : StayHomeStrings.needsAttention,
+        link: total > 2 ? StayHomeStrings.seeAll(total) : null,
+        onLink: () => Get.toNamed(AppRoutes.stayAttention),
       );
 
-  Widget _quick(BuildContext context) => StayRail(tiles: [
-        StayRailTile(tone: ListingTone.cE, art: ListingArt.bed, title: StayHomeStrings.manageRooms, sub: StayHomeStrings.manageRoomsSub, onTap: () => Get.toNamed(AppRoutes.stayRooms, arguments: OwnerArgs.manage)),
-        StayRailTile(tone: ListingTone.sunrise, art: ListingArt.calendar, title: StayHomeStrings.manageCalendar, sub: StayHomeStrings.manageCalendarSub, onTap: () => Get.toNamed(AppRoutes.stayCalendar)),
-        StayRailTile(tone: ListingTone.indigo, art: ListingArt.key, title: StayHomeStrings.contactDetails, sub: StayHomeStrings.contactDetailsSub, onTap: () => Get.toNamed(AppRoutes.stayShareDetails)),
+  Widget _quick(BuildContext context) => OwnerQuickGrid(actions: [
+        OwnerQuickAction(tone: ListingTone.cE, art: ListingArt.bed, title: StayHomeStrings.manageRooms, sub: StayHomeStrings.manageRoomsSub, onTap: () => Get.toNamed(AppRoutes.stayRooms, arguments: OwnerArgs.manage)),
+        OwnerQuickAction(tone: ListingTone.sunrise, art: ListingArt.calendar, title: StayHomeStrings.manageCalendar, sub: StayHomeStrings.manageCalendarSub, onTap: () => Get.toNamed(AppRoutes.stayCalendar)),
+        OwnerQuickAction(tone: ListingTone.indigo, art: ListingArt.key, title: StayHomeStrings.contactDetails, sub: StayHomeStrings.contactDetailsSub, onTap: () => Get.toNamed(AppRoutes.stayShareDetails)),
       ]);
 }

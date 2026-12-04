@@ -27,20 +27,22 @@ class _TaxiDateSheetState extends State<TaxiDateSheet> {
   @override
   Widget build(BuildContext context) {
     return Sheet3D(
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       title: TaxiSearchStrings.dateSheetTitle,
       subtitle: TaxiSearchStrings.dateSheetBody,
-      footer: PrimaryButton(
+      centerTitle: false,
+      largeTitle: true,
+      footer: GradientPillButton(
+        tone: ListingTone.indigo,
         label: TaxiSearchStrings.done,
-        tone: KitTone.taxi,
-        heroCorner: true,
-        onPressed: () => Navigator.of(context).pop(_picked),
+        height: FlowLook.ctaHeight,
+        onTap: () => Navigator.of(context).pop(_picked),
       ),
       child: TemplateCalendarGrid(
         start: _picked,
         min: widget.today,
         max: TaxiJourneyDate.last(widget.today),
-        tone: ListingTone.coral,
+        tone: ListingTone.indigo,
         allowJump: false,
         onChange: (s, _) {
           if (s == null) return;

@@ -8,6 +8,7 @@ import '../../shared/social_strings.dart';
 import '../widgets/social_section_card.dart';
 import 'notification_switches.dart';
 import 'settings_controller.dart';
+import 'settings_parts.dart';
 import 'settings_strings.dart';
 
 /// P9: the notification switches on the existing screen (`/notification-settings`).
@@ -40,10 +41,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   Widget _state() {
     final me = SocialMeController.maybe;
     if (me != null && me.failed.value && !me.loading.value) {
-      return Padding(
+      return PlainCard(
         key: NotificationSettingsScreen.errorKey,
-        padding: DS.gapInsets(t: 20),
-        child: StateCard.error(title: SocialStrings.failed, actionLabel: SocialStrings.retry, onAction: me.load),
+        padding: EdgeInsets.zero,
+        margin: DS.gapInsets(l: 20, t: 20, r: 20),
+        child: SizedBox(width: double.infinity, child: SettingsLoadError(title: SocialStrings.failed, retryLabel: SocialStrings.retry, onRetry: me.load)),
       );
     }
     return Padding(
@@ -61,6 +63,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   Widget build(BuildContext context) {
     return BuddyPage(
       title: SettingsStrings.notifyTitle,
+      header: const PlainHeader(title: SettingsStrings.notifyTitle),
       body: Obx(() {
         final p = SocialMeController.maybe?.me.value?.profile;
         if (p == null) return _state();

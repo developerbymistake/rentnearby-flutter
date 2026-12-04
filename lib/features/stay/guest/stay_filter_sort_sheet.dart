@@ -5,7 +5,7 @@ import '../setup/stay_option_sets.dart';
 import '../stay_types_controller.dart';
 import 'v2/stay_landing_controller_v2.dart';
 
-final _tone = ListingTone.forest;
+final _tone = ListingTone.indigo;
 
 class StayFilterSortSheet extends StatefulWidget {
   final StayLandingControllerV2 controller;
@@ -35,25 +35,6 @@ class _StayFilterSortSheetState extends State<StayFilterSortSheet> {
     (value: 'price_desc', label: 'Price: high to low'),
   ];
 
-  static final _typeLook = [
-    (ListingTone.cE, ListingArt.sunrise),
-    (ListingTone.cA, ListingArt.stay),
-    (ListingTone.cB, ListingArt.stay),
-    (ListingTone.cC, ListingArt.stay),
-    (ListingTone.cF, ListingArt.stay),
-    (ListingTone.cD, ListingArt.stay),
-  ];
-  static final _mealLook = [
-    (ListingTone.cA, ListingArt.key),
-    (ListingTone.cF, ListingArt.sunrise),
-    (ListingTone.cE, ListingArt.backpack),
-  ];
-  static final _sortLook = [
-    (ListingTone.cB, ListingArt.roundPushpin),
-    (ListingTone.cE, ListingArt.moneyBag),
-    (ListingTone.cD, ListingArt.moneyBag),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -73,66 +54,75 @@ class _StayFilterSortSheetState extends State<StayFilterSortSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.sizeOf(context).height;
-    final maxHeight = (height - MediaQuery.viewPaddingOf(context).top) * 0.94;
-    final sheetHeight = (height * 0.78).clamp(0.0, maxHeight);
-    return SizedBox(
-      height: sheetHeight + Sheet3D.artRoom,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: Sheet3D(
-        tone: _tone,
-        art: ListingArt.hotel,
-        title: 'Filter & Sort · Stays',
-        centerTitle: false,
-        padding: EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.s(8)),
-        footer: _footer(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _label('Stay type', first: true),
-            _stayTypeGrid(),
-            _label('Meals'),
-            _grid([
-              for (var i = 0; i < StayOptionSets.meals.length; i++)
-                _card(_mealLook[i % _mealLook.length], StayOptionSets.meals[i].label, _meals == StayOptionSets.meals[i].value,
-                    () => setState(() => _meals = _meals == StayOptionSets.meals[i].value ? null : StayOptionSets.meals[i].value)),
-            ]),
-            _label('Sort by'),
-            _grid([
-              for (var i = 0; i < _sortOptions.length; i++)
-                _card(_sortLook[i % _sortLook.length], _sortOptions[i].label, _sort == _sortOptions[i].value,
-                    () => setState(() => _sort = _sortOptions[i].value)),
-            ]),
-          ],
-        ),
-        ),
+    return Sheet3D(
+      tone: _tone,
+      title: 'Filter & Sort · Stays',
+      centerTitle: false,
+      largeTitle: true,
+      padding: EdgeInsets.fromLTRB(DS.s(18), 0, DS.s(18), DS.s(8)),
+      footer: _footer(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _label('Stay type', first: true),
+          _stayTypeGrid(),
+          _label('Meals'),
+          _grid([
+            for (final m in StayOptionSets.meals)
+              _option(m.label, _meals == m.value, () => setState(() => _meals = _meals == m.value ? null : m.value)),
+          ]),
+          _label('Sort by'),
+          _grid([
+            for (final o in _sortOptions) _option(o.label, _sort == o.value, () => setState(() => _sort = o.value)),
+          ]),
+        ],
       ),
     );
   }
 
   Widget _label(String text, {bool first = false}) => Padding(
-        padding: EdgeInsets.fromLTRB(DS.s(2), DS.gv(first ? 4 : 18), DS.s(2), 0),
+        padding: EdgeInsets.fromLTRB(DS.s(2), DS.gv(first ? 4 : 18), DS.s(2), DS.gv(10)),
         child: Semantics(header: true, child: Text(text, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, height: 1.45))),
       );
 
-  Widget _card((ListingTone, String) look, String label, bool selected, VoidCallback onTap) =>
-      GradientOptionCard(tone: look.$1, art: look.$2, label: label, selected: selected, onTap: onTap);
+  Widget _option(String label, bool selected, VoidCallback onTap) => Tap3D(
+        onTap: onTap,
+        label: label,
+        selected: selected,
+        exclude: true,
+        child: Container(
+          constraints: BoxConstraints(minHeight: DS.s(56)),
+          alignment: Alignment.center,
+          padding: DS.sym(h: 6, v: 8),
+          decoration: BoxDecoration(
+            color: selected ? null : DesignColors.scaffold,
+            gradient: selected ? _tone.gradient : null,
+            borderRadius: DS.circular(18),
+          ),
+          child: Text(label, maxLines: 3, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, selected ? Colors.white : Ink3D.body, letterSpacing: 0, height: 1.3)),
+        ),
+      );
 
   Widget _grid(List<Widget> cards) {
     final rows = <Widget>[];
     for (var i = 0; i < cards.length; i += 3) {
-      rows.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var j = i; j < i + 3; j++) ...[
-            if (j > i) Gap.h(10),
-            Expanded(child: j < cards.length ? cards[j] : const SizedBox.shrink()),
-          ],
-        ],
+      rows.add(Padding(
+        padding: i == 0 ? EdgeInsets.zero : EdgeInsets.only(top: DS.gv(10)),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var j = i; j < i + 3; j++) ...[
+                if (j > i) Gap.h(10),
+                Expanded(child: j < cards.length ? cards[j] : const SizedBox.shrink()),
+              ],
+            ],
+          ),
+        ),
       ));
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: rows);
   }
 
   Widget _footer() {
@@ -169,9 +159,7 @@ class _StayFilterSortSheetState extends State<StayFilterSortSheet> {
         ..._types.types.map((t) => (id: t.id, name: t.name)),
       ];
       return _grid([
-        for (var i = 0; i < options.length; i++)
-          _card(i == 0 ? _typeLook[0] : (_typeLook[i % _typeLook.length].$1, ListingArt.stay), options[i].name, _stayTypeId == options[i].id,
-              () => setState(() => _stayTypeId = options[i].id)),
+        for (final o in options) _option(o.name, _stayTypeId == o.id, () => setState(() => _stayTypeId = o.id)),
       ]);
     });
   }

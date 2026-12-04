@@ -117,8 +117,10 @@ void main() {
       expect(find.text('Your special prices'), findsOneWidget);
       expect(find.text('Diwali week · 20% higher'), findsOneWidget);
       expect(find.text('1 set'), findsOneWidget);
+      expect(find.text('Delete stay'), findsOneWidget);
       expect(find.text('Remove this listing'), findsOneWidget);
-      expect(find.text('Delete'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+      expect(find.text('Delete'), findsNothing);
     });
 
     testWidgets('o_st_13_previewCardThreeParts', (t) async {

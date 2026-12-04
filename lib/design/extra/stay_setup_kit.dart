@@ -342,7 +342,7 @@ class SetupBusy extends StatelessWidget {
       child: BusyOverlay3D(
         tone: t,
         message: message,
-        art: art ?? (identical(t, ListingTone.coral) ? ListingArt.taxi : SetupAssets.hotel),
+        art: art ?? (identical(tone, KitTone.taxi) ? ListingArt.taxi : SetupAssets.hotel),
         progress: progress,
         caption: caption,
       ),

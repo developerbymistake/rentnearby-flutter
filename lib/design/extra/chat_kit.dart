@@ -23,12 +23,10 @@ class ChatKindStyle {
   final LinearGradient gradient;
 
   static const ChatKindStyle _stay = ChatKindStyle._(PickKit.stay, PickKit.stayDark, PickKit.stayTint, PickKit.stayGradient);
-  static const ChatKindStyle _taxi = ChatKindStyle._(PickKit.taxi, PickKit.taxiDark, PickKit.taxiTint, PickKit.taxiGradient);
   static const ChatKindStyle _trip = ChatKindStyle._(PickKit.trip, PickKit.tripDark, PickKit.tripTint, PickKit.tripGradient);
 
   static ChatKindStyle of(String? listingType) => switch (listingType) {
-        'Stay' => _stay,
-        'Taxi' => _taxi,
+        'Stay' || 'Taxi' => _stay,
         _ => _trip,
       };
 }

@@ -21,10 +21,10 @@ abstract final class LedgerLook {
   static const List<Color> barAmber = [Color(0xFFFFD27A), Color(0xFFE0A030)];
 
   static List<Color> barOf(String category) => switch (category) {
-        ExpenseCategory.taxi => barOrange,
+        ExpenseCategory.taxi => barIndigo,
         ExpenseCategory.stay => barGreen,
-        ExpenseCategory.food => barRose,
-        ExpenseCategory.tickets => barIndigo,
+        ExpenseCategory.food => barOrange,
+        ExpenseCategory.tickets => barRose,
         ExpenseCategory.fuel => barAmber,
         _ => barTeal,
       };

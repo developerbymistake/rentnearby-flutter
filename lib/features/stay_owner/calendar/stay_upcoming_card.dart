@@ -3,9 +3,9 @@ import 'package:get/get.dart';
 
 import '../../../config/app_routes.dart';
 import '../../../design/design.dart';
-import '../../owner_core/calendar/owner_upcoming_heading.dart';
 import '../../owner_core/home/owner_home_models.dart';
 import '../../owner_core/sheets/owner_states.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../home/stay_owner_home_controller.dart';
 import '../strings/stay_calendar_strings.dart';
 import '../strings/stay_home_strings.dart';
@@ -46,24 +46,37 @@ class StayUpcomingCard extends StatelessWidget {
         children.add(StayEntryRows.home(rows[i]));
       }
     }
-    if (children.isEmpty) return const SizedBox.shrink();
+    final seeAll = StayCalendarStrings.seeAllUpcoming;
+    void openAll() => Get.toNamed(AppRoutes.stayUpcoming);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OwnerUpcomingHeading(
+        OwnerSectionTitle(
           title: StayHomeStrings.upcomingBookings,
-          sub: sub,
-          seeAll: StayHomeStrings.seeAllLink,
-          seeAllSemantics: StayCalendarStrings.seeAllUpcoming,
-          onSeeAll: () => Get.toNamed(AppRoutes.stayUpcoming),
-          linkColor: StayLook.greenText,
+          meter: sub,
+          trailing: Semantics(
+            button: true,
+            label: seeAll,
+            excludeSemantics: true,
+            onTap: openAll,
+            child: TextButton(
+              onPressed: openAll,
+              child: Text('${StayHomeStrings.seeAllLink} ›', style: Ink3D.text(13, FontWeight.w600, DesignColors.primary, letterSpacing: 0)),
+            ),
+          ),
         ),
-        Container(
-          margin: DS.insets(l: 18, r: 18),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(34), boxShadow: DS.shadows(ShadowTokens.elev1)),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-        ),
+        if (children.isEmpty)
+          OwnerEmptyLine(text: StayHomeStrings.noUpcoming, art: ListingArt.calendar, margin: DS.insets(l: 18, t: 12, r: 18))
+        else
+          Container(
+            margin: DS.insets(l: 18, t: 12, r: 18),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: DesignColors.surface, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+            ),
+          ),
       ],
     );
   }

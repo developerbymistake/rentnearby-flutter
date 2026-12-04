@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
@@ -12,6 +10,7 @@ import '../../owner_core/plan/plan_bindings.dart';
 import '../../stay_owner/strings/stay_setup_strings.dart';
 import 'stay_basic_details_screen.dart';
 import 'stay_page_header.dart';
+import 'stay_page_look.dart';
 import 'stay_setup_controller.dart';
 
 class StayOnboardingScreen extends StatefulWidget {
@@ -23,7 +22,6 @@ class StayOnboardingScreen extends StatefulWidget {
 class _StayOnboardingScreenState extends State<StayOnboardingScreen> {
   final _ctrl = StaySetupController.ensure();
   final _auth = Get.find<AuthController>();
-  static final _tone = ListingTone.forest;
   bool _ready = false;
   bool _failed = false;
 
@@ -79,8 +77,8 @@ class _StayOnboardingScreenState extends State<StayOnboardingScreen> {
     return PopScope(
       canPop: !gated,
       child: Scaffold(
-        backgroundColor: ListingPalette.forest.page,
-        body: Column(children: [
+        backgroundColor: DesignColors.scaffold,
+        body: StayPageBg(child: Column(children: [
           StayPageHeader(
             title: StaySetupStrings.hubTitle,
             onBack: gated ? null : () => Get.back(),
@@ -90,21 +88,19 @@ class _StayOnboardingScreenState extends State<StayOnboardingScreen> {
             leadingSemantics: StaySetupStrings.menuLabel,
           ),
           Expanded(child: _failed ? _error() : _skeleton()),
-        ]),
+        ])),
       ),
     );
   }
 
-  Widget _error() => LayoutBuilder(
-        builder: (context, box) => SingleChildScrollView(
-          child: StateCard3D(
-            tone: _tone,
-            layout: StateLayout.tall,
+  Widget _error() => SingleChildScrollView(
+        child: Center(
+          child: StayPlainState(
             art: ListingArt.compass,
             title: "Couldn't load your stay",
             actionLabel: 'Try again',
             onAction: _load,
-            minHeight: math.max(DS.s(300), box.maxHeight - DS.s(160)),
+            topPad: 90,
           ),
         ),
       );

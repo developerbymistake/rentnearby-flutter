@@ -7,14 +7,14 @@ import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../widgets/empty_section_line.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
-import '../../outings/feed/feed_card.dart';
+import '../../outings/list/outing_cover_card.dart';
 import '../../outings/outing_nav.dart';
 import '../../outings/outing_strings.dart';
 import '../explore_route_names.dart';
 import 'explore_plans_list_controller.dart';
 import 'explore_strings.dart';
 
-/// E-L0 Trending Plans / E-L1 Upcoming Plans: back + title, one column of `FeedCard` (cover 190), no chips, no filter.
+/// E-L0 Trending Plans / E-L1 Upcoming Plans: plain big header, one column of `PlanListCard`, no filter.
 /// An empty answer shows one line under the header.
 class ExplorePlansListScreen extends StatefulWidget {
   const ExplorePlansListScreen({super.key, required this.mode, this.controller});
@@ -60,25 +60,25 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final page = ListingPalette.sunrise.page;
     return Scaffold(
-      backgroundColor: page,
+      backgroundColor: DesignColors.scaffold,
       resizeToAvoidBottomInset: false,
-      body: KitStatusBar(
-        lightIcons: false,
-        child: SafeArea(
-          bottom: false,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
-              child: Column(
-                children: [
-                  TopBar3D(tone: ListingTone.indigo, title: ExplorePlansListScreen.titleOf(widget.mode), onBack: () => Navigator.of(context).maybePop()),
-                  Gap.v(10),
-                  Expanded(
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
+            child: Column(
+              children: [
+                PlainHeader(title: ExplorePlansListScreen.titleOf(widget.mode), onBack: () => Navigator.of(context).maybePop()),
+                Gap.v(10),
+                Expanded(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
                     child: RefreshIndicator(
-                      color: ListingPalette.sunrise.g2,
+                      color: ListingPalette.indigo.g2,
                       onRefresh: _c.reload,
                       child: CustomScrollView(
                         controller: _scroll,
@@ -91,8 +91,8 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -105,15 +105,15 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
     final st = _c.state.value;
     if (items.isEmpty) return SliverToBoxAdapter(child: _state(st));
     return SliverPadding(
-      padding: DS.insets(l: 17, t: 4, r: 17),
+      padding: DS.insets(l: 18, t: 4, r: 18),
       sliver: SliverList.builder(
         itemCount: items.length,
         addAutomaticKeepAlives: false,
         itemBuilder: (context, i) {
           final o = items[i];
           return Padding(
-            padding: DS.gapInsets(b: 17),
-            child: FeedCard(key: ExplorePlansListScreen.cardKey(o.tripId), outing: o, coverHeight: DS.s(190), onTap: () => OutingNav.openPage(o.tripId)),
+            padding: DS.gapInsets(b: 12),
+            child: PlanListCard(key: ExplorePlansListScreen.cardKey(o.tripId), outing: o, onTap: () => OutingNav.openPage(o.tripId)),
           );
         },
       ),
@@ -131,9 +131,9 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
       case FeedLoad.loading || FeedLoad.idle:
         return Padding(
           key: ExplorePlansListScreen.loadingKey,
-          padding: DS.gapInsets(l: 20, t: 12, r: 20),
+          padding: DS.gapInsets(l: 18, t: 4, r: 18),
           child: Column(children: [
-            for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(14), SkeletonBox(height: DS.s(170), borderRadius: DS.circular(22), tone: SkeletonTone.sunrise)],
+            for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(12), SkeletonBox(height: DS.s(236), borderRadius: DS.circular(OutingCardCover.radius))],
           ]),
         );
       case FeedLoad.failed || FeedLoad.offline:

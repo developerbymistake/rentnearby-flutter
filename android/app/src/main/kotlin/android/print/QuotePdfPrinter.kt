@@ -30,18 +30,22 @@ class QuotePdfPrinter(private val attributes: PrintAttributes) {
             adapter.onStart()
             adapter.onLayout(null, attributes, cancel, object : PrintDocumentAdapter.LayoutResultCallback() {
                 override fun onLayoutFinished(info: PrintDocumentInfo, changed: Boolean) {
-                    adapter.onWrite(arrayOf(PageRange.ALL_PAGES), out, cancel, object : PrintDocumentAdapter.WriteResultCallback() {
-                        override fun onWriteFinished(pages: Array<PageRange>) = finish(true, "")
-                        override fun onWriteFailed(error: CharSequence?) = finish(false, error?.toString() ?: "write failed")
-                        override fun onWriteCancelled() = finish(false, "write cancelled")
-                    })
+                    try {
+                        adapter.onWrite(arrayOf(PageRange.ALL_PAGES), out, cancel, object : PrintDocumentAdapter.WriteResultCallback() {
+                            override fun onWriteFinished(pages: Array<PageRange>) = finish(true, "")
+                            override fun onWriteFailed(error: CharSequence?) = finish(false, error?.toString() ?: "write failed")
+                            override fun onWriteCancelled() = finish(false, "write cancelled")
+                        })
+                    } catch (t: Throwable) {
+                        finish(false, t.javaClass.simpleName)
+                    }
                 }
 
                 override fun onLayoutFailed(error: CharSequence?) = finish(false, error?.toString() ?: "layout failed")
                 override fun onLayoutCancelled() = finish(false, "layout cancelled")
             }, null)
-        } catch (e: Exception) {
-            finish(false, e.javaClass.simpleName)
+        } catch (t: Throwable) {
+            finish(false, t.javaClass.simpleName)
         }
     }
 }

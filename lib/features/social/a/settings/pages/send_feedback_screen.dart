@@ -5,7 +5,6 @@ import '../../../../../design/design.dart';
 import '../../../../../utils/app_toast.dart';
 import '../../../../buddy/shared/buddy_result.dart';
 import '../../../../outings/outing_rules.dart';
-import '../../../../trip/widgets/trip_plan_header.dart';
 import '../../../shared/data/social_me_api.dart';
 import '../../../shared/social_strings.dart';
 import '../../profile/profile_look.dart';
@@ -76,14 +75,14 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TripFlowHeader(key: SendFeedbackScreen.headerKey, title: SettingsStrings.feedbackTitle, onBack: () => Navigator.of(context).maybePop()),
+          PlainHeader(key: SendFeedbackScreen.headerKey, title: SettingsStrings.feedbackTitle, onBack: () => Navigator.of(context).maybePop()),
           Expanded(
             child: MediaQuery.removePadding(
               context: context,
               removeTop: true,
               child: SingleChildScrollView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-                padding: DS.gapInsets(l: 20, t: 24, r: 20, b: 16),
+                padding: DS.gapInsets(l: 20, t: 16, r: 20, b: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

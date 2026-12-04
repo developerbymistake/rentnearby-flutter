@@ -5,14 +5,23 @@ import '../buddy_look.dart';
 import '../strings_shared.dart';
 
 class ViewOnlyChip extends StatelessWidget {
-  const ViewOnlyChip({super.key, this.label = BuddySharedStrings.viewOnly});
+  const ViewOnlyChip({super.key, this.label = BuddySharedStrings.viewOnly, this.onLight = false});
 
   static const String art = BuddyArt.locked;
 
   final String label;
 
+  final bool onLight;
+
   @override
   Widget build(BuildContext context) {
+    if (onLight) {
+      return Container(
+        padding: DS.sym(h: 12, v: 6),
+        decoration: BoxDecoration(color: BuddyLook.pillOff, borderRadius: DS.circular(14)),
+        child: Text(label, maxLines: 1, style: Ink3D.text(12, FontWeight.w700, BuddyLook.greyText, letterSpacing: 0)),
+      );
+    }
     final iconOnly = MediaQuery.sizeOf(context).width < 360;
     return Semantics(
       label: label,

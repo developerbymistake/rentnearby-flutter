@@ -7,7 +7,6 @@ import '../../shared/widgets/buddy_badge.dart';
 import '../expense_look.dart';
 import '../expense_strings.dart';
 import '../models/expense_models.dart';
-import 'expense_form_parts.dart';
 
 class ExpenseRow extends StatelessWidget {
   const ExpenseRow({super.key, required this.item, required this.payerLabel, this.onTap, this.extras, this.first = false});
@@ -27,14 +26,14 @@ class ExpenseRow extends StatelessWidget {
     final mine = item.myShare > 0;
     final row = Container(
       constraints: BoxConstraints(minHeight: DS.s(72)),
-      padding: DS.sym(h: 16, v: 12),
+      padding: DS.sym(h: 14, v: 12),
       decoration: BoxDecoration(border: first ? null : Border(top: BorderSide(color: BuddyLook.hairline, width: DS.s(1)))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              ExpenseArtTile(asset: ExpenseLook.categoryArt(item.category)),
+              ExcludeSemantics(child: Art3D(asset: ExpenseLook.categoryArt(item.category), size: 38, shadowBlur: 3, shadowOffset: const Offset(2, 4))),
               Gap.h(12),
               Expanded(
                 child: Column(

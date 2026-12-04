@@ -64,10 +64,10 @@ class _StepFullBodyState extends State<_StepFullBody> {
     final full = widget.full;
     final w = full.waitingAsks.length;
     final q = full.quietAsks.length;
-    final tone = ListingTone.forest;
+    final tone = ListingTone.indigo;
     return TripSheetFrame(
       tone: tone,
-      art: ListingArt.clipboard,
+      large: true,
       size: SheetSize.confirm,
       title: full.totalLimit ? TripStringsEnq.fullTotalTitle : TripStringsEnq.fullWaitingTitle,
       description: full.totalLimit ? TripStringsEnq.fullTotalSub(w + q, w, q) : TripStringsEnq.fullWaitingSub,
@@ -77,6 +77,7 @@ class _StepFullBodyState extends State<_StepFullBody> {
         secondaryLabel: TripStringsEnq.keep,
         primaryLabel: TripStringsEnq.withdraw,
         busy: _busy,
+        danger: false,
         onSecondary: () => Navigator.pop(context, false),
         onPrimary: _ticked.isEmpty ? null : _withdraw,
       ),

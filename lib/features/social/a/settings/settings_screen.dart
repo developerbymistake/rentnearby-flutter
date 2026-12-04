@@ -150,33 +150,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final isPlus = me?.plus.isPlus ?? false;
     final entry = PlusEntry.now(limits: me?.itemLimits);
     if (entry != null && PlusEntry.held(entry)) {
-      return ProfilePlusCard(
+      return SettingsPlusCard(
         title: SettingsStrings.plusName,
         line: entry == PlusAction.resumeInPlay ? ItemLimitStrings.stripPaused : ItemLimitStrings.stripOnHold,
         action: PlusEntry.shortLabel(entry),
-        margin: DS.gapInsets(l: 20, t: 34, r: 20),
         onTap: () => PlusEntry.open(entry),
       );
     }
     if (isPlus) {
       final plan = SeekerPlanKeys.seekerPlan();
       final status = plan == null ? null : const SeekerPlanCopy().profileLine(plan);
-      return ProfilePlusCard(
+      return SettingsPlusCard(
         title: SettingsStrings.plusName,
         line: status == null ? SettingsStrings.plusActive : '${SettingsStrings.plusActive} · $status',
         action: SettingsStrings.manage,
-        margin: DS.gapInsets(l: 20, t: 34, r: 20),
         onTap: () => Get.toNamed(AppRoutes.plansBilling),
       );
     }
     if (entry == null) return const SizedBox.shrink();
     final l = me?.itemLimits;
     final known = l != null && !l.isUnknown;
-    return ProfilePlusCard(
+    return SettingsPlusCard(
       title: SettingsStrings.plusName,
       line: SettingsStrings.plusFreeLine(known ? l.plans.paidLimit : null, known ? l.events.paidLimit : null),
       action: SettingsStrings.getPlus,
-      margin: DS.gapInsets(l: 20, t: 34, r: 20),
       onTap: () => PlusEntry.open(entry),
     );
   }
@@ -272,10 +269,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _profileState() {
     final me = SocialMeController.maybe;
     if (me != null && me.failed.value && !me.loading.value) {
-      return Padding(
+      return SettingsLoadError(
         key: SettingsScreen.profileErrorKey,
-        padding: DS.gapInsets(t: 8, b: 8),
-        child: StateCard.error(title: SocialStrings.failed, actionLabel: SocialStrings.retry, onAction: me.load),
+        title: SocialStrings.failed,
+        retryLabel: SocialStrings.retry,
+        onRetry: me.load,
       );
     }
     return Padding(
@@ -328,6 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final version = AboutScreen.versionName();
     return BuddyPage(
       title: SettingsStrings.title,
+      header: const PlainHeader(title: SettingsStrings.title),
       body: Obx(() {
         final me = SocialMeController.maybe?.me.value;
         final p = me?.profile;
@@ -383,7 +382,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 danger: true,
                 height: 60,
                 label: SettingsStrings.logout,
-                onTap: () => ProfileActions.confirmLogout(context),
+                onTap: () => ProfileActions.confirmLogout(context, seeker: true),
               ),
             ),
             Padding(
@@ -392,7 +391,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: TextLink(
                   key: SettingsScreen.deleteKey,
                   label: SettingsStrings.deleteAccount,
-                  onTap: _auth.isLoading.value ? null : () => ProfileActions.confirmDeleteAccount(context),
+                  onTap: _auth.isLoading.value ? null : () => ProfileActions.confirmDeleteAccount(context, seeker: true),
                 ),
               ),
             ),
@@ -428,41 +427,19 @@ class _ValueSheetState extends State<ValueSheet> {
       tone: tone,
       title: widget.title,
       centerTitle: false,
-      footer: GradientPillButton(key: ValueSheet.saveKey, tone: tone, label: SettingsStrings.save, onTap: () => Navigator.of(context).pop(_value)),
+      largeTitle: true,
+      footer: GradientPillButton(key: ValueSheet.saveKey, tone: tone, label: SettingsStrings.save, height: FlowLook.ctaHeight, onTap: () => Navigator.of(context).pop(_value)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (value, label, line) in widget.options)
-            Padding(
-              padding: DS.gapInsets(b: 10),
-              child: Tap3D(
-                tapKey: ValueSheet.optionKey(value),
-                onTap: () => setState(() => _value = value),
-                label: line == null ? label : '$label. $line',
-                selected: _value == value,
-                exclude: true,
-                child: Container(
-                  padding: DS.sym(h: 14, v: 12),
-                  decoration: BoxDecoration(color: DesignColors.scaffold, borderRadius: DS.circular(16)),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                            if (line != null) Text(line, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, height: 1.4, letterSpacing: 0)),
-                          ],
-                        ),
-                      ),
-                      Gap.h(12),
-                      Icon(_value == value ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                          size: DS.s(24), color: _value == value ? tone.g2 : BuddyLook.checkOff),
-                    ],
-                  ),
-                ),
-              ),
+            BigOptionRow(
+              tapKey: ValueSheet.optionKey(value),
+              title: label,
+              sub: line,
+              selected: _value == value,
+              onTap: () => setState(() => _value = value),
             ),
         ],
       ),

@@ -4,6 +4,7 @@ import '../../../design/design.dart';
 import '../../../utils/money_format.dart';
 import '../../taxi/models/taxi_owner_model.dart';
 import '../../owner_core/home/numbers_row.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../strings/taxi_hub_strings.dart';
 import '../widgets/taxi_widgets.dart';
 
@@ -39,12 +40,12 @@ class TaxiPreviewCard extends StatelessWidget {
     const white = Colors.white;
     final tone = taxi.isApproved ? ListingTone.cA : TaxiLook.grey;
     final plate = taxi.plateDisplay ?? taxi.numberPlate ?? TaxiHubStrings.taxiFallback;
-    final radius = TaxiLook.cardRadius(36);
+    final radius = OwnerUi.radius;
     final n = taxi.routes.length;
     return Padding(
       padding: DS.insets(l: 18, t: 20, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: OwnerUi.shadow),
         child: ClipRRect(
           borderRadius: radius,
           child: Column(
@@ -64,6 +65,16 @@ class TaxiPreviewCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(plate, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, white, height: 1.2, letterSpacing: 0)),
+                            Padding(
+                              padding: DS.insets(t: 4, b: 2),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(color: white.withValues(alpha: Alpha.v22), borderRadius: DS.circular(8)),
+                                child: Padding(
+                                  padding: DS.sym(h: 8, v: 2),
+                                  child: Text(_status, style: Ink3D.text(9.5, FontWeight.w700, white, letterSpacing: 0.6)),
+                                ),
+                              ),
+                            ),
                             Text(
                               TaxiHubStrings.vehicleLine(taxi.vehicleTypeName ?? TaxiHubStrings.taxiFallback, taxi.seats),
                               maxLines: 2,
@@ -71,14 +82,6 @@ class TaxiPreviewCard extends StatelessWidget {
                               style: Ink3D.text(12, FontWeight.w600, white.withValues(alpha: Alpha.v92), height: 1.3, letterSpacing: 0),
                             ),
                           ],
-                        ),
-                      ),
-                      Gap.h(8),
-                      DecoratedBox(
-                        decoration: BoxDecoration(color: white, borderRadius: DS.circular(8)),
-                        child: Padding(
-                          padding: DS.sym(h: 8, v: 3),
-                          child: Text(_status, style: Ink3D.text(9.5, FontWeight.w700, TaxiLook.accentText, letterSpacing: 0.6)),
                         ),
                       ),
                     ],
@@ -95,7 +98,7 @@ class TaxiPreviewCard extends StatelessWidget {
               ),
               Padding(
                 padding: DS.insets(l: 16, t: 4, r: 16, b: 16),
-                child: GradientPillButton(tone: ListingTone.coral, label: TaxiHubStrings.view, onTap: onView, enabled: onView != null, height: 48, fontSize: 13),
+                child: GradientPillButton(tone: ListingTone.indigo, label: TaxiHubStrings.view, onTap: onView, enabled: onView != null, height: 48, fontSize: 13, offColor: Ink3D.line, offLabelColor: Ink3D.grey),
               ),
             ],
           ),

@@ -187,7 +187,7 @@ void main() {
     expect(t.calls.last.params!.containsKey('from'), isFalse, reason: 'the Plans tab got the same dates');
   });
 
-  testWidgets('empty result: one line under the header and tabs (dates / any time)', (tester) async {
+  testWidgets('empty result: one card under the header and tabs (dates / any time)', (tester) async {
     t.when('GET', OutingPaths.feed, (_) => page([]));
     await _pump(tester, range: _dec);
     expect(find.byKey(PlansResultsTab.emptyKey), findsOneWidget);
@@ -199,7 +199,7 @@ void main() {
     expect(find.text(SearchStrings.noPlans), findsOneWidget);
   });
 
-  testWidgets('People tab with no result: one line under the header and tabs', (tester) async {
+  testWidgets('People tab with no result: one card under the header and tabs', (tester) async {
     t.when('GET', OutingPaths.people, (_) => envelope({'items': <Object>[], 'lockedCount': 0}));
     final plans = CityPlansController(cityKey: _nainital.cityKey, repository: repo);
     final going = PeopleGoingController(repository: repo, switchOn: () => false);
@@ -209,7 +209,9 @@ void main() {
     await tester.tap(find.text(SearchStrings.people));
     await tester.pump();
     await tester.pump();
+    expect(find.byKey(SearchResultsScreen.peopleEmptyKey), findsOneWidget);
     expect(find.text(SearchStrings.noPeople), findsOneWidget);
+    expect(find.text(PeopleStrings.noneFound), findsNothing, reason: 'one empty line, never two on top of each other');
     expect(find.byKey(SearchResultsScreen.filterKey), findsOneWidget);
   });
 

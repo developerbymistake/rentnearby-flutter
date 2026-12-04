@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../data/quote_doc_store.dart';
 import '../pdf/quote_engine.dart';
+import '../pdf/quote_log.dart';
 
 enum QuoteOpenOutcome { opened, missing, noApp }
 
@@ -33,8 +34,9 @@ class QuoteListController extends GetxController {
         QuoteOpenResult.missing => QuoteOpenOutcome.missing,
         QuoteOpenResult.noApp => QuoteOpenOutcome.noApp,
       };
-    } on QuoteEngineException {
-      return QuoteOpenOutcome.missing;
+    } catch (e) {
+      QuoteLog.warn('open failed: ${QuoteEngineException.from(e, 'open').code}');
+      return QuoteOpenOutcome.noApp;
     }
   }
 }

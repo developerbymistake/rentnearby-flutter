@@ -5,6 +5,7 @@ import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/plan/soft_lock.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 
 abstract final class StayLook {
   static const Color greyG1 = Color(0xFF9AA3B5);
@@ -51,6 +52,7 @@ class StayHeroCard extends StatelessWidget {
     this.margin,
     this.trailing,
     this.body,
+    this.below,
   });
 
   final ListingTone tone;
@@ -63,13 +65,15 @@ class StayHeroCard extends StatelessWidget {
   final Widget? trailing;
   final Widget? body;
 
+  /// Full width under the band row (a long button).
+  final Widget? below;
+
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
-    final radius = StayLook.cardRadius(54);
-    final band = Padding(
-      padding: DS.insets(l: 16, t: 16, r: 20, b: 16),
-      child: Row(
+    final radius = OwnerUi.radius;
+    final foot = below;
+    final head = Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           ExcludeSemantics(child: Art3D(asset: art, size: 66, halo: 84, haloColor: white.withValues(alpha: Alpha.v22))),
@@ -106,7 +110,10 @@ class StayHeroCard extends StatelessWidget {
           ),
           if (trailing != null) ...[Gap.h(8), trailing!],
         ],
-      ),
+    );
+    final band = Padding(
+      padding: DS.insets(l: 16, t: 16, r: 20, b: 16),
+      child: foot == null ? head : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [head, Gap.v(8), foot]),
     );
     if (body == null) {
       return Padding(
@@ -120,7 +127,7 @@ class StayHeroCard extends StatelessWidget {
     return Padding(
       padding: margin ?? DS.insets(l: 18, t: 20, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: white, borderRadius: radius, boxShadow: OwnerUi.shadow),
         child: ClipRRect(
           borderRadius: radius,
           child: Column(
@@ -138,8 +145,9 @@ class StayHeroCard extends StatelessWidget {
 }
 
 class StayWhitePill extends StatelessWidget {
-  const StayWhitePill({super.key, required this.label, required this.color, this.onTap});
+  const StayWhitePill({super.key, required this.label, required this.color, this.onTap, this.expand = false});
 
+  final bool expand;
   final String label;
   final Color color;
   final VoidCallback? onTap;
@@ -157,11 +165,15 @@ class StayWhitePill extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               widthFactor: 1,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: DS.shadows(Ink3D.whiteBtn)),
-                child: Padding(
-                  padding: DS.sym(h: 18, v: 9),
-                  child: Text(label, style: Ink3D.text(14, FontWeight.w700, color, letterSpacing: 0)),
+              heightFactor: expand ? 1 : null,
+              child: SizedBox(
+                width: expand ? double.infinity : null,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: DS.shadows(Ink3D.whiteBtn)),
+                  child: Padding(
+                    padding: DS.sym(h: 18, v: 9),
+                    child: Text(label, textAlign: expand ? TextAlign.center : null, style: Ink3D.text(14, FontWeight.w700, color, letterSpacing: 0)),
+                  ),
                 ),
               ),
             ),
@@ -184,12 +196,7 @@ class StayPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = kind == StayPillKind.teal || kind == StayPillKind.indigo || kind == StayPillKind.forest;
-    final gradient = switch (kind) {
-      StayPillKind.teal => StayLook.tealDeep.gradient,
-      StayPillKind.indigo => ListingTone.indigo.gradient,
-      StayPillKind.forest => ListingTone.forest.gradient,
-      _ => null,
-    };
+    final gradient = filled ? ListingTone.indigo.gradient : null;
     final fg = switch (kind) {
       StayPillKind.teal || StayPillKind.indigo || StayPillKind.forest => Colors.white,
       StayPillKind.danger => StayLook.redText,
@@ -261,9 +268,9 @@ class StayRowsCard extends StatelessWidget {
     return Padding(
       padding: margin ?? DS.insets(l: 18, t: 14, r: 18),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.br(CardRadius.tile), boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow),
         child: ClipRRect(
-          borderRadius: DS.br(CardRadius.tile),
+          borderRadius: OwnerUi.radius,
           child: Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
@@ -285,11 +292,24 @@ class StayRowTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pill = data.trailing;
+    if (pill is! StayPill) return _tile(context, null);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final stacks = OwnerUi.rowStacks(context, maxWidth: box.maxWidth, title: data.title, button: pill.label);
+        return _tile(context, stacks ? StayPill(key: pill.key, label: pill.label, kind: pill.kind, onTap: pill.onTap, busy: pill.busy, expand: true) : null);
+      },
+    );
+  }
+
+  Widget _tile(BuildContext context, Widget? below) {
     final tile = ColoredBox(
       color: data.locked ? StayLook.lockedRow : Colors.transparent,
       child: Padding(
         padding: DS.sym(h: 14, v: 10),
-        child: ConstrainedBox(
+        child: _withBelow(
+          below,
+          ConstrainedBox(
           constraints: BoxConstraints(minHeight: DS.s(56)),
           child: Row(
             children: [
@@ -316,15 +336,19 @@ class StayRowTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (data.trailing != null) ...[Gap.h(8), data.trailing!],
+              if (below == null && data.trailing != null) ...[Gap.h(8), data.trailing!],
             ],
           ),
+        ),
         ),
       ),
     );
     if (data.onTap == null) return tile;
     return InkWell(onTap: data.onTap, child: Semantics(container: true, label: data.semantics, child: tile));
   }
+
+  static Widget _withBelow(Widget? below, Widget row) =>
+      below == null ? row : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, Gap.v(6), below]);
 }
 
 class StaySectionTitle extends StatelessWidget {
@@ -483,7 +507,7 @@ class StayErrorCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: margin ?? DS.insets(l: 18, t: 20, r: 18),
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: StayLook.cardRadius(68), boxShadow: DS.shadows(Ink3D.softShadow)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow),
           child: Padding(
             padding: DS.insets(l: 18, t: 28, r: 18, b: 18),
             child: Column(
@@ -500,7 +524,7 @@ class StayErrorCard extends StatelessWidget {
                   ),
                 if (action != null && onAction != null) ...[
                   Gap.v(18),
-                  GradientPillButton(tone: ListingTone.forest, label: action!, onTap: onAction),
+                  GradientPillButton(tone: ListingTone.indigo, label: action!, onTap: onAction),
                 ],
               ],
             ),
@@ -583,7 +607,10 @@ class StayPlusBanner extends StatelessWidget {
 }
 
 class StayDeleteRow extends StatelessWidget {
-  const StayDeleteRow({super.key, required this.title, required this.sub, required this.busy, required this.onDelete});
+  const StayDeleteRow({super.key, required this.title, required this.sub, required this.busy, required this.onDelete, this.chevron = false});
+
+  /// A chevron instead of the Delete pill; the whole row is the button.
+  final bool chevron;
 
   final String title;
   final String sub;
@@ -598,8 +625,11 @@ class StayDeleteRow extends StatelessWidget {
           title: title,
           titleColor: StayLook.redText,
           sub: sub,
-          trailing: StayPill(label: OwnerSharedStrings.delete, kind: StayPillKind.danger, busy: busy, onTap: onDelete),
+          trailing: chevron
+              ? ExcludeSemantics(child: Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint))
+              : StayPill(label: OwnerSharedStrings.delete, kind: StayPillKind.danger, busy: busy, onTap: onDelete),
           onTap: busy ? null : onDelete,
+          semantics: chevron ? title : null,
         ),
       ]);
 }

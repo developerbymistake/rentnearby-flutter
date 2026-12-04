@@ -263,7 +263,7 @@ void main() {
     expect(NotificationOffBanner.requestsBody, 'You will miss new requests until notifications are on.');
     expect(const NotificationOffBanner().body, NotificationOffBanner.enquiriesBody);
     final src = File('lib/features/taxi_driver/requests_tab/taxi_requests_tab.dart').readAsStringSync();
-    expect(src.contains('NotificationOffBanner(body: NotificationOffBanner.requestsBody)'), isTrue);
+    expect(src.contains('NotificationOffBanner(body: NotificationOffBanner.requestsBody, owner: true)'), isTrue);
   });
 
   test('push sample routes match the driver pages', () {

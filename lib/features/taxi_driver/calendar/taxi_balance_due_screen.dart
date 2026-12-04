@@ -13,6 +13,7 @@ import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../strings/taxi_calendar_strings.dart';
 import '../taxi_driver_deps.dart';
+import '../widgets/taxi_page.dart';
 import 'taxi_bookings_tab.dart';
 import 'taxi_calendar_controller.dart';
 import 'taxi_calendar_widgets.dart';
@@ -65,7 +66,7 @@ class _TaxiBalanceDueScreenState extends State<TaxiBalanceDueScreen> {
       body: TaxiCalendarStrings.markPaidAskBody(TaxiTripText.title(e)),
       confirm: TaxiCalendarStrings.markPaid,
       cancel: TaxiCalendarStrings.markPaidAskCancel,
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       art: ListingArt.moneyBag,
     );
     if (!ok || !mounted || _busy.contains(e.id)) return;
@@ -92,19 +93,21 @@ class _TaxiBalanceDueScreenState extends State<TaxiBalanceDueScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: TaxiCal.page,
-      body: Column(
+    return Obx(() {
+      final s = _c.summary.value.valueOrNull;
+      final toCollect = s?.toCollect ?? TaxiCalendarController.sumToCollect(_c.view.value.monthRows);
+      return TaxiPlainPage(
+        title: TaxiCalendarStrings.balanceDue,
+        subtitle: TaxiCalendarStrings.balanceDueSub(_c.month.value, toCollect),
+        trailing: TaxiCal.isPlus ? const TaxiPlusPill() : null,
+        child: _page(),
+      );
+    });
+  }
+
+  Widget _page() {
+    return Column(
         children: [
-          Obx(() {
-            final s = _c.summary.value.valueOrNull;
-            final toCollect = s?.toCollect ?? TaxiCalendarController.sumToCollect(_c.view.value.monthRows);
-            return TaxiCalPageHeader(
-              title: TaxiCalendarStrings.balanceDue,
-              subtitle: TaxiCalendarStrings.balanceDueSub(_c.month.value, toCollect),
-              plusPill: true,
-            );
-          }),
           Expanded(
             child: RefreshIndicator(
               color: TaxiCal.accent,
@@ -124,7 +127,6 @@ class _TaxiBalanceDueScreenState extends State<TaxiBalanceDueScreen> {
             PrimaryButton(label: TaxiCalendarStrings.viewCalendar, tone: TaxiCal.kit, onPressed: TaxiCalendarNav.viewCalendar),
           ]),
         ],
-      ),
     );
   }
 
@@ -135,7 +137,7 @@ class _TaxiBalanceDueScreenState extends State<TaxiBalanceDueScreen> {
     if (data == null) {
       out.add((_) => load is OwnerLoadLoading<CalendarMonth>
           ? const OwnerSkeletonList()
-          : StateCard.error(title: OwnerSharedStrings.couldNotLoad, kit: TaxiCal.kit, actionLabel: OwnerSharedStrings.tryAgain, onAction: _open));
+          : TaxiStateCircle(art: ListingArt.warning, title: OwnerSharedStrings.couldNotLoad, action: OwnerSharedStrings.tryAgain, onAction: _open));
       return out;
     }
     final view = _c.view.value;
@@ -183,29 +185,30 @@ class _TaxiBalanceDueScreenState extends State<TaxiBalanceDueScreen> {
   }
 
   void _addRows(List<WidgetBuilder> out, List<CalendarEntry> rows, {required bool collect}) {
-    for (var i = 0; i < rows.length; i++) {
-      final e = rows[i];
-      final first = i == 0;
-      final last = i == rows.length - 1;
+    for (final e in rows) {
       out.add((_) => TaxiCardSegment(
-            first: first,
-            last: last,
+            first: true,
+            last: true,
             child: TaxiTripRow(
               entry: e,
               line: collect ? TaxiTripText.collectLine(e) : TaxiTripText.paidLine(e),
+              flat: true,
               chipInline: !collect,
-              trailing: collect ? _collectTrailing(e) : (e.finalAmount == null ? null : TaxiAmount(amount: e.finalAmount!)),
+              below: collect ? _collectLine(e) : null,
+              trailing: collect || e.finalAmount == null ? null : TaxiAmount(amount: e.finalAmount!),
               onTap: () => TaxiDriverDeps.openEntry(e.id),
             ),
           ));
     }
   }
 
-  Widget _collectTrailing(CalendarEntry e) => Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+  Widget _collectLine(CalendarEntry e) => Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: DS.gh(10),
+        runSpacing: DS.gv(6),
         children: [
           TaxiAmount(amount: MoneyNoteMath.balance(e.money) ?? 0),
-          Gap.v(6),
           Obx(() => TaxiSmallOutline(
                 label: TaxiCalendarStrings.markPaid,
                 onTap: _busy.contains(e.id) ? null : () => _markPaid(e),

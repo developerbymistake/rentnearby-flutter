@@ -4,7 +4,6 @@ import '../../../utils/dio_error_mapper.dart';
 import '../../trip/data/trip_segment_geometry_cache.dart';
 import 'models/taxi_ways_models.dart';
 import 'taxi_ways_repository.dart';
-import 'way_actions.dart';
 
 class TaxiWaysController extends GetxController {
   static const maxPeople = 12;
@@ -39,19 +38,9 @@ class TaxiWaysController extends GetxController {
   final bool fromTrip;
   final bool datePassed;
 
-  late final WayActions actions = WayActions(
-    tripId: tripId,
-    tripRole: tripRole,
-    tripLegIndex: tripLegIndex,
-    date: () => date.value,
-    people: () => people.value,
-    chosenOf: chosenOf,
-    busy: busyPlans,
-  );
+  bool get forTrip => tripId != null && JourneyOpenArgs.stepRoles.contains(tripRole);
 
-  bool get forTrip => actions.forTrip;
-
-  bool get forSegment => actions.forSegment;
+  bool get forSegment => tripId != null && tripLegIndex != null;
 
   bool get inTrip => fromTrip || forSegment;
 
@@ -71,7 +60,6 @@ class TaxiWaysController extends GetxController {
   final tabOff = false.obs;
   final sort = WaysSort.fewestCars.obs;
   final chosen = <String, Map<int, WayDriver>>{}.obs;
-  final busyPlans = <String>{}.obs;
 
   final _repo = const TaxiWaysRepository();
   int _gen = 0;

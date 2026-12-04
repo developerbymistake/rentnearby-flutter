@@ -93,7 +93,6 @@ class _MyJobsScreenState extends State<MyJobsScreen> {
                       key: ValueKey(page.items[i].id),
                       index: i,
                       child: MyJobCard(
-                        index: i,
                         job: page.items[i],
                         onTap: () => Get.toNamed(AppRoutes.jobDetail, arguments: {'id': page.items[i].id}),
                         onClose: () => _close(page.items[i]),
@@ -110,11 +109,11 @@ class _MyJobsScreenState extends State<MyJobsScreen> {
 
   Widget _header() => Obx(() {
         final page = _ctrl.page.value;
-        return JobsHeader(
+        return PageHeader3D(
           tone: _look,
-          art: ListingArt.clipboard,
           title: 'My Jobs',
           subtitle: page == null ? 'Hire for your stay' : '${page.activeCount} of ${page.maxActive} active',
+          inlineTitle: true,
           onBack: () => Get.back(),
         );
       });

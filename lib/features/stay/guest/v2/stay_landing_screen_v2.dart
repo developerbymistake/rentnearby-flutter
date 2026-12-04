@@ -29,8 +29,7 @@ const _kSections = 4;
 const _kCardMaxScale = 1.6;
 const _kTone = KitTone.stay;
 
-ListingTone get _page => ListingTone.forest;
-List<ListingTone> get _typeTones => [ListingTone.cA, ListingTone.cB, ListingTone.cC, ListingTone.cF, ListingTone.cD];
+ListingTone get _page => ListingTone.indigo;
 
 void _openMyStays() => Get.toNamed(AppRoutes.myStays);
 
@@ -80,17 +79,14 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
       final page = _buildPage(_pushedBottom);
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: ListingPalette.forest.page,
-        body: KitStatusBar(
-          lightIcons: false,
-          child: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                Obx(() => TopBar3D(tone: _page, title: _title, subtitle: _subtitle, onBack: () => Get.back())),
-                Expanded(child: page),
-              ],
-            ),
+        backgroundColor: DesignColors.scaffold,
+        body: DecoratedBox(
+          decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+          child: Column(
+            children: [
+              Obx(() => PlainHeader(title: _title, subtitle: _subtitle, onBack: () => Get.back())),
+              Expanded(child: page),
+            ],
           ),
         ),
       );
@@ -100,12 +96,12 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
       tab: AppTabs.stays,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: ListingPalette.forest.page,
+        backgroundColor: DesignColors.scaffold,
         body: Obx(
           () => TabHeaderFrame(
             title: _title,
             subtitle: _subtitle,
-            color: ListingPalette.forest.page,
+            color: DesignColors.scaffold,
             child: page,
           ),
         ),
@@ -219,16 +215,16 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
     return Obx(() {
       final types = _types.types;
       final selected = _ctrl.selectedStayTypeId.value;
-      return ChipCPRow(
+      return PlainChipLine(
         children: [
           for (var i = 0; i <= types.length; i++)
             () {
               final String? id = i == 0 ? null : types[i - 1].id;
-              return ChipCP(
-                tone: i == 0 ? ListingTone.cE : _typeTones[(i - 1) % _typeTones.length],
-                art: i == 0 ? ListingArt.sunrise : ListingArt.stay,
+              return ChoicePill(
+                tone: _page,
                 label: i == 0 ? 'All' : types[i - 1].name,
-                off: selected != id,
+                height: 40,
+                selected: selected == id,
                 onTap: () => _ctrl.setStayType(id),
               );
             }(),
@@ -283,6 +279,7 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
       return ListingFilterChip(
         tone: _page,
         label: 'Filter & Sort',
+        selected: false,
         icon: Icons.sort_rounded,
         dot: active,
         onTap: () => StayFilterSortSheet.show(context, controller: _ctrl),
@@ -298,7 +295,8 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
       key: ValueKey(b.id),
       maxScaleFactor: _kCardMaxScale,
       child: Obx(() => StayPhotoCard(
-        palette: CalmCard.stayAt(index),
+        palette: ListingPalette.indigo,
+        banner: CalmCard.stayAt(index),
         photoUrl: b.thumbnailUrl,
         featured: b.isFeatured,
         title: b.title,
@@ -332,14 +330,14 @@ class _StayLandingScreenV2State extends State<StayLandingScreenV2> {
         if (_ctrl.isLoading.value) return _buildSkeleton();
         if (_ctrl.loadFailed.value) {
           return SliverToBoxAdapter(
-            child: NearbyError(onRetry: _ctrl.retry, tone: ListingTone.forest),
+            child: NearbyError(onRetry: _ctrl.retry, tone: _page),
           );
         }
         if (_ctrl.featured.isEmpty) {
           return SliverToBoxAdapter(
             child: _filtered
-                ? NearbyEmpty(title: 'No stays found', body: 'Try other filters or a different location', tone: ListingTone.forest)
-                : NearbyEmpty(title: NearbyStrings.staysEmptyTitle, body: NearbyStrings.staysEmptyBody, tone: ListingTone.forest),
+                ? NearbyEmpty(title: 'No stays found', body: 'Try other filters or a different location', tone: _page)
+                : NearbyEmpty(title: NearbyStrings.staysEmptyTitle, body: NearbyStrings.staysEmptyBody, tone: _page),
           );
         }
         return const SliverToBoxAdapter(child: SizedBox.shrink());

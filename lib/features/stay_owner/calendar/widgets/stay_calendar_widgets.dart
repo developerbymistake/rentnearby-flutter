@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
 import '../../../owner_core/calendar/models/calendar_models.dart';
-import '../../../owner_core/look/owner_look.dart';
+import '../../../../design/tokens/owner_tokens.dart';
+import '../../../owner_core/money/money_note_math.dart';
 import '../../../owner_core/money/money_notes_fields.dart';
 import '../../../owner_core/plan/gate_keys.dart';
 import '../../../owner_core/plan/plan_gate.dart';
@@ -20,100 +21,99 @@ abstract final class StayCalArt {
 }
 
 abstract final class StayCalKit {
-  static final KitTone green = KitTone(
-    accent: ListingTone.forest.g1,
-    accentDark: ListingTone.forest.g2,
-    tint: ListingTone.forest.tint,
-    gradient: ListingTone.forest.gradient,
-    glow: ListingTone.forest.g2,
-  );
+  static const KitTone blue = KitTone.brand;
+}
+
+abstract final class StayCalInk {
+  static const Color app = Color(0xFF1E5FD0);
+  static const Color own = Color(0xFF6B3FB5);
+  static const Color blocked = Color(0xFF555B6E);
+  static const Color due = Color(0xFFA8560A);
+  static const Color paid = Color(0xFF157347);
+  static const Color bad = StayLook.redText;
+  static const Color appTile = Color(0xFFE8F0FF);
+  static const Color ownTile = Color(0xFFF0E9FD);
+  static const Color blockedTile = Color(0xFFE9EAF0);
+  static const Color cancelledTile = Color(0xFFF3F4F7);
+  static const Color cancelledText = Color(0xFF9AA0B8);
+}
+
+class StayPageGround extends StatelessWidget {
+  const StayPageGround({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.expand(
+        child: DecoratedBox(decoration: BoxDecoration(gradient: FlowLook.pageGradient()), child: child),
+      );
 }
 
 // Pushed calendar pages: below a short window (split screen, tablet landscape) the header drops
 // its subtitle and the bottom bar scrolls as the last item of the body.
 class StayCalScaffold extends StatelessWidget {
-  const StayCalScaffold({super.key, required this.header, required this.body, this.bar, this.background});
+  const StayCalScaffold({super.key, required this.header, required this.body, this.bar});
 
   static double get shortBelow => DS.s(480);
 
   final Widget Function(bool compact) header;
   final Widget Function(BuildContext context, Widget? inlineBar) body;
   final Widget? bar;
-  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background ?? OwnerLook.stay.page,
-      body: LayoutBuilder(
-        builder: (context, box) {
-          final short = box.maxHeight < shortBelow;
-          final b = bar;
-          return Column(
-            children: [
-              header(short),
-              Expanded(child: body(context, short ? b : null)),
-              if (!short && b != null) b,
-            ],
-          );
-        },
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageGround(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final short = box.maxHeight < shortBelow;
+            final b = bar;
+            return Column(
+              children: [
+                header(short),
+                Expanded(child: body(context, short ? b : null)),
+                if (!short && b != null) b,
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 }
 
 class StayCalHeader extends StatelessWidget {
-  const StayCalHeader({super.key, required this.title, this.subtitle, this.trailing, this.onBack, this.compact = false});
+  const StayCalHeader({super.key, required this.title, this.subtitle, this.trailing, this.onBack, this.compact = false, this.plus = false});
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onBack;
   final bool compact;
+  final bool plus;
 
   @override
   Widget build(BuildContext context) {
-    const white = Colors.white;
-    final sub = compact ? null : subtitle;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: ListingTone.forest.gradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(DS.radius(4))),
-        boxShadow: ListingTone.forest.glow(),
-      ),
-      padding: EdgeInsets.fromLTRB(DS.s(12), MediaQuery.viewPaddingOf(context).top + DS.s(compact ? 6 : 14), DS.s(12), DS.s(compact ? 6 : 14)),
-      child: Row(
-        children: [
-          Semantics(
-            button: true,
-            label: MaterialLocalizations.of(context).backButtonTooltip,
-            excludeSemantics: true,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onBack ?? () => Navigator.maybePop(context),
-              child: Container(
-                width: DS.s(40),
-                height: DS.s(40),
-                decoration: BoxDecoration(color: white.withValues(alpha: Alpha.v22), shape: BoxShape.circle),
-                child: Icon(Icons.chevron_left_rounded, size: DS.s(24), color: white),
-              ),
-            ),
-          ),
-          Gap.h(10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+    final sub = compact ? '' : (subtitle ?? '');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlainHeader(title: title, trailing: trailing, onBack: onBack),
+        if (sub.isNotEmpty || plus)
+          Padding(
+            padding: DS.insets(l: 20, t: 8, r: 20, b: 2),
+            child: Row(
               children: [
-                Semantics(header: true, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w800, white, letterSpacing: 0))),
-                if (sub != null && sub.isNotEmpty)
-                  Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w600, white.withValues(alpha: Alpha.v90), letterSpacing: 0)),
+                Expanded(child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w500, Ink3D.sub, letterSpacing: 0))),
+                if (plus) ...[Gap.h(8), const StayPlusTag()],
               ],
             ),
-          ),
-          if (trailing != null) ...[Gap.h(8), trailing!],
-        ],
-      ),
+          )
+        else
+          Gap.v(6),
+      ],
     );
   }
 }
@@ -130,34 +130,26 @@ class StayPlusTag extends StatelessWidget {
 }
 
 class StayHeaderPills extends StatelessWidget {
-  const StayHeaderPills({super.key, this.plus = false, this.onPast});
+  const StayHeaderPills({super.key, required this.onPast});
 
-  final bool plus;
-  final VoidCallback? onPast;
+  final VoidCallback onPast;
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (plus) const StayPlusTag(),
-          if (plus && onPast != null) Gap.h(8),
-          if (onPast != null)
-            Semantics(
-              label: StayCalendarStrings.pastBookings,
-              button: true,
-              excludeSemantics: true,
-              child: StayWhitePill(label: StayCalendarStrings.past, color: StayLook.indigoText, onTap: onPast),
-            ),
-        ],
+  Widget build(BuildContext context) => Semantics(
+        label: StayCalendarStrings.pastBookings,
+        button: true,
+        excludeSemantics: true,
+        onTap: onPast,
+        child: StayPill(label: StayCalendarStrings.past, kind: StayPillKind.outline, onTap: onPast),
       );
 }
 
 abstract final class StayTileLook {
   static (Color, Color) colors(StayTileKind k) => switch (k) {
-        StayTileKind.app => (StayLook.greenSoft, StayLook.greenText),
-        StayTileKind.own => (StayLook.indigoSoft, StayLook.indigoText),
-        StayTileKind.blocked => (OwnerLook.greySoft, Ink3D.sub),
-        StayTileKind.cancelled => (OwnerLook.greySoft, Ink3D.hint),
+        StayTileKind.app => (StayCalInk.appTile, DesignColors.brandNavy),
+        StayTileKind.own => (StayCalInk.ownTile, StayCalInk.own),
+        StayTileKind.blocked => (StayCalInk.blockedTile, StayCalInk.blocked),
+        StayTileKind.cancelled => (StayCalInk.cancelledTile, StayCalInk.cancelledText),
       };
 
   static StayTileKind of(CalendarEntry e) => e.cancelled ? StayTileKind.cancelled : (e.isAuto ? StayTileKind.app : StayTileKind.own);
@@ -175,18 +167,56 @@ class StayDateTile extends StatelessWidget {
     final (bg, fg) = StayTileLook.colors(kind);
     return ExcludeSemantics(
       child: Container(
-        width: DS.s(44),
+        width: DS.s(48),
+        constraints: BoxConstraints(minHeight: DS.s(52)),
         padding: DS.sym(v: 6),
-        decoration: BoxDecoration(color: bg, borderRadius: DS.circular(10)),
+        decoration: BoxDecoration(color: bg, borderRadius: DS.circular(15)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(top, maxLines: 1, style: Ink3D.text(16, FontWeight.w800, fg, letterSpacing: 0)),
-            Text(bottom, maxLines: 1, style: Ink3D.text(9, FontWeight.w800, fg, letterSpacing: 0.4)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(top, maxLines: 1, style: Ink3D.text(16, FontWeight.w800, fg, letterSpacing: 0))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(bottom, maxLines: 1, style: Ink3D.text(9, FontWeight.w800, fg, letterSpacing: 0.4))),
           ],
         ),
       ),
     );
+  }
+}
+
+class StayTag extends StatelessWidget {
+  const StayTag({super.key, required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: DS.s(8), height: DS.s(8), decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          Gap.h(5),
+          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w700, color, letterSpacing: 0))),
+        ],
+      );
+}
+
+class StayMoneyTag extends StatelessWidget {
+  const StayMoneyTag({super.key, required this.chip, required this.amount});
+
+  final MoneyChip chip;
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = BalanceChip.textOf(chip, amount);
+    if (text == null) return const SizedBox.shrink();
+    final color = switch (chip) {
+      MoneyChip.toCollect => StayCalInk.due,
+      MoneyChip.paidInFull => StayCalInk.paid,
+      _ => StayCalInk.blocked,
+    };
+    return StayTag(label: text, color: color);
   }
 }
 
@@ -203,14 +233,15 @@ class StayKindChip extends StatelessWidget {
   static const Widget cancelled = StayKindChip(label: StayCalendarStrings.cancelled, kind: StayTileKind.cancelled);
 
   @override
-  Widget build(BuildContext context) {
-    final (bg, fg) = StayTileLook.colors(kind);
-    return Container(
-      padding: DS.sym(h: 8, v: 3),
-      decoration: BoxDecoration(color: bg, borderRadius: DS.circular(10)),
-      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w700, fg, letterSpacing: 0)),
-    );
-  }
+  Widget build(BuildContext context) => StayTag(
+        label: label,
+        color: switch (kind) {
+          StayTileKind.app => StayCalInk.app,
+          StayTileKind.own => StayCalInk.own,
+          StayTileKind.blocked => StayCalInk.blocked,
+          StayTileKind.cancelled => StayCalInk.bad,
+        },
+      );
 }
 
 class StaySoftChip extends StatelessWidget {
@@ -241,6 +272,7 @@ class StayEntryRow extends StatelessWidget {
     this.onTap,
     this.semantics,
     this.dim = false,
+    this.chevron = false,
   });
 
   final String tileTop;
@@ -253,6 +285,7 @@ class StayEntryRow extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semantics;
   final bool dim;
+  final bool chevron;
 
   @override
   Widget build(BuildContext context) {
@@ -272,12 +305,13 @@ class StayEntryRow extends StatelessWidget {
                   Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
                 if (chips.isNotEmpty) ...[
                   Gap.v(4),
-                  Wrap(spacing: DS.gh(6), runSpacing: DS.gv(4), children: chips),
+                  Wrap(spacing: DS.gh(12), runSpacing: DS.gv(4), children: chips),
                 ],
               ],
             ),
           ),
           if (trailing != null) ...[Gap.h(8), Flexible(flex: 0, child: trailing!)],
+          if (chevron) ...[Gap.h(6), ExcludeSemantics(child: Icon(Icons.chevron_right_rounded, size: DS.s(22), color: Ink3D.hint))],
         ],
       ),
     );
@@ -300,7 +334,7 @@ class StayCardSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = DS.radius(16);
+    final r = DS.radius(PlainCard.radius);
     return Container(
       margin: margin ?? DS.insets(l: 18, r: 18),
       decoration: BoxDecoration(
@@ -386,12 +420,12 @@ class StayNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: margin ?? DS.insets(l: 18, t: 14, r: 18),
         padding: DS.sym(h: 14, v: 12),
-        decoration: BoxDecoration(color: StayLook.tealSoft, borderRadius: DS.circular(14)),
+        decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(20)),
         child: Row(
           children: [
             ExcludeSemantics(child: Art3D(asset: art, size: 30)),
             Gap.h(10),
-            Expanded(child: Text(text, style: Ink3D.text(11.5, FontWeight.w600, StayLook.tealDeep.text, height: 1.4, letterSpacing: 0))),
+            Expanded(child: Text(text, style: Ink3D.text(11.5, FontWeight.w600, DesignColors.brandNavy, height: 1.4, letterSpacing: 0))),
           ],
         ),
       );
@@ -417,6 +451,44 @@ class StaySmallLine extends StatelessWidget {
       );
 }
 
+class StayLineButton extends StatelessWidget {
+  const StayLineButton({super.key, required this.label, required this.onTap, this.danger = false});
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = onTap != null;
+    final ink = !on ? Ink3D.grey : (danger ? StayLook.redText : DesignColors.brandNavy);
+    return Semantics(
+      button: true,
+      enabled: on,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: DS.s(48)),
+          padding: DS.sym(h: 12, v: 8),
+          decoration: BoxDecoration(
+            color: on ? DesignColors.surface : StayLook.rowLine,
+            borderRadius: DS.circular(27),
+            border: on ? Border.all(color: danger ? StayLook.dangerLine : DesignColors.brandRoyal, width: DS.s(1.5)) : null,
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w700, ink, letterSpacing: 0)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class StayCalBar extends StatelessWidget {
   const StayCalBar({super.key, required this.primary, this.secondary, this.onPrimary, this.onSecondary, this.secondaryDanger = false});
 
@@ -432,24 +504,17 @@ class StayCalBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: DesignColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(22))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(DS.radius(24))),
         boxShadow: DS.shadows(Ink3D.topEdge),
       ),
-      padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(10), DS.s(14), MediaQuery.viewPaddingOf(context).bottom + DS.s(12)),
+      padding: EdgeInsets.fromLTRB(DS.s(14), DS.s(12), DS.s(14), MediaQuery.viewPaddingOf(context).bottom + DS.s(12)),
       child: Row(
         children: [
-          Expanded(child: PrimaryButton(label: primary, tone: StayCalKit.green, compact: true, onPressed: onPrimary)),
           if (second != null) ...[
+            Expanded(child: StayLineButton(label: second, danger: secondaryDanger, onTap: onSecondary)),
             Gap.h(10),
-            Expanded(
-              child: StayPill(
-                label: second,
-                kind: secondaryDanger ? StayPillKind.danger : StayPillKind.outline,
-                expand: true,
-                onTap: onSecondary,
-              ),
-            ),
           ],
+          Expanded(child: PrimaryButton(label: primary, tone: StayCalKit.blue, compact: true, onPressed: onPrimary)),
         ],
       ),
     );
@@ -465,75 +530,136 @@ class StayMeterTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final off = !PlanGate.paymentOn;
-    final tiles = <Widget>[];
+    final tiles = <(String, String?)>[];
     final e = entries;
     final b = blocks;
     if (e != null) {
-      tiles.add(_tile(off ? StayCalendarStrings.bookingsAddedOff(e.used) : StayCalendarStrings.meterCount(e.used, e.limit), off ? null : StayCalendarStrings.bookingsYouAdded));
+      tiles.add((off ? StayCalendarStrings.bookingsAddedOff(e.used) : StayCalendarStrings.meterCount(e.used, e.limit), off ? null : StayCalendarStrings.bookingsYouAdded));
     }
     if (b != null) {
-      tiles.add(_tile(
+      tiles.add((
         off ? StayCalendarStrings.blocksOff(b.used) : StayCalendarStrings.meterCount(b.used, b.limit),
         off ? null : (b.limit == 1 ? StayCalendarStrings.blockedRange : StayCalendarStrings.blockedRanges),
       ));
     }
     if (tiles.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: DS.insets(l: 18, t: 14, r: 18),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < tiles.length; i++) ...[if (i > 0) Gap.h(10), Expanded(child: tiles[i])],
-          ],
-        ),
-      ),
-    );
+    return StayStatCard(stats: tiles, margin: DS.insets(l: 18, t: 14, r: 18));
   }
+}
 
-  Widget _tile(String big, String? label) => Container(
-        padding: DS.sym(h: 12, v: 10),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(22), boxShadow: DS.shadows(ShadowTokens.elev1)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(big, maxLines: 2, style: Ink3D.text(14, FontWeight.w800, Ink3D.title, letterSpacing: 0)),
-            if (label != null) Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
-          ],
+class StayStatCard extends StatelessWidget {
+  const StayStatCard({super.key, required this.stats, required this.margin});
+
+  final List<(String, String?)> stats;
+  final EdgeInsets margin;
+
+  @override
+  Widget build(BuildContext context) => PlainCard(
+        margin: margin,
+        padding: DS.sym(v: 10),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < stats.length; i++) ...[
+                if (i > 0) Container(width: DS.s(1), color: StayLook.rowLine),
+                Expanded(
+                  child: Padding(
+                    padding: DS.sym(h: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(stats[i].$1, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w800, Ink3D.title, letterSpacing: 0)),
+                        if (stats[i].$2 != null)
+                          Text(stats[i].$2!, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+}
+
+class StayWarnBox extends StatelessWidget {
+  const StayWarnBox({super.key, required this.text, this.art = ListingArt.calendar, this.trailing, this.margin, this.stripe = true});
+
+  final String text;
+  final String? art;
+  final Widget? trailing;
+  final EdgeInsets? margin;
+  final bool stripe;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin,
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(20), boxShadow: DS.shadows(ShadowTokens.elev1)),
+        child: ClipRRect(
+          borderRadius: DS.circular(20),
+          child: Container(
+            padding: DS.sym(h: 14, v: 12),
+            decoration: stripe ? BoxDecoration(border: Border(left: BorderSide(color: OwnerTokens.moneyDueBar, width: DS.s(5)))) : null,
+            child: Row(
+              children: [
+                if (art != null) ...[ExcludeSemantics(child: Art3D(asset: art!, size: 26)), Gap.h(10)],
+                Expanded(child: Text(text, style: Ink3D.text(11.5, FontWeight.w600, stripe ? StayLook.amberText : Ink3D.sub, height: 1.4, letterSpacing: 0))),
+                if (trailing != null) ...[Gap.h(8), trailing!],
+              ],
+            ),
+          ),
         ),
       );
 }
 
 class StayAmberRow extends StatelessWidget {
-  const StayAmberRow({super.key, required this.text, this.onSeePlus, this.margin});
+  const StayAmberRow({super.key, required this.text, this.onSeePlus, this.margin, this.stripe = true});
 
   final String text;
   final VoidCallback? onSeePlus;
   final EdgeInsets? margin;
+  final bool stripe;
 
   @override
   Widget build(BuildContext context) {
     if (!PlanGate.canUpgrade) return const SizedBox.shrink();
-    return Container(
+    return KeyedSubtree(
       key: GateKeys.softRow,
-      margin: margin,
-      padding: DS.sym(h: 14, v: 10),
-      decoration: BoxDecoration(color: StayLook.amberSoft, borderRadius: DS.circular(14)),
-      child: Row(
-        children: [
-          ExcludeSemantics(child: Art3D(asset: ListingArt.locked, size: 22)),
-          Gap.h(10),
-          Expanded(child: Text(text, style: Ink3D.text(11.5, FontWeight.w700, StayLook.amberText, height: 1.35, letterSpacing: 0))),
-          Gap.h(8),
-          KeyedSubtree(
-            key: GateKeys.seePlus,
-            child: StayPill(label: OwnerSharedStrings.seePlus, kind: StayPillKind.indigo, onTap: onSeePlus ?? PlanGate.seePlus),
-          ),
-        ],
+      child: StayWarnBox(
+        text: text,
+        art: stripe ? ListingArt.calendar : null,
+        stripe: stripe,
+        margin: margin,
+        trailing: KeyedSubtree(
+          key: GateKeys.seePlus,
+          child: StayPill(label: OwnerSharedStrings.seePlus, kind: stripe ? StayPillKind.indigo : StayPillKind.outline, onTap: onSeePlus ?? PlanGate.seePlus),
+        ),
       ),
     );
   }
+}
+
+class StayEmpty extends StatelessWidget {
+  const StayEmpty({super.key, required this.art, required this.line, this.margin});
+
+  final String art;
+  final String line;
+  final EdgeInsets? margin;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: margin ?? DS.insets(l: 24, t: 56, r: 24, b: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Art3D(asset: art, size: 76)),
+            Gap.v(14),
+            Text(line, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w500, Ink3D.grey, height: 1.4, letterSpacing: 0)),
+          ],
+        ),
+      );
 }
 
 class StayChipFor extends StatelessWidget {
@@ -542,5 +668,5 @@ class StayChipFor extends StatelessWidget {
   final CalendarEntry entry;
 
   @override
-  Widget build(BuildContext context) => BalanceChip(chip: entry.chip, amount: entry.chipAmount);
+  Widget build(BuildContext context) => StayMoneyTag(chip: entry.chip, amount: entry.chipAmount);
 }

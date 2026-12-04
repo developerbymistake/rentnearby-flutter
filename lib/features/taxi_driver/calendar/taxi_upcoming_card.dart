@@ -4,16 +4,16 @@ import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
 import '../../../design/design.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
-import '../../owner_core/calendar/owner_upcoming_heading.dart';
 import '../../owner_core/home/owner_home_models.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/plan/plan_keys.dart';
 import '../../owner_core/plan/soft_lock.dart';
 import '../../owner_core/sheets/owner_states.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../home/taxi_driver_home_controller.dart';
 import '../strings/taxi_calendar_strings.dart';
+import '../strings/taxi_home_strings.dart';
 import '../taxi_driver_deps.dart';
-import '../widgets/taxi_widgets.dart';
 import 'taxi_calendar_controller.dart';
 import 'taxi_calendar_widgets.dart';
 import 'taxi_trip_sheet.dart';
@@ -67,54 +67,52 @@ class TaxiUpcomingCardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final up = load.valueOrNull;
     final windowText = TaxiUpcomingWords.window(labelDays: up?.windowLabelDays);
-    final children = <Widget>[];
+    final margin = DS.insets(l: 18, t: 8, r: 18);
+    final Widget body;
     if (up == null) {
-      if (load is OwnerLoadLoading<OwnerUpcoming>) {
-        children.add(Column(children: [
+      if (load is! OwnerLoadLoading<OwnerUpcoming>) return const SizedBox.shrink();
+      body = Padding(
+        padding: margin,
+        child: Column(children: [
           for (var i = 0; i < 3; i++) ...[SkeletonBox(height: DS.s(64), radius: DS.radius(16)), Gap.v(8)],
-        ]));
-      }
+        ]),
+      );
     } else {
-      final rows = up.rows;
-      final lock = up.beyondWindowAppCount > 0 && PlanGate.canUpgrade;
-      final segments = rows.length + (lock ? 1 : 0);
-      var k = 0;
-      bool first() => k == 0;
-      bool last() => k == segments - 1;
-      for (final e in rows) {
-        children.add(TaxiCardSegment(first: first(), last: last(), child: _row(e)));
-        k++;
-      }
-      if (lock) {
-        final d = up.window.upcomingTo ?? up.beyondWindowFirstDate;
-        children.add(TaxiCardSegment(
-          first: first(),
-          last: last(),
-          child: Padding(
+      final lockDay = up.beyondWindowAppCount > 0 && PlanGate.canUpgrade ? up.window.upcomingTo ?? up.beyondWindowFirstDate : null;
+      final items = <Widget>[
+        for (final e in up.rows) _row(e),
+        if (lockDay != null)
+          Padding(
             padding: DS.all(6),
-            child: d == null
-                ? const SizedBox.shrink()
-                : SoftLock.row(text: TaxiCalendarStrings.afterWindow(d, up.beyondWindowAppCount, TaxiUpcomingWords.plusMonths), taxi: true),
+            child: SoftLock.row(text: TaxiCalendarStrings.afterWindow(lockDay, up.beyondWindowAppCount, TaxiUpcomingWords.plusMonths), taxi: true, gold: true),
           ),
-        ));
-        k++;
-      }
+      ];
+      body = items.isEmpty
+          ? OwnerEmptyLine(text: TaxiHomeStrings.noUpcoming, art: ListingArt.calendar, margin: margin)
+          : OwnerCard(
+              margin: margin,
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: Ink3D.line),
+                    items[i],
+                  ],
+                ],
+              ),
+            );
     }
-    if (children.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OwnerUpcomingHeading(
+        OwnerSectionTitle(
           title: TaxiCalendarStrings.upcomingBookings,
-          sub: windowText,
-          seeAll: TaxiCalendarStrings.seeAll,
-          onSeeAll: () => Get.toNamed(AppRoutes.taxiUpcoming),
-          linkColor: TaxiLook.accentText,
+          meter: windowText.isEmpty ? null : windowText,
+          link: '${TaxiCalendarStrings.seeAll} ›',
+          onLink: () => Get.toNamed(AppRoutes.taxiUpcoming),
         ),
-        Padding(
-          padding: DS.sym(h: 18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-        ),
+        body,
       ],
     );
   }

@@ -58,11 +58,7 @@ class DetailActionBar extends StatelessWidget {
     launchUrl(mapsUrl, mode: LaunchMode.externalApplication);
   }
 
-  ListingTone get _tone {
-    if (identical(palette, templateTaxiPalette)) return ListingTone.coral;
-    if (identical(palette, templateModulePalette)) return ListingTone.forest;
-    return ListingTone.indigo;
-  }
+  ListingTone get _tone => ListingTone.indigo;
 
   Widget _calm(BuildContext context, ListingTone tone) {
     final p = DetailLook.paletteOf(tone);

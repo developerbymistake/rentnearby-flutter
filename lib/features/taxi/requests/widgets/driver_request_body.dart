@@ -1,8 +1,8 @@
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/taxi_status_look.dart';
 import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 
+import '../../../taxi_driver/widgets/taxi_page.dart';
 import '../../../trip/widgets/taxi_status/taxi_status_states.dart';
 import '../models/driver_request_models.dart';
 import '../strings/driver_request_detail_strings.dart';
@@ -40,10 +40,10 @@ class DriverRequestBody extends StatelessWidget {
           _RouteCard(offer: offer, trip: trip),
           if (trip.places.isNotEmpty) ...[Gap.v(20), _PlacesCard(places: trip.places)],
           if (trip.days.isNotEmpty) ...[
-            Gap.v(28),
+            Gap.v(22),
             _DaysHeading(count: trip.days.length),
             for (var i = 0; i < trip.days.length; i++) ...[
-              Gap.v(44),
+              Gap.v(12),
               DriverDayCard(key: ValueKey('request_day_${i + 1}'), day: trip.days[i], index: i + 1, city: trip.city),
             ],
           ],
@@ -166,7 +166,7 @@ class _RouteStop extends StatelessWidget {
     final dot = DS.s(14);
     final pad = DS.gv(8);
     final dotTop = pad + DS.s(4);
-    final rail = Container(width: DS.s(2), color: ListingPalette.coral.line);
+    final rail = Container(width: DS.s(2), color: ListingPalette.indigo.line);
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,7 +176,7 @@ class _RouteStop extends StatelessWidget {
             child: Column(
               children: [
                 SizedBox(height: dotTop, child: first ? null : rail),
-                Container(width: dot, height: dot, decoration: BoxDecoration(color: ListingPalette.coral.g2, shape: BoxShape.circle)),
+                Container(width: dot, height: dot, decoration: const BoxDecoration(color: DesignColors.brandRoyal, shape: BoxShape.circle)),
                 Expanded(child: last ? const SizedBox.shrink() : rail),
               ],
             ),
@@ -247,108 +247,49 @@ class DriverDayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = _parse(day.date);
     final title = _S.dayTitle(index, date == null ? day.date : _S.weekdayDate(date));
-    final box = DecoratedBox(
+    final white = Ink3D.text(13, FontWeight.w600, Colors.white, letterSpacing: 0);
+    return DecoratedBox(
       decoration: BoxDecoration(boxShadow: DS.shadows(TripLook.dayCardShadow), borderRadius: DS.br(CardRadius.hero)),
       child: ClipRRect(
         borderRadius: DS.br(CardRadius.hero),
-        child: Container(
+        child: ColoredBox(
           color: DesignColors.surface,
-          padding: DS.insets(b: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                padding: DS.insets(l: 88, t: 14, r: 14, b: 14),
-                decoration: BoxDecoration(gradient: ListingTone.coral.gradient),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                padding: DS.all(14),
+                decoration: BoxDecoration(gradient: ListingTone.indigo.gradient),
+                child: Row(
                   children: [
-                    ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: DS.s(40)),
-                      child: Row(
+                    const Art3D(asset: ListingArt.calendar, size: 40, shadowAlpha: 0),
+                    Gap.h(12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: DS.s(14),
-                            height: DS.s(14),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: day.taxi ? TaxiStatusLook.dayDotOn : TaxiStatusLook.dayDotOff,
-                              border: Border.all(color: Colors.white, width: DS.s(2.5)),
-                            ),
-                          ),
-                          Gap.h(8),
-                          Expanded(
-                            child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, Colors.white, height: 1.3, letterSpacing: 0)),
-                          ),
+                          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, Colors.white, height: 1.3, letterSpacing: 0)),
+                          Gap.v(2),
+                          Text(day.taxi ? _S.taxiStays : _S.ownPlan, style: white),
+                          TaxiDotLine(parts: [if (city.isNotEmpty) city, day.taxi ? _S.taxiNeeded : _S.noTaxiNeeded], style: white),
                         ],
                       ),
-                    ),
-                    Gap.v(2),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: DS.gh(10),
-                      runSpacing: DS.gv(8),
-                      children: [
-                        Text(day.taxi ? _S.taxiStays : _S.ownPlan, style: Ink3D.text(13, FontWeight.w600, Colors.white, letterSpacing: 0)),
-                        if (city.isNotEmpty) _Chip(label: city, filled: false),
-                        _Chip(label: day.taxi ? _S.taxiNeeded : _S.noTaxiNeeded, filled: day.taxi),
-                      ],
                     ),
                   ],
                 ),
               ),
               if (day.places.isNotEmpty)
-              Padding(
-                padding: DS.insets(l: 16, t: 14, r: 16, b: 16),
-                child: Text(
-                  day.places.join(', '),
-                  style: Ink3D.text(13, FontWeight.w400, day.taxi ? Ink3D.title : TripLook.mutedText, height: 1.6, letterSpacing: 0),
+                Padding(
+                  padding: DS.insets(l: 16, t: 14, r: 16, b: 16),
+                  child: Text(
+                    day.places.join(', '),
+                    style: Ink3D.text(13, FontWeight.w400, day.taxi ? Ink3D.title : TripLook.mutedText, height: 1.6, letterSpacing: 0),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
       ),
-    );
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        box,
-        Positioned(
-          left: DS.s(12),
-          top: DS.s(-12),
-          child: Container(
-            width: DS.s(62),
-            height: DS.s(62),
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: Alpha.v22)),
-          ),
-        ),
-        Positioned(
-          left: DS.s(10),
-          top: DS.s(-13),
-          child: const Art3D(asset: ListingArt.calendar, size: 63, shadowBlur: 5, shadowOffset: Offset(4, 6)),
-        ),
-      ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.filled});
-
-  final String label;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: DS.s(28),
-      padding: DS.sym(h: 10),
-      decoration: BoxDecoration(
-        color: filled ? Colors.white : Colors.white.withValues(alpha: Alpha.v26),
-        borderRadius: DS.circular(10),
-      ),
-      child: Center(widthFactor: 1, child: Text(label, maxLines: 1, style: Ink3D.text(12.5, FontWeight.w700, filled ? ListingPalette.coral.text : Colors.white, letterSpacing: 0))),
     );
   }
 }

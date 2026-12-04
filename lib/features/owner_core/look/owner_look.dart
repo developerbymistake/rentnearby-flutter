@@ -60,6 +60,18 @@ class OwnerLook {
     lockText: amber,
   );
 
+  /// Owner sheets and buttons after the blue redesign; tab label and badges keep [stay] / [taxi].
+  static final OwnerLook blue = OwnerLook(
+    palette: ListingPalette.indigo,
+    tone: ListingTone.indigo,
+    kit: KitTone.brand,
+    active: DesignColors.primary,
+    badge: DesignColors.statusSaved,
+    lockFill: amberSoft,
+    lockLine: OwnerTokens.lockLine,
+    lockText: amber,
+  );
+
   static final OwnerLook taxi = OwnerLook(
     palette: ListingPalette.coral,
     tone: ListingTone.coral,

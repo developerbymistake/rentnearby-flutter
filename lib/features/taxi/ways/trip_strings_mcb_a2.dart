@@ -12,8 +12,6 @@ class TripStringsMcbA2 {
   static const String keep = 'Keep';
   static String carsAbout(int n, String total) => n == 1 ? '1 car · about $total' : '$n cars · about $total';
   static const String iBooked = 'I booked';
-  static const String bookedByYou = 'Booked by you';
-  static const String confirmedByBoth = 'Confirmed by both';
   static String driversUnavailable(int n) => n == 1 ? '1 driver unavailable' : '$n drivers unavailable';
   static String replaceWith(String name) => 'Replace with $name';
   static String carNoDriver(int n) => 'Car $n has no driver · Ask a backup';

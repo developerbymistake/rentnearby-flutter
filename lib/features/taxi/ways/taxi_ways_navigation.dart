@@ -44,10 +44,4 @@ class TaxiWaysNavigation {
       });
 
   static PlaceResult _place(WayPlace p) => PlaceResult(name: p.name, subtitle: '', latLng: LatLng(p.lat, p.lng));
-
-  static Future<void>? openMyJourneys({String? journeyId}) =>
-      Get.toNamed(AppRoutes.myJourneys, arguments: journeyId == null ? null : {'journeyId': journeyId});
-
-  static Future<void>? openSavedJourney(String id) =>
-      Get.toNamed(AppRoutes.savedJourney, arguments: {'journeyId': id, 'id': id});
 }

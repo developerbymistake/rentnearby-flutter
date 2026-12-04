@@ -43,7 +43,7 @@ class _ResultBody extends StatelessWidget {
   final bool taxi;
   final bool shortlist;
 
-  ListingTone get _tone => taxi ? ListingTone.coral : ListingTone.forest;
+  ListingTone get _tone => taxi ? ListingTone.coral : ListingTone.indigo;
 
   Widget _back(BuildContext context) => GradientPillButton(
         tone: _tone,
@@ -61,7 +61,8 @@ class _ResultBody extends StatelessWidget {
     final byListing = {for (final e in batch.items) e.listingId: e};
     return TripSheetFrame(
       tone: _tone,
-      art: nothing ? ListingArt.clipboard : ListingArt.star,
+      large: !taxi,
+      art: !taxi ? null : (nothing ? ListingArt.clipboard : ListingArt.star),
       size: SheetSize.confirm,
       title: nothing ? TripStringsA5.couldNotSend : TripStringsShortlist.sentTitle(sentCount),
       description: nothing ? TripStringsA5.couldNotSendSub : TripStringsShortlist.sentBody(sentCount, taxi: taxi),
@@ -91,7 +92,7 @@ class _ResultBody extends StatelessWidget {
     final rows = <Widget>[
       for (final e in batch.items)
         ResultRow3D(
-          art: ListingArt.star,
+          art: taxi ? ListingArt.star : ListingArt.stay,
           title: e.listingName,
           subtitle: e.checkIn != null && e.checkOut != null ? TripFormat.dayMonthRange(e.checkIn!, e.checkOut!) : null,
           label: TripStrings.sent,
@@ -101,22 +102,18 @@ class _ResultBody extends StatelessWidget {
     ];
     return TripSheetFrame(
       tone: _tone,
-      art: empty ? ListingArt.clipboard : ListingArt.star,
+      large: !taxi,
+      art: !taxi ? null : (empty ? ListingArt.clipboard : ListingArt.star),
       size: SheetSize.confirm,
       title: empty ? TripStringsA5.couldNotSend : TripStringsV2Easy.sentTo(batch.items.length),
       description: empty ? TripStringsA5.couldNotSendSub : TripStringsV2Easy.replyWillShow,
       footnote: empty ? null : TripStringsV2Easy.hostNotify,
-      footer: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _back(context),
-          if (!empty) ...[
-            Gap.v(10),
-            WhitePillButton(tone: _tone, label: TripStringsV2Easy.askMoreStays, onTap: () => Navigator.pop(context)),
-          ],
-        ],
-      ),
+      footer: empty
+          ? _back(context)
+          : PillButtonRow(children: [
+              WhitePillButton(tone: _tone, label: TripStringsV2Easy.askMoreStays, onTap: () => Navigator.pop(context)),
+              _back(context),
+            ]),
       children: [
         Gap.v(4),
         ...rows,

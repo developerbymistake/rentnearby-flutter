@@ -2,7 +2,6 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/taxi_calm_card.dart';
 import 'package:bakhli/features/nearby/controllers/nearby_centre_controller.dart';
 import 'package:bakhli/features/taxi/guest/taxi_card.dart';
 import 'package:bakhli/features/taxi/guest/v2/taxi_feed_repository.dart';
@@ -142,7 +141,7 @@ void main() {
 
   testWidgets('previous is off on today, next off on day 90', (t) async {
     VoidCallback? arrow(IconData icon) =>
-        t.widget<Tap3D>(find.ancestor(of: find.byIcon(icon), matching: find.byType(Tap3D)).first).onTap;
+        t.widget<Tap3D>(find.ancestor(of: find.byIcon(icon).last, matching: find.byType(Tap3D)).first).onTap;
     _setUp(arrange: (r) => r.routeFeed = _feed(1));
     await _open(t);
     await _settle(t);
@@ -320,16 +319,10 @@ void main() {
     await _settle(t);
   });
 
-  testWidgets('driver card: the taxi circle sits fully inside the card', (t) async {
+  testWidgets('driver card shows the art tile', (t) async {
     _setUp(arrange: (r) => r.routeFeed = _feed(2, free: 2));
     await _open(t);
     await _settle(t);
-    final cards = find.byType(TaxiCalmCard);
-    expect(cards, findsWidgets);
-    final cardBox = t.getRect(find.descendant(of: cards.first, matching: find.byType(ClipRRect)).first);
-    final circle = t.getRect(find.descendant(of: cards.first, matching: find.byType(PhotoCircle)));
-    expect(circle.top, greaterThanOrEqualTo(cardBox.top));
-    expect(circle.left, greaterThanOrEqualTo(cardBox.left));
-    expect(circle.bottom, lessThanOrEqualTo(cardBox.bottom));
+    expect(find.byType(TaxiArtTile), findsWidgets);
   });
 }

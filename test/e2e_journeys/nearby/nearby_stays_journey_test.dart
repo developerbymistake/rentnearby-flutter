@@ -294,7 +294,7 @@ void main() {
         _ctrl.answer = (_, _) => NearbyPage(items: [_item('a', km: 1, label: 'inCity', city: 'Haldwani'), _item('b', km: 12, city: 'Kathgodam')]);
         _ctrl.reload();
         await pumpJourney(t, const StayLandingScreenV2(root: false), width: w, scale: s, height: 2600);
-        expect(find.byType(TopBar3D), findsOneWidget);
+        expect(find.byType(PlainHeader), findsOneWidget);
         expect(find.text('Stays'), findsOneWidget);
         expect(find.text('Stays near you'), findsOneWidget);
         expect(find.text('In Haldwani'), findsOneWidget);

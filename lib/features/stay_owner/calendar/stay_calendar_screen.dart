@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
-import '../../../utils/money_format.dart';
+import '../../owner_core/calendar/calendar_look.dart';
 import '../../owner_core/calendar/month_grid.dart';
 import '../../owner_core/calendar/month_pager.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
@@ -12,6 +12,7 @@ import '../../owner_core/data/owner_args.dart';
 import '../../owner_core/data/owner_result.dart';
 import '../../owner_core/json/owner_dates.dart';
 import '../../owner_core/look/owner_look.dart';
+import '../../owner_core/money/money_block.dart';
 import '../../owner_core/money/money_summary_card.dart';
 import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/owner_inactive.dart';
@@ -84,8 +85,9 @@ class _StayCalendarScreenState extends State<StayCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: OwnerLook.stay.page,
-      body: Column(
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageGround(
+        child: Column(
         children: [
           Obx(() {
             c.load.value;
@@ -94,7 +96,8 @@ class _StayCalendarScreenState extends State<StayCalendarScreen> {
             return StayCalHeader(
               title: StayCalendarStrings.calendar,
               subtitle: free ? '$name${StayCalendarStrings.freeSuffix}' : name,
-              trailing: StayHeaderPills(plus: c.plusPill, onPast: () => Get.toNamed(AppRoutes.stayPast)),
+              plus: c.plusPill,
+              trailing: StayHeaderPills(onPast: () => Get.toNamed(AppRoutes.stayPast)),
             );
           }),
           Expanded(
@@ -102,7 +105,7 @@ class _StayCalendarScreenState extends State<StayCalendarScreen> {
               final load = c.load.value;
               return OwnerStateView<CalendarMonth>(
                 load: load,
-                look: OwnerLook.stay,
+                look: OwnerLook.blue,
                 words: const OwnerStateWords(),
                 onRetry: c.reload,
                 skeleton: const _GridSkeleton(),
@@ -120,6 +123,7 @@ class _StayCalendarScreenState extends State<StayCalendarScreen> {
             );
           }),
         ],
+        ),
       ),
     );
   }
@@ -173,7 +177,7 @@ class _Body extends StatelessWidget {
 
   List<Widget> _monthList(BuildContext context) {
     final rows = c.monthRows;
-    if (rows.isEmpty || c.afterPlusSections) return const [];
+    if (c.afterPlusSections) return const [];
     return [
       SliverToBoxAdapter(
         child: StaySectionHeaderRow(
@@ -181,15 +185,22 @@ class _Body extends StatelessWidget {
           meter: c.summaryOpen ? '${rows.length}' : StayCalendarStrings.amountsStayFree,
         ),
       ),
+      if (rows.isEmpty)
+        SliverToBoxAdapter(
+          child: PlainCard(
+            margin: DS.insets(l: 18, r: 18),
+            child: StayEmpty(art: ListingArt.calendar, line: StayCalendarStrings.noBookingsThisMonth, margin: DS.sym(v: 12)),
+          ),
+        ),
       SliverList.builder(
         itemCount: rows.length,
         itemBuilder: (context, i) => StayCardSegment(
           first: i == 0,
           last: i == rows.length - 1,
-          child: rows[i].inactiveByPlan ? _inactive(context, rows[i], StayEntryRows.month(rows[i])) : StayEntryRows.month(rows[i]),
+          child: rows[i].inactiveByPlan ? _inactive(context, rows[i], StayEntryRows.month(rows[i], chevron: false)) : StayEntryRows.month(rows[i]),
         ),
       ),
-      if (!c.summaryOpen) const SliverToBoxAdapter(child: StaySmallLine(text: StayCalendarStrings.freeEachBookingNote)),
+      if (!c.summaryOpen && rows.isNotEmpty) const SliverToBoxAdapter(child: StaySmallLine(text: StayCalendarStrings.freeEachBookingNote)),
     ];
   }
 
@@ -207,20 +218,16 @@ class _Body extends StatelessWidget {
       SliverToBoxAdapter(child: StaySectionHeaderRow(title: StayCalendarStrings.hiddenEntriesTitle, meter: StayCalendarStrings.shownCount(own.length, limit))),
       SliverList.builder(
         itemCount: own.length,
-        itemBuilder: (context, i) => StayCardSegment(first: i == 0, last: i == own.length - 1 && d.hiddenCount == 0 && inactive.isEmpty, child: StayEntryRows.own(own[i])),
+        itemBuilder: (context, i) => StayCardSegment(first: i == 0, last: i == own.length - 1 && inactive.isEmpty, child: StayEntryRows.own(own[i])),
       ),
       if (inactive.isNotEmpty)
         SliverList.builder(
           itemCount: inactive.length,
-          itemBuilder: (context, i) => StayCardSegment(first: own.isEmpty && i == 0, last: i == inactive.length - 1, child: _inactive(context, inactive[i], StayEntryRows.own(inactive[i]))),
+          itemBuilder: (context, i) => StayCardSegment(first: own.isEmpty && i == 0, last: i == inactive.length - 1, child: _inactive(context, inactive[i], StayEntryRows.own(inactive[i], chevron: false))),
         )
       else if (d.hiddenCount > 0)
         SliverToBoxAdapter(
-          child: StayCardSegment(
-            first: own.isEmpty,
-            last: true,
-            child: Padding(padding: DS.all(8), child: StayAmberRow(text: StayCalendarStrings.hiddenMore(d.hiddenCount), onSeePlus: PlanGate.seePlus)),
-          ),
+          child: StayAmberRow(text: StayCalendarStrings.hiddenMore(d.hiddenCount), onSeePlus: PlanGate.seePlus, stripe: false, margin: DS.insets(l: 18, t: 12, r: 18)),
         ),
       if (blocks.isNotEmpty) ...[
         SliverToBoxAdapter(child: StaySectionHeaderRow(title: StayCalendarStrings.blockedDays, meter: StayCalendarStrings.stillBlocking(blocks.length))),
@@ -229,13 +236,19 @@ class _Body extends StatelessWidget {
           itemBuilder: (context, i) => StayCardSegment(first: i == 0, last: i == blocks.length - 1, child: StayEntryRows.blockPlain(blocks[i])),
         ),
       ],
-      if (rules.isNotEmpty) ...[
+      if (rules.isNotEmpty || d.specialPrices.isEmpty)
         SliverToBoxAdapter(child: StaySectionHeaderRow(title: StayCalendarStrings.specialPrices, meter: StayCalendarStrings.liveCount(live))),
-        SliverList.builder(
-          itemCount: rules.length,
-          itemBuilder: (context, i) => StayCardSegment(first: i == 0, last: i == rules.length - 1, child: StayEntryRows.rule(rules[i])),
+      if (rules.isEmpty && d.specialPrices.isEmpty)
+        SliverToBoxAdapter(
+          child: PlainCard(
+            margin: DS.insets(l: 18, r: 18),
+            child: StayEmpty(art: ListingArt.diyaLamp, line: StaySpecialPriceStrings.none, margin: DS.sym(v: 12)),
+          ),
         ),
-      ],
+      SliverList.builder(
+        itemCount: rules.length,
+        itemBuilder: (context, i) => StayCardSegment(first: i == 0, last: i == rules.length - 1, child: StayEntryRows.rule(rules[i])),
+      ),
       const SliverToBoxAdapter(child: StayNote(text: StayCalendarStrings.afterPlusNote)),
     ];
   }
@@ -245,6 +258,7 @@ class _Body extends StatelessWidget {
         child: OwnerInactive(
           reason: StayGateStringsCalendar.entryInactive(PlanGate.limit(PlanKey.calendarEntries)),
           busy: c.saving.value,
+          tone: ListingTone.indigo,
           onDelete: () => _deleteInactive(context, e),
           child: row,
         ),
@@ -257,7 +271,7 @@ class _Body extends StatelessWidget {
       confirm: StayCalendarStrings.delete,
       cancel: StayCalendarStrings.cancel,
       destructive: true,
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
     );
     if (!ok) return;
     final r = await c.delete(e.id);
@@ -306,18 +320,19 @@ class _MonthPart extends StatelessWidget {
         child: Column(
           children: [
             StayMonthChips(month: m, window: window, today: c.today, onMonth: c.goTo),
-            MonthPager(month: m, window: window, today: c.today, onMonth: c.goTo, onLockedNext: PlanGate.seePlus),
-            MonthGrid(
-              cells: cells,
-              weekdays: StayCalendarStrings.weekdays,
-              selected: selected,
-              onTap: (cell) {
-                c.selectDay(cell.date);
-                onDay(cell.date);
-              },
+            CalendarCard(
+              header: MonthPager(month: m, window: window, today: c.today, onMonth: c.goTo, onLockedNext: PlanGate.seePlus),
+              body: MonthGrid(
+                cells: cells,
+                weekdays: StayCalendarStrings.weekdays,
+                selected: selected,
+                onTap: (cell) {
+                  c.selectDay(cell.date);
+                  onDay(cell.date);
+                },
+              ),
+              legend: const _Legend(),
             ),
-            Gap.v(12),
-            const _Legend(),
           ],
         ),
       );
@@ -381,30 +396,12 @@ class _Legend extends StatelessWidget {
   const _Legend();
 
   @override
-  Widget build(BuildContext context) {
-    Widget item(Color color, String label, {bool bar = false}) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: DS.s(bar ? 12 : 6),
-              height: DS.s(bar ? 4 : 6),
-              decoration: BoxDecoration(color: color, borderRadius: DS.circular(3)),
-            ),
-            Gap.h(5),
-            Text(label, style: Ink3D.text(10.5, FontWeight.w600, Ink3D.sub, letterSpacing: 0)),
-          ],
-        );
-    return Wrap(
-      spacing: DS.gh(14),
-      runSpacing: DS.gv(6),
-      children: [
-        item(OwnerLook.appDot, StayCalendarStrings.legendFromApp),
-        item(OwnerLook.ownDot, StayCalendarStrings.legendAddedByYou),
-        item(OwnerLook.blockedDot, StayCalendarStrings.legendBlocked),
-        item(OwnerLook.specialBand, StayCalendarStrings.legendSpecial, bar: true),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const CalendarLegend(items: [
+        CalendarLegendItem(StayCalendarStrings.legendFromApp, CalFill.stayApp),
+        CalendarLegendItem(StayCalendarStrings.legendAddedByYou, CalFill.stayOwn),
+        CalendarLegendItem(StayCalendarStrings.legendBlocked, CalFill.blocked),
+        CalendarLegendItem(StayCalendarStrings.legendSpecial, CalFill.special, ring: OwnerLook.specialBand),
+      ]);
 }
 
 class _FestivalRow extends StatelessWidget {
@@ -423,17 +420,11 @@ class _FestivalRow extends StatelessWidget {
     final label = rule.label ?? StayCalendarStrings.yourDates;
     final festival = c.festivalOn(from);
     final art = festival != null && festival.name.toLowerCase().contains('diwali') || label.toLowerCase().contains('diwali') ? ListingArt.diyaLamp : ListingArt.star;
-    return Container(
+    return PlainCard(
       margin: DS.insets(l: 18, t: 14, r: 18),
-      padding: DS.sym(h: 12, v: 10),
-      decoration: BoxDecoration(
-        color: StayLook.amberSoft,
-        borderRadius: DS.circular(14),
-        border: Border.all(color: OwnerLook.amberSoft, width: DS.s(1)),
-      ),
       child: Row(
         children: [
-          ExcludeSemantics(child: Art3D(asset: art, size: 30)),
+          ExcludeSemantics(child: Art3D(asset: art, size: 34)),
           Gap.h(10),
           Expanded(
             child: Column(
@@ -442,7 +433,7 @@ class _FestivalRow extends StatelessWidget {
                 Text(StayCalendarStrings.festivalRowTitle(label, from, to), style: Ink3D.text(12, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
                 Text(
                   ended ? StayCalendarStrings.festivalWas(rule.percent, lower) : StayCalendarStrings.festivalNow(rule.percent, lower),
-                  style: Ink3D.text(10.5, FontWeight.w500, StayLook.amberText, letterSpacing: 0),
+                  style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0),
                 ),
               ],
             ),
@@ -486,7 +477,7 @@ class _Summary extends StatelessWidget {
     if (!c.summaryOpen) {
       return Padding(
         padding: DS.insets(l: 18, t: 14, r: 18),
-        child: PlanGate.canUpgrade ? const StayLockedSummary() : MoneySummaryCard(words: words, look: OwnerLook.stay, allowed: true),
+        child: PlanGate.canUpgrade ? const StayLockedSummary() : MoneySummaryCard(words: words, look: OwnerLook.blue, allowed: true),
       );
     }
     return Obx(() {
@@ -500,7 +491,6 @@ class _Summary extends StatelessWidget {
             StayOpenSummary(
               month: m,
               load: load,
-              plus: c.plusPill,
               onRetry: c.loadSummary,
             ),
             if (c.plusPill) StaySmallLine(text: StayCalendarStrings.plusWindowFooter, margin: DS.insets(t: 8)),
@@ -512,13 +502,11 @@ class _Summary extends StatelessWidget {
 }
 
 class StayOpenSummary extends StatelessWidget {
-  const StayOpenSummary({super.key, required this.month, required this.load, required this.plus, this.onRetry, this.showTop = true});
+  const StayOpenSummary({super.key, required this.month, required this.load, this.onRetry});
 
   final DateTime month;
   final OwnerLoad<MoneySummary> load;
-  final bool plus;
   final VoidCallback? onRetry;
-  final bool showTop;
 
   void _open() => Get.toNamed(AppRoutes.stayBalanceDue, arguments: {'month': OwnerDates.monthKey(month)});
 
@@ -530,7 +518,7 @@ class StayOpenSummary extends StatelessWidget {
     final due = s?.dueCount ?? 0;
     return Container(
       padding: DS.all(14),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(34), boxShadow: DS.shadows(ShadowTokens.elev1)),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(PlainCard.radius), boxShadow: DS.shadows(ShadowTokens.elev1)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -547,19 +535,18 @@ class StayOpenSummary extends StatelessWidget {
                   ],
                 ),
               ),
-              if (plus) const StayPlusTag(),
             ],
           ),
           Gap.v(12),
           if (failed && s == null)
-            StateCard.error(title: OwnerSharedStrings.couldNotLoad, kit: StayCalKit.green, actionLabel: OwnerSharedStrings.tryAgain, onAction: onRetry)
+            StateCard.error(title: OwnerSharedStrings.couldNotLoad, kit: StayCalKit.blue, actionLabel: OwnerSharedStrings.tryAgain, onAction: onRetry)
           else
             StayMoneyTiles(summary: s, onCollect: _open),
-          if (showTop && top.isNotEmpty) ...[
+          if (top.isNotEmpty) ...[
             Gap.v(8),
             for (var i = 0; i < top.length && i < 3; i++) StayEntryRows.due(top[i], divider: true),
             Gap.v(10),
-            StayPill(label: StayCalendarStrings.balanceDueButton(due), kind: StayPillKind.outline, expand: true, onTap: _open),
+            StayLineButton(label: StayCalendarStrings.balanceDueButton(due), onTap: _open),
             Gap.v(8),
             Text(StayCalendarStrings.summaryOpenNote, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, height: 1.4, letterSpacing: 0)),
           ],
@@ -576,66 +563,35 @@ class StayMoneyTiles extends StatelessWidget {
   final VoidCallback? onCollect;
 
   @override
-  Widget build(BuildContext context) {
-    final s = summary;
-    Widget tile(String label, int? value, {bool amber = false, VoidCallback? onTap}) {
-      final box = Container(
-        padding: DS.sym(h: 10, v: 9),
-        decoration: BoxDecoration(
-          color: amber ? StayLook.amberSoft : DesignColors.surfaceAlt,
-          borderRadius: DS.circular(10),
-          border: amber ? Border.all(color: OwnerLook.amber.withValues(alpha: Alpha.v55), width: DS.s(1)) : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10, FontWeight.w600, amber ? StayLook.amberText : Ink3D.grey, letterSpacing: 0)),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: value == null
-                  ? SkeletonBox(width: DS.s(56), height: DS.s(16), radius: DS.radius(6))
-                  : Text(Money.exact(value), maxLines: 1, style: Ink3D.text(15, FontWeight.w800, amber ? StayLook.amberText : Ink3D.title, letterSpacing: 0)),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => MoneyBlock(
+        bookedLabel: StayCalendarStrings.booked,
+        receivedLabel: StayCalendarStrings.received,
+        toCollectLabel: StayCalendarStrings.toCollect,
+        toCollectOpenLabel: StayCalendarStrings.toCollectOpen,
+        hiddenAmount: StayCalendarStrings.hiddenAmount,
+        booked: summary?.booked,
+        received: summary?.received,
+        toCollect: summary?.toCollect,
+        onToCollect: onCollect,
       );
-      if (onTap == null) return box;
-      return Semantics(button: true, child: InkWell(borderRadius: DS.circular(10), onTap: onTap, child: box));
-    }
-
-    return Row(
-      children: [
-        Expanded(child: tile(StayCalendarStrings.booked, s?.booked)),
-        Gap.h(6),
-        Expanded(child: tile(StayCalendarStrings.received, s?.received)),
-        Gap.h(6),
-        Expanded(child: tile(onCollect == null ? StayCalendarStrings.toCollect : StayCalendarStrings.toCollectOpen, s?.toCollect, amber: true, onTap: onCollect)),
-      ],
-    );
-  }
 }
 
 class _GridSkeleton extends StatelessWidget {
   const _GridSkeleton();
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: DS.insets(l: 14, t: 18, r: 14),
-        child: Column(
-          children: [
-            SkeletonBox(height: DS.s(28), radius: DS.radius(10)),
-            Gap.v(12),
-            for (var r = 0; r < 6; r++)
-              Padding(
-                padding: EdgeInsets.only(bottom: DS.gv(6)),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < 7; i++) ...[if (i > 0) Gap.h(6), Expanded(child: SkeletonBox(height: DS.s(40), radius: DS.radius(12)))],
-                  ],
-                ),
-              ),
-          ],
+  Widget build(BuildContext context) => SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: PlainCard(
+          margin: DS.insets(l: 14, t: 12, r: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SkeletonBox(height: DS.s(56), radius: DS.radius(18)),
+              Gap.v(12),
+              SkeletonBox(height: DS.s(270), radius: DS.radius(18)),
+            ],
+          ),
         ),
       );
 }
@@ -645,24 +601,10 @@ class StayLockedSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(String label) => Expanded(
-          child: Container(
-            padding: DS.sym(h: 10, v: 9),
-            decoration: BoxDecoration(color: DesignColors.surfaceAlt, borderRadius: DS.circular(10)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, maxLines: 1, style: Ink3D.text(10, FontWeight.w600, Ink3D.grey, letterSpacing: 0)),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(StayCalendarStrings.hiddenAmount, maxLines: 1, style: Ink3D.text(13, FontWeight.w700, Ink3D.hint, letterSpacing: 0)),
-              ),
-            ]),
-          ),
-        );
     return Container(
       key: GateKeys.softCard,
       padding: DS.all(14),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(34), boxShadow: DS.shadows(ShadowTokens.elev1)),
+      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(PlainCard.radius), boxShadow: DS.shadows(ShadowTokens.elev1)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           ExcludeSemantics(child: Art3D(asset: ListingArt.moneyBag, size: 34)),
@@ -677,13 +619,13 @@ class StayLockedSummary extends StatelessWidget {
           KeyedSubtree(key: GateKeys.seePlus, child: StayPill(label: OwnerSharedStrings.seePlus, kind: StayPillKind.indigo, onTap: PlanGate.seePlus)),
         ]),
         Gap.v(12),
-        Row(children: [
-          tile(StayCalendarStrings.booked),
-          Gap.h(6),
-          tile(StayCalendarStrings.received),
-          Gap.h(6),
-          tile(StayCalendarStrings.toCollect),
-        ]),
+        const MoneyBlock(
+          bookedLabel: StayCalendarStrings.booked,
+          receivedLabel: StayCalendarStrings.received,
+          toCollectLabel: StayCalendarStrings.toCollect,
+          hiddenAmount: StayCalendarStrings.hiddenAmount,
+          locked: true,
+        ),
         Gap.v(10),
         Text(StayCalendarStrings.summaryLockedLine, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, height: 1.4, letterSpacing: 0)),
       ]),

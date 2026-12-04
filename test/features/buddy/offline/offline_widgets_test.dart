@@ -255,7 +255,7 @@ void main() {
       putQueue(user: ef.rahul, offline: true, ops: [op('a')]);
       await pumpPhone(t, screen(), toastHost: true);
       await _settle(t);
-      expect(find.text('DAY 4 · 19 MAY'), findsOneWidget);
+      expect(find.text('Day 4 · 19 May'), findsOneWidget);
       expect(find.text('₹2,400'), findsNWidgets(2));
       expect(find.text('₹4,800'), findsNothing);
       expect(find.text('₹22,400'), findsOneWidget);

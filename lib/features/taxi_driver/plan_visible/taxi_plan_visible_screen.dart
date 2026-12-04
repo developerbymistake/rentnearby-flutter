@@ -13,10 +13,11 @@ import '../../owner_core/plan/plan_keys.dart';
 import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../calendar/taxi_calendar_widgets.dart';
 import '../hub/taxi_hub_controller.dart';
 import '../taxi_driver_deps.dart';
-import '../widgets/taxi_widgets.dart' show TaxiPill, TaxiPillKind;
+import '../widgets/taxi_page.dart';
 import 'choose_route_controller.dart';
 import 'taxi_plan_visible_strings.dart';
 
@@ -65,7 +66,7 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
   Future<void> _back() async {
     final nav = Navigator.of(context);
     if (!c.dirty) {
-      nav.maybePop();
+      nav.pop();
       return;
     }
     if (await OwnerConfirm.discard(context) && nav.mounted) nav.pop();
@@ -101,22 +102,29 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Scaffold(
-        backgroundColor: OwnerLook.taxi.page,
-        body: Column(
+      child: Obx(() => TaxiPlainPage(
+        title: TaxiPlanVisibleStrings.title,
+        subtitle: TaxiPlanVisibleStrings.sub(c.state?.limit ?? PlanGate.limit(PlanKey.routes)),
+        child: Column(
           children: [
-            Obx(() {
-              final s = c.state;
-              return TaxiCalPageHeader(title: TaxiPlanVisibleStrings.title, subtitle: TaxiPlanVisibleStrings.sub(s?.limit ?? PlanGate.limit(PlanKey.routes)));
-            }),
             Expanded(
               child: Obx(() {
                 final load = c.load.value;
                 c.selected.length;
                 c.limitLine.value;
+                if (load is OwnerLoadError<ChooseRouteState> || load is OwnerLoadOffline<ChooseRouteState>) {
+                  return SingleChildScrollView(
+                    child: TaxiStateCircle(
+                      art: ListingArt.warning,
+                      title: load is OwnerLoadOffline<ChooseRouteState> ? OwnerSharedStrings.noConnection : OwnerSharedStrings.couldNotLoad,
+                      action: OwnerSharedStrings.tryAgain,
+                      onAction: c.fetch,
+                    ),
+                  );
+                }
                 return OwnerStateView<ChooseRouteState>(
                   load: load,
-                  look: OwnerLook.taxi,
+                  look: OwnerLook.blue,
                   words: const OwnerStateWords(),
                   onRetry: c.fetch,
                   data: (context, s, stale) => _body(s, stale),
@@ -143,7 +151,7 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
                     Gap.v(8),
                     KeyedSubtree(
                       key: GateKeys.seePlus,
-                      child: TaxiPill(label: OwnerSharedStrings.seePlus, kind: TaxiPillKind.outline, expand: true, onTap: PlanGate.seePlus),
+                      child: OwnerButton(label: OwnerSharedStrings.seePlus, kind: OwnerButtonKind.gold, full: true, onTap: PlanGate.seePlus),
                     ),
                   ],
                 ]),
@@ -151,7 +159,7 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
             }),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -170,10 +178,18 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
                 final r = s.routes[i];
                 final on = c.selected.contains(r.id);
                 final name = TaxiPlanVisibleStrings.route(r.fromName, r.toName);
-                return TaxiCardSegment(
-                  first: i == 0,
-                  last: i == s.routes.length - 1,
-                  child: Semantics(
+                return Container(
+                  margin: EdgeInsets.only(bottom: DS.gv(12)),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: DesignColors.surface,
+                    borderRadius: OwnerUi.radius,
+                    border: Border.all(color: on ? DesignColors.brandRoyal : DesignColors.surface, width: DS.s(1.5)),
+                    boxShadow: OwnerUi.shadow,
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Semantics(
                     button: true,
                     inMutuallyExclusiveGroup: s.target <= 1,
                     checked: on,
@@ -198,6 +214,7 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
                         ),
                       ),
                     ),
+                  ),
                   ),
                 );
               },

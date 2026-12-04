@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../../config/app_routes.dart';
 import '../../../../controllers/plan_controller.dart';
 import '../../../../design/design.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import '../../../stay/setup/stay_setup_controller.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../../widgets/stay_widgets.dart';
@@ -38,7 +39,7 @@ class QuoteHomeCard extends StatelessWidget {
       return Container(
         margin: DS.insets(l: 18, t: 22, r: 18),
         padding: DS.all(14),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.hero), boxShadow: DS.shadows(Ink3D.softShadow)),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: OwnerUi.radius, boxShadow: OwnerUi.shadow),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

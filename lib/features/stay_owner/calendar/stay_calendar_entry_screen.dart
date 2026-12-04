@@ -19,7 +19,6 @@ import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../stay_owner_deps.dart';
 import '../strings/stay_calendar_strings.dart';
-import '../widgets/stay_widgets.dart';
 import 'models/stay_calendar_models.dart';
 import 'stay_calendar_controller.dart';
 import 'stay_entry_rows.dart';
@@ -145,7 +144,7 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
       bar: bar,
       body: (context, inlineBar) => OwnerStateView<StayEntryView>(
               load: _load,
-              look: OwnerLook.stay,
+              look: OwnerLook.blue,
               words: const OwnerStateWords(),
               onRetry: _fetch,
               data: (context, v, stale) => RefreshIndicator(
@@ -177,80 +176,69 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
     final hasMoney = e.finalAmount != null || e.receivedSoFar != null || e.paidInFull;
     final balance = MoneyNoteMath.balance(money);
     final chip = e.chip;
-    final top = Container(
-      margin: DS.insets(l: 18, t: 16, r: 18),
-      padding: DS.insets(l: 14, t: 14, r: 14, b: 6),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(34), boxShadow: DS.shadows(ShadowTokens.elev1)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final top = _card([
+      Row(
         children: [
-          Row(
-            children: [
-              ExcludeSemantics(child: Art3D(asset: e.isAuto ? ListingArt.calendar : ListingArt.memo, size: 44)),
-              Gap.h(12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(StayCalendarStrings.rangeDash(from, to), style: Ink3D.text(22, FontWeight.w800, Ink3D.title, letterSpacing: 0)),
-                    Text('${StayEntryText.label(e)} · ${StayCalendarStrings.nights(nights)}', style: Ink3D.text(11.5, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Gap.v(8),
-          Wrap(spacing: DS.gh(6), runSpacing: DS.gv(4), children: [
-            StayKindChip.of(e),
-            if (e.isAuto && !e.cancelled) const StayKindChip(label: StayCalendarStrings.confirmed, kind: StayTileKind.own),
-            if (e.cancelled) StayKindChip.cancelled,
-            if (!e.isAuto) StaySoftChip(label: StayCalendarStrings.deletesOn(deletesOn), bg: StayLook.rowLine, fg: Ink3D.sub),
-          ]),
-          Gap.v(6),
-          if (e.isAuto) ...[
-            if (!e.cancelled) ...[
-              StayKv(label: StayCalendarStrings.checkIn, value: StayCalendarStrings.weekdayDate(from)),
-              StayKv(label: StayCalendarStrings.checkOut, value: StayCalendarStrings.weekdayDate(to)),
-            ],
-            if (e.guests != null) StayKv(label: StayCalendarStrings.guests, value: StayCalendarStrings.guestsCount(e.guests ?? 0)),
-            if (room != null && room.isNotEmpty) StayKv(label: StayCalendarStrings.room, value: room),
-            if (e.guests == null && e.roomNames == null && (e.detail ?? '').isNotEmpty) StayKv(label: StayCalendarStrings.detail, value: e.detail ?? ''),
-            if (e.listedTotal != null) StayKv(label: StayCalendarStrings.listedWhenAsked, value: Money.exact(e.listedTotal ?? 0)),
-            if (e.cancelled && e.cancelledBy != null && e.cancelledOn != null)
-              StayKv(label: StayCalendarStrings.cancelled, value: StayCalendarStrings.cancelledBy(e.cancelledBy ?? '', e.cancelledOn ?? from)),
-          ] else ...[
-            StayKv(label: StayCalendarStrings.from, value: StayCalendarStrings.weekdayDate(from)),
-            StayKv(label: StayCalendarStrings.to, value: StayCalendarStrings.weekdayDate(to)),
-            if ((e.note ?? '').isNotEmpty) StayKv(label: StayCalendarStrings.note, value: e.note ?? ''),
-          ],
-          Padding(
-            padding: DS.insets(t: 12, b: 8),
-            child: Row(children: [
-              Expanded(child: Text(StayCalendarStrings.moneyNotes, style: Ink3D.text(12.5, FontWeight.w800, Ink3D.title, letterSpacing: 0))),
-              StaySoftChip(label: StayCalendarStrings.onlyYouSee, bg: StayLook.tealSoft, fg: StayLook.tealDeep.text),
-            ]),
-          ),
-          Container(
-            padding: DS.sym(h: 12, v: 2),
-            margin: DS.insets(b: 10),
-            decoration: BoxDecoration(color: DesignColors.surfaceAlt, borderRadius: DS.circular(12)),
-            child: Column(children: [
-              StayKv(label: StayCalendarStrings.finalAmount, value: e.finalAmount == null ? StayCalendarStrings.dash : Money.exact(e.finalAmount ?? 0), divider: false),
-              StayKv(label: StayCalendarStrings.receivedSoFar, value: hasMoney ? Money.exact(MoneyNoteMath.received(money)) : StayCalendarStrings.dash),
-              StayKv(label: StayCalendarStrings.balanceToCollect, value: balance == null || e.cancelled ? StayCalendarStrings.dash : Money.exact(balance)),
-              StayKv(
-                label: StayCalendarStrings.status,
-                value: '',
-                trailing: BalanceChip.textOf(chip, e.chipAmount) == null ? Text(StayCalendarStrings.dash, style: Ink3D.text(12, FontWeight.w700, Ink3D.title)) : BalanceChip(chip: chip, amount: e.chipAmount),
-              ),
-            ]),
+          ExcludeSemantics(child: Art3D(asset: e.isAuto ? ListingArt.calendar : ListingArt.memo, size: 44)),
+          Gap.h(12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(StayCalendarStrings.rangeDash(from, to), style: Ink3D.text(22, FontWeight.w800, Ink3D.title, letterSpacing: 0)),
+                Text('${StayEntryText.label(e)} · ${StayCalendarStrings.nights(nights)}', style: Ink3D.text(11.5, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+              ],
+            ),
           ),
         ],
       ),
-    );
+      Gap.v(8),
+      Wrap(spacing: DS.gh(12), runSpacing: DS.gv(4), children: [
+        StayKindChip.of(e),
+        if (e.isAuto && !e.cancelled) const StayTag(label: StayCalendarStrings.confirmed, color: StayCalInk.paid),
+        if (e.cancelled) StayKindChip.cancelled,
+        if (!e.isAuto) StayTag(label: StayCalendarStrings.deletesOn(deletesOn), color: StayCalInk.blocked),
+      ]),
+      Gap.v(8),
+      if (e.isAuto) ...[
+        if (!e.cancelled) ...[
+          StayKv(label: StayCalendarStrings.checkIn, value: StayCalendarStrings.weekdayDate(from)),
+          StayKv(label: StayCalendarStrings.checkOut, value: StayCalendarStrings.weekdayDate(to)),
+        ],
+        if (e.guests != null) StayKv(label: StayCalendarStrings.guests, value: StayCalendarStrings.guestsCount(e.guests ?? 0)),
+        if (room != null && room.isNotEmpty) StayKv(label: StayCalendarStrings.room, value: room),
+        if (e.guests == null && e.roomNames == null && (e.detail ?? '').isNotEmpty) StayKv(label: StayCalendarStrings.detail, value: e.detail ?? ''),
+        if (e.listedTotal != null) StayKv(label: StayCalendarStrings.listedWhenAsked, value: Money.exact(e.listedTotal ?? 0)),
+        if (e.cancelled && e.cancelledBy != null && e.cancelledOn != null)
+          StayKv(label: StayCalendarStrings.cancelled, value: StayCalendarStrings.cancelledBy(e.cancelledBy ?? '', e.cancelledOn ?? from)),
+      ] else ...[
+        StayKv(label: StayCalendarStrings.from, value: StayCalendarStrings.weekdayDate(from)),
+        StayKv(label: StayCalendarStrings.to, value: StayCalendarStrings.weekdayDate(to)),
+        if ((e.note ?? '').isNotEmpty) StayKv(label: StayCalendarStrings.note, value: e.note ?? ''),
+      ],
+    ]);
+    final notes = _card([
+      Padding(
+        padding: DS.insets(t: 4, b: 8),
+        child: Row(children: [
+          Expanded(child: Text(StayCalendarStrings.moneyNotes, style: Ink3D.text(12.5, FontWeight.w800, Ink3D.title, letterSpacing: 0))),
+          Gap.h(8),
+          Text(StayCalendarStrings.onlyYouSee, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+        ]),
+      ),
+      StayKv(label: StayCalendarStrings.finalAmount, value: e.finalAmount == null ? StayCalendarStrings.dash : Money.exact(e.finalAmount ?? 0)),
+      StayKv(label: StayCalendarStrings.receivedSoFar, value: hasMoney ? Money.exact(MoneyNoteMath.received(money)) : StayCalendarStrings.dash),
+      StayKv(label: StayCalendarStrings.balanceToCollect, value: balance == null || e.cancelled ? StayCalendarStrings.dash : Money.exact(balance)),
+      StayKv(
+        label: StayCalendarStrings.status,
+        value: '',
+        trailing: BalanceChip.textOf(chip, e.chipAmount) == null ? Text(StayCalendarStrings.dash, style: Ink3D.text(12, FontWeight.w700, Ink3D.title)) : StayMoneyTag(chip: chip, amount: e.chipAmount),
+      ),
+    ], top: 12);
     final kept = e.cancelled && e.received > 0;
     return [
       top,
+      notes,
       if (e.isAuto)
         StayNote(
           art: ListingArt.pushpin,
@@ -258,12 +246,15 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
         )
       else
         const StaySmallLine(text: StayCalendarStrings.manualPrivacy),
-      StaySmallLine(
-        art: ListingArt.alarmClock,
-        text: e.cancelled ? StayCalendarStrings.removedOn(deletesOn) : StayCalendarStrings.removed90,
-      ),
+      StaySmallLine(text: e.cancelled ? StayCalendarStrings.removedOn(deletesOn) : StayCalendarStrings.removed90),
     ];
   }
+
+  Widget _card(List<Widget> children, {double top = 8}) => PlainCard(
+        margin: DS.insets(l: 18, t: top, r: 18),
+        padding: DS.insets(l: 16, t: 14, r: 16, b: 8),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
 
   Widget _entryBar(CalendarEntry e) {
     if (e.isAuto) {
@@ -305,7 +296,7 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
   Future<void> _editAmounts(CalendarEntry e) async {
     final saved = await EditAmountsSheet.show(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       words: const EditAmountsWords(title: StayCalendarStrings.editAmounts, finalHint: StayCalendarStrings.wholeStay, save: StayCalendarStrings.save),
       initial: e.money,
       save: (n) => c.saveMoney(e, finalAmount: n.finalAmount, receivedSoFar: n.receivedSoFar, paidInFull: n.paidInFull),
@@ -320,7 +311,7 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
       confirm: StayCalendarStrings.delete,
       cancel: StayCalendarStrings.cancel,
       destructive: true,
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
     );
     if (!ok || !mounted) return;
     final r = await c.delete(e.id);
@@ -337,41 +328,33 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
     final to = b.dateTo ?? from;
     final nights = OwnerDates.daysBetween(from, to) + 1;
     return [
-      Container(
-        margin: DS.insets(l: 18, t: 16, r: 18),
-        padding: DS.insets(l: 14, t: 14, r: 14, b: 6),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(34), boxShadow: DS.shadows(ShadowTokens.elev1)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
-              ExcludeSemantics(child: Art3D(asset: ListingArt.locked, size: 40)),
-              Gap.h(12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(StayCalendarStrings.rangeDash(from, to), style: Ink3D.text(22, FontWeight.w800, Ink3D.title, letterSpacing: 0)),
-                  Text(StayCalendarStrings.nights(nights), style: Ink3D.text(11.5, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                ]),
-              ),
+      _card([
+        Row(children: [
+          ExcludeSemantics(child: Art3D(asset: ListingArt.locked, size: 40)),
+          Gap.h(12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(StayCalendarStrings.rangeDash(from, to), style: Ink3D.text(22, FontWeight.w800, Ink3D.title, letterSpacing: 0)),
+              Text(StayCalendarStrings.nights(nights), style: Ink3D.text(11.5, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
             ]),
-            Gap.v(8),
-            const Align(alignment: Alignment.centerLeft, child: StayKindChip.blocked),
-            Gap.v(6),
-            if ((b.reason ?? '').isNotEmpty) StayKv(label: StayCalendarStrings.reason, value: b.reason ?? ''),
-            if (_ended(b.dateTo))
-              const StayKv(label: StayCalendarStrings.status, value: StayCalendarStrings.blockEnded)
-            else
-              const StayKv(label: StayCalendarStrings.guestsSee, value: StayCalendarStrings.fullOnYourDates),
-            if (meter != null)
-              StayKv(
-                label: PlanGate.canUpgrade ? StayCalendarStrings.blocksOnFree : StayCalendarStrings.blocksMeter,
-                value: StayCalendarStrings.meterCount(meter.used, meter.limit),
-              ),
-          ],
-        ),
-      ),
+          ),
+        ]),
+        Gap.v(8),
+        const Align(alignment: Alignment.centerLeft, child: StayKindChip.blocked),
+        Gap.v(8),
+        if ((b.reason ?? '').isNotEmpty) StayKv(label: StayCalendarStrings.reason, value: b.reason ?? ''),
+        if (_ended(b.dateTo))
+          const StayKv(label: StayCalendarStrings.status, value: StayCalendarStrings.blockEnded)
+        else
+          const StayKv(label: StayCalendarStrings.guestsSee, value: StayCalendarStrings.fullOnYourDates),
+        if (meter != null)
+          StayKv(
+            label: PlanGate.canUpgrade ? StayCalendarStrings.blocksOnFree : StayCalendarStrings.blocksMeter,
+            value: StayCalendarStrings.meterCount(meter.used, meter.limit),
+          ),
+      ]),
       const StayNote(text: StayCalendarStrings.blockDetailNote),
-      const StaySmallLine(art: ListingArt.alarmClock, text: StayCalendarStrings.blockRemoved90),
+      const StaySmallLine(text: StayCalendarStrings.blockRemoved90),
     ];
   }
 
@@ -390,7 +373,7 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
             confirm: StayCalendarStrings.remove,
             cancel: StayCalendarStrings.cancel,
             destructive: true,
-            tone: ListingTone.forest,
+            tone: ListingTone.indigo,
           );
           if (!ok || !mounted) return;
           final r = await c.removeBlock(b.id);

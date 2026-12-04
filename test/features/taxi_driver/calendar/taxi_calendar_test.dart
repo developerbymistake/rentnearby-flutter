@@ -223,6 +223,18 @@ void main() {
       expect(find.text('APP CARDS'), findsOneWidget);
     });
 
+    testWidgets('no trips this month keeps the heading; one From the app heading', (tester) async {
+      final c = calSetUp(CalFake(months: {'2026-11': monthJson(entries: const [])}));
+      TaxiDriverDeps.appBookings = () => const Text('APP CARDS');
+      await pumpPhone(tester, TaxiBookingsTab(root: true, controller: c));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text('No trips this month yet.'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Trips this month'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('APP CARDS'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.text('From the app'), findsOneWidget);
+      expect(find.text('All confirmed trips · last 90 days'), findsOneWidget);
+    });
+
     testWidgets('owned controller is released on dispose', (tester) async {
       // The owned controller runs on the real clock: serve the month it opens, else the read retries on a timer.
       final now = DateTime.now();
@@ -559,6 +571,7 @@ void main() {
       expect(find.text('Balance due (4)'), findsOneWidget);
       expect(find.text('₹2,200 to collect'), findsOneWidget);
       expect(find.text('25 Nov · Added by you'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('9'), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('9'), findsOneWidget);
     });
 
@@ -602,6 +615,8 @@ void main() {
       await settle(tester);
       expect(fake.count('PUT /taxis/me/calendar/entries/m25/money'), 1);
       await tester.scrollUntilVisible(find.text('Show 3 more paid trips'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text('Show 3 more paid trips'));
+      await settle(tester);
       await tester.tap(find.text('Show 3 more paid trips'));
       await settle(tester);
       expect(find.text('Show 3 more paid trips'), findsNothing);
@@ -673,8 +688,9 @@ void main() {
     testWidgets('empty and loading states', (tester) async {
       calSetUp(CalFake());
       await pumpPhone(tester, card(const OwnerUpcoming()));
-      expect(find.text('Upcoming bookings'), findsNothing);
-      expect(find.text('See all ›'), findsNothing);
+      expect(find.text('Upcoming bookings'), findsOneWidget);
+      expect(find.text('See all ›'), findsOneWidget);
+      expect(find.text('No upcoming bookings yet.'), findsOneWidget);
       await pumpPhone(tester, const Scaffold(body: SingleChildScrollView(child: TaxiUpcomingCardView(load: OwnerLoadLoading()))));
       expect(find.text('Upcoming bookings'), findsOneWidget);
     });

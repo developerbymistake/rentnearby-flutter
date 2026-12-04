@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
+import '../design/design.dart';
 import '../design/extra/chat_kit.dart';
 import '../design/extra/ext_notifications.dart';
+import '../features/owner_core/ui/owner_ui.dart';
 import '../services/notification_service.dart';
 
 class NotificationOffBanner extends StatefulWidget {
-  const NotificationOffBanner({super.key, this.isDenied, this.openSettings, this.body = enquiriesBody});
+  const NotificationOffBanner({super.key, this.isDenied, this.openSettings, this.body = enquiriesBody, this.owner = false});
 
   final Future<bool> Function()? isDenied;
   final Future<void> Function()? openSettings;
   final String body;
+
+  /// The owner tabs' white card with a full-width blue button.
+  final bool owner;
 
   static const String title = 'Turn on notifications';
   static const String enquiriesBody = 'You will miss new enquiries until notifications are on.';
@@ -65,6 +70,7 @@ class _NotificationOffBannerState extends State<NotificationOffBanner> with Widg
   @override
   Widget build(BuildContext context) {
     if (!_denied) return const SizedBox.shrink();
+    if (widget.owner) return _ownerCard();
     return NotificationBannerCard3D(
       art: NotificationLook.bell,
       title: NotificationOffBanner.title,
@@ -73,4 +79,30 @@ class _NotificationOffBannerState extends State<NotificationOffBanner> with Widg
       onAction: _open,
     );
   }
+
+  Widget _ownerCard() => OwnerCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                ExcludeSemantics(child: Art3D(asset: NotificationLook.bell, size: 40)),
+                Gap.h(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(NotificationOffBanner.title, style: Ink3D.text(14.5, FontWeight.w700, Ink3D.title, height: 20 / 14.5)),
+                      Text(widget.body, style: Ink3D.text(12.5, FontWeight.w500, Ink3D.grey, height: 18 / 12.5)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Gap.v(10),
+            OwnerButton(label: NotificationOffBanner.action, full: true, onTap: _open),
+          ],
+        ),
+      );
 }

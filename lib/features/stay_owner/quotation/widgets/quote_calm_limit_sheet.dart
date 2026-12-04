@@ -7,7 +7,6 @@ import '../../../owner_core/plan/plan_card_state.dart';
 import '../../../owner_core/plan/plan_gate.dart';
 import '../../../owner_core/plan/plan_keys.dart';
 import '../../../owner_core/plan/plan_limit_sheet.dart';
-import '../../calendar/widgets/stay_calendar_widgets.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../data/quote_models.dart' show QuoteTime;
 import 'quote_line_card.dart';
@@ -50,10 +49,10 @@ class QuoteCalmLimitSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = resetsAt;
     return SheetFrame(
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
       title: StayQuoteStrings.allUsed(limit),
       subtitle: r == null ? StayQuoteStrings.calmBodyNoDate(limit) : StayQuoteStrings.calmBody(limit, QuoteTime.toIst(r)),
-      footer: PrimaryButton(label: StayQuoteStrings.ok, tone: StayCalKit.green, onPressed: () => Navigator.of(context).pop()),
+      footer: PrimaryButton(label: StayQuoteStrings.ok, onPressed: () => Navigator.of(context).pop()),
       child: Padding(
         padding: DS.insets(t: 10, b: 8),
         child: Text(StayQuoteStrings.calmNote, style: QuoteText.hint),

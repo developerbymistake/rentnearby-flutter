@@ -3,6 +3,7 @@ import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_journeys.dart';
 import '../../../../models/browse_item.dart';
 import '../../../../utils/contact_launcher.dart';
+import '../../guest/taxi_card.dart';
 import '../../guest/taxi_navigation.dart';
 import '../../taxi_option_sets.dart' show TaxiOptionSets;
 import '../models/taxi_ways_models.dart';
@@ -66,26 +67,64 @@ class JourneyDriverCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = driver;
-    return JourneyCard3D(
-      tone: tone ?? ListingTone.cA,
-      art: JourneyArt.forVehicle(d.vehicleTypeName, d.seats),
-      tag: tag,
-      title: d.driverName,
-      subtitle: [caption ?? vehicleLine(d), ?route],
-      pill: d.repliesInApp ? const JourneyPill3D(label: TaxiWaysStrings.repliesInApp) : null,
-      fare: fareText(d),
-      note: [?seatsNote],
-      noteLines: 0,
+    final line = Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0, height: 1.4);
+    final part = tag;
+    final path = route;
+    final seats = seatsNote;
+    final t = tone ?? ListingTone.indigo;
+    return TaxiLegFrame(
+      color: color ?? t.g1,
       picked: selected,
       onTap: onTap,
-      linkAbove: linkAbove,
-      cells: [
-        JourneyCell(label: TaxiWaysStrings.call, icon: Icons.call_rounded, onTap: () => call(d)),
-        if (onChange != null && otherCount > 0)
-          JourneyCell(label: TaxiWaysStrings.otherDrivers(otherCount), icon: Icons.swap_horiz_rounded, onTap: onChange)
-        else
-          null,
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              TaxiArtTile(url: d.displayPhotoUrl, art: JourneyArt.forVehicle(d.vehicleTypeName, d.seats)),
+              Gap.h(12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (part != null) Text(part.toUpperCase(), style: Ink3D.text(11, FontWeight.w700, Ink3D.grey, letterSpacing: 0.4)),
+                    Text(d.driverName, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                    Text(caption ?? vehicleLine(d), style: line),
+                    if (path != null) Text(path, style: line),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Container(height: DS.s(1), margin: EdgeInsets.symmetric(vertical: DS.gv(10)), color: Ink3D.line),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: DS.gh(8),
+            children: [
+              if (d.repliesInApp) const TaxiTag(TaxiWaysStrings.repliesInApp),
+              Text(fareText(d), style: Ink3D.text(18, FontWeight.w700, ListingTone.indigo.text, letterSpacing: 0)),
+            ],
+          ),
+          if (seats != null) Text(seats, style: line),
+          Gap.v(10),
+          Row(
+            children: [
+              Expanded(child: TaxiActionButton(action: CalmAction(kind: CalmActionKind.call, label: TaxiWaysStrings.call, onTap: () => call(d)))),
+              if (onChange != null && otherCount > 0) ...[
+                Gap.h(10),
+                Expanded(
+                  child: TaxiActionButton(
+                    action: CalmAction(kind: CalmActionKind.plain, label: TaxiWaysStrings.otherDrivers(otherCount), icon: Icons.swap_horiz_rounded, onTap: onChange),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

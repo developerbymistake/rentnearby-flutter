@@ -1,4 +1,5 @@
 import 'stay_page_header.dart';
+import 'stay_page_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
@@ -36,7 +37,7 @@ class StayRoomsScreen extends StatefulWidget {
 
 class _StayRoomsScreenState extends State<StayRoomsScreen> {
   final _ctrl = StaySetupController.ensure();
-  static final _tone = ListingTone.forest;
+  static final _tone = ListingTone.indigo;
   late final StayRoomsFormController _form;
   Worker? _planWorker;
   Worker? _stayWorker;
@@ -203,16 +204,16 @@ class _StayRoomsScreenState extends State<StayRoomsScreen> {
           ListenableBuilder(
             listenable: _form,
             builder: (context, _) => Scaffold(
-              backgroundColor: ListingPalette.forest.page,
-              body: Column(
+              backgroundColor: DesignColors.scaffold,
+              body: StayPageBg(child: Column(
                 children: [
                   _manage
                       ? Obx(() {
                           _ctrl.stay.value;
                           if (Get.isRegistered<PlanController>()) Get.find<PlanController>().myPlan.value;
-                          return StayPageHeader(title: StayGateStrings.roomsPage, subtitle: StayGateStrings.roomsUsed(_form.rooms.length, _form.max), onBack: _onBack, asset: SetupAssets.bed);
+                          return StayPageHeader(title: StayGateStrings.roomsPage, subtitle: StayGateStrings.roomsUsed(_form.rooms.length, _form.max), onBack: _onBack);
                         })
-                      : StayPageHeader(title: 'Rooms', subtitle: StaySetupStrings.roomsSubtitle, onBack: _onBack, asset: SetupAssets.bed),
+                      : StayPageHeader(title: 'Rooms', subtitle: StaySetupStrings.roomsSubtitle, onBack: _onBack),
                   Expanded(
                     child: ListView(
                       padding: EdgeInsets.only(bottom: DS.s(24)),
@@ -229,7 +230,7 @@ class _StayRoomsScreenState extends State<StayRoomsScreen> {
                     ),
                   ),
                 ],
-              ),
+              )),
               bottomNavigationBar: _manage && !_form.dirty && !_form.formOpen ? null : _footer(),
             ),
           ),
@@ -290,7 +291,7 @@ class _StayRoomsScreenState extends State<StayRoomsScreen> {
                 padding: DS.insets(l: 18, t: 10, r: 18),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: TextLink(label: StayPlanStrings.chooseWhatStays, tone: KitTone.stayOwner, onTap: () => Get.toNamed(AppRoutes.stayPlanVisible)),
+                  child: TextLink(label: StayPlanStrings.chooseWhatStays, tone: KitTone.brand, onTap: () => Get.toNamed(AppRoutes.stayPlanVisible)),
                 ),
               ),
           ],

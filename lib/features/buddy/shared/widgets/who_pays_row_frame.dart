@@ -29,16 +29,12 @@ class WhoPaysRowFrame extends StatelessWidget {
   final List<Widget> footerRight;
   final EdgeInsets? margin;
 
-  static BorderRadius get radius =>
-      DS.br(CardRadius.tile);
-
   @override
   Widget build(BuildContext context) {
     final hasFooter = footerLeft != null || footerRight.isNotEmpty;
-    return Container(
+    return PlainCard(
       margin: margin ?? DS.insets(l: 18, t: 12, r: 18),
-      padding: DS.sym(h: 16, v: 14),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: radius, boxShadow: BuddyLook.cardShadows(DS.size)),
+      padding: DS.sym(h: 14, v: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

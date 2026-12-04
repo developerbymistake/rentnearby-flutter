@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../design/design.dart';
 import '../../design/extra/ext_taxi_owner.dart';
 import '../app_toast.dart';
+import 'add_photo_sheet.dart';
 import 'app_photo_pick.dart';
 import 'photo_pick_strings.dart';
 import 'profile_photo_crop.dart';
@@ -14,24 +15,7 @@ import 'profile_photo_crop.dart';
 abstract final class ProfilePhotoPick {
   // Null = cancelled or rejected (the toast is already shown).
   static Future<File?> pick(BuildContext context, {PhotoCropShape shape = PhotoCropShape.profile}) async {
-    final tone = ListingTone.indigo;
-    final source = await Sheet3D.show<ImageSource>(
-      context,
-      builder: (sheetCtx) => Sheet3D(
-        tone: tone,
-        art: ListingArt.camera,
-        title: PhotoPickStrings.sheetTitle,
-        subtitle: PhotoPickStrings.sheetSubtitle,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetOptionCard(tone: tone, art: ListingArt.camera, title: PhotoPickStrings.cameraTitle, subtitle: PhotoPickStrings.cameraSubtitle, onTap: () => Navigator.pop(sheetCtx, ImageSource.camera)),
-            SheetOptionCard(tone: tone, art: ListingArt.sunrise, title: PhotoPickStrings.galleryTitle, subtitle: PhotoPickStrings.gallerySubtitle, onTap: () => Navigator.pop(sheetCtx, ImageSource.gallery)),
-            Gap.v(8),
-          ],
-        ),
-      ),
-    );
+    final source = await AddPhotoSheet.show(context);
     if (source == null) return null;
     if (source == ImageSource.camera) {
       final status = await Permission.camera.request();

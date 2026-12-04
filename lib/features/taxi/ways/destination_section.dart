@@ -110,7 +110,7 @@ class _AtDestinationSectionState extends State<AtDestinationSection> with Ticker
   Widget _title() => TitleRow3D(
         title: TaxiWaysStrings.atPlace(widget.cityName),
         subtitle: widget.hasWays ? TaxiWaysStrings.waysAbove : null,
-        tone: ListingTone.coral,
+        tone: ListingTone.indigo,
       );
 
   Widget _subHeading(String text, {String? caption}) => Padding(

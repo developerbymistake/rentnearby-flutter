@@ -121,7 +121,9 @@ void main() {
       expect(find.text('-'), findsNWidgets(2));
       for (final label in ['Hot water', 'Heater', 'Wi-Fi', 'Parking', 'Home food', 'Mountain view', 'Check-in', 'Pets', 'A quiet wooden cottage above the lake.']) {
         final d = _decoOf(t, find.text(label));
-        expect((d.gradient! as LinearGradient).colors, [DesignColors.surface, ListingPalette.forest.tint], reason: label);
+        // The about card is given no tone: it is the primary blue.
+        final tint = label.startsWith('A quiet') ? ListingPalette.indigo.tint : ListingPalette.forest.tint;
+        expect((d.gradient! as LinearGradient).colors, [DesignColors.surface, tint], reason: label);
       }
       expect(_decoOf(t, find.text('Hot water')).borderRadius, DS.circular(14));
       expect(_decoOf(t, find.text('Pets')).borderRadius, DS.circular(16));

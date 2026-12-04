@@ -178,7 +178,7 @@ class _OutingEditScreenState extends State<OutingEditScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FlowHeader(tone: tone, title: OutingStrings.editItem(p?.card.kind ?? OutingKind.plan)),
+                  FlowHeader(tone: tone, title: OutingStrings.editItem(p?.card.kind ?? OutingKind.plan), large: true),
                   Expanded(child: _body(p, tone)),
                   if (p != null)
                     PinnedFooter(

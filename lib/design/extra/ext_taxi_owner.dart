@@ -62,20 +62,15 @@ class TaxiRouteCard3D extends StatelessWidget {
   final bool noteOk;
 
   Widget _note(String text) {
-    final fg = noteOk ? Colors.white : TaxiOwnerLook.creamText;
+    final fg = noteOk ? TaxiOwnerLook.live : TaxiOwnerLook.review;
     return Padding(
       padding: EdgeInsets.only(top: DS.s(6)),
-      child: Container(
-        padding: DS.sym(h: 8, v: 3),
-        decoration: BoxDecoration(color: noteOk ? TaxiOwnerLook.soft : TaxiOwnerLook.cream, borderRadius: DS.br(CardRadius.pill)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(noteOk ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: DS.s(14), color: fg),
-            SizedBox(width: DS.s(4)),
-            Flexible(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w700, fg, letterSpacing: 0))),
-          ],
-        ),
+      child: Row(
+        children: [
+          Icon(noteOk ? Icons.check_rounded : Icons.error_outline_rounded, size: DS.s(15), color: fg),
+          SizedBox(width: DS.s(4)),
+          Flexible(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(11.5, FontWeight.w700, fg, letterSpacing: 0))),
+        ],
       ),
     );
   }
@@ -88,14 +83,14 @@ class TaxiRouteCard3D extends StatelessWidget {
           label: tip,
           exclude: true,
           child: SizedBox(
-            width: DS.s(44),
-            height: DS.s(44),
+            width: DS.s(48),
+            height: DS.s(48),
             child: Center(
               child: Container(
-                width: DS.s(38),
-                height: DS.s(38),
-                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(TaxiOwnerLook.btn)),
-                child: Icon(icon, size: DS.s(20), color: tone.button),
+                width: DS.s(42),
+                height: DS.s(42),
+                decoration: BoxDecoration(color: tone.tint, shape: BoxShape.circle),
+                child: Icon(icon, size: DS.s(20), color: tone.text),
               ),
             ),
           ),
@@ -103,54 +98,27 @@ class TaxiRouteCard3D extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < Form3D.narrow;
-    final artSize = narrow ? 80.0 : 96.0;
-    final left = narrow ? 92.0 : 114.0;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.s(30), DS.s(18), 0),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            constraints: BoxConstraints(minHeight: DS.s(104)),
-            padding: EdgeInsets.fromLTRB(DS.s(left), DS.s(14), DS.s(12), DS.s(14)),
-            decoration: BoxDecoration(borderRadius: DS.br(CardRadius.card), gradient: tone.gradient, boxShadow: tone.glow()),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => Container(
+        margin: EdgeInsets.fromLTRB(DS.s(18), DS.s(12), DS.s(18), 0),
+        padding: EdgeInsets.fromLTRB(DS.s(16), DS.s(10), DS.s(8), DS.s(14)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), boxShadow: DS.shadows(Ink3D.softShadow)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (tag.isNotEmpty) Text(tag.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w700, tone.text, letterSpacing: 0.7)),
+            Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (tag.isNotEmpty) ...[
-                            Text(tag.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w700, Colors.white, letterSpacing: 0.7)),
-                            SizedBox(height: DS.s(2)),
-                          ],
-                          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, Colors.white, height: 1.2)),
-                          SizedBox(height: DS.s(2)),
-                          FitLine3D(text: subtitle, style: Ink3D.text(12.5, FontWeight.w600, Colors.white, letterSpacing: 0), stretch: 1.6),
-                        ],
-                      ),
-                    ),
-                    _round(Icons.edit_rounded, 'Edit route', onEdit),
-                    _round(Icons.close_rounded, 'Remove route', onRemove),
-                  ],
-                ),
-                if (note case final n?) _note(n),
+                Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, height: 1.25, letterSpacing: 0))),
+                _round(Icons.edit_rounded, 'Edit route', onEdit),
+                _round(Icons.close_rounded, 'Remove route', onRemove),
               ],
             ),
-          ),
-          Positioned(left: DS.s(4), top: -DS.s(24), child: ExcludeSemantics(child: Art3D(asset: ListingArt.compass, size: artSize, halo: artSize - 2, haloColor: TaxiOwnerLook.soft, haloDy: 3))),
-        ],
-      ),
-    );
-  }
+            Text(subtitle, style: Ink3D.text(12.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+            if (note case final n?) _note(n),
+          ],
+        ),
+      );
 }
 
 class TaxiPlateTile extends StatelessWidget {
@@ -938,7 +906,7 @@ Future<bool?> showTaxiOwnerDialog(
     context,
     barrierDismissible: barrierDismissible,
     builder: (ctx) => Dialog3D(
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       art: art,
       title: title,
       body: body,

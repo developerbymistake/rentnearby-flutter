@@ -117,7 +117,7 @@ class _TemplateTimePopupState extends State<TemplateTimePopup>
         scale: Tween<double>(begin: 0.94, end: 1).animate(_fade),
         child: Dialog3D(
           tone: tone,
-          art: widget.art ?? (identical(tone, ListingTone.coral) ? ListingArt.taxi : (identical(tone, ListingTone.forest) ? ListingArt.stay : ListingArt.calendar)),
+          art: widget.art ?? (identical(widget.tone, KitTone.taxi) ? ListingArt.taxi : (identical(widget.tone, KitTone.stay) ? ListingArt.stay : ListingArt.calendar)),
           label: widget.label,
           title: '${_two(_hour12)}:${_two(_minute)} ${_pm ? 'PM' : 'AM'}',
           content: Column(

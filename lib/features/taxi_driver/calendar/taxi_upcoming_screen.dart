@@ -16,7 +16,9 @@ import '../../../utils/app_toast.dart';
 import '../home/taxi_driver_home_controller.dart';
 import '../strings/taxi_calendar_strings.dart';
 import '../strings/taxi_gate_strings_calendar.dart';
+import '../strings/taxi_home_strings.dart';
 import '../taxi_driver_deps.dart';
+import '../widgets/taxi_page.dart';
 import 'taxi_bookings_tab.dart';
 import 'taxi_calendar_controller.dart';
 import 'taxi_calendar_widgets.dart';
@@ -90,7 +92,7 @@ class _TaxiUpcomingScreenState extends State<TaxiUpcomingScreen> {
       cancel: TaxiCalendarStrings.keep,
       destructive: true,
       art: ListingArt.warning,
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
     );
     if (!ok || !mounted) return;
     final r = await _c.delete(e.id);
@@ -105,7 +107,8 @@ class _TaxiUpcomingScreenState extends State<TaxiUpcomingScreen> {
     final row = TaxiTripRow(
       entry: e,
       line: TaxiTripText.upcomingLine(e),
-      trailing: TaxiChip(entry: e),
+      flat: true,
+      chipInline: true,
       onTap: inactive ? null : () => TaxiDriverDeps.openEntry(e.id),
     );
     if (!inactive) return row;
@@ -121,19 +124,17 @@ class _TaxiUpcomingScreenState extends State<TaxiUpcomingScreen> {
   Widget build(BuildContext context) {
     final window = TaxiUpcomingWords.window();
     final end = _windowEnd;
-    return Scaffold(
-      backgroundColor: TaxiCal.page,
-      body: Column(
+    return TaxiPlainPage(
+      title: TaxiCalendarStrings.upcoming,
+      subtitle: end == null ? window : TaxiCalendarStrings.until(window, end),
+      trailing: TaxiCal.isPlus ? const TaxiPlusPill() : null,
+      child: Column(
         children: [
-          TaxiCalPageHeader(
-            title: TaxiCalendarStrings.upcoming,
-            subtitle: end == null ? window : TaxiCalendarStrings.until(window, end),
-            plusPill: true,
-          ),
           Expanded(
             child: TaxiPagedSections(
               saving: _c.saving,
               load: _load,
+              empty: const TaxiStateCircle(art: ListingArt.calendar, title: TaxiHomeStrings.noUpcoming),
               sectionLabel: TaxiCalendarStrings.sectionMonth,
               row: (context, e) => _row(e),
               footer: (context, hasMore) {

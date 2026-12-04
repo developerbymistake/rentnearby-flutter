@@ -8,7 +8,6 @@ import '../explore/home/destinations_store.dart';
 import '../explore/home/explore_home_controller.dart';
 import '../happening/happening_controller.dart';
 import '../social/social_session_hooks.dart';
-import '../taxi/journeys/journeys_controller.dart';
 import '../outings/controllers/my_outings_controller.dart';
 import 'enquiries/my_enquiry_count_controller.dart';
 
@@ -19,7 +18,6 @@ abstract final class TravellerSession {
     BuddyLive.reset();
     clearExplore();
     if (Get.isRegistered<MyOutingsController>()) Get.delete<MyOutingsController>(force: true);
-    if (Get.isRegistered<JourneysController>()) Get.delete<JourneysController>(force: true);
     if (Get.isRegistered<MyEnquiryCountController>()) Get.delete<MyEnquiryCountController>(force: true);
     SocialSessionHooks.onLogout();
   }

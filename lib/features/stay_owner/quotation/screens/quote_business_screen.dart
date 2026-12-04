@@ -13,6 +13,7 @@ import '../../../owner_core/look/owner_look.dart';
 import '../../../owner_core/sheets/owner_confirm.dart';
 import '../../../stay/enquiries/stay_enquiry_format.dart';
 import '../../../stay/setup/stay_page_header.dart';
+import '../../calendar/widgets/stay_calendar_widgets.dart';
 import '../../strings/stay_quote_setup_strings.dart';
 import '../../widgets/stay_widgets.dart';
 import '../controllers/quote_hub_controller.dart';
@@ -43,7 +44,7 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
   late final bool _firstRun = OwnerArgs.flag(widget.args, 'firstRun');
   String _initial = '';
 
-  ListingTone get _tone => OwnerLook.stay.tone;
+  ListingTone get _tone => OwnerLook.blue.tone;
 
   @override
   void initState() {
@@ -117,11 +118,12 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: ListingPalette.forest.page,
-        body: KeyboardShield(
+        backgroundColor: DesignColors.scaffold,
+        body: StayPageGround(
+          child: KeyboardShield(
           child: Column(
             children: [
-              StayPageHeader(title: QuoteSetupStrings.title, subtitle: QuoteSetupStrings.subtitle, onBack: _back, asset: ''),
+              StayCalHeader(title: QuoteSetupStrings.title, subtitle: QuoteSetupStrings.subtitle, onBack: _back),
               Expanded(
                 child: Obx(() {
                   final h = _hub.hub.value;
@@ -145,6 +147,7 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
               ),
             ],
           ),
+          ),
         ),
         bottomNavigationBar: KeyboardDock(
           safeArea: false,
@@ -162,22 +165,17 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
     );
   }
 
-  Widget _card({required List<Widget> children}) => Padding(
-        padding: DS.insets(l: 18, t: 14, r: 18),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: DS.br(CardRadius.card), boxShadow: DS.shadows(Ink3D.softShadow)),
-          child: Padding(
-            padding: DS.insets(l: 14, t: 12, r: 14, b: 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-          ),
-        ),
+  Widget _card({required List<Widget> children}) => PlainCard(
+        margin: DS.insets(l: 18, t: 12, r: 18),
+        padding: DS.insets(l: 14, t: 12, r: 14, b: 14),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
 
-  Widget _head(String title, {bool optional = true}) => Row(
+  Widget _head(String title) => Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Flexible(child: FieldLabel(title, first: true)),
-          if (optional) Padding(padding: DS.insets(b: 7), child: Text(QuoteSetupStrings.optional, style: FieldMessage.helperStyle)),
+          Expanded(child: FieldLabel(title, first: true)),
+          Padding(padding: DS.insets(b: 7), child: Text(QuoteSetupStrings.optional, style: FieldMessage.helperStyle)),
         ],
       );
 
@@ -194,7 +192,7 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
             Container(
               width: DS.s(52),
               height: DS.s(52),
-              decoration: BoxDecoration(color: StayLook.lockedRow, borderRadius: DS.circular(12)),
+              decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(14)),
               clipBehavior: Clip.antiAlias,
               child: path == null
                   ? null
@@ -216,7 +214,7 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
               children: [
                 SecondaryButton(
                   label: has ? QuoteSetupStrings.change : QuoteSetupStrings.add,
-                  tone: OwnerLook.stay.kit,
+                  tone: OwnerLook.blue.kit,
                   compact: true,
                   expand: false,
                   onPressed: busy || _images.busy.value != null ? null : () => _images.change(context, kind),
@@ -244,28 +242,20 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
         value: h.stay.name,
         enabled: false,
         onTap: null,
-        trailing: Icon(Icons.lock_outline_rounded, size: DS.s(18), color: Ink3D.grey),
+        trailing: ExcludeSemantics(child: Art3D(asset: ListingArt.locked, size: 22)),
       ),
       Padding(
         padding: DS.insets(l: 8, t: 5, r: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: Text(QuoteSetupStrings.nameLocked, style: FieldMessage.helperStyle)),
-            Gap.h(10),
-            Semantics(
-              button: true,
-              child: InkWell(
-                onTap: pending != null ? null : () => QuoteNameChangeSheet.show(context, _form, h.stay.name),
-                child: Text(QuoteSetupStrings.requestChange, style: FieldMessage.helperStyle.copyWith(color: pending != null ? Ink3D.hint : _tone.text)),
-              ),
-            ),
-          ],
-        ),
+        child: Text(QuoteSetupStrings.nameLocked, style: FieldMessage.helperStyle),
       ),
       if (pending != null) FieldMessage(helper: QuoteSetupStrings.namePending(pending), accent: StayLook.amberText),
       if (pending == null && result != null)
         FieldMessage(helper: result == 'Approved' ? QuoteSetupStrings.nameApproved : QuoteSetupStrings.nameRejected, accent: result == 'Approved' ? StayLook.greenText : StayLook.redText),
+      Gap.v(8),
+      StayLineButton(
+        label: QuoteSetupStrings.requestChange,
+        onTap: pending != null ? null : () => QuoteNameChangeSheet.show(context, _form, h.stay.name),
+      ),
       Obx(() => PillField(
             tone: _tone,
             label: QuoteSetupStrings.slogan,
@@ -286,42 +276,32 @@ class _QuoteBusinessScreenState extends State<QuoteBusinessScreen> {
             inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(QuoteProfileRules.addressMax)],
             firstLabel: false,
           )),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Obx(() => PillField(
-                  tone: _tone,
-                  label: QuoteSetupStrings.phone,
-                  controller: _form.phone,
-                  errorText: _form.errors['phone'],
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()-]')), LengthLimitingTextInputFormatter(QuoteProfileRules.phoneMax)],
-                  firstLabel: false,
-                )),
-          ),
-          Gap.h(10),
-          Expanded(
-            child: Obx(() => PillField(
-                  tone: _tone,
-                  label: QuoteSetupStrings.email,
-                  hint: QuoteSetupStrings.optional,
-                  controller: _form.email,
-                  errorText: _form.errors['email'],
-                  keyboardType: TextInputType.emailAddress,
-                  autocorrect: false,
-                  inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s')), LengthLimitingTextInputFormatter(QuoteProfileRules.emailMax)],
-                  firstLabel: false,
-                )),
-          ),
-        ],
-      ),
+      Obx(() => PillField(
+            tone: _tone,
+            label: QuoteSetupStrings.phone,
+            controller: _form.phone,
+            errorText: _form.errors['phone'],
+            keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()-]')), LengthLimitingTextInputFormatter(QuoteProfileRules.phoneMax)],
+            firstLabel: false,
+          )),
+      Obx(() => PillField(
+            tone: _tone,
+            label: QuoteSetupStrings.email,
+            hint: QuoteSetupStrings.optional,
+            controller: _form.email,
+            errorText: _form.errors['email'],
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s')), LengthLimitingTextInputFormatter(QuoteProfileRules.emailMax)],
+            firstLabel: false,
+          )),
     ]);
   }
 
   Widget _termsRow(QuoteHub h) {
     final at = h.terms.acceptedAt;
-    return QuotePlainRowsCard(rows: [
+    return QuotePlainRowsCard(margin: DS.insets(l: 18, t: 12, r: 18), radius: DS.circular(PlainCard.radius), rows: [
       QuotePlainRow(
         title: QuoteSetupStrings.termsRow,
         sub: at == null ? null : QuoteSetupStrings.agreedOn(QuoteTermsSheet.dateText(at)),

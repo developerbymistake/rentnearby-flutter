@@ -250,7 +250,7 @@ class StayEntryFormState extends State<StayEntryForm> {
       first: first,
       last: last,
       label: isFrom ? StayCalendarStrings.from : StayCalendarStrings.to,
-      tone: StayCalKit.green,
+      tone: StayCalKit.blue,
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -339,7 +339,7 @@ class StayEntryFormState extends State<StayEntryForm> {
         body: q > 0 ? '${StayCalendarStrings.staysConfirmed} ${StayCalendarStrings.openEnquiriesFor(q)}' : StayCalendarStrings.staysConfirmed,
         confirm: StayCalendarStrings.blockAnyway,
         cancel: StayCalendarStrings.back,
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         art: ListingArt.warning,
       );
       if (go && mounted) await _saveBlock(confirm: true);
@@ -417,24 +417,31 @@ class StayEntryFormState extends State<StayEntryForm> {
         if (!didPop) _close();
       },
       child: SheetFrame(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         title: _title,
         subtitle: _sub,
         size: SheetSize.form,
         footer: SingleFlightButton(
           onPressed: canSave ? save : null,
-          builder: (ctx, onPressed, busy) => PrimaryButton(label: _saveLabel, tone: StayCalKit.green, loading: busy, onPressed: onPressed),
+          builder: (ctx, onPressed, busy) => PrimaryButton(label: _saveLabel, tone: StayCalKit.blue, loading: busy, onPressed: onPressed),
         ),
         child: blockMode ? _blockBody() : _bookingBody(),
       ),
     );
   }
 
-  Widget _label(String text, {String? right}) => Padding(
+  Widget _label(String text, {String? right, bool mandatory = false}) => Padding(
         padding: DS.insets(t: 10, b: 6),
         child: Row(
           children: [
-            Expanded(child: Text(text, style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(child: Text(text, style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+                  if (mandatory) ...[Gap.h(3), Text('*', style: Ink3D.text(11.5, FontWeight.w700, DesignColors.error, letterSpacing: 0))],
+                ],
+              ),
+            ),
             if (right != null) Text(right, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
           ],
         ),
@@ -462,57 +469,59 @@ class StayEntryFormState extends State<StayEntryForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _label(StayCalendarStrings.nameLabel, right: StayCalendarStrings.required),
-        Semantics(
-          label: '${StayCalendarStrings.nameLabel}, ${StayCalendarStrings.required.toLowerCase()}',
-          child: PillField(
-            tone: ListingTone.forest,
-            controller: label,
-            maxLength: StayEntryRules.labelMax,
-            counterText: '',
-            inputFormatters: noEmojiInputFormatters,
-            errorText: nameError,
-            textCapitalization: TextCapitalization.sentences,
-          ),
-        ),
-        _dates(),
-        if (info != null)
-          Padding(
-            padding: DS.insets(t: 6),
-            child: Row(
-              children: [
-                ExcludeSemantics(child: Art3D(asset: ListingArt.bulb, size: 14)),
-                Gap.h(6),
-                Expanded(child: Text(info, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.sub, letterSpacing: 0))),
-              ],
+        _SheetCard(children: [
+          _label(StayCalendarStrings.nameLabel, right: StayCalendarStrings.required, mandatory: true),
+          Semantics(
+            label: '${StayCalendarStrings.nameLabel}, ${StayCalendarStrings.required.toLowerCase()}',
+            child: PillField(
+              tone: ListingTone.indigo,
+              controller: label,
+              maxLength: StayEntryRules.labelMax,
+              counterText: '',
+              inputFormatters: noEmojiInputFormatters,
+              errorText: nameError,
+              textCapitalization: TextCapitalization.sentences,
             ),
           ),
-        Gap.v(12),
-        MoneyNotesFields(controller: money, look: OwnerLook.stay, finalHint: StayCalendarStrings.wholeStay),
-        _label(StayCalendarStrings.note, right: StayCalendarStrings.optional),
-        PillField(
-          tone: ListingTone.forest,
-          controller: note,
-          maxLength: StayEntryRules.noteMax,
-          counterText: '',
-          inputFormatters: noEmojiInputFormatters,
-          errorText: notePhone ? StayCalendarStrings.noPhone : null,
-          textCapitalization: TextCapitalization.sentences,
-        ),
-        if (widget.entry == null) ...[
-          Gap.v(10),
-          ToggleRow(
-            tone: ListingTone.forest,
-            label: StayCalendarStrings.blockToggle,
-            sublabel: StayCalendarStrings.blockToggleSub,
-            value: false,
-            filled: true,
-            onChanged: _toggleBlock,
+          _dates(),
+          if (info != null)
+            Padding(
+              padding: DS.insets(t: 6),
+              child: Row(
+                children: [
+                  ExcludeSemantics(child: Art3D(asset: ListingArt.bulb, size: 14)),
+                  Gap.h(6),
+                  Expanded(child: Text(info, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.sub, letterSpacing: 0))),
+                ],
+              ),
+            ),
+        ]),
+        _SheetCard(children: [MoneyNotesFields(controller: money, look: OwnerLook.blue, finalHint: StayCalendarStrings.wholeStay)]),
+        _SheetCard(children: [
+          _label(StayCalendarStrings.note, right: StayCalendarStrings.optional),
+          PillField(
+            tone: ListingTone.indigo,
+            controller: note,
+            maxLength: StayEntryRules.noteMax,
+            counterText: '',
+            inputFormatters: noEmojiInputFormatters,
+            errorText: notePhone ? StayCalendarStrings.noPhone : null,
+            textCapitalization: TextCapitalization.sentences,
           ),
-        ],
-        Gap.v(10),
+          if (widget.entry == null) ...[
+            Gap.v(10),
+            ToggleRow(
+              tone: ListingTone.indigo,
+              label: StayCalendarStrings.blockToggle,
+              sublabel: StayCalendarStrings.blockToggleSub,
+              value: false,
+              filled: true,
+              onChanged: _toggleBlock,
+            ),
+          ],
+        ]),
         StayPrivacyBox(text: StayCalendarStrings.privacyLine),
-        if (entries != null) _meterLine(StayCalendarStrings.bookingsYouAdded, entries, PlanGate.paymentOn ? null : StayCalendarStrings.bookingsAddedOff(entries.used)),
+        if (entries != null) _meterCard(StayCalendarStrings.bookingsYouAdded, entries, PlanGate.paymentOn ? null : StayCalendarStrings.bookingsAddedOff(entries.used)),
         Padding(
           padding: DS.insets(t: 8),
           child: Row(children: [
@@ -527,17 +536,39 @@ class StayEntryFormState extends State<StayEntryForm> {
     );
   }
 
-  Widget _meterLine(String label, Meter m, String? offText) => Padding(
-        padding: DS.insets(t: 12),
-        child: Row(
-          children: [
-            Expanded(child: Text(offText ?? label, style: Ink3D.text(11, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
-            if (offText == null)
-              Text(PlanGate.canUpgrade ? StayCalendarStrings.onFree(m.used, m.limit) : StayCalendarStrings.meterCount(m.used, m.limit),
-                  style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+  Widget _meterCard(String label, Meter m, String? offText) {
+    final part = m.limit <= 0 ? 0.0 : (m.used / m.limit).clamp(0.0, 1.0).toDouble();
+    return Padding(
+      padding: DS.insets(t: 10),
+      child: _SheetCard(
+        bottom: 0,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(offText ?? label, style: Ink3D.text(11, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+              if (offText == null)
+                Text(PlanGate.canUpgrade ? StayCalendarStrings.onFree(m.used, m.limit) : StayCalendarStrings.meterCount(m.used, m.limit),
+                    style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
+            ],
+          ),
+          if (offText == null) ...[
+            Gap.v(8),
+            ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: DS.circular(4),
+                child: Container(
+                  height: DS.s(8),
+                  color: StayLook.rowLine,
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(widthFactor: part, heightFactor: 1, child: const ColoredBox(color: DesignColors.brandRoyal)),
+                ),
+              ),
+            ),
           ],
-        ),
-      );
+        ],
+      ),
+    );
+  }
 
   Widget _blockBody() {
     final red = blockError != StayBlockError.none && !datesChangedSinceError;
@@ -546,55 +577,59 @@ class StayEntryFormState extends State<StayEntryForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _label(StayCalendarStrings.reason, right: editMode ? StayCalendarStrings.reasonHintPrivate : StayCalendarStrings.reasonHintCreate),
-        PillField(
-          tone: ListingTone.forest,
-          controller: label,
-          maxLength: StayEntryRules.labelMax,
-          counterText: '',
-          inputFormatters: noEmojiInputFormatters,
-          errorText: labelPhone ? StayCalendarStrings.noPhone : null,
-        ),
-        _dates(red: red),
-        if (red) ...[
-          Gap.v(10),
-          if (blockError == StayBlockError.overlap) StayRedBox(text: StayCalendarStrings.blockOverlap),
-          Padding(
-            padding: DS.insets(t: 8),
-            child: Text(StayCalendarStrings.blockRule, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, height: 1.4, letterSpacing: 0)),
+        _SheetCard(children: [
+          _label(StayCalendarStrings.reason, right: editMode ? StayCalendarStrings.reasonHintPrivate : StayCalendarStrings.reasonHintCreate),
+          PillField(
+            tone: ListingTone.indigo,
+            controller: label,
+            maxLength: StayEntryRules.labelMax,
+            counterText: '',
+            inputFormatters: noEmojiInputFormatters,
+            errorText: labelPhone ? StayCalendarStrings.noPhone : null,
           ),
-        ],
-        if (!editMode) ...[
-          Gap.v(10),
-          ToggleRow(
-            tone: ListingTone.forest,
-            label: StayCalendarStrings.blockToggle,
-            sublabel: StayCalendarStrings.blockToggleSub,
-            value: true,
-            filled: true,
-            onChanged: widget.startBlock ? null : _toggleBlock,
-          ),
-        ],
-        if (!red) ...[
-          Gap.v(10),
-          Container(
-            padding: DS.sym(h: 12, v: 10),
-            decoration: BoxDecoration(color: StayLook.amberSoft, borderRadius: DS.circular(12)),
-            child: Row(
-              children: [
-                ExcludeSemantics(child: Art3D(asset: ListingArt.warning, size: 18)),
-                Gap.h(8),
-                Expanded(child: Text(StayCalendarStrings.travellersSeeFull, style: Ink3D.text(11, FontWeight.w600, StayLook.amberText, letterSpacing: 0))),
-              ],
+          _dates(red: red),
+          if (red) ...[
+            Gap.v(10),
+            if (blockError == StayBlockError.overlap) StayRedBox(text: StayCalendarStrings.blockOverlap),
+            Padding(
+              padding: DS.insets(t: 8),
+              child: Text(StayCalendarStrings.blockRule, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, height: 1.4, letterSpacing: 0)),
             ),
-          ),
-        ],
-        if (blocks != null && !red) _meterLine(StayCalendarStrings.blocksMeter, blocks, PlanGate.paymentOn ? null : StayCalendarStrings.blocksOff(blocks.used)),
+          ],
+          if (!editMode) ...[
+            Gap.v(10),
+            ToggleRow(
+              tone: ListingTone.indigo,
+              label: StayCalendarStrings.blockToggle,
+              sublabel: StayCalendarStrings.blockToggleSub,
+              value: true,
+              filled: true,
+              onChanged: widget.startBlock ? null : _toggleBlock,
+            ),
+          ],
+        ]),
+        if (!red) const StayWarnBox(text: StayCalendarStrings.travellersSeeFull, art: ListingArt.warning),
+        if (blocks != null && !red) _meterCard(StayCalendarStrings.blocksMeter, blocks, PlanGate.paymentOn ? null : StayCalendarStrings.blocksOff(blocks.used)),
         if (serverLine != null) _error(serverLine!),
         Gap.v(8),
       ],
     );
   }
+}
+
+class _SheetCard extends StatelessWidget {
+  const _SheetCard({required this.children, this.bottom = 10});
+
+  final List<Widget> children;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: DS.insets(b: bottom),
+        padding: DS.insets(l: 12, t: 4, r: 12, b: 12),
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(20), border: Border.all(color: DesignColors.border, width: DS.s(1))),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
 }
 
 class StayDateBox extends StatelessWidget {
@@ -673,12 +708,12 @@ class StayPrivacyBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: DS.sym(h: 12, v: 10),
-        decoration: BoxDecoration(color: StayLook.tealSoft, borderRadius: DS.circular(12)),
+        decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(18)),
         child: Row(
           children: [
             ExcludeSemantics(child: Art3D(asset: ListingArt.shield, size: 22)),
             Gap.h(10),
-            Expanded(child: Text(text, style: Ink3D.text(10.5, FontWeight.w600, StayLook.tealDeep.text, height: 1.4, letterSpacing: 0))),
+            Expanded(child: Text(text, style: Ink3D.text(10.5, FontWeight.w600, DesignColors.brandNavy, height: 1.4, letterSpacing: 0))),
           ],
         ),
       );

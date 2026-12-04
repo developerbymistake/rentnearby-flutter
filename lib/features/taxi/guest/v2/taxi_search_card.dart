@@ -43,7 +43,7 @@ class TaxiSearchCard extends StatelessWidget {
   Widget _divider({required double right, bool error = false}) => Container(
         height: DS.s(error ? 1.5 : 1),
         margin: EdgeInsets.only(left: textStart, right: right),
-        color: error ? Form3D.errorText : ListingPalette.coral.line,
+        color: error ? Form3D.errorText : ListingPalette.indigo.line,
       );
 
   @override
@@ -79,6 +79,7 @@ class TaxiSearchCard extends StatelessWidget {
                       caption: TaxiSearchStrings.to,
                       label: to,
                       hint: TaxiSearchStrings.toHint,
+                      isRequired: true,
                       art: ListingArt.search,
                       onTap: onTo,
                       onClear: to == null || to.isEmpty ? null : onClearTo,
@@ -117,7 +118,7 @@ class TaxiSearchCard extends StatelessWidget {
                 if (isToday)
                   Padding(
                     padding: EdgeInsets.only(right: DS.s(12)),
-                    child: ListingFilterChip(tone: ListingTone.coral, label: TaxiSearchStrings.today, selected: true, onTap: onDate),
+                    child: ListingFilterChip(tone: ListingTone.indigo, label: TaxiSearchStrings.today, selected: true, onTap: onDate),
                   ),
               ],
             ),
@@ -153,7 +154,7 @@ class _SwapButton extends StatelessWidget {
               boxShadow: enabled ? DS.shadows(Ink3D.softShadow) : null,
               border: enabled ? null : Border.all(color: Ink3D.line),
             ),
-            child: Icon(Icons.swap_vert_rounded, size: DS.s(22), color: enabled ? ListingPalette.coral.g2 : DesignColors.textDisabled),
+            child: Icon(Icons.swap_vert_rounded, size: DS.s(22), color: enabled ? ListingPalette.indigo.text : DesignColors.textDisabled),
           ),
         ),
       ),
@@ -162,15 +163,20 @@ class _SwapButton extends StatelessWidget {
 }
 
 class SearchTaxisButton extends StatelessWidget {
-  const SearchTaxisButton({super.key, required this.onPressed});
+  const SearchTaxisButton({super.key, required this.onPressed, this.padded = true});
 
   final VoidCallback? onPressed;
+  final bool padded;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(16), DS.s(18), 0),
-      child: PrimaryButton(label: TaxiSearchStrings.searchTaxis, tone: KitTone.taxi, heroCorner: true, onPressed: onPressed),
+    final button = GradientPillButton(
+      tone: ListingTone.indigo,
+      label: TaxiSearchStrings.searchTaxis,
+      height: FlowLook.ctaHeight,
+      onTap: onPressed,
     );
+    if (!padded) return button;
+    return Padding(padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(16), DS.s(18), 0), child: button);
   }
 }

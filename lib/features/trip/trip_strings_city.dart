@@ -4,7 +4,6 @@ class TripStringsCity {
   static const String citiesLoadingTitle = 'Cities are loading';
   static const String citiesLoadingBody = 'Please try again in a moment.';
   static const String tryAgain = 'Try again';
-  static const String roadLineMissing = 'Road line not available';
 
   static String viaLine(List<String> names) => 'Via ${names.join(', ')}';
 

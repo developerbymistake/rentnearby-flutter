@@ -1,4 +1,5 @@
 import 'stay_page_header.dart';
+import 'stay_page_look.dart';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import '../../../screens/add_listing_location_mixin.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/concurrency.dart';
 import '../../../utils/input_formatters.dart';
+import '../../../utils/photo_upload/add_photo_sheet.dart';
 import '../../../utils/photo_upload/app_photo_pick.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_stay_owner.dart';
@@ -181,7 +183,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     if (!PlanGate.loaded) return PlanKeys.plusSeed[PlanKey.photos] ?? PlanGate.limit(PlanKey.photos);
     return PlanGate.limit(PlanKey.photos);
   }
-  ListingTone get _tone => _onboarding ? ListingTone.indigo : ListingTone.forest;
+  ListingTone get _tone => ListingTone.indigo;
 
   static const _pageCount = 7;
 
@@ -196,14 +198,14 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   bool get _onMapPage => _onboarding && _step == 1 && _sub == 0;
 
   LocationStepStyle get _locationStyle => LocationStepStyle(
-        circleColorHex: _onboarding ? DesignHex.of(ListingTone.indigo.g2) : SetupKit.stayHex,
+        circleColorHex: DesignHex.of(ListingTone.indigo.g2),
         userDotColorHex: SetupKit.userDotHex,
         accentColor: DesignColors.primary,
         addressSpinnerColor: DesignColors.primary,
         addressPrefixIcon: Icons.festival_rounded,
         pinStepTitle: 'Pin Your Location *',
         pinHintNoun: 'stay',
-        tone: _onboarding ? ListingTone.indigo : null,
+        tone: ListingTone.indigo,
       );
 
   bool get _hasChanges =>
@@ -466,23 +468,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   Future<void> _pickPhoto() async {
     if (_photos.length >= _maxPhotos) return;
-    final source = await Sheet3D.show<ImageSource>(
-      context,
-      builder: (sheetCtx) => Sheet3D(
-        tone: _tone,
-        art: ListingArt.camera,
-        title: 'Add Photo',
-        subtitle: 'Camera or Gallery',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetOptionCard(tone: _tone, art: ListingArt.camera, title: 'Take Photo', subtitle: 'Use camera to capture now', onTap: () => Navigator.pop(sheetCtx, ImageSource.camera)),
-            SheetOptionCard(tone: _tone, art: ListingArt.sunrise, title: 'Choose from Gallery', subtitle: 'Pick existing photos', onTap: () => Navigator.pop(sheetCtx, ImageSource.gallery)),
-            Gap.v(8),
-          ],
-        ),
-      ),
-    );
+    final source = await AddPhotoSheet.show(context);
     if (source == null) return;
 
     if (source == ImageSource.camera) {
@@ -534,23 +520,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   Future<void> _changePhoto(int i) async {
     final current = _photos[i].remote;
     if (current == null) return;
-    final source = await Sheet3D.show<ImageSource>(
-      context,
-      builder: (sheetCtx) => Sheet3D(
-        tone: _tone,
-        art: ListingArt.camera,
-        title: StaySetupStrings.changePhotoTitle,
-        subtitle: 'Camera or Gallery',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetOptionCard(tone: _tone, art: ListingArt.camera, title: 'Take Photo', subtitle: 'Use camera to capture now', onTap: () => Navigator.pop(sheetCtx, ImageSource.camera)),
-            SheetOptionCard(tone: _tone, art: ListingArt.sunrise, title: 'Choose from Gallery', subtitle: 'Pick existing photos', onTap: () => Navigator.pop(sheetCtx, ImageSource.gallery)),
-            Gap.v(8),
-          ],
-        ),
-      ),
-    );
+    final source = await AddPhotoSheet.show(context, title: StaySetupStrings.changePhotoTitle);
     if (source == null) return;
     if (source == ImageSource.camera) {
       final status = await Permission.camera.request();
@@ -1091,8 +1061,6 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   String get _title => !_onboarding || _step < 3 ? 'Basic Details' : (_step == 3 ? 'Rooms' : 'Rules');
 
-  String get _asset => !_onboarding || _step < 3 ? SetupAssets.hotel : (_step == 3 ? SetupAssets.bed : SetupAssets.clipboard);
-
   String get _primaryLabel => switch (_step) {
         0 => 'Next: Location',
         1 => 'Next: Photos',
@@ -1113,7 +1081,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   Widget _editPage() => switch (_step) {
         0 => _detailsStep(),
-        1 => _pageScroll(1, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [locationStepWidget(), addressFieldsWidget()])),
+        1 => _pageScroll(1, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_editPinCard(), ..._editAddressCards()])),
         2 => Obx(key: const ValueKey(2), () => _photosStep()),
         3 => _pageScroll(3, StayRoomsForm(controller: _rooms, tone: _tone)),
         _ => _pageScroll(4, StayRulesForm(controller: _rules, tone: _tone)),
@@ -1140,19 +1108,17 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       child: Stack(children: [
         if (_onboarding) _onboardingScaffold() else Scaffold(
           resizeToAvoidBottomInset: false,
-          backgroundColor: ListingPalette.forest.page,
-          body: KeyboardShield(child: Column(children: [
+          backgroundColor: DesignColors.scaffold,
+          body: StayPageBg(child: KeyboardShield(child: Column(children: [
             StayPageHeader(
               title: _title,
               subtitle: _onboarding ? 'Step ${_step + 1} of 5' : 'Step 1 of 3',
               onBack: _isUploading ? null : _handleBack,
-              asset: _asset,
               leadingIcon: _gatedFirstPage ? Icons.more_vert_rounded : null,
               onLeading: _gatedFirstPage ? _openMenu : null,
               leadingSemantics: _gatedFirstPage ? StaySetupStrings.menuLabel : null,
             ),
-            StepProgressHeader(
-              tone: _tone,
+            StayStepBars(
               labels: _onboarding ? const ['Details', 'Location', 'Photos', 'Rooms', 'Rules'] : const ['Details', 'Location', 'Photos'],
               current: _step,
             ),
@@ -1171,7 +1137,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                 child: _editPage(),
               ),
             ),
-          ])),
+          ]))),
           bottomNavigationBar: KeyboardDock(
             safeArea: false,
             child: ListenableBuilder(
@@ -1627,7 +1593,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         }
         return OptionTileGrid(
           tone: _tone,
-          columns: 3,
+          columns: 2,
           items: StayOptionTiles.stayTypes([for (final t in types) t.name]),
           isSelected: (i) => _stayTypeId == types[i].id,
           onTap: (i) => setState(() {
@@ -1656,14 +1622,86 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         hint: 'Describe amenities, nearby facilities, rules...',
       );
 
-  Widget _card({required String art, required String title, required Widget child, bool optional = false}) => FormSectionCard(
-        tone: _tone,
-        art: art,
-        title: title,
-        tag: optional ? 'Optional' : 'Required',
-        tagMuted: optional,
-        child: child,
-      );
+  Widget _card({required String art, required String title, required Widget child, bool optional = false}) =>
+      StaySectionCard(art: art, title: title, requiredMark: !optional, optional: optional, child: child);
+
+  // Edit stay step 2, drawn from the mixin's public state.
+  Widget _editPinCard() {
+    final pinned = selectedLocation;
+    final overlay = mapOverlay;
+    final map = pinMap();
+    return KeyedSubtree(
+      key: const ValueKey(1),
+      child: _card(
+        art: ListingArt.roundPushpin,
+        title: 'Pin Your Location',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          HintLine3D(
+            tone: _tone,
+            busy: isFetchingBoundary,
+            text: userLocation != null
+                ? (pinned != null ? 'Pinned — tap inside your district to adjust' : 'Tap inside your district to pin your stay')
+                : 'Waiting for your GPS location...',
+          ),
+          if (userLocation == null)
+            MapWait3D(tone: _tone, text: 'Getting your location...')
+          else
+            MapFrame3D(
+              onMyLocation: recenterOnUser,
+              child: overlay == null ? map : Stack(children: [Positioned.fill(child: map), Positioned(left: DS.s(10), top: DS.s(10), right: DS.s(10), child: overlay)]),
+            ),
+          Visibility(
+            visible: pinned != null,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: CoordsLine3D(
+              tone: _tone,
+              text: pinned == null ? '' : '${pinned.latitude.toStringAsFixed(5)}, ${pinned.longitude.toStringAsFixed(5)}',
+              credit: '© OpenStreetMap contributors',
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  List<Widget> _editAddressCards() {
+    Widget place(String label, String art, String? value, {bool isRequired = false}) => PillPickerField(
+          tone: _tone,
+          label: label,
+          requiredMark: isRequired,
+          firstLabel: isRequired,
+          leadingArt: art,
+          value: value ?? (isResolvingDistrict ? 'Detecting…' : '—'),
+          trailing: value != null ? GpsDot3D(tone: _tone) : const SizedBox.shrink(),
+          onTap: null,
+        );
+    return [
+      StaySectionCard(
+        art: ListingArt.worldMap,
+        title: 'District & City',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          place('District', ListingArt.roundPushpin, resolvedDistrictName, isRequired: true),
+          place('City / Area (optional)', ListingArt.worldMap, resolvedCityName),
+        ]),
+      ),
+      _card(
+        art: ListingArt.stay,
+        title: 'Address',
+        child: PillField(
+          tone: _tone,
+          controller: addressController,
+          focusNode: addressFocusNode,
+          maxLength: addressMaxLength,
+          inputFormatters: noEmojiInputFormatters,
+          hint: 'Street, landmark, nearby place...',
+          leadingArt: ListingArt.stay,
+          suffix: isResolvingDistrict ? SizedBox(width: DS.s(16), height: DS.s(16), child: CircularProgressIndicator(strokeWidth: DS.s(2), color: _tone.g2)) : null,
+        ),
+      ),
+    ];
+  }
 
   Widget _detailsStep() => SingleChildScrollView(
         key: const ValueKey(0),
@@ -1735,18 +1773,19 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       builder: (sheetCtx) => Sheet3D(
         tone: _tone,
         art: ListingArt.clipboard,
+        artRight: true,
+        centerTitle: false,
         title: 'Registration type',
-        padding: EdgeInsets.zero,
+        padding: DS.insets(l: 22, r: 22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < types.length; i++)
-              SheetListRow(
-                tone: _tone,
-                compact: true,
+              BigOptionRow(
                 title: types[i].name,
+                compact: true,
+                radio: false,
                 selected: types[i].id == _regTypeId,
-                divider: i > 0,
                 onTap: () => Navigator.pop(sheetCtx, types[i].id),
               ),
           ],
@@ -1778,6 +1817,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
             PillPickerField(
               key: ValueKey(type?.id),
               tone: _tone,
+              requiredMark: true,
               label: 'Registration type',
               value: type?.name,
               hint: 'Select type',
@@ -1789,6 +1829,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                 PillField(
                   tone: _tone,
                   label: 'Document name',
+                  requiredMark: true,
                   firstLabel: false,
                   controller: _regOtherCtrl,
                   focusNode: _regOtherFocus,
@@ -1801,6 +1842,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
               PillField(
                 tone: _tone,
                 label: 'Registration number',
+                requiredMark: !_hasStoredNumber,
                 firstLabel: false,
                 controller: _regNumCtrl,
                 focusNode: _regNumFocus,

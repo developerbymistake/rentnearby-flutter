@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/ext_trip_replies.dart';
 import '../../../services/api_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/contact_launcher.dart';
@@ -18,17 +17,16 @@ import 'stay_enquiry_format.dart';
 import 'stay_enquiries_controller.dart';
 import 'stay_enquiry_strings.dart';
 import '../stay_share_strings.dart';
+import '../setup/stay_page_look.dart';
 import 'trip_send_offer_sheet.dart';
 
 class StayEnquiryActions {
   static bool _opening = false;
 
-  static Widget _summary(TripEnquiryModel e, String? sub, String? value) => ReplySummaryStrip(
-        tone: ListingTone.forest,
+  static Widget _summary(TripEnquiryModel e, String? sub, String? value) => StayTintStrip(
         title: StayEnquiryFormat.guest(e),
         subtitle: sub,
         value: value ?? '',
-        margin: EdgeInsets.zero,
       );
 
   static String _dates(TripEnquiryModel e) {
@@ -61,7 +59,7 @@ class StayEnquiryActions {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (ctx) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         art: ListingArt.calendar,
         title: TripStrings.acceptChange,
         body: change == null ? StayEnquiryStrings.changeBodyFallback : TripStrings.acceptKeepsPrice(BrowseItem.inr(change.total)),
@@ -80,7 +78,7 @@ class StayEnquiryActions {
     final again = await Dialog3D.show<bool>(
       context,
       builder: (ctx) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         art: ListingArt.calendar,
         title: StayWorkStrings.blockedAcceptAnyway,
         secondaryLabel: StayEnquiryStrings.cancelAction,
@@ -125,7 +123,7 @@ class StayEnquiryActions {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (ctx) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         art: ListingArt.speechBalloon,
         title: StayWorkStrings.blockTitle,
         body: StayWorkStrings.blockBody(StayEnquiryFormat.guest(e)),
@@ -168,7 +166,7 @@ class StayEnquiryActions {
       final ok = await Dialog3D.show<bool>(
         context,
         builder: (ctx) => Dialog3D(
-          tone: ListingTone.forest,
+          tone: ListingTone.indigo,
           art: ListingArt.speechBalloon,
           title: StayShareStrings.confirmTitle,
           lines: [
@@ -191,7 +189,7 @@ class StayEnquiryActions {
     final ok = await Dialog3D.show<bool>(
       context,
       builder: (ctx) => Dialog3D(
-        tone: ListingTone.forest,
+        tone: ListingTone.indigo,
         art: ListingArt.clipboard,
         title: StayEnquiryStrings.notAvailableTitle,
         body: StayEnquiryStrings.notAvailableBody,

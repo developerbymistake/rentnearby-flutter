@@ -57,7 +57,10 @@ class _PeopleSheetState extends State<PeopleSheet> {
 
 /// The two steppers and the cap line (R2, 14k); a row that stacks at 320 dp or large text.
 class PeopleSteppers extends StatelessWidget {
-  const PeopleSteppers({super.key, required this.tone, required this.adults, required this.children, required this.onAdults, required this.onChildren, this.enabled = true});
+  const PeopleSteppers({super.key, required this.tone, required this.adults, required this.children, required this.onAdults, required this.onChildren, this.enabled = true, this.stacked = false});
+
+  /// One full-width row per stepper (Find stay).
+  final bool stacked;
 
   final ListingTone tone;
   final int adults;
@@ -66,38 +69,44 @@ class PeopleSteppers extends StatelessWidget {
   final ValueChanged<int> onChildren;
   final bool enabled;
 
+  Widget _adults() => StepperField(
+        tone: tone,
+        filled: stacked,
+        raised: stacked,
+        label: OutingStrings.adults,
+        value: adults,
+        min: OutingRules.adultsMin,
+        max: OutingRules.partyMax - children,
+        minusKey: PeopleSheet.adultsMinus,
+        plusKey: PeopleSheet.adultsPlus,
+        semanticsLabel: OutingStrings.adults,
+        onChanged: enabled ? onAdults : null,
+      );
+
+  Widget _children() => StepperField(
+        tone: tone,
+        filled: stacked,
+        raised: stacked,
+        label: OutingStrings.children,
+        value: children,
+        min: 0,
+        max: OutingRules.partyMax - adults,
+        minusKey: PeopleSheet.childrenMinus,
+        plusKey: PeopleSheet.childrenPlus,
+        semanticsLabel: OutingStrings.children,
+        onChanged: enabled ? onChildren : null,
+      );
+
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (stacked) ...[_adults(), Gap.v(10), _children()] else
           FitOrWrapRow(
             minChildWidth: 140,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StepperField(
-                tone: tone,
-                label: OutingStrings.adults,
-                value: adults,
-                min: OutingRules.adultsMin,
-                max: OutingRules.partyMax - children,
-                minusKey: PeopleSheet.adultsMinus,
-                plusKey: PeopleSheet.adultsPlus,
-                semanticsLabel: OutingStrings.adults,
-                onChanged: enabled ? onAdults : null,
-              ),
-              StepperField(
-                tone: tone,
-                label: OutingStrings.children,
-                value: children,
-                min: 0,
-                max: OutingRules.partyMax - adults,
-                minusKey: PeopleSheet.childrenMinus,
-                plusKey: PeopleSheet.childrenPlus,
-                semanticsLabel: OutingStrings.children,
-                onChanged: enabled ? onChildren : null,
-              ),
-            ],
+            children: [_adults(), _children()],
           ),
           Padding(
             padding: DS.gapInsets(l: 4, t: 8, r: 4, b: 4),

@@ -59,7 +59,7 @@ class StayEntryListView extends StatelessWidget {
         c.loadingMore.value;
         return OwnerStateView<List<StayListItem>>(
           load: load,
-          look: OwnerLook.stay,
+          look: OwnerLook.blue,
           words: const OwnerStateWords(),
           onRetry: c.fetch,
           data: (context, items, stale) {
@@ -171,7 +171,7 @@ class _StayUpcomingScreenState extends State<StayUpcomingScreen> {
       confirm: StayCalendarStrings.delete,
       cancel: StayCalendarStrings.cancel,
       destructive: true,
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
     );
     if (!ok || !mounted) return;
     _deleting.value = e.id;
@@ -187,13 +187,14 @@ class _StayUpcomingScreenState extends State<StayUpcomingScreen> {
   }
 
   Widget _row(BuildContext context, CalendarEntry e) {
-    final row = StayEntryRows.upcoming(e);
+    final row = StayEntryRows.upcoming(e, chevron: !e.inactiveByPlan);
     if (!e.inactiveByPlan) return row;
     return Padding(
       padding: DS.insets(b: 8),
       child: Obx(() => OwnerInactive(
             reason: StayGateStringsCalendar.entryInactive(PlanGate.limit(PlanKey.calendarEntries)),
             busy: _deleting.value == e.id,
+            tone: ListingTone.indigo,
             onDelete: () => _deleteInactive(context, e),
             child: row,
           )),
@@ -209,20 +210,22 @@ class _StayUpcomingScreenState extends State<StayUpcomingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: OwnerLook.stay.page,
-      body: Column(
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageGround(
+        child: Column(
         children: [
           Obx(() {
             c.load.value;
             final w = _window();
             final sub = w.six ? StayCalendarStrings.next6MonthsUntil(w.until) : StayCalendarStrings.nextDaysUntil(w.days, w.until);
             final plus = PlanGate.paymentOn && !PlanGate.canUpgrade;
-            return StayCalHeader(title: StayCalendarStrings.upcoming, subtitle: sub, trailing: plus ? const StayPlusTag() : null);
+            return StayCalHeader(title: StayCalendarStrings.upcoming, subtitle: sub, plus: plus);
           }),
           Expanded(
             child: StayEntryListView(
               c: c,
               entryRow: (i) => _row(context, i.entry),
+              empty: const StayEmpty(art: ListingArt.calendar, line: StayCalendarStrings.noUpcoming),
               footer: (items) {
                 final w = _window();
                 return [
@@ -243,6 +246,7 @@ class _StayUpcomingScreenState extends State<StayUpcomingScreen> {
             onSecondary: () => Get.toNamed(AppRoutes.stayCalendar, arguments: const {'add': true}),
           ),
         ],
+        ),
       ),
     );
   }

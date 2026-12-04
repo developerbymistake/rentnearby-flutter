@@ -60,7 +60,7 @@ void main() {
   test('Change 17/18: the stay map uses the shared segmented control, default 20 km', () {
     final src = File('lib/features/stay/guest/stay_map_screen.dart').readAsStringSync();
     expect(src, contains('ToneSegmentControl('));
-    expect(src, contains('tone: ListingTone.forest'));
+    expect(src, contains('tone: ListingTone.indigo'));
     final chips = src.substring(src.indexOf('Widget _buildRadiusChips()'), src.indexOf('void _onLocateTap()'));
     expect(chips.contains('TextStyle('), isFalse);
     expect(chips.contains('GestureDetector'), isFalse);

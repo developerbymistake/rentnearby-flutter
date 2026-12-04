@@ -123,6 +123,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   Widget build(BuildContext context) {
     return BuddyPage(
       title: PagesStrings.helpTitle,
+      header: const PlainHeader(title: PagesStrings.helpTitle),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

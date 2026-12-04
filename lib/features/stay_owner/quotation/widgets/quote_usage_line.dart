@@ -7,6 +7,7 @@ import '../../../../models/my_plan_model.dart';
 import '../../../owner_core/plan/plan_card_state.dart';
 import '../../../owner_core/plan/plan_gate.dart';
 import '../../../owner_core/strings/owner_shared_strings.dart';
+import '../../../owner_core/ui/owner_ui.dart';
 import '../../strings/stay_quote_strings.dart';
 import '../../widgets/stay_widgets.dart';
 import '../controllers/quote_hub_controller.dart';
@@ -49,11 +50,11 @@ class QuoteUsageHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = view.seePlus ? StayLook.grey : ListingTone.forest;
+    final tone = view.seePlus ? StayLook.grey : ListingTone.indigo;
     return Container(
       margin: margin ?? DS.insets(l: 18, t: 14, r: 18),
       padding: DS.all(16),
-      decoration: BoxDecoration(gradient: tone.gradient, borderRadius: DS.br(CardRadius.hero), boxShadow: tone.glow()),
+      decoration: BoxDecoration(gradient: tone.gradient, borderRadius: OwnerUi.radius, boxShadow: tone.glow()),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -80,7 +81,7 @@ class QuoteUsageHero extends StatelessWidget {
                 ],
                 if (view.seePlus && PlanGate.canUpgrade) ...[
                   Gap.v(10),
-                  StayWhitePill(label: OwnerSharedStrings.seePlus, color: StayLook.greenText, onTap: PlanGate.seePlus),
+                  StayWhitePill(label: OwnerSharedStrings.seePlus, color: DesignColors.primary, onTap: PlanGate.seePlus),
                 ],
               ],
             ),

@@ -206,10 +206,10 @@ void main() {
     expect(find.text('In Bhimtal'), findsOneWidget);
   });
 
-  testWidgets('hero radius and one coral theme for every row', (t) async {
+  testWidgets('hero radius and one blue theme for every row', (t) async {
     await _pump(t, Column(children: [for (var i = 0; i < 3; i++) TaxiCard(key: ValueKey(i), item: _taxi(id: 't$i', dayRate: 1600 + i), onOpen: () {})]));
     for (var i = 0; i < 3; i++) {
-      expect(t.widget<Text>(find.text('₹1,60$i')).style?.color, ListingPalette.coral.text);
+      expect(t.widget<Text>(find.text('₹1,60$i')).style?.color, ListingPalette.indigo.text);
     }
     final box = t
         .widgetList<Container>(find.descendant(of: find.byType(TaxiCalmCard).first, matching: find.byType(Container)))

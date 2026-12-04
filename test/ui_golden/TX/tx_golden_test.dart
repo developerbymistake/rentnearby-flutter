@@ -59,7 +59,7 @@ void main() {
         const TaxiCardSkeleton(),
       ]));
   _golden('way_driver_row', () => Column(children: [
-        WayDriverRow(driver: _driver, onTap: () {}, onCall: () {}, onUse: () {}),
+        WayDriverRow(driver: _driver, onTap: () {}, onCall: () {}),
         const SizedBox(height: 12),
         WayDriverRow(driver: _driver, onTap: () {}, bestReason: 'Lowest fare', onCall: () {}),
       ]));

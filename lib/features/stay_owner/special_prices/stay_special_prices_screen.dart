@@ -8,9 +8,9 @@ import '../../owner_core/data/owner_args.dart';
 import '../../owner_core/data/owner_result.dart';
 import '../../owner_core/json/owner_dates.dart';
 import '../../owner_core/look/owner_look.dart';
+import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/plan/plan_keys.dart';
-import '../../owner_core/plan/soft_lock.dart';
 import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
@@ -99,7 +99,7 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
       confirm: StaySpecialPriceStrings.delete,
       cancel: StaySpecialPriceStrings.cancel,
       destructive: true,
-      tone: ListingTone.forest,
+      tone: ListingTone.indigo,
       art: ListingArt.diyaLamp,
     );
     if (!ok || !mounted) return;
@@ -129,13 +129,14 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: OwnerLook.stay.page,
-      body: Column(
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageGround(
+        child: Column(
         children: [
           StayCalHeader(
             title: StaySpecialPriceStrings.title,
             subtitle: StaySpecialPriceStrings.sub(c.listingName),
-            trailing: c.plus ? const StayPlusTag() : null,
+            plus: c.plus,
           ),
           Expanded(
             child: Obx(() {
@@ -143,7 +144,7 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
               c.busyIds.length;
               return OwnerStateView<StaySpecialPricesPage>(
                 load: load,
-                look: OwnerLook.stay,
+                look: OwnerLook.blue,
                 words: const OwnerStateWords(),
                 onRetry: c.fetch,
                 data: (context, page, stale) => _list(page, stale),
@@ -156,6 +157,7 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
             return StayCalBar(primary: StaySpecialPriceStrings.addButton, onPrimary: full && !PlanGate.canUpgrade ? null : _add);
           }),
         ],
+        ),
       ),
     );
   }
@@ -171,6 +173,7 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
           if (stale) const SliverToBoxAdapter(child: OwnerStaleLine()),
           if (PlanGate.canUpgrade) SliverToBoxAdapter(child: _strip()),
           SliverToBoxAdapter(child: _tiles(page, m)),
+          if (rules.isEmpty) const SliverToBoxAdapter(child: StayEmpty(art: ListingArt.diyaLamp, line: StaySpecialPriceStrings.none)),
           SliverList.builder(
             itemCount: rules.length,
             itemBuilder: (context, i) => _RuleCard(
@@ -194,44 +197,42 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
   Widget _strip() {
     final free = PlanGate.limit(PlanKey.specialPrices);
     final plus = PlanKeys.plusSeed[PlanKey.specialPrices] ?? free;
-    return Padding(
-      padding: DS.insets(l: 18, t: 14, r: 18),
-      child: SoftLock.strip(text: StayGateStrings.specialStrip(free, plus), onTap: () => PlanGate.showLimit(context, StayGateStringsCalendar.g12(endsOn: c.soonestEnd))),
+    void open() => PlanGate.showLimit(context, StayGateStringsCalendar.g12(endsOn: c.soonestEnd));
+    return PlainCard(
+      margin: DS.insets(l: 18, t: 8, r: 18),
+      child: InkWell(
+        key: GateKeys.planStrip,
+        onTap: open,
+        child: Row(
+          children: [
+            ExcludeSemantics(child: Art3D(asset: ListingArt.crown, size: 28)),
+            Gap.h(10),
+            Expanded(child: Text(StayGateStrings.specialStrip(free, plus), style: Ink3D.text(11.5, FontWeight.w600, Ink3D.sub, height: 1.4, letterSpacing: 0))),
+            Gap.h(8),
+            KeyedSubtree(key: GateKeys.seePlus, child: StayPill(label: OwnerSharedStrings.seePlus, kind: StayPillKind.indigo, onTap: open)),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _tiles(StaySpecialPricesPage page, Meter? m) {
     final rooms = page.rooms.take(2).toList();
-    Widget tile(String big, String small) => Container(
-          padding: DS.sym(h: 12, v: 10),
-          decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(22), boxShadow: DS.shadows(ShadowTokens.elev1)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(big, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w800, Ink3D.title, letterSpacing: 0)),
-            Text(small, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
-          ]),
-        );
     final used = m?.used ?? page.items.length;
     final limit = m?.limit ?? 0;
-    return Padding(
-      padding: DS.insets(l: 18, t: 14, r: 18, b: 4),
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-            child: PlanGate.paymentOn && limit > 0
-                ? tile(StaySpecialPriceStrings.meterCount(used, limit), StaySpecialPriceStrings.meterLabel(c.plus, limit))
-                : tile('$used', StaySpecialPriceStrings.meterLabelOff),
+    return StayStatCard(
+      margin: DS.insets(l: 18, t: 12, r: 18),
+      stats: [
+        if (PlanGate.paymentOn && limit > 0)
+          (StaySpecialPriceStrings.meterCount(used, limit), StaySpecialPriceStrings.meterLabel(c.plus, limit))
+        else
+          ('$used', StaySpecialPriceStrings.meterLabelOff),
+        if (rooms.isNotEmpty)
+          (
+            StaySpecialPriceStrings.basePrices([for (final r in rooms) r.basePrice]),
+            StaySpecialPriceStrings.basePricesLabel([for (final r in rooms) r.shortName]),
           ),
-          if (rooms.isNotEmpty) ...[
-            Gap.h(10),
-            Expanded(
-              child: tile(
-                StaySpecialPriceStrings.basePrices([for (final r in rooms) r.basePrice]),
-                StaySpecialPriceStrings.basePricesLabel([for (final r in rooms) r.shortName]),
-              ),
-            ),
-          ],
-        ]),
-      ),
+      ],
     );
   }
 }
@@ -263,10 +264,8 @@ class _RuleCard extends StatelessWidget {
     final dim = r.isPaused || r.pausedByPlan;
     return Opacity(
       opacity: dim ? Alpha.v72 : Alpha.full,
-      child: Container(
+      child: PlainCard(
         margin: DS.insets(l: 18, t: 12, r: 18),
-        padding: DS.all(14),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: StayLook.cardRadius(34), boxShadow: DS.shadows(ShadowTokens.elev1)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -279,19 +278,17 @@ class _RuleCard extends StatelessWidget {
                   Text(known ? StaySpecialPriceStrings.ruleLine(range, r.percent, lower) : range, style: Ink3D.text(10.5, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
                 ]),
               ),
-              if (known)
-                StaySoftChip(
-                  label: lower ? StaySpecialPriceStrings.lower : StaySpecialPriceStrings.higher,
-                  bg: lower ? StayLook.greenSoft : StayLook.amberSoft,
-                  fg: lower ? StayLook.greenText : StayLook.amberText,
-                ),
+              if (known) ...[
+                Gap.h(8),
+                StayTag(label: lower ? StaySpecialPriceStrings.lower : StaySpecialPriceStrings.higher, color: lower ? StayCalInk.paid : StayCalInk.due),
+              ],
             ]),
             if (priceLine.isNotEmpty) ...[
               Gap.v(10),
               Container(
-                padding: DS.sym(h: 10, v: 8),
-                decoration: BoxDecoration(color: DesignColors.surfaceAlt, borderRadius: DS.circular(10)),
-                child: Text(priceLine, style: Ink3D.text(10.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                padding: DS.sym(h: 12, v: 10),
+                decoration: BoxDecoration(color: DesignColors.brandTint, borderRadius: DS.circular(16)),
+                child: Text(priceLine, style: Ink3D.text(10.5, FontWeight.w700, DesignColors.brandNavy, height: 1.5, letterSpacing: 0)),
               ),
             ],
             Gap.v(8),
@@ -303,36 +300,42 @@ class _RuleCard extends StatelessWidget {
             if (locked)
               Text(StayHubStrings.underReview, style: Ink3D.text(11, FontWeight.w600, Ink3D.grey, letterSpacing: 0))
             else
-            Row(children: [
-              Semantics(
-                label: StaySpecialPriceStrings.a11ySwitch(name, live),
-                toggled: live,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(
-                    r.pausedByPlan ? StaySpecialPriceStrings.pausedOnFree : (live ? StaySpecialPriceStrings.live : StaySpecialPriceStrings.paused),
-                    style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0),
+              Row(children: [
+                Expanded(
+                  child: Semantics(
+                    label: StaySpecialPriceStrings.a11ySwitch(name, live),
+                    toggled: live,
+                    child: Row(children: [
+                      Switch3D(tone: ListingTone.indigo, value: live, onChanged: busy ? null : (_) => onToggle()),
+                      Gap.h(8),
+                      Flexible(
+                        child: Text(
+                          r.pausedByPlan ? StaySpecialPriceStrings.pausedOnFree : (live ? StaySpecialPriceStrings.live : StaySpecialPriceStrings.paused),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Ink3D.text(11.5, FontWeight.w700, Ink3D.title, letterSpacing: 0),
+                        ),
+                      ),
+                    ]),
                   ),
-                  Gap.h(8),
-                  Switch3D(tone: ListingTone.indigo, value: live, onChanged: busy ? null : (_) => onToggle()),
-                ]),
-              ),
-              const Spacer(),
-              if (!r.pausedByPlan) ...[
-                Semantics(
-                  label: StaySpecialPriceStrings.a11yEdit(name),
-                  button: true,
-                  excludeSemantics: true,
-                  child: StayPill(label: StaySpecialPriceStrings.edit, kind: StayPillKind.outline, onTap: onEdit),
                 ),
                 Gap.h(6),
-              ],
-              Semantics(
-                label: StaySpecialPriceStrings.a11yDelete(name),
-                button: true,
-                excludeSemantics: true,
-                child: StayPill(label: StaySpecialPriceStrings.delete, kind: StayPillKind.danger, busy: busy, onTap: onDelete),
-              ),
-            ]),
+                if (!r.pausedByPlan) ...[
+                  Semantics(
+                    label: StaySpecialPriceStrings.a11yEdit(name),
+                    button: true,
+                    excludeSemantics: true,
+                    child: StayPill(label: StaySpecialPriceStrings.edit, kind: StayPillKind.outline, onTap: onEdit),
+                  ),
+                  Gap.h(6),
+                ],
+                Semantics(
+                  label: StaySpecialPriceStrings.a11yDelete(name),
+                  button: true,
+                  excludeSemantics: true,
+                  child: StayPill(label: StaySpecialPriceStrings.delete, kind: StayPillKind.danger, busy: busy, onTap: onDelete),
+                ),
+              ]),
           ],
         ),
       ),

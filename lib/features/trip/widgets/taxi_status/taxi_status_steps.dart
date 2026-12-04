@@ -1,6 +1,4 @@
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/design/extra/taxi_status_look.dart';
-import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 
 import '../../trip_strings_taxi_status.dart';
@@ -8,25 +6,22 @@ import '../../trip_strings_taxi_status.dart';
 enum TaxiStepStage { finding, choosing, booked }
 
 class TaxiStatusSteps extends StatelessWidget {
-  const TaxiStatusSteps({super.key, required this.stage, required this.findingSub});
+  const TaxiStatusSteps({super.key, required this.stage});
 
   final TaxiStepStage stage;
-  final String findingSub;
 
   @override
   Widget build(BuildContext context) {
     final at = stage.index;
-    return Container(
-      padding: DS.all(12),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.br(CardRadius.hero), boxShadow: DS.shadows(TripLook.cardShadowSoft)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Step(number: 1, title: TripStringsTaxiStatus.stepFinding, sub: findingSub, state: _stateOf(0, at)),
-          _Step(number: 2, title: TripStringsTaxiStatus.stepChoose, sub: TripStringsTaxiStatus.stepChooseSub, state: _stateOf(1, at)),
-          _Step(number: 3, title: TripStringsTaxiStatus.stepBooked, sub: TripStringsTaxiStatus.stepBookedSub, state: _stateOf(2, at)),
-        ],
-      ),
+    const titles = [TripStringsTaxiStatus.stepFinding, TripStringsTaxiStatus.stepChoose, TripStringsTaxiStatus.stepBooked];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < titles.length; i++)
+          Expanded(
+            child: _Step(number: i + 1, title: titles[i], state: _stateOf(i, at), before: i > 0, after: i < titles.length - 1),
+          ),
+      ],
     );
   }
 
@@ -36,49 +31,31 @@ class TaxiStatusSteps extends StatelessWidget {
 enum _StepState { done, active, todo }
 
 class _Step extends StatelessWidget {
-  const _Step({required this.number, required this.title, required this.sub, required this.state});
+  const _Step({required this.number, required this.title, required this.state, required this.before, required this.after});
 
   final int number;
   final String title;
-  final String sub;
   final _StepState state;
+  final bool before;
+  final bool after;
+
+  Widget _line(bool on) => Expanded(child: Container(height: DS.s(2), color: on ? Ink3D.line : Colors.transparent));
 
   @override
-  Widget build(BuildContext context) {
-    final active = state == _StepState.active;
-    final row = Container(
-      key: ValueKey('taxi_step_$number'),
-      padding: DS.all(12),
-      decoration: BoxDecoration(color: active ? ListingPalette.indigo.tint : null, borderRadius: DS.br(CardRadius.card)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Column(
+        key: ValueKey('taxi_step_$number'),
         children: [
-          _Dot(number: number, state: state),
-          Gap.h(14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ink3D.text(14.5, FontWeight.w700, active ? DesignColors.primary : Ink3D.title, letterSpacing: 0),
-                ),
-                Text(
-                  sub,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: Ink3D.text(12.5, FontWeight.w400, TripLook.mutedText, letterSpacing: 0),
-                ),
-              ],
-            ),
+          Row(children: [_line(before), _Dot(number: number, state: state), _line(after)]),
+          Gap.v(4),
+          Text(
+            title,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: Ink3D.text(10.5, FontWeight.w700, state == _StepState.todo ? Ink3D.grey : Ink3D.title, letterSpacing: 0),
           ),
         ],
-      ),
-    );
-    return state == _StepState.todo ? Opacity(opacity: 0.6, child: row) : row;
-  }
+      );
 }
 
 class _Dot extends StatelessWidget {
@@ -89,22 +66,21 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = DS.s(32);
-    final number = Text('${this.number}', style: Ink3D.text(13, FontWeight.w700, state == _StepState.active ? DesignColors.textInverse : TripLook.mutedText, letterSpacing: 0));
+    final box = DS.s(28);
+    final done = state == _StepState.done;
+    final active = state == _StepState.active;
     return Container(
       width: box,
       height: box,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: switch (state) {
-          _StepState.done => TaxiStatusLook.goodSoft,
-          _StepState.active => null,
-          _StepState.todo => Ink3D.line,
-        },
-        gradient: state == _StepState.active ? ListingTone.indigo.gradient : null,
+        color: done ? ListingPalette.forest.g1 : (active ? DesignColors.brandNavy : DesignColors.surface),
+        border: done || active ? null : Border.all(color: Ink3D.line, width: DS.s(2)),
       ),
-      child: state == _StepState.done ? Icon(Icons.check_rounded, size: DS.s(16), color: DesignColors.goodInk) : number,
+      child: done
+          ? Icon(Icons.check_rounded, size: DS.s(16), color: DesignColors.onPrimary)
+          : Text('$number', style: Ink3D.text(12.5, FontWeight.w700, active ? DesignColors.onPrimary : Ink3D.grey, letterSpacing: 0)),
     );
   }
 }

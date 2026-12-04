@@ -1,5 +1,3 @@
-import 'dart:developer' as developer;
-
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -13,6 +11,7 @@ import '../model/quote_draft.dart';
 import '../model/quote_file_name.dart';
 import '../model/quote_source.dart';
 import '../pdf/quote_engine.dart';
+import '../pdf/quote_log.dart';
 import '../pdf/quote_templates.dart';
 import 'quote_form_controller.dart';
 
@@ -32,8 +31,11 @@ class QuoteDownloadInvalid extends QuoteDownloadResult {
 }
 
 class QuoteDownloadMessage extends QuoteDownloadResult {
-  const QuoteDownloadMessage(this.message);
+  const QuoteDownloadMessage(this.message, {this.code});
   final String message;
+  final String? code;
+
+  String get text => code == null ? message : '$message\n${StayQuoteStrings.errorCode(code!)}';
 }
 
 // Local pre-check or server refusal: the screen opens the limit sheet.
@@ -99,10 +101,25 @@ class QuoteDownloadController extends GetxController {
         QuoteEngineFailure.renderFailed => StayQuoteStrings.renderFailed,
       };
 
+  static const _coded = {QuoteEngineFailure.renderFailed, QuoteEngineFailure.noSpace, QuoteEngineFailure.unsupported};
+
+  static QuoteDownloadMessage _failed(QuoteEngineException e) => QuoteDownloadMessage(
+        messageOf(e.failure),
+        code: _coded.contains(e.failure) ? e.code : null,
+      );
+
+  static QuoteEngineException _caught(Object e, String step) {
+    final failure = QuoteEngineException.from(e, step);
+    QuoteLog.warn('$step failed: ${failure.failure.name} ${failure.code} ${failure.detail ?? ''}');
+    return failure;
+  }
+
   Future<QuoteDownloadResult> download() => _flight.run(() async {
         busy.value = true;
         try {
           return await _download();
+        } catch (e) {
+          return _failed(_caught(e, 'download'));
         } finally {
           busy.value = false;
         }
@@ -157,12 +174,8 @@ class QuoteDownloadController extends GetxController {
     // From here one quotation may be counted: every failure ends in a message, and the reservation stays on the draft so the retry is free (24 h server window of this document).
     try {
       return await _afterReserve(r, reservation, previous, template, kind);
-    } on QuoteEngineException catch (e) {
-      developer.log('render failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
-      return QuoteDownloadMessage(messageOf(e.failure));
     } catch (e) {
-      developer.log('download failed after reserve: $e', name: 'QuotePdf');
-      return const QuoteDownloadMessage(StayQuoteStrings.renderFailed);
+      return _failed(_caught(e, 'save'));
     }
   }
 
@@ -173,20 +186,27 @@ class QuoteDownloadController extends GetxController {
     // Always: the files are wiped at logout and missing on a reinstall or a second phone; files already there are skipped.
     try {
       await source.ensureImages(r.assetsVersion);
-    } catch (_) {}
+    } catch (e) {
+      QuoteLog.warn('images not fetched: $e');
+    }
     await form.refreshBusiness(source);
     final logo = r.assetsVersion > 0 && await source.hasImage(QuoteImageKind.logo, r.assetsVersion);
     final signature = r.assetsVersion > 0 && await source.hasImage(QuoteImageKind.signature, r.assetsVersion);
 
+    final wanted = form.business.value;
+    if ((wanted.hasLogo && !logo) || (wanted.hasSignature && !signature)) {
+      QuoteLog.warn('pdf made without ${wanted.hasLogo && !logo ? 'logo ' : ''}${wanted.hasSignature && !signature ? 'signature' : ''}');
+    }
+
     final fileName = QuoteFileName.of(r.display, form.draft.value.guestName);
     final doc = form.doc(number: r.display, businessName: r.businessName, logo: logo, signature: signature, assetsVersion: r.assetsVersion);
-    final file = await _render(template, doc, fileName);
     final old = previous?.fileUri;
+    final file = await _render(template, doc, fileName, old);
     if (old != null && old != file.uri) {
       try {
         await engine.delete(old);
       } catch (e) {
-        developer.log('old file delete failed: $e', name: 'QuotePdf');
+        QuoteLog.warn('old file delete failed: $e');
       }
     }
     reservation = reservation.withFile(uri: file.uri, name: file.displayName, pages: file.pages, at: _now());
@@ -200,7 +220,7 @@ class QuoteDownloadController extends GetxController {
     try {
       await form.saveNow();
     } catch (e) {
-      developer.log('draft save failed: $e', name: 'QuotePdf');
+      QuoteLog.warn('draft save failed: $e');
     }
   }
 
@@ -212,28 +232,26 @@ class QuoteDownloadController extends GetxController {
         final check = await engine.layout(template, form.doc());
         if (check.ok) return null;
         if (check.tooLong) return const QuoteDownloadMessage(StayQuoteStrings.tooLong);
-        if (last) return const QuoteDownloadMessage(StayQuoteStrings.renderFailed);
-      } on QuoteEngineException catch (e) {
-        developer.log('layout failed: ${e.failure.name} ${e.detail ?? ''}', name: 'QuotePdf');
-        if (last || e.failure != QuoteEngineFailure.renderFailed) return QuoteDownloadMessage(messageOf(e.failure));
+        if (last) return QuoteDownloadMessage(StayQuoteStrings.renderFailed, code: 'layout/${check.reason ?? 'not-ok'}');
       } catch (e) {
-        developer.log('layout failed: $e', name: 'QuotePdf');
-        if (last) return const QuoteDownloadMessage(StayQuoteStrings.renderFailed);
+        final failure = _caught(e, 'layout');
+        if (last || failure.failure != QuoteEngineFailure.renderFailed) return _failed(failure);
       }
     }
   }
 
   // A killed renderer fails once with RenderFailed; one automatic retry builds a new WebView.
-  Future<QuoteFile> _render(String template, QuoteDoc doc, String fileName) async {
+  Future<QuoteFile> _render(String template, QuoteDoc doc, String fileName, String? replaceUri) async {
+    Future<QuoteFile> make() => engine.render(template, doc, fileName: fileName, replaceUri: replaceUri);
     try {
-      return await engine.render(template, doc, fileName: fileName);
+      return await make();
     } on QuoteEngineException catch (e) {
       if (e.failure == QuoteEngineFailure.storageDenied) {
         if (!await _askStorage()) rethrow;
-        return engine.render(template, doc, fileName: fileName);
+        return make();
       }
       if (e.failure != QuoteEngineFailure.renderFailed) rethrow;
-      return engine.render(template, doc, fileName: fileName);
+      return make();
     }
   }
 

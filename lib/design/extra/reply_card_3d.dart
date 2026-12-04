@@ -5,6 +5,8 @@ import 'pill_buttons_3d.dart';
 import 'status_pill.dart';
 import '../tokens/design_scale.dart';
 import '../tokens/card_tokens.dart';
+import '../tokens/design_colors.dart';
+import '../tokens/home_tokens.dart';
 
 BorderRadius get _kCardRadius => DS.br(CardRadius.hero);
 
@@ -54,6 +56,8 @@ class ReplyCard3D extends StatelessWidget {
     this.emptyNote = 'No update yet',
     this.emptyPrimary = 'Not available',
     this.emptyCell = 'Not now',
+    this.plain = false,
+    this.highlighted = false,
   });
 
   final StatusTone3D status;
@@ -82,8 +86,15 @@ class ReplyCard3D extends StatelessWidget {
   final String emptyPrimary;
   final String emptyCell;
 
+  /// The white traveller card: status colour only on the pill, blue buttons, no empty slots.
+  final bool plain;
+
+  /// Plain card only: a blue border marks the card a notice or link opened.
+  final bool highlighted;
+
   static const double topRoom = 58;
   static const int rowSlots = 3;
+  static const double _plainText = 15;
 
   Widget _row(ReplyRow? r, Color ink) {
     if (r == null) return SizedBox(height: DS.s(22));
@@ -173,8 +184,180 @@ class ReplyCard3D extends StatelessWidget {
     return Tap3D(onTap: live ? a.onTap : null, tapKey: a.itemKey, child: box);
   }
 
+  Widget _plainPrimary(ReplyAction p) {
+    final button = GradientPillButton(tone: ListingTone.indigo, label: p.label, height: 52, fontSize: _plainText, loading: p.busy, onTap: p.onTap);
+    return p.itemKey == null ? button : KeyedSubtree(key: p.itemKey, child: button);
+  }
+
+  Widget _plainCell(ReplyAction a) {
+    final live = a.onTap != null && !a.busy;
+    final box = Container(
+      constraints: BoxConstraints(minHeight: DS.s(52)),
+      alignment: Alignment.center,
+      padding: DS.sym(h: 10, v: 6),
+      decoration: BoxDecoration(color: DesignColors.brandButton, borderRadius: DS.circular(26)),
+      child: a.busy
+          ? SizedBox(width: DS.s(18), height: DS.s(18), child: CircularProgressIndicator(strokeWidth: DS.s(2.4), color: DesignColors.brandNavy))
+          : Text(a.label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
+    );
+    return Tap3D(onTap: live ? a.onTap : null, tapKey: a.itemKey, child: live || a.busy ? box : Opacity(opacity: 0.45, child: box));
+  }
+
+  Widget _plainRow(ReplyRow r) {
+    final label = Text(r.label, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w500, Ink3D.sub, letterSpacing: 0, height: 1.35));
+    return Padding(
+      padding: DS.sym(v: 4),
+      child: r.value.isEmpty
+          ? label
+          : Row(
+              children: [
+                Expanded(child: label),
+                Gap.h(10),
+                Flexible(child: Text(r.value, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+              ],
+            ),
+    );
+  }
+
+  Widget _plainCard() {
+    final c = status.pillText;
+    final cells = [for (final a in secondary) if (a != null) a];
+    final p = primary;
+    final line = statusLine ?? '';
+    final body = Container(
+      width: double.infinity,
+      padding: DS.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(24), boxShadow: ApprovedShadows.white),
+      foregroundDecoration: highlighted ? BoxDecoration(border: Border.all(color: DesignColors.brandRoyal, width: DS.s(3)), borderRadius: DS.circular(24)) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(child: Art3D(asset: art, size: 56)),
+              Gap.h(12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Wrap(
+                      spacing: DS.gh(6),
+                      runSpacing: DS.gv(4),
+                      children: [StatusPill3D(label: pill, color: c, onGradient: false), if (urgent) const UrgentPill3D()],
+                    ),
+                    Gap.v(6),
+                    Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: Ink3D.text(17, FontWeight.w700, Ink3D.title, height: 1.25)),
+                    if (line.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: DS.s(2)),
+                        child: Text(line, style: Ink3D.text(12.5, FontWeight.w500, Ink3D.sub, height: 1.4, letterSpacing: 0)),
+                      ),
+                  ],
+                ),
+              ),
+              if (onMenu != null) ...[
+                Gap.h(8),
+                Tooltip(
+                  message: 'More',
+                  child: Tap3D(
+                    onTap: onMenu,
+                    tapKey: menuKey,
+                    label: 'More',
+                    child: Container(
+                      width: DS.s(44),
+                      height: DS.s(44),
+                      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow)),
+                      child: Icon(Icons.more_vert_rounded, size: DS.s(22), color: DesignColors.brandNavy),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (number != null && number!.isNotEmpty) ...[
+            Gap.v(12),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (cap != null)
+                    Padding(
+                      padding: EdgeInsets.only(right: DS.s(6), bottom: DS.s(5)),
+                      child: Text(cap!.toUpperCase(), style: Ink3D.text(11, FontWeight.w700, Ink3D.grey, letterSpacing: 0.5, height: 1)),
+                    ),
+                  Text(number!, style: Ink3D.text(26, FontWeight.w700, DesignColors.brandNavy, height: 1.1, letterSpacing: 0)),
+                  if (unit != null)
+                    Padding(
+                      padding: EdgeInsets.only(left: DS.s(6), bottom: DS.s(4)),
+                      child: Text(unit!, style: Ink3D.text(12, FontWeight.w500, Ink3D.sub, height: 1)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (rows.isNotEmpty)
+            Container(
+              margin: EdgeInsets.only(top: DS.gv(10)),
+              padding: DS.sym(h: 12, v: 6),
+              decoration: BoxDecoration(color: DesignColors.scaffold, borderRadius: DS.circular(16)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final r in rows) _plainRow(r)]),
+            ),
+          if (tag != null)
+            Padding(
+              padding: EdgeInsets.only(top: DS.gv(8)),
+              child: Text(tag!, style: Ink3D.text(11.5, FontWeight.w700, c, letterSpacing: 0)),
+            ),
+          if (note != null)
+            Padding(
+              padding: EdgeInsets.only(top: DS.gv(10)),
+              child: Row(
+                children: [
+                  if (noteArt != null) ...[Image.asset(noteArt!, width: DS.s(20), height: DS.s(20), fit: BoxFit.contain), Gap.h(8)],
+                  Expanded(child: Text(note!, maxLines: 5, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w500, Ink3D.sub, height: 1.35, letterSpacing: 0))),
+                ],
+              ),
+            ),
+          if (noteAction != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Tap3D(
+                onTap: onNoteAction,
+                child: Container(
+                  constraints: BoxConstraints(minHeight: DS.s(44)),
+                  margin: EdgeInsets.only(top: DS.gv(8)),
+                  padding: DS.sym(h: 16, v: 10),
+                  decoration: BoxDecoration(color: DesignColors.brandButton, borderRadius: DS.circular(22)),
+                  child: Text(noteAction!, style: Ink3D.text(12.5, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
+                ),
+              ),
+            ),
+          if (p != null) ...[Gap.v(12), _plainPrimary(p)],
+          if (cells.isNotEmpty) ...[
+            Gap.v(10),
+            Row(
+              children: [
+                for (var i = 0; i < cells.length; i++) ...[if (i > 0) Gap.h(10), Expanded(child: _plainCell(cells[i]))],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+    return Padding(
+      padding: DS.gapInsets(l: 18, t: 12, r: 18),
+      child: Semantics(container: true, label: semanticsLabel, child: onTap == null ? body : Tap3D(onTap: onTap, child: body)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (plain) return _plainCard();
     final t = tone ?? status.tone;
     final ink = tone?.button ?? status.pillText;
     final narrow = MediaQuery.sizeOf(context).width < 340;

@@ -5,14 +5,13 @@ import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
-import '../../../widgets/tab_header.dart';
 import '../../jobs/controllers/my_jobs_controller.dart';
 import '../../jobs/models/my_job_model.dart';
-import '../../owner_core/look/owner_look.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../strings/stay_gate_strings_work.dart';
 import '../strings/stay_work_strings.dart';
 import 'stay_job_card.dart';
@@ -80,7 +79,7 @@ class _StayJobsTabState extends State<StayJobsTab> {
       confirm: StayWorkStrings.closeJob,
       cancel: StayWorkStrings.keep,
       destructive: true,
-      tone: OwnerLook.stay.tone,
+      tone: OwnerUi.tone,
       art: ListingArt.briefcase,
     );
     if (!ok || !mounted) return;
@@ -89,15 +88,13 @@ class _StayJobsTabState extends State<StayJobsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final look = OwnerLook.stay;
     return Material(
-      color: look.page,
+      color: OwnerUi.headerFill,
       child: Obx(() {
         final page = _ctrl.page.value;
-        return TabHeaderFrame(
+        return OwnerPlainFrame(
           title: StayWorkStrings.myJobs,
           subtitle: page == null ? '' : StayWorkStrings.activeOf(page.activeCount, page.maxActive),
-          color: look.page,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -119,7 +116,7 @@ class _StayJobsTabState extends State<StayJobsTab> {
     }
     final count = page.items.length;
     return RefreshIndicator(
-      color: OwnerLook.stay.accent,
+      color: OwnerUi.refresh,
       onRefresh: _ctrl.load,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -144,8 +141,8 @@ class _StayJobsTabState extends State<StayJobsTab> {
   Widget _postButton(MyJobsPage? page) {
     final enabled = page != null && !(page.limitReached && !page.canUpgrade);
     return Padding(
-      padding: DS.gapInsets(l: 14, t: 8, r: 14, b: 4),
-      child: GradientPillButton(tone: OwnerLook.stay.tone, label: StayWorkStrings.postAJob, height: 48, fontSize: _postFont, enabled: enabled, onTap: enabled ? _post : null),
+      padding: DS.insets(l: 18, t: 6, r: 18, b: 2),
+      child: GradientPillButton(tone: OwnerUi.tone, label: StayWorkStrings.postAJob, height: 48, fontSize: _postFont, enabled: enabled, onTap: enabled ? _post : null),
     );
   }
 }
@@ -164,7 +161,13 @@ class _Empty extends StatelessWidget {
     return Padding(
       padding: DS.gapInsets(l: 26, t: 40, r: 26, b: 12),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ExcludeSemantics(child: Art3D(asset: ListingArt.briefcase, size: 48)),
+        Container(
+          width: DS.s(94),
+          height: DS.s(94),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: OwnerUi.shadow),
+          child: ExcludeSemantics(child: Art3D(asset: ListingArt.briefcase, size: 48)),
+        ),
         Gap.v(10),
         Text(title, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
         if (message != null)
@@ -174,7 +177,7 @@ class _Empty extends StatelessWidget {
           ),
         if (action != null) ...[
           Gap.v(14),
-          GradientPillButton(tone: ListingTone.forest, label: action, expand: false, height: 44, fontSize: _actionFont, onTap: onAction),
+          GradientPillButton(tone: OwnerUi.tone, label: action, expand: false, height: 44, fontSize: _actionFont, onTap: onAction),
         ],
       ]),
     );

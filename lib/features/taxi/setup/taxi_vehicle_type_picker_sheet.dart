@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../design/design.dart';
-import '../../../design/extra/ext_taxi_owner.dart';
 import '../../../utils/input_formatters.dart';
 import '../models/taxi_vehicle_type_model.dart';
 import '../taxi_option_sets.dart';
@@ -23,7 +22,7 @@ class TaxiVehicleTypePickerSheet extends StatefulWidget {
 }
 
 class _TaxiVehicleTypePickerSheetState extends State<TaxiVehicleTypePickerSheet> {
-  static final ListingTone _tone = ListingTone.coral;
+  static final ListingTone _tone = ListingTone.indigo;
   final _types = TaxiVehicleTypesController.ensure();
   final _searchCtrl = TextEditingController();
   String _query = '';
@@ -44,11 +43,10 @@ class _TaxiVehicleTypePickerSheetState extends State<TaxiVehicleTypePickerSheet>
   Widget build(BuildContext context) {
     return Sheet3D(
       tone: _tone,
-      art: TaxiOwnerArt.car,
       title: 'Vehicle Type',
       subtitle: 'Pick from the list. Admin keeps the list updated.',
       centerTitle: false,
-      artRight: true,
+      largeTitle: true,
       size: SheetSize.list,
       scrollable: false,
       padding: EdgeInsets.zero,
@@ -103,7 +101,7 @@ class _TaxiVehicleTypePickerSheetState extends State<TaxiVehicleTypePickerSheet>
           children: [for (var i = 0; i < 5; i++) const SkeletonListRow()],
         );
       }
-      if (!failed) return _plain(TaxiOwnerArt.car, 'No vehicle types yet');
+      if (!failed) return _plain(ListingArt.taxi, 'No vehicle types yet');
       return _plain(ListingArt.clipboard, "Couldn't load vehicle types", action: 'Try again', onAction: _types.load);
     }
     final groups = _types.byCategory(_query);

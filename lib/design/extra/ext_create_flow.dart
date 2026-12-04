@@ -149,6 +149,8 @@ class CreateFlowScaffold extends StatelessWidget {
     this.background,
     this.trailing,
     this.keepStepRoom = false,
+    this.largeHeader = false,
+    this.subtitle,
   });
 
   final ListingTone tone;
@@ -163,6 +165,8 @@ class CreateFlowScaffold extends StatelessWidget {
   final VoidCallback? onBack;
   final Gradient? background;
   final Widget? trailing;
+  final bool largeHeader;
+  final String? subtitle;
 
   /// Rule 5: with the keyboard open and less than `DS.s(140)` left for the body, the question drops art, sub-line and top
   /// gap; when the body room is still below [FlowLook.caretRoom] the question scrolls away with the body.
@@ -184,7 +188,7 @@ class CreateFlowScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FlowHeader(tone: tone, title: title, onBack: onBack, trailing: trailing),
+                  FlowHeader(tone: tone, title: title, onBack: onBack, trailing: trailing, large: largeHeader, subtitle: subtitle),
                   if (stepCount > 0)
                     FlowStepBar(tone: tone, count: stepCount, index: stepIndex ?? 0)
                   else if (keepStepRoom)
@@ -277,7 +281,7 @@ class FlowHeader extends StatelessWidget {
     return Padding(
       padding: DS.insets(l: 18, t: 8, r: 18),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: size, maxHeight: sub == null ? size : double.infinity),
+        constraints: BoxConstraints(minHeight: size, maxHeight: sub == null && !(large && trailing != null) ? size : double.infinity),
         child: Row(
           children: [
             Tap3D(
@@ -294,7 +298,8 @@ class FlowHeader extends StatelessWidget {
             ),
             if (large) SizedBox(width: DS.gh(12)),
             Expanded(child: Semantics(header: true, child: heading)),
-            if (!large || trailing != null) SizedBox(width: size, height: size, child: trailing),
+            if (!large) SizedBox(width: size, height: size, child: trailing),
+            if (large && trailing != null) ...[SizedBox(width: DS.gh(10)), trailing!],
           ],
         ),
       ),
@@ -1269,9 +1274,28 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
 
   bool get _canSave => _start != null && _end != null && !_tooLong;
 
+  Widget _close() {
+    void close() => Navigator.of(context).maybePop();
+    if (!widget.stacked) return KitRoundButton(icon: Icons.close_rounded, onTap: close);
+    final tip = MaterialLocalizations.of(context).closeButtonTooltip;
+    return Tooltip(
+      message: tip,
+      child: Tap3D(
+        onTap: close,
+        label: tip,
+        child: Container(
+          width: HeaderButton3D.size,
+          height: HeaderButton3D.size,
+          decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: DS.shadows(Ink3D.softShadow, scaled: false)),
+          child: Icon(Icons.close_rounded, size: DS.s(24), color: ListingTone.indigo.text),
+        ),
+      ),
+    );
+  }
+
   Widget _top(ListingTone t) => Row(
         children: [
-          KitRoundButton(icon: Icons.close_rounded, onTap: () => Navigator.of(context).maybePop()),
+          _close(),
           const Spacer(),
           Tap3D(
             key: RangeCalendarPage.saveKey,
@@ -1290,7 +1314,13 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
         Gap.v(2),
         Semantics(
           liveRegion: true,
-          child: Text(widget.formatRange(_start, _end), style: Ink3D.text(30, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+          child: widget.stacked
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(widget.formatRange(_start, _end), maxLines: 1, style: Ink3D.text(26, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
+                )
+              : Text(widget.formatRange(_start, _end), style: Ink3D.text(30, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
         ),
       ];
 
@@ -1315,6 +1345,8 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
         single: false,
         tone: t,
         stacked: widget.stacked,
+        // Every caller opens the range from today.
+        today: widget.first,
         onChange: (a, b) => setState(() {
           _start = a;
           _end = b;
@@ -1356,7 +1388,7 @@ class _RangeCalendarPageState extends State<RangeCalendarPage> {
     final t = widget.tone;
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: DesignColors.scaffold,
+      backgroundColor: widget.stacked ? DesignColors.surface : DesignColors.scaffold,
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,

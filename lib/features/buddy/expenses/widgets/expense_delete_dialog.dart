@@ -79,7 +79,7 @@ class _ExpenseDeleteDialogState extends State<ExpenseDeleteDialog> {
         final off = busy || _refreshing;
         return Dialog3D(
           tone: BuddyConfirmBox.toneOf(ConfirmKind.danger),
-          art: ExpenseLook.warning,
+          art: ExpenseLook.moneyBag,
           artDanger: true,
           tight: true,
           title: ExpenseStrings.deleteTitle,

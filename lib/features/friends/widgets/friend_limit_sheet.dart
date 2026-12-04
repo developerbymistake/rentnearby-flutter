@@ -65,7 +65,7 @@ class FriendLimitSheet extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.check_rounded, size: DS.s(18), color: ListingTone.forest.g2),
+            Icon(Icons.check_rounded, size: DS.s(18), color: ListingTone.indigo.g2),
             Gap.h(10),
             Expanded(child: Text(text, style: Ink3D.text(14, FontWeight.w400, Ink3D.body, height: 1.4, letterSpacing: 0))),
           ],

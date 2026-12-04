@@ -5,6 +5,7 @@ import 'package:bakhli/features/owner_core/data/owner_result.dart';
 import 'package:bakhli/features/owner_core/home/owner_home_models.dart';
 import 'package:bakhli/features/owner_core/home/numbers_row.dart';
 import 'package:bakhli/features/owner_core/plan/plan_gate.dart';
+import 'package:bakhli/features/owner_core/ui/owner_ui.dart';
 import 'package:bakhli/features/taxi/models/taxi_owner_model.dart';
 import 'package:bakhli/features/taxi_driver/hub/taxi_hub_screen.dart';
 import 'package:bakhli/features/taxi_driver/hub/taxi_hub_sheets.dart';
@@ -365,17 +366,41 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('quick actions: Edit fares, Ready check, My rating in one rail, three colours', (tester) async {
+    testWidgets('quick actions: Edit fares, Ready check, My rating in one grid, three colours', (tester) async {
       final h = TaxiHarness.setUp(homeJson(attention: const []));
       await pumpPhone(tester, TaxiDriverHomeScreen(controller: h.home), size: const Size(360, 1600));
       await settle(tester);
-      final rail = tester.widget<TaxiRail>(find.byType(TaxiRail));
-      expect([for (final t in rail.tiles) t.title], ['Edit fares', 'Ready check', 'My rating']);
-      expect(identical(rail.tiles[0].tone, ListingTone.coral), isTrue);
-      expect(identical(rail.tiles[1].tone, ListingTone.sunrise), isTrue);
-      expect(identical(rail.tiles[2].tone, ListingTone.indigo), isTrue);
-      expect(find.byType(MealsRail), findsOneWidget);
+      final grid = tester.widget<OwnerQuickGrid>(find.byType(OwnerQuickGrid));
+      expect([for (final a in grid.actions) a.title], ['Edit fares', 'Ready check', 'My rating']);
+      expect(identical(grid.actions[0].tone, ListingTone.coral), isTrue);
+      expect(identical(grid.actions[1].tone, ListingTone.sunrise), isTrue);
+      expect(identical(grid.actions[2].tone, ListingTone.indigo), isTrue);
       await finish(tester);
+    });
+
+    testWidgets('needs attention stays on a running taxi with nothing to list', (tester) async {
+      for (final on in [true, false]) {
+        final h = TaxiHarness.setUp(homeJson(switchOn: on, attention: const []));
+        await pumpPhone(tester, TaxiDriverHomeScreen(controller: h.home), size: const Size(360, 1400));
+        await settle(tester);
+        expect(find.text('NEEDS ATTENTION'), findsOneWidget);
+        expect(find.text('Nothing needs your attention.'), findsOneWidget);
+        await finish(tester);
+      }
+    });
+
+    testWidgets('needs attention stays while a change is in review and when taken down', (tester) async {
+      for (final json in [
+        homeJson(status: 'PendingReview', attention: const []),
+        homeJson(status: 'Rejected', takenDown: true, attention: const []),
+      ]) {
+        final h = TaxiHarness.setUp(json);
+        await pumpPhone(tester, TaxiDriverHomeScreen(controller: h.home), size: const Size(360, 1400));
+        await settle(tester);
+        expect(find.text('NEEDS ATTENTION'), findsOneWidget);
+        expect(find.text('Nothing needs your attention.'), findsOneWidget);
+        await finish(tester);
+      }
     });
 
     testWidgets('needs attention: white card, A traveller chose you, filled Confirm', (tester) async {

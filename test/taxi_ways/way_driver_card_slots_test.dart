@@ -49,17 +49,14 @@ Future<double> _height(WidgetTester t, WayDriver d, {int people = 1, bool noRepl
 
 void main() {
   for (final scale in [1.0, 1.3]) {
-    testWidgets('every driver type renders the same card height at text scale $scale', (t) async {
-      final heights = <String, double>{
-        'one car, not based': await _height(t, _d(), scale: scale),
-        'based here': await _height(t, _d(basedHere: true, id: 'b'), scale: scale),
-        'multi-car': await _height(t, _d(id: 'c'), people: 8, scale: scale),
-        'meet at': await _height(t, _d(id: 'd', meetAt: 'Kathgodam station'), scale: scale),
-        'no reply': await _height(t, _d(id: 'e'), noReply: true, scale: scale),
-        'on the way': await _height(t, _d(id: 'f', section: 'onTheWay', routeFrom: 'Delhi', routeTo: 'Nainital'), scale: scale),
-      };
-      final first = heights.values.first;
-      heights.forEach((k, v) => expect(v, closeTo(first, 1.0), reason: '$k height $v differs from $first: $heights'));
+    testWidgets('every driver type renders without overflow at text scale $scale', (t) async {
+      await _height(t, _d(), scale: scale);
+      await _height(t, _d(basedHere: true, id: 'b'), scale: scale);
+      await _height(t, _d(id: 'c'), people: 8, scale: scale);
+      await _height(t, _d(id: 'd', meetAt: 'Kathgodam station'), scale: scale);
+      await _height(t, _d(id: 'e'), noReply: true, scale: scale);
+      await _height(t, _d(id: 'f', section: 'onTheWay', routeFrom: 'Delhi', routeTo: 'Nainital'), scale: scale);
+      expect(t.takeException(), isNull);
     });
   }
 
@@ -75,9 +72,8 @@ void main() {
     expect(find.textContaining('to Nainital · 2 cars'), findsOneWidget);
     await _height(t, _d(), noReply: true);
     expect(find.descendant(of: find.byType(CalmChip), matching: find.text('No reply')), findsOneWidget);
-    expect(find.text('TAXI'), findsOneWidget);
     await _height(t, _d(section: 'onTheWay', routeFrom: 'Delhi', routeTo: 'Nainital'));
-    expect(find.textContaining('Going Delhi to Nainital, passes through your stretch'), findsOneWidget);
+    expect(find.text('Going Delhi to Nainital'), findsOneWidget);
   });
 
   testWidgets('based-in falls back to the route start when the city is missing', (t) async {

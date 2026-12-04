@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../design/design.dart';
-import '../../stay/setup/stay_page_header.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../stay/setup/stay_setup_controller.dart';
 import '../strings/stay_home_strings.dart';
 import '../widgets/stay_widgets.dart';
@@ -19,10 +19,13 @@ class StayAttentionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller ?? StayOwnerHomeController.maybe;
     return Scaffold(
-      backgroundColor: ListingPalette.forest.page,
+      backgroundColor: OwnerUi.palette.page,
       body: Column(
         children: [
-          StayPageHeader(title: StayHomeStrings.attentionPageTitle, onBack: () => Get.back(), asset: ListingArt.bell),
+          SafeArea(
+            bottom: false,
+            child: PageHeader3D(tone: OwnerUi.tone, title: StayHomeStrings.attentionPageTitle, art: ListingArt.bell, artSize: 65, onBack: () => Get.back()),
+          ),
           Expanded(
             child: c == null
                 ? const SizedBox.shrink()
@@ -34,6 +37,7 @@ class StayAttentionScreen extends StatelessWidget {
                     final rows = StayHomeCompose.attention(dto, denied: c.notificationsDenied.value, hasShareDetails: hub?.hasShareDetails ?? false);
                     final views = StayHomeCompose.rowViews(rows, StayHomeActions.attention(context, dto.listing.id, dto.listing.name), StayHomeCompose.variant(state));
                     return RefreshIndicator(
+                      color: OwnerUi.refresh,
                       onRefresh: c.reload,
                       child: ListView.builder(
                         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),

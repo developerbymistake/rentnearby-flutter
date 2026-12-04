@@ -231,11 +231,18 @@ class TaxiTripFields extends StatelessWidget {
 
   final TaxiTripForm form;
 
-  static Widget label(String text, {String? caption}) => Padding(
+  static Widget label(String text, {String? caption, bool required = false}) => Padding(
         padding: EdgeInsets.only(bottom: DS.gv(6)),
         child: Row(
           children: [
-            Expanded(child: Text(text, style: Ink3D.text(12, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(child: Text(text, style: Ink3D.text(12, FontWeight.w700, Ink3D.title, letterSpacing: 0))),
+                  if (required) Text(' *', style: Ink3D.text(12, FontWeight.w700, DesignColors.error, letterSpacing: 0)),
+                ],
+              ),
+            ),
             if (caption != null) Text(caption, style: Ink3D.text(11, FontWeight.w500, Ink3D.grey, letterSpacing: 0)),
           ],
         ),
@@ -276,13 +283,13 @@ class TaxiTripFields extends StatelessWidget {
             decoration: BoxDecoration(
               color: DesignColors.surface,
               borderRadius: DS.circular(14),
-              border: Border.all(color: error == null ? TaxiCal.coral.line : DesignColors.error, width: DS.s(1)),
+              border: Border.all(color: error == null ? TaxiCal.look.line : DesignColors.error, width: DS.s(1)),
             ),
             child: Row(
               children: [
                 Expanded(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13.5, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
                 ?clear,
-                Icon(Icons.arrow_drop_down_rounded, size: DS.s(22), color: TaxiCal.accent),
+                Icon(Icons.arrow_drop_down_rounded, size: DS.s(22), color: TaxiCal.look.text),
               ],
             ),
           ),
@@ -307,7 +314,7 @@ class TaxiTripFields extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: DS.gv(10)),
                 child: Text(OwnerSharedStrings.staleEdit, style: Ink3D.text(12, FontWeight.w600, DesignColors.error, letterSpacing: 0)),
               ),
-            label(TaxiCalendarStrings.nameOrLabel, caption: TaxiCalendarStrings.required),
+            label(TaxiCalendarStrings.nameOrLabel, caption: TaxiCalendarStrings.required, required: true),
             TaxiInput(
               controller: form.label,
               focusNode: form.labelFocus,
@@ -379,7 +386,7 @@ class TaxiTripFields extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      label(TaxiCalendarStrings.from),
+                      label(TaxiCalendarStrings.from, caption: TaxiCalendarStrings.optional),
                       TaxiInput(
                         controller: form.from,
                         errorText: e[TaxiTripField.from],
@@ -394,7 +401,7 @@ class TaxiTripFields extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      label(TaxiCalendarStrings.to),
+                      label(TaxiCalendarStrings.to, caption: TaxiCalendarStrings.optional),
                       TaxiInput(
                         controller: form.to,
                         errorText: e[TaxiTripField.to],
@@ -500,9 +507,9 @@ class TaxiInput extends StatelessWidget {
           errorText: errorText,
           errorMaxLines: 2,
           errorStyle: Ink3D.text(11.5, FontWeight.w500, DesignColors.error, letterSpacing: 0),
-          enabledBorder: border(alert ? DesignColors.error : TaxiCal.coral.line),
+          enabledBorder: border(alert ? DesignColors.error : TaxiCal.look.line),
           disabledBorder: border(Ink3D.line),
-          focusedBorder: border(alert ? DesignColors.error : TaxiCal.ownDot, 1.4),
+          focusedBorder: border(alert ? DesignColors.error : TaxiCal.look.accent, 1.4),
           errorBorder: border(DesignColors.error),
           focusedErrorBorder: border(DesignColors.error, 1.4),
         ),

@@ -49,6 +49,7 @@ class _EventLocationStepState extends State<EventLocationStep> with WidgetsBindi
         tone: tone,
         keepStepRoom: true,
         title: OutingStrings.createHeader(c.kind),
+        largeHeader: true,
         question: QuestionBlock(title: OutingStrings.eventWhereTitle, sub: OutingStrings.findingCitySub, art: ListingArt.roundPushpin, tone: tone),
         body: FlowBody(children: [
           Container(
@@ -110,6 +111,7 @@ class _EventLocationStepState extends State<EventLocationStep> with WidgetsBindi
       tone: tone,
       keepStepRoom: true,
       title: OutingStrings.createHeader(c.kind),
+      largeHeader: true,
       question: QuestionBlock(title: title, sub: sub, art: notOpen ? ListingArt.compass : ListingArt.roundPushpin, tone: tone),
       body: FlowBody(children: [InfoNote(key: EventLocationStep.infoKey, text: info, tone: tone)]),
       footer: FlowCta(

@@ -30,21 +30,44 @@ class JourneyRail extends StatelessWidget {
 
   static ListingTone toneFor(int legIndex) => JourneyInk.legTone(legIndex);
 
+  Widget _link(Color color) => Align(
+        alignment: Alignment.centerLeft,
+        child: Container(width: DS.s(3), height: DS.s(14), margin: DS.insets(l: 46), color: color),
+      );
+
+  Widget _stop({required String art, required String title, required String subtitle, String? change}) => PlainCard(
+        margin: DS.gapInsets(l: 18, r: 18),
+        child: Row(
+            children: [
+              Art3D(asset: art, size: 32, shadowBlur: 3, shadowOffset: const Offset(1, 2)),
+              Gap.h(14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+                    if (change != null) Text(change, style: Ink3D.text(12.5, FontWeight.w700, JourneyInk.warnText, letterSpacing: 0)),
+                    Text(subtitle, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0, height: 1.4)),
+                  ],
+                ),
+              ),
+            ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final items = <Widget>[];
     final legs = plan.legs;
     if (legs.isEmpty) return const SizedBox.shrink();
-    items.add(JourneyStop3D(
-      top: DS.gv(16),
-      title: legs.first.from.name,
-      subtitle: '${TaxiWaysStrings.youStart} · ${TripFormat.shortDate(date)}',
-    ));
+    items.add(Gap.v(14));
+    items.add(_stop(art: ListingArt.roundPushpin, title: legs.first.from.name, subtitle: '${TaxiWaysStrings.youStart} · ${TripFormat.shortDate(date)}'));
     for (var i = 0; i < legs.length; i++) {
       final leg = legs[i];
       final t = toneFor(leg.index);
       final d = chosen[leg.index] ?? leg.firstDriver;
-      items.add(JourneyLink3D(color: t.g1));
+      items.add(_link(t.g1));
       if (d != null) {
         items.add(JourneyDriverCard(
           driver: d,
@@ -54,23 +77,21 @@ class JourneyRail extends StatelessWidget {
           otherCount: leg.otherCount,
           seatsNote: TripStringsA6.legSeats(leg),
           onChange: onChangeDriver == null ? null : () => onChangeDriver!(leg),
-          linkAbove: t.g1,
         ));
-        items.add(Padding(padding: EdgeInsets.only(top: DS.gv(2)), child: JourneyLink3D(color: t.g1)));
+        items.add(_link(t.g1));
       }
       if (i < legs.length - 1) {
         final next = legs[i + 1];
         final meet = next.meetingPlace;
-        items.add(JourneyStop3D(
-          top: 0,
-          change: true,
+        items.add(_stop(
+          art: ListingArt.roundPushpin,
           title: leg.to.name,
-          tag: TaxiWaysStrings.changeCarHere,
+          change: TaxiWaysStrings.changeCarHere,
           subtitle: meet != null && meet != leg.to.name ? '${TaxiWaysStrings.meetNext} · $meet' : TaxiWaysStrings.meetNext,
         ));
       }
     }
-    items.add(JourneyStop3D(top: 0, art: ListingArt.flag, title: legs.last.to.name, subtitle: TaxiWaysStrings.youArrive));
+    items.add(_stop(art: ListingArt.flag, title: legs.last.to.name, subtitle: TaxiWaysStrings.youArrive));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items);
   }
 }

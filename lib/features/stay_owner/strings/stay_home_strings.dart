@@ -39,6 +39,8 @@ abstract final class StayHomeStrings {
   static const needsAttention = 'Needs attention';
   static String seeAll(int n) => 'See all ($n)';
   static const attentionTitle = 'Needs attention';
+  static const nothingNeedsAttention = 'Nothing needs your attention.';
+  static const noUpcoming = 'No upcoming bookings yet.';
 
   static String enquiriesWaiting(int n) => n == 1 ? '1 enquiry waiting' : '$n enquiries waiting';
   static String replyBefore(String time) => 'Reply before $time';

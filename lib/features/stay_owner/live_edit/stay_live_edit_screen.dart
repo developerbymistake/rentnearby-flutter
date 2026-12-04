@@ -17,6 +17,7 @@ import '../../stay/setup/stay_registration_validators.dart';
 import '../../stay/setup/stay_setup_controller.dart';
 import '../../stay/stay_registration_types_controller.dart';
 import '../../stay/stay_types_controller.dart';
+import '../calendar/widgets/stay_calendar_widgets.dart';
 import '../hub/stay_hub_controller.dart';
 import '../stay_owner_deps.dart';
 import '../strings/stay_live_edit_strings.dart';
@@ -37,7 +38,7 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
   late final StaySetupController _ctrl = widget.setup ?? StaySetupController.ensure();
   final _types = StayTypesController.ensure();
   final _regTypes = StayRegistrationTypesController.ensure();
-  static final _tone = ListingTone.forest;
+  static final _tone = ListingTone.indigo;
 
   String? _name;
   String? _typeId;
@@ -91,7 +92,7 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
     final err = ValueNotifier<String?>(null);
     return OwnerSheet.show<String>(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       title: title,
       child: (c) => SheetDisposables(notifiers: [ctrl, err], child: ValueListenableBuilder<String?>(
         valueListenable: err,
@@ -115,19 +116,37 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
     );
   }
 
+  Widget _option(String title, bool selected, VoidCallback onTap) => BigOptionRow(
+        tone: _tone,
+        title: title,
+        compact: true,
+        selected: selected,
+        onTap: onTap,
+        trailing: Container(
+          width: DS.s(22),
+          height: DS.s(22),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: selected ? DesignColors.brandRoyal : DesignColors.surface,
+            border: selected ? null : Border.all(color: DesignColors.border, width: DS.s(1.5)),
+          ),
+          child: selected ? Icon(Icons.check_rounded, size: DS.s(15), color: DesignColors.onPrimary) : null,
+        ),
+      );
+
   Future<void> _editType(StayOwnerModel s) async {
     final picked = await Sheet3D.show<String>(
       context,
       builder: (sc) => Sheet3D(
         tone: _tone,
-        art: ListingArt.stay,
         title: StayLiveEditStrings.stayType,
-        padding: EdgeInsets.zero,
+        centerTitle: false,
+        padding: DS.insets(l: 20, t: 6, r: 20, b: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < _types.types.length; i++)
-              SheetListRow(tone: _tone, compact: true, title: _types.types[i].name, selected: _types.types[i].id == (_typeId ?? s.stayTypeId), divider: i > 0, onTap: () => Navigator.pop(sc, _types.types[i].id)),
+              _option(_types.types[i].name, _types.types[i].id == (_typeId ?? s.stayTypeId), () => Navigator.pop(sc, _types.types[i].id)),
           ],
         ),
       ),
@@ -142,21 +161,18 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
       builder: (sc) => StatefulBuilder(
         builder: (c, set2) => Sheet3D(
           tone: _tone,
-          art: ListingArt.stay,
           title: StayLiveEditStrings.facilities,
-          padding: EdgeInsets.zero,
+          centerTitle: false,
+          padding: DS.insets(l: 20, t: 6, r: 20, b: 8),
           footer: GradientPillButton(tone: _tone, label: StayLiveEditStrings.done, onTap: () => Navigator.pop(sc, true)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < StayOptionSets.facilities.length; i++)
-                SheetListRow(
-                  tone: _tone,
-                  compact: true,
-                  title: StayOptionSets.facilities[i].label,
-                  selected: set.contains(StayOptionSets.facilities[i].value),
-                  divider: i > 0,
-                  onTap: () => set2(() {
+                _option(
+                  StayOptionSets.facilities[i].label,
+                  set.contains(StayOptionSets.facilities[i].value),
+                  () => set2(() {
                     final v = StayOptionSets.facilities[i].value;
                     set.contains(v) ? set.remove(v) : set.add(v);
                   }),
@@ -186,7 +202,7 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
 
     final ok = await OwnerSheet.show<bool>(
       context,
-      look: OwnerLook.stay,
+      look: OwnerLook.blue,
       title: StayLiveEditStrings.registrationNumber,
       child: (c) => SheetDisposables(notifiers: [other, number, gstin], child: StatefulBuilder(
         builder: (c, set) {
@@ -206,9 +222,10 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
                     builder: (sc) => Sheet3D(
                       tone: _tone,
                       title: StayLiveEditStrings.registrationType,
-                      padding: EdgeInsets.zero,
+                      centerTitle: false,
+                      padding: DS.insets(l: 20, t: 6, r: 20, b: 8),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        for (var i = 0; i < types.length; i++) SheetListRow(tone: _tone, compact: true, title: types[i].name, selected: types[i].id == typeId, divider: i > 0, onTap: () => Navigator.pop(sc, types[i].id)),
+                        for (var i = 0; i < types.length; i++) _option(types[i].name, types[i].id == typeId, () => Navigator.pop(sc, types[i].id)),
                       ]),
                     ),
                   );
@@ -305,35 +322,41 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: ListingPalette.forest.page,
-        body: Column(
-          children: [
-            StayPageHeader(title: StayLiveEditStrings.title, subtitle: StayLiveEditStrings.subtitle, onBack: _back, asset: SetupAssets.hotel),
-            Expanded(
-              child: Obx(() {
-                final s = _ctrl.stay.value;
-                if (s == null) return const SizedBox.shrink();
-                return SingleChildScrollView(
-                  padding: EdgeInsets.only(bottom: DS.s(24)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const StayStrip(art: ListingArt.shield, text: StayLiveEditStrings.strip, fill: StayLook.amberSoft, ink: StayLook.amberText),
-                      _field(StayLiveEditStrings.stayName, true, _name ?? s.name ?? '', () => _editName(s)),
-                      _field(StayLiveEditStrings.stayType, false, _typeName(s), () => _editType(s)),
-                      _field(StayLiveEditStrings.facilities, false, _facilityText(s), () => _editFacilities(s)),
-                      _field(StayLiveEditStrings.registrationNumber, true, _regNumber ?? s.registrationNumber ?? StaySetupStrings.saved, () => _editRegistration(s)),
-                      _field(StayLiveEditStrings.location, true, s.address ?? s.locality, _editLocation),
-                      Padding(
-                        padding: DS.insets(l: 18, t: 14, r: 18),
-                        child: Text(StayLiveEditStrings.footer, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
-                      ),
-                    ],
-                  ),
-                );
-              }),
-            ),
-          ],
+        backgroundColor: DesignColors.scaffold,
+        body: StayPageGround(
+          child: Column(
+            children: [
+              StayCalHeader(title: StayLiveEditStrings.title, subtitle: StayLiveEditStrings.subtitle, onBack: _back),
+              Expanded(
+                child: Obx(() {
+                  final s = _ctrl.stay.value;
+                  if (s == null) return const SizedBox.shrink();
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: DS.s(24)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        StayWarnBox(text: StayLiveEditStrings.strip, art: ListingArt.shield, margin: DS.insets(l: 18, t: 8, r: 18)),
+                        _group([
+                          _field(StayLiveEditStrings.stayName, _name ?? s.name ?? '', () => _editName(s), review: true, mandatory: true),
+                          _field(StayLiveEditStrings.stayType, _typeName(s), () => _editType(s), mandatory: true),
+                          _field(StayLiveEditStrings.facilities, _facilityText(s), () => _editFacilities(s)),
+                        ]),
+                        _group([
+                          _field(StayLiveEditStrings.registrationNumber, _regNumber ?? s.registrationNumber ?? StaySetupStrings.saved, () => _editRegistration(s), review: true, mandatory: true),
+                          _field(StayLiveEditStrings.location, s.address ?? s.locality, _editLocation, review: true, mandatory: true),
+                        ]),
+                        Padding(
+                          padding: DS.insets(l: 22, t: 14, r: 22),
+                          child: Text(StayLiveEditStrings.footer, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
         ),
         bottomNavigationBar: Obx(() {
           final s = _ctrl.stay.value;
@@ -345,49 +368,57 @@ class _StayLiveEditScreenState extends State<StayLiveEditScreen> {
     );
   }
 
-  Widget _field(String label, bool review, String value, VoidCallback onTap) => Padding(
-        padding: DS.insets(l: 18, t: 16, r: 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w700, Ink3D.body, letterSpacing: 0))),
-                if (review) ...[
-                  Gap.h(8),
-                  DecoratedBox(
-                    decoration: BoxDecoration(color: StayLook.amberSoft, borderRadius: DS.circular(8)),
-                    child: Padding(padding: DS.sym(h: 7, v: 1), child: Text(StayLiveEditStrings.goesForReview, maxLines: 1, style: Ink3D.text(10, FontWeight.w700, StayLook.amberText, letterSpacing: 0))),
-                  ),
-                ],
+  Widget _group(List<Widget> rows) => PlainCard(
+        margin: DS.insets(l: 18, t: 12, r: 18),
+        padding: EdgeInsets.zero,
+        clip: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) Divider(height: DS.s(1), thickness: DS.s(1), color: StayLook.rowLine),
+                rows[i],
               ],
-            ),
-            Gap.v(8),
-            Semantics(
-              button: true,
-              label: '$label, $value',
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: DS.circular(14),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(14), boxShadow: DS.shadows(Ink3D.softShadow)),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: DS.s(48)),
-                    child: Padding(
-                      padding: DS.sym(h: 16, v: 12),
-                      child: Row(
+            ],
+          ),
+        ),
+      );
+
+  Widget _field(String label, String value, VoidCallback onTap, {bool review = false, bool mandatory = false}) => Semantics(
+        button: true,
+        label: '$label, $value',
+        excludeSemantics: true,
+        onTap: onTap,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: DS.sym(h: 16, v: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Expanded(child: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
-                          Text(StayLiveEditStrings.chevron, style: Ink3D.text(20, FontWeight.w700, StayLook.indigoText, letterSpacing: 0)),
+                          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w500, Ink3D.grey, letterSpacing: 0))),
+                          if (mandatory) ...[Gap.h(3), Text('*', style: Ink3D.text(12, FontWeight.w700, DesignColors.error, letterSpacing: 0))],
                         ],
                       ),
-                    ),
+                      Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(14, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                      if (review) Padding(padding: DS.insets(t: 4), child: const StayTag(label: StayLiveEditStrings.goesForReview, color: StayCalInk.due)),
+                    ],
                   ),
                 ),
-              ),
+                Gap.h(8),
+                Text(StayLiveEditStrings.chevron, style: Ink3D.text(20, FontWeight.w700, Ink3D.hint, letterSpacing: 0)),
+              ],
             ),
-          ],
+          ),
         ),
       );
 }

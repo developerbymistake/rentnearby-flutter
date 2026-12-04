@@ -1,5 +1,5 @@
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/features/stay/setup/stay_page_header.dart';
+import 'package:bakhli/features/stay_owner/calendar/widgets/stay_calendar_widgets.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_hub_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_image_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/data/quote_asset_store.dart';
@@ -59,12 +59,12 @@ void main() {
     await tester.ensureVisible(field);
     await tester.pump();
     final cta = find.ancestor(of: find.text(QuoteSetupStrings.save), matching: find.byType(GradientPillButton));
-    await probePageKeyboardFrames(tester, header: find.byType(StayPageHeader), cta: cta, field: field);
+    await probePageKeyboardFrames(tester, header: find.byType(StayCalHeader), cta: cta, field: field);
   });
 
   testWidgets('a sheet keyboard over the page: header and Save stay still', (tester) async {
     await pump(tester, size: const Size(360, 800));
-    final header = tester.getRect(find.byType(StayPageHeader));
+    final header = tester.getRect(find.byType(StayCalHeader));
     final save = find.ancestor(of: find.text(QuoteSetupStrings.save), matching: find.byType(GradientPillButton)).first;
     final saveRect = tester.getRect(save);
     await tester.ensureVisible(find.text(QuoteSetupStrings.requestChange));
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(QuoteSetupStrings.nameSheetTitle), findsOneWidget);
     await animateKeyboardInset(tester, to: 300, onFrame: (kb) {
-      expect(tester.getRect(find.byType(StayPageHeader)), header, reason: 'header still at inset $kb');
+      expect(tester.getRect(find.byType(StayCalHeader)), header, reason: 'header still at inset $kb');
       expect(tester.getRect(save), saveRect, reason: 'Save stays under the sheet at inset $kb');
     });
     await animateKeyboardInset(tester, from: 300, to: 0);
@@ -82,13 +82,13 @@ void main() {
     await pump(tester);
     expect(find.text('The Banyan Retreat'), findsOneWidget);
     expect(find.text(QuoteSetupStrings.nameLocked), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline_rounded), findsWidgets);
+    expect(find.byType(Art3D), findsOneWidget);
     expect(find.widgetWithText(EditableText, 'The Banyan Retreat'), findsNothing);
   });
 
-  testWidgets('no decorative 3D art: header, logo box and terms row are plain (owner 2026-11-29)', (tester) async {
+  testWidgets('no decorative 3D art: only the name lock; header, logo box and terms row are plain', (tester) async {
     await pump(tester);
-    expect(find.byType(Art3D), findsNothing);
+    expect(find.byType(Art3D), findsOneWidget);
   });
 
   testWidgets('Request change opens the admin request sheet', (tester) async {

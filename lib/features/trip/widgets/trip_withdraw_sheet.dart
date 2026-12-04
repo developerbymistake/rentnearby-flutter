@@ -148,11 +148,12 @@ class _WithdrawBodyState extends State<_WithdrawBody> {
   Widget build(BuildContext context) {
     final named = widget.enquiries.where((e) => e.listingName.isNotEmpty).toList();
     final taxi = widget.enquiries.isNotEmpty && widget.enquiries.every((e) => e.isTaxi);
-    final tone = taxi ? ListingTone.coral : ListingTone.forest;
+    final tone = ListingTone.indigo;
     return TripSheetFrame(
       tone: tone,
-      art: ListingArt.clipboard,
-      size: SheetSize.short,
+      large: !taxi,
+      art: taxi ? ListingArt.clipboard : null,
+      size: taxi ? SheetSize.short : SheetSize.hug,
       title: widget.title,
       description: TripStrings.hostSeesWithdraw,
       footer: TripTwoButtons(
@@ -160,12 +161,16 @@ class _WithdrawBodyState extends State<_WithdrawBody> {
         secondaryLabel: widget.keepLabel,
         primaryLabel: TripStrings.withdraw,
         busy: _busy,
+        danger: taxi,
         onSecondary: () => Navigator.pop(context, false),
         onPrimary: _withdraw,
       ),
       children: [
         if (named.isNotEmpty)
-          NameChips3D(tone: tone, items: [for (final e in named) (e.isTaxi ? ListingArt.taxi : ListingArt.stay, e.listingName)]),
+          if (taxi)
+            NameChips3D(tone: tone, items: [for (final e in named) (ListingArt.taxi, e.listingName)])
+          else
+            TripSheetBox(children: [for (final e in named) TripNameRow(name: e.listingName, value: e.datesLabel)]),
         Gap.v(16),
       ],
     );

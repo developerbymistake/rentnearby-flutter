@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../design/design.dart';
-import '../../../design/extra/ext_taxi_owner.dart';
 import '../../../utils/app_toast.dart';
 import '../../owner_core/data/owner_args.dart';
 import '../../owner_core/look/owner_look.dart';
@@ -28,6 +27,7 @@ import '../taxi_option_sets.dart';
 import 'taxi_rate_form.dart';
 import 'taxi_routes_form.dart';
 import 'taxi_setup_controller.dart';
+import 'taxi_setup_dialog.dart';
 
 class TaxiRoutesScreen extends StatefulWidget {
   const TaxiRoutesScreen({super.key, this.manage});
@@ -38,7 +38,7 @@ class TaxiRoutesScreen extends StatefulWidget {
 }
 
 class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProviderStateMixin {
-  static final ListingTone _tone = ListingTone.coral;
+  static final ListingTone _tone = ListingTone.indigo;
   late final AnimationController _anim = SetupKit.controller(this);
   final _ctrl = TaxiSetupController.ensure();
   final _form = TaxiRoutesFormController(onboarding: false);
@@ -46,6 +46,7 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
   bool _savingRate = false;
 
   static const _max = TaxiOptionSets.maxRoutes;
+  static const double _pillFont = 13;
 
   late final bool _manage = widget.manage ?? OwnerArgs.isManage(Get.arguments);
   TaxiHubController? _hub;
@@ -220,7 +221,7 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
   }
 
   Future<void> _confirmDiscard() async {
-    final ok = await showTaxiOwnerDialog(
+    final ok = await showTaxiSetupDialog(
       context,
       art: ListingArt.clipboard,
       title: 'Discard changes?',
@@ -250,7 +251,7 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
       },
       child: Stack(children: [
         Scaffold(
-          backgroundColor: ListingPalette.coral.page,
+          backgroundColor: ListingPalette.indigo.page,
           body: KitStatusBar(
             lightIcons: false,
             child: SafeArea(
@@ -298,7 +299,7 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
               )),
         ),
         Obx(() => _ctrl.isSaving.value
-            ? SetupBusy(message: _savingRate ? 'Saving rate...' : 'Saving routes...', tone: KitTone.taxi, art: ListingArt.compass)
+            ? SetupBusy(message: _savingRate ? 'Saving rate...' : 'Saving routes...', tone: KitTone.brand, art: ListingArt.compass)
             : const SizedBox.shrink()),
       ]),
     );
@@ -308,19 +309,25 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
         tone: _tone,
         title: TaxiSetupStrings.routesTitle,
         subtitle: subtitle,
-        art: ListingArt.compass,
         inlineTitle: true,
         onBack: _onBack,
       );
 
+  Widget _meterHead(Widget? trailing) => Padding(
+        padding: DS.insets(b: 10),
+        child: Row(children: [
+          Expanded(child: Semantics(header: true, child: Text(TaxiSetupStrings.routes, style: Ink3D.text(16, FontWeight.w700, Ink3D.title, letterSpacing: 0)))),
+          if (trailing != null) ...[Gap.h(8), trailing],
+        ]),
+      );
+
   Widget _meterCard() {
     if (!PlanGate.loaded) {
-      return FormSectionCard(
+      return PlainCard(
         key: const ValueKey('routes_meter_skeleton'),
-        tone: _tone,
-        art: ListingArt.flag,
-        title: TaxiSetupStrings.routes,
+        padding: DS.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _meterHead(null),
           SkeletonBox(height: DS.s(6), radius: DS.radius(6)),
           Gap.v(10),
           SkeletonBox(height: DS.s(12), width: DS.s(160), radius: DS.radius(6)),
@@ -331,18 +338,15 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
     final limit = _planMax;
     final free = PlanGate.canUpgrade;
     final full = free && _planFull;
-    final p = ListingPalette.coral;
-    return FormSectionCard(
-      tone: _tone,
-      art: ListingArt.flag,
-      title: TaxiSetupStrings.routes,
-      trailing: Container(
-        key: const ValueKey('routes_meter_chip'),
-        padding: DS.sym(h: 9, v: 3),
-        decoration: BoxDecoration(color: p.tint, borderRadius: DS.br(CardRadius.pill)),
-        child: Text(TaxiSetupStrings.meterChip(used, limit, free: free), style: Ink3D.text(11, FontWeight.w700, p.text, letterSpacing: 0)),
-      ),
+    final p = ListingPalette.indigo;
+    return PlainCard(
+      padding: DS.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _meterHead(Text(
+          TaxiSetupStrings.meterChip(used, limit, free: free),
+          key: const ValueKey('routes_meter_chip'),
+          style: Ink3D.text(12, FontWeight.w700, p.text, letterSpacing: 0),
+        )),
         ClipRRect(
           borderRadius: DS.br(CardRadius.pill),
           child: LinearProgressIndicator(
@@ -424,9 +428,9 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
             OwnerStateView<TaxiOwnerModel>(
               key: const ValueKey('routes_manage_state'),
               load: hub?.load.value ?? const OwnerLoadLoading<TaxiOwnerModel>(),
-              look: OwnerLook.taxi,
+              look: OwnerLook.blue,
               words: const OwnerStateWords(),
-              data: (_, __, ___) => const SizedBox.shrink(),
+              data: (_, _, _) => const SizedBox.shrink(),
               onRetry: () => hub?.reload(force: true),
             ),
           ],
@@ -464,7 +468,7 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
               padding: DS.insets(l: 18, t: 10, r: 18),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: TextLink(label: TaxiPlanStrings.chooseYourRoute, tone: KitTone.taxiDriver, onTap: () => TaxiDriverDeps.openChooseRoute()),
+                child: TextLink(label: TaxiPlanStrings.chooseYourRoute, tone: KitTone.brand, onTap: () => TaxiDriverDeps.openChooseRoute()),
               ),
             ),
           TaxiRouteFormCard(controller: _form, tone: _tone),
@@ -473,7 +477,7 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
             child: KeyedSubtree(
               key: const ValueKey('routes_manage_add'),
               child: GradientPillButton(
-                tone: ListingTone.coral,
+                tone: ListingTone.indigo,
                 label: TaxiHubStrings.addRoute,
                 enabled: PlanGate.addEnabled(full),
                 onTap: () => PlanGate.addTap(context, full: full, gate: TaxiGateStrings.routeGate, onAdd: _openManageForm),
@@ -502,13 +506,18 @@ class _TaxiRoutesScreenState extends State<TaxiRoutesScreen> with TickerProvider
       chip: r.roundTrip ? TaxiHubStrings.roundTrip : TaxiHubStrings.oneWay,
       title: TaxiHubStrings.routeTitleOf(r.fromName, r.toName),
       sub: TaxiHubStrings.fareLine(Money.exact(r.fare)),
-      actions: hub == null
-          ? const []
-          : [
-              GradientPillButton(tone: ListingTone.coral, label: TaxiHubStrings.editFare, height: 42, fontSize: 12.5, onTap: () => TaxiEditFareSheet.show(context, hub, r)),
-              WhitePillButton(tone: ListingTone.coral, label: TaxiHubStrings.editRouteTitle, height: 42, fontSize: 12.5, onTap: () => TaxiEditRouteSheet.show(context, hub, r)),
-              WhitePillButton(tone: ListingTone.coral, label: TaxiHubStrings.delete, height: 42, fontSize: 12.5, danger: true, onTap: () => TaxiRouteActions.delete(context, hub, r)),
-            ],
+      footer: hub == null
+          ? null
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Gap.v(4),
+              GradientPillButton(tone: _tone, label: TaxiHubStrings.editFare, height: 48, fontSize: _pillFont, onTap: () => TaxiEditFareSheet.show(context, hub, r)),
+              Gap.v(8),
+              Row(children: [
+                Expanded(child: WhitePillButton(tone: _tone, label: TaxiHubStrings.editRouteTitle, height: 48, fontSize: _pillFont, onTap: () => TaxiEditRouteSheet.show(context, hub, r))),
+                Gap.h(8),
+                Expanded(child: WhitePillButton(tone: _tone, label: TaxiHubStrings.delete, height: 48, fontSize: _pillFont, danger: true, onTap: () => TaxiRouteActions.delete(context, hub, r))),
+              ]),
+            ]),
     );
   }
 

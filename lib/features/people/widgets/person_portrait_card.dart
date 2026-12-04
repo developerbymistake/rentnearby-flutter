@@ -12,10 +12,10 @@ import '../../social/a/profile/profile_look.dart';
 import '../../social/shared/social_nav.dart';
 import '../people_strings.dart';
 
-/// `rail` = 152.4 x 217.5 r22 (E-B1, H1); `grid` = mock `.pc3.gr` 176 x 246 r17 (S9, G1). Height is a ratio of the width.
+/// `rail` = 152.4 x 217.5 r22 (E-B1, H1); `grid` = 176 x 246 r22 (S9, G1, People near you). Height is a ratio of the width.
 enum PortraitSize {
   rail(1.43, 22),
-  grid(1.40, 17);
+  grid(1.40, 22);
 
   const PortraitSize(this.ratio, this.radius);
 

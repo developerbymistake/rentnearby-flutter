@@ -10,6 +10,7 @@ import '../../owner_core/plan/plan_keys.dart';
 import '../models/stay_owner_model.dart';
 import 'stay_onboarding_widgets.dart';
 import 'stay_option_sets.dart';
+import 'stay_page_look.dart';
 import 'stay_setup_controller.dart';
 
 class StayRoomDraft {
@@ -399,6 +400,7 @@ class StayRoomsForm extends StatelessWidget {
           PillPickerField(
             tone: tone,
             label: 'Room Type',
+            requiredMark: true,
             value: value,
             hint: 'Select',
             onTap: () => _pickRoomType(context, current: roomName, onPicked: onName),
@@ -406,6 +408,7 @@ class StayRoomsForm extends StatelessWidget {
           PillField(
             tone: tone,
             label: 'Price per Night (₹)',
+            requiredMark: true,
             firstLabel: false,
             controller: priceCtrl,
             focusNode: focus,
@@ -415,7 +418,7 @@ class StayRoomsForm extends StatelessWidget {
             prefixText: '₹',
             hint: 'e.g. 1500',
           ),
-          const FieldLabel('Max Guests'),
+          const FieldLabel('Max Guests', requiredMark: true),
           ToneSegmentControl(
             key: const ValueKey('stay-room-guests'),
             tone: tone,
@@ -424,7 +427,7 @@ class StayRoomsForm extends StatelessWidget {
             selected: guests == null ? -1 : StayOptionSets.maxGuests.indexOf(guests),
             onTap: (i) => onGuests(StayOptionSets.maxGuests[i]),
           ),
-          const FieldLabel('Meals'),
+          const FieldLabel('Meals', requiredMark: true),
           ToneSegmentControl(
             key: const ValueKey('stay-room-meals'),
             tone: tone,
@@ -434,13 +437,7 @@ class StayRoomsForm extends StatelessWidget {
           ),
         ],
       );
-    return FormSectionCard(
-      tone: tone,
-      art: ListingArt.bed,
-      title: 'Room $number',
-      tag: 'Required',
-      child: fields,
-    );
+    return StaySectionCard(art: ListingArt.bed, title: 'Room $number', child: fields);
   }
 
   Future<void> _pickRoomType(BuildContext context, {String? current, required void Function(String) onPicked}) async {
@@ -456,18 +453,19 @@ class StayRoomsForm extends StatelessWidget {
       builder: (sheetCtx) => Sheet3D(
         tone: tone,
         art: ListingArt.bed,
+        artRight: true,
+        centerTitle: false,
         title: 'Room Type',
-        padding: EdgeInsets.zero,
+        padding: DS.insets(l: 22, r: 22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < options.length; i++)
-              SheetListRow(
-                tone: tone,
-                compact: true,
+              BigOptionRow(
                 title: options[i].label,
+                compact: true,
+                radio: false,
                 selected: options[i].value == current,
-                divider: i > 0,
                 onTap: () => Navigator.pop(sheetCtx, options[i].value),
               ),
           ],

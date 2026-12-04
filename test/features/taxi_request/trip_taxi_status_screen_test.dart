@@ -1,3 +1,5 @@
+import 'package:bakhli/design/extra/ext_create_flow.dart';
+import 'package:bakhli/features/trip/widgets/taxi_status/taxi_status_panel.dart';
 import 'package:bakhli/features/trip/controllers/trip_taxi_request_controller.dart';
 import 'package:bakhli/features/trip/models/taxi_request_models.dart';
 import 'package:bakhli/features/trip/screens/trip_taxi_request_status_screen.dart';
@@ -84,9 +86,9 @@ Future<void> _tap(WidgetTester tester, String key) async {
 Finder _t(String text) => find.text(text);
 
 void _stepsAre(String sub) {
-  expect(_t('Finding driver'), findsOneWidget);
-  expect(_t('Choose your driver'), findsOneWidget);
-  expect(_t('Booked'), findsOneWidget);
+  expect(_t('Finding driver'), findsWidgets);
+  expect(_t('Choose your driver'), findsWidgets);
+  expect(_t('Booked'), findsWidgets);
   expect(_t(sub), findsOneWidget);
 }
 
@@ -95,10 +97,10 @@ void main() {
 
   testWidgets('frame_29_finding', (tester) async {
     await _open(tester, _sample('taxi_request_finding.json'));
-    expect(_t('Request status'), findsOneWidget);
     expect(_t('Uttarakhand Hills Trip'), findsOneWidget);
-    expect(_t('Taxi request'), findsOneWidget);
-    expect(_t('Pickup at Kathgodam · 3 sightseeing days · Drop'), findsOneWidget);
+    expect(_t('Pickup at Kathgodam'), findsOneWidget);
+    expect(_t('3 sightseeing days'), findsOneWidget);
+    expect(_t('Drop'), findsOneWidget);
     _stepsAre('We asked 3 drivers at Kathgodam');
     expect(_t('Your number is shown only to drivers who accept.'), findsNothing);
     expect(_t('Done'), findsOneWidget);
@@ -114,7 +116,7 @@ void main() {
   testWidgets('frame_31_collecting', (tester) async {
     final base = _sample('taxi_request_collecting.json');
     final h = await _open(tester, _drivers(base, [(base['drivers'] as List).first as Map<String, dynamic>]));
-    _stepsAre('We asked 3 drivers at Kathgodam');
+    _stepsAre('Talk to the drivers who accepted');
     expect(find.byKey(const ValueKey('driver_card_$_ramesh')), findsOneWidget);
     expect(find.byKey(const ValueKey('driver_card_$_mohan')), findsNothing);
     expect(_t('Ramesh Kumar'), findsOneWidget);
@@ -155,7 +157,7 @@ void main() {
 
   testWidgets('frame_34_booked', (tester) async {
     await _open(tester, _sample('taxi_request_booked.json'));
-    expect(_t('Booked'), findsOneWidget);
+    expect(_t('Booked'), findsWidgets);
     expect(_t('18 Dec to 21 Dec'), findsOneWidget);
     expect(_t('Ramesh Kumar'), findsOneWidget);
     expect(_t('Cancel booking'), findsOneWidget);
@@ -403,8 +405,8 @@ void main() {
     await _tap(tester, 'status_retry');
     expect(h.repo.getIds, [_id, _id]);
     expect(_t('Could not load this request'), findsNothing);
-    expect(_t('Taxi request'), findsOneWidget);
-    _stepsAre('We asked 3 drivers at Kathgodam');
+    expect(find.byType(TaxiStatusScaffold), findsOneWidget);
+    expect(_t('Finding driver'), findsWidgets);
   });
 
   group('failed action line', () {
@@ -467,7 +469,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
+    await tester.tap(find.byKey(FlowHeader.backKey));
     await tester.pump();
     expect(back, 1);
   });
@@ -525,7 +527,7 @@ void main() {
           await _open(tester, e.value, size: size);
           expect(tester.takeException(), isNull);
           expect(find.byKey(const ValueKey('status_neutral_card')), findsNothing);
-          expect(find.text('Request status'), findsOneWidget);
+          expect(find.byType(TaxiStatusScaffold), findsOneWidget);
           if (e.key.startsWith('collecting')) {
             expect(find.byKey(const ValueKey('driver_card_$_ramesh')), findsOneWidget);
           }

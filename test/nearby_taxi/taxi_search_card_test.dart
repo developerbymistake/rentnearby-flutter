@@ -126,12 +126,12 @@ void main() {
 
   testWidgets('Search taxis is off without a callback and on with one', (t) async {
     await _pump(t, w: 360, s: 1);
-    PrimaryButton button() => t.widget<PrimaryButton>(find.byType(PrimaryButton));
+    GradientPillButton button() => t.widget<GradientPillButton>(find.byType(GradientPillButton));
     expect(find.text('Search taxis'), findsOneWidget);
-    expect(button().onPressed, isNull);
+    expect(button().onTap, isNull);
     var taps = 0;
     await _pump(t, w: 360, s: 1, search: () => taps++);
-    expect(button().onPressed, isNotNull);
+    expect(button().onTap, isNotNull);
     await t.tap(find.text('Search taxis'));
     await t.pump(const Duration(milliseconds: 300));
     expect(taps, 1);

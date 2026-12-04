@@ -2,13 +2,13 @@ import '../../nearby/nearby_strings.dart';
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import '../../../config/app_constants.dart';
+import '../../../design/tokens/design_colors.dart';
 import '../../../services/api_service.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
 import '../../../utils/network_retry.dart';
 import '../models/stay_detail_model.dart';
 import '../models/stay_nearby_model.dart';
-import '../setup/stay_option_sets.dart';
 
 class StayGuestController extends GetxController {
   static StayGuestController get to =>
@@ -83,7 +83,7 @@ class StayGuestController extends GetxController {
       final items = (res['data']['items'] as List).map((e) => StayNearbyModel.fromJson(e)).toList();
       if (seq != _nearestRequestSeq) return;
       if (items.isEmpty) {
-        AppToast.noData(NearbyStrings.staysNearestEmptyTitle, NearbyStrings.staysNearestEmptyBody, accent: StayColors.accent);
+        AppToast.noData(NearbyStrings.staysNearestEmptyTitle, NearbyStrings.staysNearestEmptyBody, accent: DesignColors.primary);
         return;
       }
       nearestStays.value = items;

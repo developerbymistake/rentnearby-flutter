@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../design/design.dart';
+import '../../../../design/extra/tone_segment_control.dart';
 import '../../../nearby/nearby_strings.dart';
 import '../../../nearby/widgets/nearby_state_views.dart';
 import '../../ways/widgets/taxi_ways_entry_card.dart';
@@ -37,7 +38,7 @@ class _TaxiResultsScreenState extends State<TaxiResultsScreen> {
   Timer? _dayTimer;
   AppLifecycleListener? _life;
 
-  static final _tone = ListingTone.coral;
+  static final _tone = ListingTone.indigo;
 
   @override
   void initState() {
@@ -97,14 +98,15 @@ class _TaxiResultsScreenState extends State<TaxiResultsScreen> {
   Widget build(BuildContext context) {
     final c = _ctrl;
     return Scaffold(
-      backgroundColor: ListingPalette.coral.page,
-      body: KitStatusBar(
-        lightIcons: false,
-        child: SafeArea(
-          bottom: false,
-          child: c == null
-              ? TopBar3D(tone: _tone, title: TaxiSearchStrings.pageTitle, subtitle: TaxiSearchStrings.pageSubtitle, onBack: _back)
-              : RefreshIndicator(
+      backgroundColor: DesignColors.scaffold,
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+        child: Column(
+          children: [
+            PlainHeader(title: TaxiSearchStrings.pageTitle, subtitle: TaxiSearchStrings.pageSubtitle, onBack: _back),
+            if (c != null)
+              Expanded(
+                child: RefreshIndicator(
                   color: _tone.g2,
                   backgroundColor: DesignColors.surface,
                   onRefresh: c.pullRefresh,
@@ -118,6 +120,8 @@ class _TaxiResultsScreenState extends State<TaxiResultsScreen> {
                     ],
                   ),
                 ),
+              ),
+          ],
         ),
       ),
     );
@@ -127,7 +131,6 @@ class _TaxiResultsScreenState extends State<TaxiResultsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TopBar3D(tone: _tone, title: TaxiSearchStrings.pageTitle, subtitle: TaxiSearchStrings.pageSubtitle, onBack: _back),
         Obx(() {
           c.date.value;
           final error = c.loadFailed.value && c.route.value == null;
@@ -179,7 +182,7 @@ class _TaxiResultsScreenState extends State<TaxiResultsScreen> {
   Widget _card(TaxiFeedItem f, {int index = 0}) => EntranceOnce(
         key: ValueKey('${f.id}-$index'),
         index: index,
-        child: TaxiCard(item: f.item, onOpen: () => _open(f), distance: f.distance),
+        child: TaxiCard(plain: true, item: f.item, onOpen: () => _open(f), distance: f.distance),
       );
 
   Widget _tierTitle(TaxiTier t, TaxiResultsController c) {
@@ -224,7 +227,7 @@ class _TaxiResultsScreenState extends State<TaxiResultsScreen> {
             ),
           ]);
         }
-        return SliverList.builder(itemCount: 4, itemBuilder: (_, _) => const TaxiCardSkeleton());
+        return SliverList.builder(itemCount: 4, itemBuilder: (_, _) => const TaxiCardSkeleton(plain: true));
       }
       final children = <Widget>[];
       final shown = [for (final t in r.tiers) if (t.items.isNotEmpty) t];
@@ -292,7 +295,7 @@ class TaxiRouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = ListingPalette.coral;
+    const p = ListingPalette.indigo;
     final style = Ink3D.text(14, FontWeight.w600, Ink3D.body);
     final date = dateText;
     return WhiteCard3D(
@@ -334,7 +337,7 @@ class TaxiRouteCard extends StatelessWidget {
                     button: true,
                     onTap: onChange,
                     excludeSemantics: true,
-                    child: ListingFilterChip(key: changeKey, tone: ListingTone.coral, label: TaxiSearchStrings.change, selected: false, onTap: onChange),
+                    child: ListingFilterChip(key: changeKey, tone: ListingTone.indigo, label: TaxiSearchStrings.change, selected: false, onTap: onChange),
                   ),
                 ),
               ),
@@ -399,7 +402,7 @@ class _ArrowButton extends StatelessWidget {
               boxShadow: on ? DS.shadows(Ink3D.softShadow) : null,
               border: on ? null : Border.all(color: Ink3D.line),
             ),
-            child: Icon(icon, size: DS.s(22), color: on ? ListingPalette.coral.text : DesignColors.textDisabled),
+            child: Icon(icon, size: DS.s(22), color: on ? ListingPalette.indigo.text : DesignColors.textDisabled),
           ),
         ),
       ),
@@ -413,40 +416,30 @@ class _SortRow extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
 
-  Widget _chip(String label, String key) {
-    final on = value == key;
-    return Semantics(
-      selected: on,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: DS.s(44)),
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: ListingFilterChip(tone: ListingTone.coral, label: label, selected: on, onTap: () {
-            if (!on) onChanged(key);
-          }),
-        ),
-      ),
-    );
-  }
+  static const _keys = [TaxiRouteSort.nearest, TaxiRouteSort.cheapest];
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(6), DS.s(18), 0),
-      child: Wrap(
-        spacing: DS.gh(8),
-        runSpacing: DS.gv(6),
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(10), DS.s(18), DS.gv(4)),
+          child: Text(
             TaxiSearchStrings.sort,
             style: FitnessAppTheme.caption.copyWith(fontSize: DS.f(12), fontWeight: FontWeight.w600, color: DesignColors.textSecondary),
           ),
-          _chip(TaxiSearchStrings.nearest, TaxiRouteSort.nearest),
-          _chip(TaxiSearchStrings.cheapest, TaxiRouteSort.cheapest),
-        ],
-      ),
+        ),
+        ToneSegmentControl(
+          labels: const [TaxiSearchStrings.nearest, TaxiSearchStrings.cheapest],
+          selected: value == TaxiRouteSort.cheapest ? 1 : 0,
+          onTap: (i) {
+            if (_keys[i] != value) onChanged(_keys[i]);
+          },
+          tone: ListingTone.indigo,
+          margin: DS.gapInsets(l: 18, r: 18, b: 4),
+        ),
+      ],
     );
   }
 }

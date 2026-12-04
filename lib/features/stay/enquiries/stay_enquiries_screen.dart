@@ -17,7 +17,9 @@ import '../../trip/utils/trip_enquiry_rules.dart';
 import 'stay_enquiries_controller.dart';
 import 'stay_enquiry_actions.dart';
 import 'stay_enquiry_format.dart';
+import 'stay_enquiry_plain_card.dart';
 import 'stay_enquiry_strings.dart';
+import '../setup/stay_page_look.dart';
 
 class StayEnquiriesScreen extends StatefulWidget {
   const StayEnquiriesScreen({super.key});
@@ -92,66 +94,59 @@ class _StayEnquiriesScreenState extends State<StayEnquiriesScreen> with WidgetsB
     if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) _ctrl.loadMore();
   }
 
-  static final ListingTone _tone = ListingTone.forest;
+  static final ListingTone _tone = ListingTone.indigo;
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final name = _ctrl.stay.value?.name;
-      return RepliesScaffold(
-        tone: _tone,
-        title: TripStrings.enquiries,
-        subtitle: name == null || name.isEmpty ? TripStrings.tripEnquiry : name,
-        art: ListingArt.speechBalloon,
-        onBack: () => Get.back(),
-        top: Column(
-          mainAxisSize: MainAxisSize.min,
+    return Scaffold(
+      backgroundColor: DesignColors.scaffold,
+      body: StayPageBg(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Obx(() {
+              final name = _ctrl.stay.value?.name;
+              return PlainHeader(
+                title: TripStrings.enquiries,
+                subtitle: name == null || name.isEmpty ? TripStrings.tripEnquiry : name,
+                onBack: () => Get.back(),
+              );
+            }),
             const NotificationOffBanner(),
             EntranceOnce(index: 1, offset: 20, child: _chips()),
-            Obx(() => Get.find<AuthController>().staysEnabled
-                ? const SizedBox.shrink()
-                : RepliesBanner(art: ListingArt.calendar, text: TripStrings.pausedHere)),
+            Obx(() => Get.find<AuthController>().staysEnabled ? const SizedBox.shrink() : _pausedCard()),
+            Expanded(child: Obx(_body)),
           ],
         ),
-        body: Obx(_body),
-      );
-    });
+      ),
+    );
   }
+
+  Widget _pausedCard() => PlainCard(
+        child: Row(
+          children: [
+            Image.asset(ListingArt.calendar, width: DS.s(32), height: DS.s(32), fit: BoxFit.contain),
+            Gap.h(12),
+            Expanded(child: Text(TripStrings.pausedHere, style: Ink3D.text(13, FontWeight.w500, Ink3D.body, height: 1.4, letterSpacing: 0))),
+          ],
+        ),
+      );
 
   Widget _chips() {
     return Obx(() {
       final c = _ctrl.counts.value;
       final selected = _ctrl.bucket.value;
       final looks = {
-        StayEnquiryBucket.newOnes: (ListingTone.cE, ListingArt.speechBalloon, c.newCount > 0 ? TripStrings.newChip(c.newCount) : TripStrings.newPill),
-        StayEnquiryBucket.offered: (ListingTone.cF, ListingArt.moneyBag, TripStrings.offeredChip),
-        StayEnquiryBucket.confirmed: (ListingTone.cB, ListingArt.key, TripStrings.confirmedChip),
-        StayEnquiryBucket.closed: (ListingTone.cD, ListingArt.clipboard, TripStrings.closedChip),
+        StayEnquiryBucket.newOnes: (ListingArt.speechBalloon, c.newCount > 0 ? TripStrings.newChip(c.newCount) : TripStrings.newPill),
+        StayEnquiryBucket.offered: (ListingArt.moneyBag, TripStrings.offeredChip),
+        StayEnquiryBucket.confirmed: (ListingArt.key, TripStrings.confirmedChip),
+        StayEnquiryBucket.closed: (ListingArt.clipboard, TripStrings.closedChip),
       };
-      Widget chip(String key) {
-        final (tone, art, label) = looks[key]!;
-        return BucketChip3D(tone: tone, art: art, label: label, off: selected != key, onTap: () => _ctrl.selectBucket(key));
-      }
-
       final keys = StayEnquiryBucket.all;
-      return Padding(
-        padding: DS.gapInsets(l: 18, t: 6, r: 18, b: 4),
-        child: Column(
-          children: [
-            for (var r = 0; r < keys.length; r += 2) ...[
-              if (r > 0) Gap.v(2),
-              Row(
-                children: [
-                  Expanded(child: chip(keys[r])),
-                  Gap.h(12),
-                  Expanded(child: r + 1 < keys.length ? chip(keys[r + 1]) : const SizedBox.shrink()),
-                ],
-              ),
-            ],
-          ],
-        ),
+      return BucketTabs(
+        items: [for (final k in keys) BucketTabItem(art: looks[k]!.$1, label: looks[k]!.$2)],
+        selected: keys.indexOf(selected),
+        onTap: (i) => _ctrl.selectBucket(keys[i]),
       );
     });
   }
@@ -168,22 +163,21 @@ class _StayEnquiriesScreenState extends State<StayEnquiriesScreen> with WidgetsB
       return _column(ListView(
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.only(bottom: bottom),
-        children: const [ReplyCardSkeleton(), ReplyCardSkeleton(), ReplyCardSkeleton()],
+        children: const [StayEnquiryCardSkeleton(), StayEnquiryCardSkeleton(), StayEnquiryCardSkeleton()],
       ));
     }
     if (items.isEmpty) {
       final empty = failed && _ctrl.executionDisabled.value
-          ? RepliesEmpty(tone: _tone, art: ListingArt.clipboard, title: TripStrings.plannerOff, message: TripStrings.plannerOffSubtitle)
+          ? StayPlainState(art: ListingArt.clipboard, title: TripStrings.plannerOff, message: TripStrings.plannerOffSubtitle)
           : failed
-          ? RepliesEmpty(
-              tone: _tone,
+          ? StayPlainState(
               art: ListingArt.worldMap,
               title: TripStrings.couldNotLoad,
               message: TripStrings.checkConnection,
               actionLabel: TripStrings.retry,
               onAction: _ctrl.load,
             )
-          : RepliesEmpty(tone: _tone, art: _emptyArt(bucket), title: _emptyTitle(bucket), message: TripStrings.noEnquiriesSub, topPad: 30);
+          : StayPlainState(art: _emptyArt(bucket), title: _emptyTitle(bucket), message: TripStrings.noEnquiriesSub);
       return RefreshIndicator(
         color: _tone.g2,
         onRefresh: _ctrl.refreshList,
@@ -281,6 +275,13 @@ class _EnquiryCard extends StatelessWidget {
     return label.isEmpty ? line : line.replaceFirst(label, _dates(e));
   }
 
+  static Color _statusInk(TripDisplayStatus s) => switch (s) {
+        TripDisplayStatus.asked => DesignColors.brandRoyal,
+        TripDisplayStatus.offered => RepliesLook.warnInk,
+        TripDisplayStatus.confirmedByBoth => RepliesLook.ok,
+        _ => Ink3D.grey,
+      };
+
   static String _inr(int? v) => v == null || v <= 0 ? '' : BrowseItem.inr(v);
 
   ({String? cap, String number, String? unit}) _price(TripEnquiryModel e) {
@@ -373,34 +374,25 @@ class _EnquiryCard extends StatelessWidget {
         menu.add(MenuItem3D(label: TripStrings.reportTraveller, art: ListingArt.warning, danger: true, onTap: () => StayEnquiryActions.reportTraveller(context, e)));
       }
       final ended = e.display != TripDisplayStatus.confirmedByBoth && !e.display.isOpen;
-      return Stack(
-        children: [
-          Positioned.fill(
-            top: DS.s(44),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              decoration: BoxDecoration(color: highlighted ? ListingTone.forest.tint : Colors.transparent, borderRadius: DS.circular(28)),
-            ),
-          ),
-          ReplyCard3D(
-            status: StatusTone3D.of(e.display.name),
-            art: ListingArt.profile,
-            pill: TripStatusVisuals.label(e.display, ownerSide: true),
-            urgent: e.isUrgent && e.isUnconfirmed,
-            title: StayEnquiryFormat.guest(e),
-            statusLine: _summary(e),
-            cap: price.cap,
-            number: price.number,
-            unit: price.unit,
-            menuKey: _menuKey,
-            onMenu: menu.isEmpty ? null : () => showReplyMenu(_menuKey, menu),
-            rows: _rows(e),
-            note: noteText ?? (ended ? TripStringsRc.enquiryClosed : null),
-            noteArt: noteArt,
-            primary: busy && primary != null ? ReplyAction(label: primary.label, busy: true) : primary,
-            secondary: [call, second],
-          ),
-        ],
+      return StayEnquiryPlainCard(
+        art: ListingArt.profile,
+        status: TripStatusVisuals.label(e.display, ownerSide: true),
+        statusColor: _statusInk(e.display),
+        urgent: e.isUrgent && e.isUnconfirmed,
+        title: StayEnquiryFormat.guest(e),
+        summary: _summary(e),
+        cap: price.cap,
+        number: price.number,
+        unit: price.unit,
+        menuKey: _menuKey,
+        onMenu: menu.isEmpty ? null : () => showReplyMenu(_menuKey, menu),
+        rows: _rows(e),
+        note: noteText ?? (ended ? TripStringsRc.enquiryClosed : null),
+        noteArt: noteArt,
+        primary: busy && primary != null ? ReplyAction(label: primary.label, busy: true) : primary,
+        call: call,
+        second: second,
+        highlighted: highlighted,
       );
     });
   }

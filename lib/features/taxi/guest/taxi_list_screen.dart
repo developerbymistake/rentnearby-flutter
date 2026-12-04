@@ -101,21 +101,31 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
         : DS.s(32) + MediaQuery.paddingOf(context).bottom;
     final body = Scaffold(
       backgroundColor: DesignColors.scaffold,
-      body: RefreshIndicator(
-        color: DesignColors.primary,
-        backgroundColor: DesignColors.surface,
-        onRefresh: _ctrl.pullRefresh,
-        child: CustomScrollView(
-          controller: _scroll,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(child: _buildHeader(context)),
-            SliverToBoxAdapter(child: _in(0, _buildReviewStrip())),
-            SliverToBoxAdapter(child: _in(1, _buildTiles())),
-            SliverToBoxAdapter(child: _in(2, _buildListHeader())),
-            SliverToBoxAdapter(child: _in(3, _buildWaysEntry())),
-            _buildBody(),
-            SliverToBoxAdapter(child: _buildFooter(bottom)),
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: FlowLook.pageGradient()),
+        child: Column(
+          children: [
+            _buildHeader(),
+            Expanded(
+              child: RefreshIndicator(
+                color: DesignColors.primary,
+                backgroundColor: DesignColors.surface,
+                onRefresh: _ctrl.pullRefresh,
+                child: CustomScrollView(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(child: _buildSelectors()),
+                    SliverToBoxAdapter(child: _in(0, _buildReviewStrip())),
+                    SliverToBoxAdapter(child: _in(1, _buildTiles())),
+                    SliverToBoxAdapter(child: _in(2, _buildListHeader())),
+                    SliverToBoxAdapter(child: _in(3, _buildWaysEntry())),
+                    _buildBody(),
+                    SliverToBoxAdapter(child: _buildFooter(bottom)),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -123,52 +133,23 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
     return widget.root ? TabEntrance(tab: AppTabs.taxi, child: body) : body;
   }
 
-  static double get _selectorCard => DS.s(88);
-  static double get _headerBottom => DS.s(44);
-  static double get _selectorOverlap => _headerBottom + ModuleHeader.paddingBottom;
+  static double get _selectorCard => DS.s(132);
 
-  Widget _buildHeader(BuildContext context) {
-    final headerH = ModuleHeader.heightOf(context, hasSubtitle: true, bottomHeight: _headerBottom);
-    return Obx(() {
-      final title = widget.root
-          ? Get.find<TabConfigController>().displayNameForIndex(AppTabs.taxi, 'Taxi')
-          : 'Taxi';
-      return SizedBox(
-        height: headerH + (_selectorCard - _selectorOverlap) + DS.s(12),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            ModuleHeader(
-              title: title,
-              subtitle: _ctrl.to.value != null ? 'Taxis for your route' : 'Local taxis near you',
-              tone: KitTone.taxi,
-              tabRoot: widget.root,
-              onBack: widget.root ? null : () => Get.back(),
-              bottomHeight: _headerBottom,
-              bottom: const SizedBox.shrink(),
-            ),
-            Positioned(
-              left: DS.s(KitMetrics.gutter),
-              right: DS.s(KitMetrics.gutter),
-              top: headerH - _selectorOverlap,
-              child: _buildSelectors(),
-            ),
-          ],
-        ),
-      );
-    });
+  Widget _buildHeader() {
+    return Obx(() => PlainHeader(
+          title: widget.root ? Get.find<TabConfigController>().displayNameForIndex(AppTabs.taxi, 'Taxi') : 'Taxi',
+          subtitle: _ctrl.to.value != null ? 'Taxis for your route' : 'Local taxis near you',
+          onBack: () => Get.back(),
+        ));
   }
 
   Widget _buildSelectors() {
     return Obx(() {
       final f = _ctrl.from.value;
       final t = _ctrl.to.value;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: DesignColors.surface,
-          borderRadius: DS.br(CardRadius.card),
-          boxShadow: DS.shadows(ShadowTokens.elev3),
-        ),
+      return PlainCard(
+        padding: EdgeInsets.zero,
+        clip: true,
         child: SizedBox(
           height: _selectorCard,
           child: Column(children: [
@@ -258,11 +239,12 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
     return Obx(() {
       final pending = _auth.taxisEnabled && _auth.user.value?.taxiStatus == 'PendingReview';
       if (!pending) return const SizedBox.shrink();
-      return const SlimBar(
+      return WideCard(
+        kind: WideKind.slim,
+        tone: ListingTone.cF,
+        art: ListingArt.calendar,
         title: 'Under review',
         subtitle: 'Your taxi is being checked',
-        leadingAsset: TravelIcon.note,
-        tone: KitTone.taxi,
       );
     });
   }
@@ -271,26 +253,17 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
     return Obx(() {
       final enabled = _auth.taxisEnabled;
       if (!widget.root || !enabled) return const SizedBox.shrink();
-      return ListRow(
-        title: 'My Taxi',
-        iconAsset: TravelIcon.taxi,
-        tone: KitTone.taxi,
-        compact: true,
-        onTap: () => Get.toNamed(AppRoutes.myTaxi),
+      return Padding(
+        padding: EdgeInsets.only(top: DS.gv(12)),
+        child: WhiteCard3D(
+          child: IconRow3D(art: ListingArt.taxi, title: 'My Taxi', tone: ListingTone.indigo, onTap: () => Get.toNamed(AppRoutes.myTaxi)),
+        ),
       );
     });
   }
 
   Widget _buildListHeader() {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(DS.s(KitMetrics.gutter), DS.gv(12), DS.s(KitMetrics.gutter), DS.gv(4)),
-      child: Obx(() => Text(
-            _ctrl.to.value != null ? 'Route taxis' : 'Taxis near you',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TypeTokens.style(16, FontWeight.w700, color: DesignColors.textStrong),
-          )),
-    );
+    return Obx(() => TitleRow3D(title: _ctrl.to.value != null ? 'Route taxis' : 'Taxis near you', tone: ListingTone.indigo));
   }
 
   Widget _buildWaysEntry() {
@@ -304,22 +277,16 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
     });
   }
 
-  Widget _empty({String? asset, bool error = false, required String title, required String subtitle, VoidCallback? onRetry}) =>
+  Widget _empty({String art = ListingArt.taxi, bool error = false, required String title, required String subtitle, VoidCallback? onRetry}) =>
       SliverToBoxAdapter(
-        child: error
-            ? StateCard.error(
-                title: title,
-                message: subtitle,
-                kit: KitTone.taxi,
-                actionLabel: onRetry == null ? null : 'Try again',
-                onAction: onRetry,
-              )
-            : StateCard(
-                title: title,
-                message: subtitle,
-                kit: KitTone.taxi,
-                asset: asset ?? TravelIcon.taxi,
-              ),
+        child: StateCard3D(
+          tone: ListingTone.indigo,
+          art: error ? ListingArt.warning : art,
+          title: title,
+          message: subtitle,
+          actionLabel: onRetry == null ? null : 'Try again',
+          onAction: onRetry,
+        ),
       );
 
   Widget _buildBody() {
@@ -329,7 +296,7 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
       if (items.isEmpty) {
         if (_ctrl.isLoading.value) return _buildSkeleton();
         if (_ctrl.from.value == null) {
-          return _empty(asset: TravelIcon.place, title: 'Pick where you start', subtitle: 'Tap From to choose a city');
+          return _empty(art: ListingArt.roundPushpin, title: 'Pick where you start', subtitle: 'Tap From to choose a city');
         }
         final failed = _ctrl.loadFailed.value;
         final f = _ctrl.from.value;
@@ -342,7 +309,6 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
         }
         final hint = _ctrl.to.value != null ? 'Try another city' : 'Pick a To city for route taxis';
         return _empty(
-          asset: TravelIcon.taxi,
           error: failed,
           title: failed ? "Couldn't load taxis" : 'No taxis yet',
           subtitle: failed ? 'Check your connection and try again' : hint,
@@ -356,7 +322,7 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
           return EntranceOnce(
             key: ValueKey(t.id),
             index: i,
-            child: TaxiCard(item: t, onOpen: () => _open(t)),
+            child: TaxiCard(plain: true, item: t, onOpen: () => _open(t)),
           );
         },
       );
@@ -366,7 +332,7 @@ class _TaxiListScreenState extends State<TaxiListScreen> {
   Widget _buildSkeleton() {
     return SliverList.builder(
       itemCount: 4,
-      itemBuilder: (_, _) => const TaxiCardSkeleton(),
+      itemBuilder: (_, _) => const TaxiCardSkeleton(plain: true),
     );
   }
 

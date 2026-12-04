@@ -69,7 +69,7 @@ void main() {
       await _settle(t);
       expect(find.text('ROOM 1'), findsOneWidget);
       expect(find.text('ROOM 2'), findsOneWidget);
-      expect(find.text('Room Type'), findsNothing);
+      expect(find.text('Room Type *'), findsNothing);
       expect(find.text('Save'), findsNothing);
       await _dropToasts(t);
     });

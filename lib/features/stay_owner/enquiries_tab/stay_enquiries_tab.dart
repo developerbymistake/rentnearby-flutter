@@ -9,11 +9,10 @@ import '../../../controllers/auth_controller.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_trip_replies.dart';
 import '../../../widgets/notification_off_banner.dart';
-import '../../../widgets/tab_header.dart';
 import '../../owner_core/data/owner_cache.dart';
-import '../../owner_core/look/owner_look.dart';
 import '../../owner_core/sheets/owner_states.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
+import '../../owner_core/ui/owner_ui.dart';
 import '../../stay/enquiries/stay_enquiries_controller.dart';
 import '../../stay/enquiries/stay_enquiry_actions.dart';
 import '../../stay/models/stay_owner_model.dart';
@@ -23,7 +22,6 @@ import '../../trip/trip_strings_enquiry_simple.dart';
 import '../strings/stay_work_strings.dart';
 import 'stay_owner_enquiry_card.dart';
 import 'stay_quiet_week_banner.dart';
-import 'widgets/enquiry_card_parts.dart';
 
 const double _actionFont = 14;
 
@@ -152,19 +150,17 @@ class _StayEnquiriesTabState extends State<StayEnquiriesTab> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
-    final look = OwnerLook.stay;
     return Material(
-      color: look.page,
+      color: OwnerUi.headerFill,
       child: Obx(() {
         final name = _ctrl.stay.value?.name;
-        return TabHeaderFrame(
+        return OwnerPlainFrame(
           title: StayWorkStrings.enquiries,
           subtitle: name == null || name.isEmpty ? TripStrings.tripEnquiry : name,
-          color: look.page,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const NotificationOffBanner(),
+              const NotificationOffBanner(owner: true),
               _pills(),
               if (_auth case final auth?) Obx(() => auth.staysEnabled ? const SizedBox.shrink() : RepliesBanner(art: ListingArt.calendar, text: TripStrings.pausedHere)),
               Obx(() => _ctrl.stale.value && _ctrl.items.isNotEmpty ? const OwnerStaleLine() : const SizedBox.shrink()),
@@ -179,32 +175,13 @@ class _StayEnquiriesTabState extends State<StayEnquiriesTab> with WidgetsBinding
   Widget _pills() {
     return Obx(() {
       final c = _ctrl.counts.value;
-      final selected = _ctrl.bucket.value;
-      final looks = <String, (String, int)>{
-        StayEnquiryBucket.newOnes: (StayWorkStrings.bucketNew, c.newCount),
-        StayEnquiryBucket.offered: (StayWorkStrings.bucketOffered, c.offered),
-        StayEnquiryBucket.confirmed: (StayWorkStrings.bucketConfirmed, c.confirmed),
-      };
-      Widget pill(String key) {
-        final (label, count) = looks[key]!;
-        return BucketPill(
-          label: label,
-          count: count,
-          selected: selected == key,
-          semantics: count > 0 ? '$label, $count' : label,
-          onTap: () => _ctrl.selectBucket(key),
-        );
-      }
-
-      final keys = looks.keys.toList();
-      return Padding(
-        padding: DS.gapInsets(l: 14, t: 8, r: 14, b: 2),
-        child: Row(children: [
-          for (var i = 0; i < keys.length; i++) ...[
-            if (i > 0) Gap.h(12),
-            Expanded(child: pill(keys[i])),
-          ],
-        ]),
+      const keys = [StayEnquiryBucket.newOnes, StayEnquiryBucket.offered, StayEnquiryBucket.confirmed];
+      return OwnerSegmentedTrack(
+        margin: DS.insets(l: 18, t: 6, r: 18),
+        labels: const [StayWorkStrings.bucketNew, StayWorkStrings.bucketOffered, StayWorkStrings.bucketConfirmed],
+        badges: [c.newCount, c.offered, c.confirmed],
+        selected: keys.indexOf(_ctrl.bucket.value),
+        onTap: (i) => _ctrl.selectBucket(keys[i]),
       );
     });
   }
@@ -212,7 +189,7 @@ class _StayEnquiriesTabState extends State<StayEnquiriesTab> with WidgetsBinding
   Widget _pastLink() => Padding(
         padding: DS.gapInsets(t: 8, b: 8),
         child: Center(
-          child: TextLink(label: '${TripStringsEnq.pastEnquiries} ›', tone: KitTone.stay, onTap: () => _ctrl.selectBucket(StayEnquiryBucket.closed)),
+          child: TextLink(label: '${TripStringsEnq.pastEnquiries} ›', tone: KitTone.brand, onTap: () => _ctrl.selectBucket(StayEnquiryBucket.closed)),
         ),
       );
 
@@ -244,20 +221,20 @@ class _StayEnquiriesTabState extends State<StayEnquiriesTab> with WidgetsBinding
         );
       }
       return RefreshIndicator(
-        color: ListingTone.forest.g2,
+        color: OwnerUi.refresh,
         onRefresh: _ctrl.refreshList,
-        child: ListView(physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()), padding: EdgeInsets.only(bottom: bottom), children: [empty]),
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()), padding: EdgeInsets.only(bottom: bottom + DS.gv(16)), children: [empty]),
       );
     }
     final footer = _ctrl.loadingMore.value || _ctrl.loadMoreFailed.value ? 1 : 0;
     final past = showPast && !_ctrl.hasMore.value ? 1 : 0;
     return RefreshIndicator(
-      color: ListingTone.forest.g2,
+      color: OwnerUi.refresh,
       onRefresh: _ctrl.refreshList,
       child: ListView.builder(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        padding: EdgeInsets.only(bottom: bottom),
+        padding: EdgeInsets.only(bottom: bottom + DS.gv(16)),
         itemCount: items.length + footer + past,
         itemBuilder: (_, i) {
           if (i >= items.length + footer) return _pastLink();
@@ -283,10 +260,10 @@ class _StayEnquiriesTabState extends State<StayEnquiriesTab> with WidgetsBinding
   Widget _footer() {
     if (_ctrl.loadMoreFailed.value) {
       return Center(
-        child: TextButton(onPressed: _ctrl.loadMore, child: Text(OwnerSharedStrings.tryAgain, style: Ink3D.text(13, FontWeight.w700, ListingTone.forest.text))),
+        child: TextButton(onPressed: _ctrl.loadMore, child: Text(OwnerSharedStrings.tryAgain, style: Ink3D.text(13, FontWeight.w700, DesignColors.primary))),
       );
     }
-    return Padding(padding: EdgeInsets.symmetric(vertical: DS.gv(16)), child: Center(child: KitDots(color: ListingTone.forest.g2)));
+    return Padding(padding: EdgeInsets.symmetric(vertical: DS.gv(16)), child: Center(child: KitDots(color: OwnerUi.refresh)));
   }
 }
 
@@ -307,7 +284,13 @@ class _EmptyBlock extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ExcludeSemantics(child: Art3D(asset: art, size: 44)),
+          Container(
+            width: DS.s(94),
+            height: DS.s(94),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: DesignColors.surface, shape: BoxShape.circle, boxShadow: OwnerUi.shadow),
+            child: ExcludeSemantics(child: Art3D(asset: art, size: 44)),
+          ),
           Gap.v(10),
           Text(title, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
           if (message != null)
@@ -317,7 +300,7 @@ class _EmptyBlock extends StatelessWidget {
             ),
           if (action != null) ...[
             Gap.v(14),
-            GradientPillButton(tone: ListingTone.forest, label: action, expand: false, height: 44, fontSize: _actionFont, onTap: onAction),
+            GradientPillButton(tone: OwnerUi.tone, label: action, expand: false, height: 44, fontSize: _actionFont, onTap: onAction),
           ],
         ],
       ),

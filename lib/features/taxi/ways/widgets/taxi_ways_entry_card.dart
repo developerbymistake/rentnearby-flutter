@@ -24,7 +24,7 @@ class TaxiWaysEntryCard extends StatelessWidget {
     final body = empty ? TaxiWaysStrings.entryEmptyBody : TaxiWaysStrings.entryBody(to.name);
     void open() => TaxiWaysNavigation.openFeed(from: from, to: to, fromMyLocation: fromMyLocation);
     return WideCard(
-      tone: ListingTone.coral,
+      tone: ListingTone.indigo,
       art: empty ? 'assets/images/design/travel3d/automobile.png' : ListingArt.taxi,
       tag: TaxiWaysStrings.title,
       title: title,

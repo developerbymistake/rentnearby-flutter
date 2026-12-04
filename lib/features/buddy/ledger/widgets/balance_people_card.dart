@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../design/design.dart';
-import '../../shared/buddy_look.dart';
 import '../../shared/widgets/buddy_avatar.dart';
 import '../../shared/widgets/money_name.dart';
 import '../ledger_look.dart';
@@ -15,14 +14,10 @@ class BalancePeopleCard extends StatelessWidget {
   final List<BalancePerson> people;
   final EdgeInsets? margin;
 
-  static BorderRadius get radius =>
-      DS.br(CardRadius.tile);
-
   @override
-  Widget build(BuildContext context) => Container(
-        margin: margin ?? DS.insets(l: 18, t: 16, r: 18),
-        padding: DS.sym(h: 16, v: 2),
-        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: radius, boxShadow: BuddyLook.cardShadows(DS.size)),
+  Widget build(BuildContext context) => PlainCard(
+        margin: margin ?? DS.insets(l: 18, t: 12, r: 18),
+        padding: DS.sym(h: 14, v: 2),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -51,7 +46,7 @@ class BalancePeopleCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 MoneyName(person: p.person, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                Text(LedgerStrings.paidShare(p.paid, p.share), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                Text(LedgerStrings.paidShare(p.paid, p.share), maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
               ],
             ),
           ),
