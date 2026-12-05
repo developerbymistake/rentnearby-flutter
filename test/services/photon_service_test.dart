@@ -125,7 +125,7 @@ void main() {
       expect(r.single.subtitle, contains('Dehradun'));
     });
 
-    test('Kainchi Dham: look-alikes only, so one relaxed call; the real place ranks first', () async {
+    test('Kainchi Dham: look-alikes only, so one relaxed call; the religious place ranks first', () async {
       adapter.answers['Kainchi Dham'] = [feature('Kainthgaon', 30.59, 78.03, value: 'hamlet')];
       adapter.answers['Kainchi'] = [
         feature('kainchhu', 30.47, 78.37, value: 'hamlet'),
@@ -134,8 +134,32 @@ void main() {
       ];
       final r = await PhotonService.search('Kainchi Dham', bias: dehradun);
       expect(adapter.requests.map((e) => e.queryParameters['q']), ['Kainchi Dham', 'Kainchi']);
-      expect(r.first.name, 'Kainchi');
-      expect(r.map((e) => e.name), contains('Kainchi Asshram Baba Neeb Karoli'));
+      expect(r.map((e) => e.name).take(2), ['Kainchi Asshram Baba Neeb Karoli', 'Kainchi']);
+    });
+
+    test('a religious word in the query puts the religious place of that name first', () async {
+      adapter.answers['Neem Karoli Ashram'] = [
+        feature('Neem Karoli Vihar', 29.2049, 79.4842, value: 'residential'),
+        feature('St. Neem Karoli Baba Public High School', 29.0707, 79.5404, value: 'school'),
+        feature('Kainchi Asshram Baba Neeb Karoli', 29.4219, 79.5125, value: 'religious'),
+        feature('Surya Ganga Needam Ashram', 29.45, 79.6, value: 'place_of_worship'),
+      ];
+      final r = await PhotonService.search('Neem Karoli Ashram', bias: dehradun);
+      expect(r.first.name, 'Kainchi Asshram Baba Neeb Karoli');
+      expect(r, hasLength(4));
+    });
+
+    test('the religious place carrying more of the asked words comes first; without a religious word nothing moves', () async {
+      adapter.answers['Naina Devi Temple'] = [
+        feature('Devi Temple', 30.32, 78.04, value: 'place_of_worship'),
+        feature('Naina Devi Temple', 30.33, 78.05, value: 'place_of_worship'),
+      ];
+      expect((await PhotonService.search('Naina Devi Temple', bias: dehradun)).first.name, 'Naina Devi Temple');
+      adapter.answers['Mall Road'] = [
+        feature('Mall Road', 30.32, 78.04, value: 'primary'),
+        feature('Mall Road Gurudwara', 30.33, 78.05, value: 'place_of_worship'),
+      ];
+      expect((await PhotonService.search('Mall Road', bias: dehradun)).first.name, 'Mall Road');
     });
 
     test('a good first answer makes no second call', () async {

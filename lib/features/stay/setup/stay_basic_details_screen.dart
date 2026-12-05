@@ -141,6 +141,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     _resolveCurrentPin();
   }
 
+  @override
+  void onPinRefused() => setState(() => _pickedPlace = null);
+
   void _resolveCurrentPin() {
     _resolvedPin = selectedLocation;
     resolveAddressIfNeeded();

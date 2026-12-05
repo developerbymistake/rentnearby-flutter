@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bakhli/controllers/location_controller.dart';
@@ -32,6 +33,8 @@ class _FakeMap extends MapLibrePlatform {
 
   final camera = <List<dynamic>>[];
   final sources = <String, Map<String, dynamic>>{};
+  // Option updates and camera moves in the order the native map receives them.
+  final events = <String>[];
   bool _created = false;
 
   @override
@@ -51,11 +54,15 @@ class _FakeMap extends MapLibrePlatform {
   }
 
   @override
-  Future<CameraPosition?> updateMapOptions(Map<String, dynamic> optionsUpdate) async => null;
+  Future<CameraPosition?> updateMapOptions(Map<String, dynamic> optionsUpdate) async {
+    if (optionsUpdate.containsKey('cameraTargetBounds')) events.add('bounds');
+    return null;
+  }
 
   @override
   Future<bool?> animateCamera(CameraUpdate cameraUpdate, {Duration? duration}) async {
     camera.add(cameraUpdate.toJson() as List<dynamic>);
+    events.add('fly');
     return true;
   }
 
@@ -158,8 +165,13 @@ const _boundary = {
   ]
 };
 
-final _boundaryAnswer = InterceptorsWrapper(onRequest: (o, h) {
-  if (o.path.endsWith('/boundary')) return h.resolve(Response(requestOptions: o, statusCode: 200, data: {'data': _boundary}));
+Completer<void>? _boundaryGate;
+
+final _boundaryAnswer = InterceptorsWrapper(onRequest: (o, h) async {
+  if (o.path.endsWith('/boundary')) {
+    await _boundaryGate?.future;
+    return h.resolve(Response(requestOptions: o, statusCode: 200, data: {'data': _boundary}));
+  }
   h.next(o);
 });
 
@@ -180,9 +192,10 @@ dynamic _screen(WidgetTester t) => t.state(find.byType(StayBasicDetailsScreen));
 TextEditingController _field(WidgetTester t, String key) =>
     t.widget<TextField>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField))).controller!;
 
-Future<_Loc> _openPin(WidgetTester t) async {
+Future<_Loc> _openPin(WidgetTester t, {bool gps = true}) async {
   obSetup(null);
   final loc = _loc();
+  if (!gps) loc.userLocation.value = null;
   await obOpen(t, size: const Size(360, 800), textScale: 1);
   await obFillAbout(t);
   await obTapCta(t);
@@ -213,6 +226,7 @@ void main() {
   });
   setUp(() {
     OwnerCache.clearAll();
+    _boundaryGate = null;
     _FakeMap.maps.clear();
     MapLibrePlatform.createInstance = () {
       final m = _FakeMap();
@@ -264,6 +278,116 @@ void main() {
     expect(loc.resolves, before + 1);
     expect(find.text('Tallital Bus Stand'), findsOneWidget);
     expect(find.text('Tallital Bus Stand, Tallital, Nainital'), findsOneWidget);
+    await obClose(t);
+  });
+
+  // The native map answers a bounds update by jumping, which ends a running flight and still reports success.
+  testWidgets('a pick never sends the unchanged district bounds again', (t) async {
+    final loc = await _openPin(t);
+    final fake = _FakeMap.maps.single;
+    expect(fake.events, contains('bounds'));
+    fake.events.clear();
+    loc.address = 'Tallital Bus Stand, Tallital, Nainital, Uttarakhand';
+    await _search(t, 'Tallital Bus Stand');
+    expect(fake.events, contains('fly'));
+    expect(fake.events, isNot(contains('bounds')));
+    await obClose(t);
+  });
+
+  testWidgets('district bounds that arrive after a pick are followed by the flight to the pick again', (t) async {
+    _boundaryGate = Completer<void>();
+    await _openPin(t);
+    final fake = _FakeMap.maps.single;
+    await _search(t, 'Tallital Bus Stand');
+    expect(fake.events, isNot(contains('bounds')));
+    fake.events.clear();
+    fake.camera.clear();
+    _boundaryGate!.complete();
+    await _mapReady(t);
+    expect(fake.events, contains('bounds'));
+    expect(fake.events.lastIndexOf('fly'), greaterThan(fake.events.lastIndexOf('bounds')));
+    expect((fake.camera.last[1] as List).first, closeTo(_inside.latitude, 1e-6));
+    await obClose(t);
+  });
+
+  testWidgets('a search before the first GPS fix: the map appears once GPS arrives, on the picked place', (t) async {
+    final loc = await _openPin(t, gps: false);
+    expect(find.byType(MapLibreMap), findsNothing);
+    await _search(t, 'Tallital Bus Stand');
+    loc.userLocation.value = _me;
+    await _mapReady(t);
+    expect(find.byType(MapLibreMap), findsOneWidget);
+    expect((_screen(t).selectedLocation as LatLng).latitude, closeTo(_inside.latitude, 1e-6));
+    final fake = _FakeMap.maps.single;
+    expect((fake.camera.last[1] as List).first, closeTo(_inside.latitude, 1e-6));
+    await obClose(t);
+  });
+
+  testWidgets('a place picked before the district was known is dropped when the district turns out not to hold it', (t) async {
+    obSetup(null);
+    final loc = _loc();
+    loc.userLocation.value = null;
+    loc.selectedDistrict.value = null;
+    await obOpen(t, size: const Size(360, 800), textScale: 1);
+    await obFillAbout(t);
+    await obTapCta(t);
+    await obFillRegistration(t);
+    await obTapCta(t);
+    await _mapReady(t);
+    await _search(t, 'Clock Tower');
+    expect(_screen(t).selectedLocation, _outside);
+    loc.userLocation.value = _me;
+    loc.selectedDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand', businessOnboardingEnabled: true);
+    await _mapReady(t);
+    expect(find.text('You can only pin within Nainital district'), findsOneWidget);
+    expect(_screen(t).selectedLocation, _me);
+    final fake = _FakeMap.maps.single;
+    expect(fake.pins.single.latitude, closeTo(_me.latitude, 1e-6));
+    expect((fake.camera.last[1] as List).first, closeTo(_me.latitude, 1e-6));
+    expect(find.text('Search location'), findsOneWidget);
+    expect(find.text('Clock Tower'), findsNothing);
+    await obClose(t);
+  });
+
+  testWidgets('a far place picked while the boundary is still loading is dropped when it arrives', (t) async {
+    _boundaryGate = Completer<void>();
+    await _openPin(t);
+    await _search(t, 'Clock Tower');
+    expect(_screen(t).selectedLocation, _outside);
+    _boundaryGate!.complete();
+    await _mapReady(t);
+    expect(find.text('You can only pin within Nainital district'), findsOneWidget);
+    expect(_screen(t).selectedLocation, _me);
+    expect(find.text('Search location'), findsOneWidget);
+    await obClose(t);
+  });
+
+  testWidgets('coming back to the app moves only an untouched pin, and says so only then', (t) async {
+    const notice = 'Your location may have changed — please recheck your pin.';
+    Future<void> toastGone() async {
+      for (var i = 0; i < 30; i++) {
+        await t.pump(const Duration(seconds: 1));
+      }
+    }
+
+    final loc = await _openPin(t);
+    const moved = LatLng(29.3800, 79.4400);
+    loc.userLocation.value = moved;
+    loc.resumeLocationRefreshedTrigger.value++;
+    await obSettle(t);
+    expect(_screen(t).selectedLocation, moved);
+    expect(find.text(notice), findsOneWidget);
+    await toastGone();
+
+    await _search(t, 'Tallital Bus Stand');
+    await obTapCta(t);
+    expect(find.text('Landmark *'), findsOneWidget);
+    loc.userLocation.value = _me;
+    loc.resumeLocationRefreshedTrigger.value++;
+    await obSettle(t);
+    expect((_screen(t).selectedLocation as LatLng).latitude, closeTo(_inside.latitude, 1e-6));
+    expect(find.text(notice), findsNothing);
+    expect(find.text('Landmark *'), findsOneWidget, reason: 'the owner stays on the page they were on');
     await obClose(t);
   });
 

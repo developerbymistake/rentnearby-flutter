@@ -120,6 +120,26 @@ class PhotonQuery {
     return kept.join(' ');
   }
 
+  static const _religiousWords = {'dham', 'mandir', 'temple', 'ashram', 'math'};
+
+  // "Kainchi Dham", "Neem Karoli Ashram": a temple or ashram carrying the asked name goes first, more words first.
+  static List<PlaceResult> religiousFirst(List<PlaceResult> rows, String query) {
+    final words = _words(query);
+    if (!words.any(_religiousWords.contains)) return rows;
+    final asked = words.where((w) => !genericWords.contains(w)).toList();
+    final matches = <PlaceResult, int>{};
+    for (final r in rows) {
+      if (r.osmValue != 'place_of_worship' && r.osmValue != 'religious') continue;
+      final name = SearchFold.fold(r.name);
+      final n = asked.where(name.contains).length;
+      if (n > 0) matches[r] = n;
+    }
+    return [
+      for (var n = asked.length; n > 0; n--) ...rows.where((r) => matches[r] == n),
+      ...rows.where((r) => !matches.containsKey(r)),
+    ];
+  }
+
   // No row carries the first word of the query: Photon only found fuzzy look-alikes.
   static bool weak(List<PlaceResult> rows, String query) {
     final words = _words(query);
@@ -187,7 +207,7 @@ class PhotonService {
       }
     }
 
-    return PlaceSearchRank.rank<PlaceResult>(
+    final ranked = PlaceSearchRank.rank<PlaceResult>(
       rows,
       rankQuery,
       name: (r) => r.name,
@@ -196,5 +216,6 @@ class PhotonService {
       preferState: preferState,
       distanceKm: bias == null ? null : (r) => GeoDistance.km(bias.latitude, bias.longitude, r.latLng.latitude, r.latLng.longitude),
     );
+    return PhotonQuery.religiousFirst(ranked, trimmed);
   }
 }

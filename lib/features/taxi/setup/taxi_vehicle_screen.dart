@@ -15,13 +15,16 @@ import '../../../design/extra/ext_stay_owner.dart';
 import '../../../design/extra/ext_taxi_owner.dart';
 import '../../../design/extra/taxi_setup_kit.dart';
 import '../../../models/city_model.dart';
+import '../../../models/place_result_model.dart';
 import '../../../screens/add_listing_location_mixin.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
+import '../../../widgets/location_search_sheet.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../../widgets/photo_permission_dialog.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
 import '../../owner_core/onboarding/owner_city_search.dart';
+import '../../stay/setup/stay_onboarding_strings.dart';
 import '../../taxi_driver/strings/taxi_gate_strings.dart';
 import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
@@ -137,7 +140,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   final List<_TaxiPhoto> _photos = [];
   final Set<String> _removedPhotoIds = {};
   String _initPhotosKey = '';
-  String? _pickedCityName;
+  PlaceResult? _pickedPlace;
   bool _same = true;
   int _step = TaxiWizardStep.vehicle;
   int _prevStep = TaxiWizardStep.vehicle;
@@ -551,12 +554,14 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     });
   }
 
-  Future<void> _searchCity() async {
+  @override
+  void onPinRefused() => setState(() => _pickedPlace = null);
+
+  Future<void> _searchPlace() async {
     FocusScope.of(context).unfocus();
-    final city = await StayCitySearchSheet.pick(context, allow: (c) => canPinAt(LatLng(c.latitude, c.longitude)));
-    if (city == null || !mounted) return;
-    setState(() => _pickedCityName = city.name);
-    moveMapTo(LatLng(city.latitude, city.longitude));
+    final place = await LocationSearchSheet.show(context, bias: pinnedOrLiveLocation, palette: templateModulePalette);
+    if (place == null || !mounted || !pinPlace(place.latLng)) return;
+    setState(() => _pickedPlace = place);
   }
 
   bool _validateVehicle() {
@@ -2021,9 +2026,11 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       : RepaintBoundary(child: pinMap());
 
   Widget _citySearch() => StayCitySearchBar(
-        label: _pickedCityName,
-        onTap: _searchCity,
-        onClear: _pickedCityName == null ? null : () => setState(() => _pickedCityName = null),
+        label: _pickedPlace?.name,
+        hint: StayOnboardingStrings.searchLocation,
+        clearLabel: StayOnboardingStrings.clearSearch,
+        onTap: _searchPlace,
+        onClear: _pickedPlace == null ? null : () => setState(() => _pickedPlace = null),
       );
 
   // Edit page base step: map, floating search and the confirm card.
