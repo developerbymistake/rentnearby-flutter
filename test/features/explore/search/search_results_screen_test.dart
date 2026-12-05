@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/explore/explore_nav.dart';
 import 'package:bakhli/features/explore/explore_route_names.dart';
@@ -12,7 +15,11 @@ import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/people/going/people_going_controller.dart';
 import 'package:bakhli/features/people/going/refine_people_sheet.dart';
 import 'package:bakhli/features/people/people_strings.dart';
+import 'package:bakhli/services/screen_guard.dart';
+import 'package:bakhli/services/system_settings_channel.dart';
+import 'package:bakhli/services/top_route_observer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -46,6 +53,52 @@ Future<void> _pump(WidgetTester tester, {DateTimeRange? range, Size size = phone
     textScale: scale,
   );
   await tester.pump();
+}
+
+/// The screen as a named route under the real observer and guard; returns the `setSecure` values sent.
+Future<List<bool>> _pumpGuarded(WidgetTester tester) async {
+  final flags = <bool>[];
+  const channel = MethodChannel(SystemSettingsChannel.channelName);
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'setSecure') flags.add((call.arguments as Map)['on'] as bool);
+    return true;
+  });
+  TopRouteObserver.debugReset();
+  ScreenGuard.instance = ScreenGuard()..start();
+  addTearDown(() {
+    ScreenGuard.instance.dispose();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+  });
+  await loadRealFonts();
+  tester.view.devicePixelRatio = 3;
+  tester.view.physicalSize = phoneSize * 3;
+  addTearDown(tester.view.reset);
+  final plans = CityPlansController(cityKey: _nainital.cityKey, repository: repo);
+  await tester.pumpWidget(GetMaterialApp(
+    navigatorObservers: [TopRouteObserver()],
+    initialRoute: AppRoutes.main,
+    getPages: [
+      GetPage(name: AppRoutes.main, page: () => const Scaffold()),
+      GetPage(name: ExploreRouteNames.results, page: () => SearchResultsScreen(city: _nainital, plans: plans, peopleTab: _peopleStub)),
+      GetPage(name: ExploreRouteNames.place, page: () => const Scaffold(body: Text('place page'))),
+      GetPage(name: AppRoutes.traveller, page: () => const Scaffold()),
+      GetPage(name: '/outing', page: () => const Scaffold()),
+    ],
+  ));
+  await tester.pump();
+  unawaited(Get.toNamed<dynamic>(ExploreRouteNames.results));
+  await tester.pumpAndSettle();
+  return flags;
+}
+
+Future<void> _step(WidgetTester tester, Object? Function() action) async {
+  action();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapAndSettle(WidgetTester tester, Finder target) async {
+  await tester.tap(target);
+  await tester.pumpAndSettle();
 }
 
 /// Stand-in place page: pops Rishikesh at once.
@@ -230,4 +283,40 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('19-b: only the People tab blocks screenshots; the kept-alive tab releases it', (tester) async {
+    final flags = await _pumpGuarded(tester);
+    expect(flags, isEmpty, reason: 'the Plans tab is open');
+    await _tapAndSettle(tester, find.text(SearchStrings.people));
+    expect(flags, [true]);
+    await _tapAndSettle(tester, find.text(SearchStrings.plans));
+    expect(flags, [true, false]);
+    expect(find.text('people Nainital any', skipOffstage: false), findsOneWidget, reason: 'still mounted behind Plans');
+    await _tapAndSettle(tester, find.text(SearchStrings.people));
+    expect(flags, [true, false, true]);
+    await _step(tester, () => Get.key.currentState!.pop());
+    expect(flags, [true, false, true, false]);
+  });
+
+  testWidgets('19-d: on the People tab the filter sheet keeps it on, other pages turn it off until back', (tester) async {
+    final flags = await _pumpGuarded(tester);
+    await _tapAndSettle(tester, find.text(SearchStrings.people));
+    await _tapAndSettle(tester, find.byKey(SearchResultsScreen.filterKey));
+    expect(find.byKey(RefinePeopleSheet.applyKey), findsOneWidget);
+    expect(flags, [true]);
+
+    await _tapAndSettle(tester, find.byKey(RefinePeopleSheet.dateKey));
+    expect(flags, [true, false], reason: 'the date calendar is a full page');
+    await _step(tester, () => Get.key.currentState!.pop());
+    expect(flags, [true, false, true]);
+    await _step(tester, () => Get.key.currentState!.pop());
+
+    await _step(tester, () => Get.toNamed<dynamic>(AppRoutes.traveller));
+    expect(flags, [true, false, true], reason: 'a profile is protected too');
+    await _step(tester, () => Get.key.currentState!.pop());
+    await _step(tester, () => Get.toNamed<dynamic>('/outing'));
+    expect(flags, [true, false, true, false], reason: 'a push tap opens the trip page over People');
+    await _step(tester, () => Get.key.currentState!.pop());
+    expect(flags, [true, false, true, false, true]);
+  });
 }

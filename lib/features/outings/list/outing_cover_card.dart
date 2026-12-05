@@ -1,16 +1,15 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
-import '../../trip/data/trip_city_catalog.dart';
 import '../feed/feed_card.dart';
 import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_strings.dart';
+import '../page/sections/outing_cover.dart';
 import 'outing_cards.dart';
 import 'outing_format.dart';
 
-/// Cover of the hub and see-all cards: the city's photo, else a bright colour (events orange).
+/// Cover of the hub and see-all cards: the photo rule of [OutingCover], else a bright colour (events orange).
 abstract final class OutingCardCover {
   static const double radius = 24;
   static const double hubHeight = 104;
@@ -28,18 +27,15 @@ abstract final class OutingCardCover {
     return BrightCard.at(_planPairs[h % _planPairs.length]).gradient;
   }
 
-  static String? photoOf(Outing o) {
-    final spot = o.spotPhotoUrl;
-    if (spot != null) return spot;
-    final city = (TripCityCatalog.to..warmFromDisk()).byKey(o.city.key);
-    final url = city?.coverUrl?.isNotEmpty == true ? city!.coverUrl : city?.imageUrl;
-    return url == null || url.isEmpty ? null : url;
-  }
-
-  static Widget fill(Outing o, String? photo) {
+  /// [art] sits on the colour only: it is never drawn over a photo that loaded.
+  static Widget fill(Outing o, {Widget? art}) {
     final colour = DecoratedBox(decoration: BoxDecoration(gradient: gradientOf(o)));
-    return ExcludeSemantics(
-      child: photo == null ? colour : CachedNetworkImage(imageUrl: photo, fit: BoxFit.cover, placeholder: (_, _) => colour, errorWidget: (_, _, _) => colour),
+    return OutingCover(
+      kind: o.kind,
+      height: double.infinity,
+      cityKey: o.city.key,
+      photoUrl: o.coverUrl,
+      fallback: art == null ? colour : Stack(fit: StackFit.expand, children: [colour, art]),
     );
   }
 
@@ -88,7 +84,7 @@ class HubOutingCard extends StatelessWidget {
           Stack(
             fit: StackFit.passthrough,
             children: [
-              Positioned.fill(child: OutingCardCover.fill(o, OutingCardCover.photoOf(o))),
+              Positioned.fill(child: OutingCardCover.fill(o)),
               ConstrainedBox(
                 constraints: BoxConstraints(minHeight: DS.s(OutingCardCover.hubHeight)),
                 child: Padding(
@@ -157,7 +153,6 @@ class PlanListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = outing;
     final place = FeedCard.placeOf(o);
-    final photo = OutingCardCover.photoOf(o);
     return RepaintBoundary(
       child: Semantics(
         button: true,
@@ -175,17 +170,18 @@ class PlanListCard extends StatelessWidget {
                 Stack(
                   fit: StackFit.passthrough,
                   children: [
-                    Positioned.fill(child: OutingCardCover.fill(o, photo)),
-                    if (photo == null)
-                      Positioned.fill(
-                        child: Align(
+                    Positioned.fill(
+                      child: OutingCardCover.fill(
+                        o,
+                        art: Align(
                           alignment: Alignment.bottomCenter,
                           child: Padding(
                             padding: DS.insets(b: 12),
-                            child: ExcludeSemantics(child: Art3D(asset: o.isEvent ? ListingArt.ferrisWheel : ListingArt.mountain, size: OutingCardCover.listArt)),
+                            child: Art3D(asset: o.isEvent ? ListingArt.ferrisWheel : ListingArt.mountain, size: OutingCardCover.listArt),
                           ),
                         ),
                       ),
+                    ),
                     ConstrainedBox(
                       constraints: BoxConstraints(minHeight: DS.s(OutingCardCover.listHeight)),
                       child: Padding(

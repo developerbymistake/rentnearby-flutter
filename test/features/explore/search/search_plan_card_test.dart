@@ -63,4 +63,11 @@ void main() {
     expect(find.text('Nainital · near Rishikesh'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('a friend plan shows the Friends line, a public one does not', (t) async {
+    await _pump(t, Outing.parse({...cardJson('a', myState: 'none'), 'visibility': 'friends'}));
+    expect(find.text('Friends'), findsOneWidget);
+    await _pump(t, _outing());
+    expect(find.text('Friends'), findsNothing);
+  });
 }

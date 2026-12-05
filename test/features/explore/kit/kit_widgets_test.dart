@@ -70,6 +70,9 @@ void main() {
   });
 
   group('FeedCard opt-in parameters', () {
+    setUp(() => Get.put<TripCityCatalog>(TripCityCatalog()..seedForTest(const [])));
+    tearDown(Get.reset);
+
     final outing = Outing.parse((_x('explore_home.json')['trending'] as List).first as Map<String, dynamic>);
 
     testWidgets('default: cover 104 and the width of the parent (old callers unchanged)', (t) async {

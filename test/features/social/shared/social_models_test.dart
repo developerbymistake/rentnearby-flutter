@@ -34,6 +34,14 @@ void main() {
     expect(me.copyWith(guidelinesAccepted: true).guidelinesAccepted, isTrue);
   });
 
+  test('SocialMe reads and keeps the own district for the events header', () {
+    expect(SocialMe.fromJson(const {}).eventDistrict, isNull);
+    expect(SocialMe.fromJson(const {'eventDistrict': null}).eventDistrict, isNull);
+    final me = SocialMe.fromJson(const {'eventDistrict': {'id': 'd1', 'name': 'Nainital'}});
+    expect(me.eventDistrict!.name, 'Nainital');
+    expect(me.copyWith(guidelinesAccepted: true).eventDistrict!.id, 'd1');
+  });
+
   test('SocialMe reads profile, counts and catalog', () {
     final me = SocialMe.fromJson(socialMeJson(profile: myProfileJson()));
     expect(me.profile!.birthYear, 1998);

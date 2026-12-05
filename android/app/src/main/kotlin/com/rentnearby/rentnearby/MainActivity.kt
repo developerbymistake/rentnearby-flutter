@@ -25,12 +25,18 @@ class MainActivity : FlutterActivity() {
     private var alertTag: String? = null
     private var cover: View? = null
     private var quotePdf: QuotePdfChannel? = null
+    private var secure = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) armRingAlert(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applySecure()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -82,9 +88,18 @@ class MainActivity : FlutterActivity() {
                     holdRingAlert(call.argument<String>("tag"), call.argument<Number>("ms")?.toLong() ?: 0L)
                 )
                 "ringAlertEnd" -> endRingAlert(call.argument<String>("tag"), call.argument<Boolean>("unlock") == true, result)
+                "setSecure" -> {
+                    secure = call.argument<Boolean>("on") == true
+                    applySecure()
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun applySecure() {
+        if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     // Only the body launch of a real taxi request ring or stay enquiry ring may show over the lock screen.

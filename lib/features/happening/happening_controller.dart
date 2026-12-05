@@ -229,8 +229,7 @@ class HappeningController extends GetxController {
     if (isClosed || seq != _syncSeq) return;
     switch (r) {
       case BuddyOk<EventCityResult>(:final value):
-        final city = value.eventCity;
-        if (city != null && city.key != ownCity?.key) _me?.applyEventCity(city);
+        _me?.applyEventCity(value);
         _answered.value = true;
         _ownName.value = value.inDistrict ? value.district?.name : null;
         outside.value = !value.inDistrict;

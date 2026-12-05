@@ -11,7 +11,7 @@ abstract final class SettingsStrings {
 
   static const String perksLabel = 'PLUS PERKS';
   static const String travelMode = 'Travel mode';
-  static const String travelModeLine = 'See events in any city';
+  static const String travelModeLine = 'See events in any district';
   static const String plusBadge = 'Plus badge';
   static const String plusBadgeLine = 'Show a crown on my profile';
   static const String plusTag = 'Plus';

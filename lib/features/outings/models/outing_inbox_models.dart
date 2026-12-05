@@ -40,7 +40,7 @@ enum NoticeTab {
 
 /// `NoticeRowDto`; `tripTitle` is null when the caller can no longer see the outing.
 class NoticeRow {
-  const NoticeRow({required this.id, required this.kind, this.actor, this.tripId, this.tripTitle, this.tripKind, this.createdAt, this.read = false, this.count});
+  const NoticeRow({required this.id, required this.kind, this.actor, this.tripId, this.tripTitle, this.tripKind, this.placeName, this.createdAt, this.read = false, this.count});
 
   final String id;
   final String kind;
@@ -48,6 +48,8 @@ class NoticeRow {
   final String? tripId;
   final String? tripTitle;
   final String? tripKind;
+  /// `FriendPosted` only: the spot, else the city; null when the outing is not visible.
+  final String? placeName;
   final DateTime? createdAt;
   final bool read;
   final int? count;
@@ -63,6 +65,7 @@ class NoticeRow {
       tripId: BuddyJson.strOrNull(j['tripId']),
       tripTitle: BuddyJson.strOrNull(j['tripTitle']),
       tripKind: BuddyJson.strOrNull(j['tripKind']),
+      placeName: BuddyJson.strOrNull(j['placeName']),
       createdAt: BuddyJson.time(j['createdAt']),
       read: BuddyJson.boolean(j['read']),
       count: BuddyJson.intOrNull(j['count']),

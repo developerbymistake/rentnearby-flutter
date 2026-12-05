@@ -21,7 +21,7 @@ import '../widgets/hub/hub_tile_config.dart';
 import '../widgets/hub/hub_tokens.dart';
 import '../trip_strings_hub.dart';
 
-/// Trips tab: the header and the hub tiles only. WHERE TO NEXT? opens the Plans page, CREATE EVENT the Events page.
+/// Trips tab: the header and the hub tiles only. CREATE TRIP opens the Plans page, CREATE EVENT the Events page.
 class TripsDiscoveryScreen extends StatefulWidget {
   const TripsDiscoveryScreen({super.key});
 

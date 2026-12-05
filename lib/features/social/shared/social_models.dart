@@ -1,5 +1,6 @@
 import '../../buddy/shared/buddy_json.dart';
 import '../../buddy/shared/models/person_models.dart';
+import '../../explore/models/explore_models.dart' show DistrictRef;
 import '../../friends/models/friend_models.dart';
 import '../../outings/models/outing_places.dart';
 import '../../plan_limits/item_limit_models.dart';
@@ -376,6 +377,7 @@ class SocialMe {
     this.counts = MeCounts.zero,
     this.plus = PlusState.none,
     this.eventCity,
+    this.eventDistrict,
     this.serverNow,
   });
 
@@ -391,7 +393,23 @@ class SocialMe {
   final MeCounts counts;
   final PlusState plus;
   final EventCityRef? eventCity;
+
+  final DistrictRef? eventDistrict;
   final DateTime? serverNow;
+
+  /// The stored event city and own district of the server; unlike [copyWith], a null district clears it.
+  SocialMe withEventPlace(EventCityRef? city, DistrictRef? district) => SocialMe(
+        profile: profile,
+        chatUnread: chatUnread,
+        catalog: catalog,
+        guidelinesAccepted: guidelinesAccepted,
+        itemLimits: itemLimits,
+        counts: counts,
+        plus: plus,
+        eventCity: city ?? eventCity,
+        eventDistrict: district,
+        serverNow: serverNow,
+      );
 
   SocialMe copyWith({
     MyProfile? profile,
@@ -401,6 +419,7 @@ class SocialMe {
     MeCounts? counts,
     PlusState? plus,
     EventCityRef? eventCity,
+    DistrictRef? eventDistrict,
   }) =>
       SocialMe(
         profile: profile ?? this.profile,
@@ -411,6 +430,7 @@ class SocialMe {
         counts: counts ?? (chatUnread == null ? this.counts : this.counts.withChatUnread(chatUnread)),
         plus: plus ?? this.plus,
         eventCity: eventCity ?? this.eventCity,
+        eventDistrict: eventDistrict ?? this.eventDistrict,
         serverNow: serverNow,
       );
 
@@ -425,6 +445,7 @@ class SocialMe {
       counts: MeCounts.fromJson(counts),
       plus: PlusState.fromJson(BuddyJson.mapOrNull(j['plus'])),
       eventCity: EventCityRef.fromJson(j['eventCity']),
+      eventDistrict: DistrictRef.fromJson(j['eventDistrict']),
       serverNow: BuddyJson.time(j['serverNow']),
       guidelinesAccepted: j['guidelinesAccepted'] is bool ? j['guidelinesAccepted'] as bool : (p != null && p['guidelinesAccepted'] is bool ? p['guidelinesAccepted'] as bool : null),
     );

@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/tone_segment_control.dart';
+import '../../../widgets/secure_area.dart';
 import '../../outings/outing_look.dart';
 import '../../people/going/people_filters.dart';
 import '../../people/going/people_going_controller.dart';
@@ -185,7 +186,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           sizing: StackFit.expand,
           children: [
             PlansResultsTab(controller: _plans!, cityName: city.name),
-            if (_peopleBuilt || tab == SearchTab.people) _people(city, range) else const SizedBox.shrink(),
+            if (_peopleBuilt || tab == SearchTab.people)
+              SecureArea(active: tab == SearchTab.people, child: _people(city, range))
+            else
+              const SizedBox.shrink(),
           ],
         );
       });

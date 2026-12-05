@@ -5,8 +5,8 @@ abstract final class HappeningStrings {
   static const String teleportTitle = 'Teleport Anywhere';
   static const String teleportLine = 'Explore travellers & events in any district';
   static const String backToMyCity = 'Back to my city';
-  static const String travelModePlus = 'See travellers and events in any city with Plus';
-  static const String travelModeTitle = 'Travellers and events in any city';
+  static const String travelModePlus = 'See travellers and events in any district with Plus';
+  static const String travelModeTitle = 'Travellers and events in any district';
   static const String travelModePick = 'Pick a city to see its travellers and events';
   static String travelModeInfo(String city) => 'You are in $city. Travel mode shows travellers and events elsewhere, only for you.';
   static const String events = 'Events Near You';

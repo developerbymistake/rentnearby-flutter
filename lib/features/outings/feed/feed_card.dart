@@ -56,6 +56,16 @@ class FeedCard extends StatelessWidget {
             badge: OutingStrings.wordCap(o.kind),
             gradient: OutingCover.gradientOf(OutingLook.tone(o.kind)),
             art: o.isEvent ? ListingArt.ferrisWheel : ListingArt.mountain,
+            cover: (drawn) => LayoutBuilder(
+              builder: (context, box) => OutingCover(
+                kind: o.kind,
+                height: box.maxHeight,
+                photoUrl: o.coverUrl,
+                cityKey: o.city.key,
+                fallback: drawn,
+                memCacheWidth: (box.maxWidth * MediaQuery.devicePixelRatioOf(context)).round(),
+              ),
+            ),
             title: o.title,
             line: place,
             chips: chipsOf(o),
@@ -89,6 +99,7 @@ class FeedLockedCard extends StatelessWidget {
             art: ListingArt.locked,
             title: OutingPageStrings.otherCityEvents,
             line: OutingPageStrings.travelModeSub,
+            lineMaxLines: 2,
             chips: const [OutingStrings.tagLocked],
           ),
         ),
@@ -96,17 +107,21 @@ class FeedLockedCard extends StatelessWidget {
 }
 
 class FeedCardFrame extends StatelessWidget {
-  const FeedCardFrame({super.key, required this.badge, required this.gradient, required this.art, required this.title, required this.line, required this.chips, this.coverHeight});
+  const FeedCardFrame({super.key, required this.badge, required this.gradient, required this.art, required this.title, required this.line, required this.chips, this.coverHeight, this.cover, this.lineMaxLines = 1});
 
   final String badge;
   final Gradient gradient;
   final String art;
   final String title;
   final String line;
+  final int lineMaxLines;
   final List<String> chips;
 
   /// Logical pixels; null = `DS.s(104)`.
   final double? coverHeight;
+
+  /// Puts a photo over the drawn colour and art; null = the drawing alone.
+  final Widget Function(Widget drawn)? cover;
 
   static TextStyle get titleStyle => Ink3D.text(16.5, FontWeight.w700, Ink3D.title, letterSpacing: 0);
   static TextStyle get lineStyle => Ink3D.text(12.5, FontWeight.w400, Ink3D.sub, letterSpacing: 0);
@@ -164,6 +179,19 @@ class FeedCardFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = OutingLook.tagInk(OutingKind.plan);
+    final drawn = DecoratedBox(
+      decoration: BoxDecoration(gradient: gradient),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            right: DS.s(14),
+            top: DS.s(8),
+            child: ExcludeSemantics(child: Art3D(asset: art, size: 96, shadowOffset: const Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.28)),
+          ),
+        ],
+      ),
+    );
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: Colors.white, borderRadius: DS.circular(22), boxShadow: FlowLook.cardIdle()),
@@ -173,26 +201,20 @@ class FeedCardFrame extends StatelessWidget {
         children: [
           SizedBox(
             height: coverHeight ?? DS.s(104),
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: gradient),
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: DS.s(12),
-                    top: DS.s(12),
-                    child: Container(
-                      padding: DS.sym(h: 10, v: 3),
-                      decoration: BoxDecoration(color: Ink3D.title.withValues(alpha: Alpha.v55), borderRadius: DS.circular(12)),
-                      child: Text(badge, style: Ink3D.text(11, FontWeight.w700, Colors.white, letterSpacing: 0)),
-                    ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                cover?.call(drawn) ?? drawn,
+                Positioned(
+                  left: DS.s(12),
+                  top: DS.s(12),
+                  child: Container(
+                    padding: DS.sym(h: 10, v: 3),
+                    decoration: BoxDecoration(color: Ink3D.title.withValues(alpha: Alpha.v55), borderRadius: DS.circular(12)),
+                    child: Text(badge, style: Ink3D.text(11, FontWeight.w700, Colors.white, letterSpacing: 0)),
                   ),
-                  Positioned(
-                    right: DS.s(14),
-                    top: DS.s(8),
-                    child: ExcludeSemantics(child: Art3D(asset: art, size: 96, shadowOffset: const Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.28)),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -202,7 +224,7 @@ class FeedCardFrame extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
-                Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: lineStyle),
+                Text(line, maxLines: lineMaxLines, overflow: TextOverflow.ellipsis, style: lineStyle),
                 Gap.v(8),
                 Wrap(
                   spacing: DS.gh(6),

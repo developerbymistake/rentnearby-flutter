@@ -51,7 +51,7 @@ abstract final class SimilarRules {
       for (final o in items)
         if (o.kind == kind &&
             o.myState == OutingMyState.none &&
-            o.visibility == OutingVisibility.public &&
+            (o.visibility == OutingVisibility.public || o.visibility == OutingVisibility.friends) &&
             o.seatsLeft > 0 &&
             !o.isLocked &&
             !o.isReadOnly &&

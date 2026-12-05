@@ -101,6 +101,34 @@ void main() {
       expect(c.items.map((o) => o.tripId), ['r2']);
     });
 
+    test('Upcoming: empty pages with a cursor are asked on at once, first and next', () async {
+      const pages = [<String>[], <String>['u1'], <String>[], <String>['u2']];
+      kit.transport.when('GET', OutingPaths.feed, (call) {
+        final page = int.parse((call.params?['cursor'] ?? '0') as String);
+        return envelope(feedPageJson(pages[page], next: page + 1 < pages.length ? '${page + 1}' : null));
+      });
+      final c = ExplorePlansListController(ExplorePlansMode.upcoming, repository: kit.repo);
+      await c.open();
+      expect(c.items.map((o) => o.tripId), ['u1']);
+      await c.loadMore();
+      expect(c.items.map((o) => o.tripId), ['u1', 'u2']);
+      expect(c.hasMore, isFalse);
+      expect(kit.transport.calls.length, 4);
+    });
+
+    testWidgets('Upcoming screen: a short first page loads the next one without a scroll', (t) async {
+      kit.transport.when('GET', OutingPaths.feed, (call) {
+        if (call.params?['cursor'] == null) return envelope(feedPageJson(['p1'], next: 'c2'));
+        return envelope(feedPageJson(['p2']));
+      });
+      putSeeker();
+      await pumpSocial(t, ExplorePlansListScreen(mode: ExplorePlansMode.upcoming, controller: ExplorePlansListController(ExplorePlansMode.upcoming, repository: kit.repo)));
+      await settle(t);
+      expect(find.byKey(ExplorePlansListScreen.cardKey('p2')), findsOneWidget);
+      expect(kit.transport.calls.length, 2);
+      await drain(t);
+    });
+
     test('error with nothing shown: failed; offline maps to offline', () async {
       kit.transport.when('GET', OutingPaths.feed, (_) => throw refusal(OutingPaths.feed, 500, 'ServerError'));
       final c = ExplorePlansListController(ExplorePlansMode.trending, repository: kit.repo);

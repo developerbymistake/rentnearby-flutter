@@ -1,4 +1,5 @@
 import '../../buddy/shared/buddy_json.dart';
+import '../../explore/models/explore_models.dart' show DistrictRef;
 import '../../plan_limits/item_limit_models.dart';
 
 export '../../plan_limits/item_limit_models.dart' show ItemKind, ItemLockReason;
@@ -539,16 +540,22 @@ class OutingPage {
 
 /// `PageDto<T>` / `CountedPageDto<T>`.
 class OutingPageOf<T> {
-  const OutingPageOf({this.items = const [], this.nextCursor, this.count});
+  const OutingPageOf({this.items = const [], this.nextCursor, this.count, this.district});
 
   final List<T> items;
   final String? nextCursor;
   final int? count;
 
+  final DistrictRef? district;
+
   bool get hasMore => nextCursor != null;
 
   factory OutingPageOf.fromJson(Map<String, dynamic> j, T Function(Map<String, dynamic>) parse) =>
-      OutingPageOf(items: BuddyJson.list(j['items'], parse), nextCursor: BuddyJson.strOrNull(j['nextCursor']), count: BuddyJson.intOrNull(j['count']));
+      OutingPageOf(
+          items: BuddyJson.list(j['items'], parse),
+          nextCursor: BuddyJson.strOrNull(j['nextCursor']),
+          count: BuddyJson.intOrNull(j['count']),
+          district: DistrictRef.fromJson(j['district']));
 }
 
 /// Hub event `PlanChanged {tripId, scope}` (ids only).

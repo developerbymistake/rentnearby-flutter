@@ -38,26 +38,17 @@ class ExplorePlansListScreen extends StatefulWidget {
 
 class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
   late final ExplorePlansListController _c;
-  final _scroll = ScrollController();
-
   @override
   void initState() {
     super.initState();
     _c = widget.controller ?? ExplorePlansListController(widget.mode);
-    _scroll.addListener(_onScroll);
     unawaited(_c.open());
   }
 
   @override
   void dispose() {
-    _scroll.dispose();
     if (widget.controller == null) _c.close();
     super.dispose();
-  }
-
-  void _onScroll() {
-    final p = _scroll.position;
-    if (p.maxScrollExtent > 0 && p.pixels >= p.maxScrollExtent - DS.s(600)) unawaited(_c.loadMore());
   }
 
   @override
@@ -84,7 +75,6 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
                         color: ListingPalette.indigo.g2,
                         onRefresh: _c.reload,
                         child: CustomScrollView(
-                          controller: _scroll,
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             Obx(_list),
@@ -104,10 +94,12 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
     );
   }
 
-  // Trending also pages when a short first page does not fill the screen.
+  // Both lists also page when a short page does not fill the screen.
   Widget _paged(Widget child) {
     final t = _c.trending;
-    return t == null ? child : PagedScrollTrigger(controller: t, child: child);
+    return t == null
+        ? PagedScrollTrigger.custom(onNearEnd: _c.loadMore, lists: [_c.items], child: child)
+        : PagedScrollTrigger(controller: t, child: child);
   }
 
   Widget _footer() {

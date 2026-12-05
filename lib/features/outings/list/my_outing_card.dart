@@ -11,9 +11,14 @@ import 'outing_format.dart';
 /// Photo card of My Trips / My Events: city photo or drawing with kind, status tags, title and place; white footer with
 /// the date text, "N going" and a chevron. Grows with the text.
 class MyOutingCard extends StatelessWidget {
-  const MyOutingCard({super.key, required this.outing});
+  const MyOutingCard({super.key, required this.outing, this.kindLabel, this.tags, this.place, this.date});
 
   final Outing outing;
+
+  final String? kindLabel;
+  final List<String>? tags;
+  final String? place;
+  final String? date;
 
   static const double radius = 26;
   static const double photoHeight = 150;
@@ -53,7 +58,7 @@ class MyOutingCard extends StatelessWidget {
       );
 
   Widget _photo() {
-    final tags = tagsOf(outing);
+    final tags = this.tags ?? tagsOf(outing);
     return Stack(
       key: photoKey,
       fit: StackFit.passthrough,
@@ -71,7 +76,7 @@ class MyOutingCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _pill(OutingStrings.wordCap(outing.kind), Colors.white, Ink3D.text(11, FontWeight.w600, OutingLook.tagInk(OutingKind.plan), letterSpacing: 0)),
+                    _pill(kindLabel ?? OutingStrings.wordCap(outing.kind), Colors.white, Ink3D.text(11, FontWeight.w600, OutingLook.tagInk(OutingKind.plan), letterSpacing: 0)),
                     Gap.h(8),
                     Expanded(
                       child: Wrap(
@@ -90,7 +95,7 @@ class MyOutingCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(outing.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: _onPhoto(18, FontWeight.w700)),
-                      Text(placeOf(outing), maxLines: 1, overflow: TextOverflow.ellipsis, style: _onPhoto(13, FontWeight.w400)),
+                      Text(place ?? placeOf(outing), maxLines: 1, overflow: TextOverflow.ellipsis, style: _onPhoto(13, FontWeight.w400)),
                     ],
                   ),
                 ),
@@ -106,7 +111,7 @@ class MyOutingCard extends StatelessWidget {
         padding: DS.sym(h: 16, v: 11),
         child: Row(
           children: [
-            Expanded(child: Text(dateOf(outing), maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.title, letterSpacing: 0))),
+            Expanded(child: Text(date ?? dateOf(outing), maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.title, letterSpacing: 0))),
             if (!outing.isCompleted) ...[
               Gap.h(10),
               if ((outing.waitingRequests ?? 0) > 0) _withRequests(outing.waitingRequests!) else _going(),

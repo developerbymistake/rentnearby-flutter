@@ -132,6 +132,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
 
   // Opt-in hooks (taxi keeps the defaults).
   void onPinChanged({bool manual = true}) {}
+  void onPinRefused() {}
   Widget? get mapOverlay => null;
   // Set both only where the map opens on the pin instead of the whole district; read after the first build.
   double? get pinOpenZoom => null;
@@ -218,15 +219,13 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     _selectedLocation = _locationCtrl.userLocation.value;
     _userLocationWorker = ever<LatLng?>(_locationCtrl.userLocation, _onUserLocationChanged);
     if (_userLocation != null) _onUserLocationChanged(_userLocation);
-    // Only a genuine backgrounded-then-resumed refresh (not a cold-start GPS
-    // refinement or a foreground GPS on/off toggle) is allowed to override a
-    // manually-placed pin — see _onUserLocationChanged's doc comment.
+    // A resume refresh moves an untouched pin to GPS and says so; a placed pin stays, silently.
     _resumeRefreshWorker = ever<int>(_locationCtrl.resumeLocationRefreshedTrigger, (_) {
       if (!mounted) return;
-      if (_prefilledPin == null) _pinManuallyPlaced = false;
       final newLoc = _locationCtrl.userLocation.value;
       _onUserLocationChanged(newLoc);
-      if (newLoc != null && _prefilledPin == null) _resolveDistrictForPin(newLoc);
+      if (_pinManuallyPlaced) return;
+      if (newLoc != null) _resolveDistrictForPin(newLoc);
       onLocationStale?.call();
     });
     // Covers district resolution completing (or changing) after the Location
@@ -275,8 +274,13 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
   // step (see resolveAddressIfNeeded).
   void _onUserLocationChanged(LatLng? newLoc) {
     if (!mounted || newLoc == null) return;
+    final firstFix = _userLocation == null;
     _userLocation = newLoc;
-    if (_pinManuallyPlaced) return;
+    if (_pinManuallyPlaced) {
+      // The map is built only once a fix exists, also when a place was picked before it.
+      if (firstFix) setState(() {});
+      return;
+    }
     setState(() => _selectedLocation = newLoc);
     _setNativePin(newLoc);
     _updateNativeUserDot(newLoc);
@@ -366,7 +370,23 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     }
     _boundaryDistrictId = myDistrictId;
     _districtBoundaryGeoJson = geojson;
+    _dropPinOutsideDistrict();
     await _renderDistrictBoundary(geojson);
+  }
+
+  // A pin placed before the boundary was known could not be checked then.
+  void _dropPinOutsideDistrict() {
+    final pin = _selectedLocation;
+    if (pin == null || !_pinManuallyPlaced || _isPrefilledPin(pin) || canPinAt(pin)) return;
+    _warnOutsideDistrict();
+    final back = _prefilledPin ?? _userLocation;
+    _pinManuallyPlaced = _prefilledPin != null;
+    setState(() => _selectedLocation = back);
+    onPinRefused();
+    if (back == null) return;
+    _setNativePin(back);
+    onPinChanged();
+    moveMapTo(back, zoom: _openZoom);
   }
 
   Future<void> _renderDistrictBoundary(Map<String, dynamic> geojson) async {
@@ -410,7 +430,12 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
           northeast: LatLng(north + latPad, east + lngPad),
         );
       });
-      if (_aimed != null || pinOpenZoom != null) return;
+      // New camera bounds end a running flight natively, so fly to the picked place again.
+      if (_aimed != null) {
+        _flyToAimed();
+        return;
+      }
+      if (pinOpenZoom != null) return;
       await ctrl.animateCamera(CameraUpdate.newLatLngBounds(
         LatLngBounds(southwest: LatLng(south, west), northeast: LatLng(north, east)),
         left: DS.s(24), top: DS.s(24), right: DS.s(24), bottom: DS.s(24),

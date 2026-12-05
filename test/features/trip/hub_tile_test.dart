@@ -8,10 +8,10 @@ import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('hub shows WHERE TO NEXT? and CREATE EVENT first, then the kept tiles; plans, events, stays, taxi and groups are live', () {
+  test('hub order: CREATE TRIP, CREATE EVENT, JOIN A TRIP, TAXI, STAYS, then the coming soon tiles', () {
     final v = HubTiles.visible();
-    expect(v.map((t) => t.id).toList(), ['plans', 'events', 'taxi', 'stays', 'groups', 'rentals', 'adventures', 'guide']);
-    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['plans', 'events', 'taxi', 'stays', 'groups']);
+    expect(v.map((t) => t.id).toList(), ['plans', 'events', 'groups', 'taxi', 'stays', 'rentals', 'adventures', 'guide']);
+    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['plans', 'events', 'groups', 'taxi', 'stays']);
     expect(v.firstWhere((t) => t.id == 'plans').route, OutingRouteNames.plansHub);
     expect(v.firstWhere((t) => t.id == 'events').route, OutingRouteNames.eventsHub);
     expect(v.where((t) => t.status == HubTileStatus.soon).map((t) => t.id).toList(), ['rentals', 'adventures', 'guide']);
@@ -22,8 +22,8 @@ void main() {
 
   test('plans, events, stays, taxi and rent a bike tiles carry the mock copy', () {
     HubTileConfig tile(String id) => HubTiles.all.firstWhere((t) => t.id == id);
-    expect(tile('plans').line, 'Pick a city and plan your journey');
-    expect(tile('plans').title, 'WHERE TO NEXT?');
+    expect(tile('plans').line, 'Pick a city or spot and plan your journey');
+    expect(tile('plans').title, 'CREATE TRIP');
     expect(tile('events').line, 'A meetup in your city');
     expect(tile('events').title, 'CREATE EVENT');
     expect(tile('events').c1, ListingPalette.sunrise.tint);
@@ -36,23 +36,41 @@ void main() {
     expect(tile('rentals').title, 'RENT A BIKE');
   });
 
-  test('tile sides: plans, taxi and adventures put the text left, the rest right', () {
+  test('tile sides: the text of trip, join and stays is left, the rest right, so the first six alternate', () {
     expect({for (final t in HubTiles.all) t.id: t.side}, {
       'plans': HubTileSide.textLeft,
       'events': HubTileSide.textRight,
-      'stays': HubTileSide.textRight,
-      'taxi': HubTileSide.textLeft,
-      'groups': HubTileSide.textRight,
+      'groups': HubTileSide.textLeft,
+      'taxi': HubTileSide.textRight,
+      'stays': HubTileSide.textLeft,
       'rentals': HubTileSide.textRight,
-      'adventures': HubTileSide.textLeft,
+      'adventures': HubTileSide.textRight,
       'guide': HubTileSide.textRight,
     });
+    final first = HubTiles.all.take(6).map((t) => t.side).toList();
+    for (var i = 1; i < first.length; i++) {
+      expect(first[i], isNot(first[i - 1]), reason: 'tile $i');
+    }
+  });
+
+  test('mirrored art keeps its mock offsets and is not cut', () {
+    HubTileConfig tile(String id) => HubTiles.all.firstWhere((t) => t.id == id);
+    expect(tile('groups').art.single.right, -12);
+    expect(tile('taxi').art.single.left, -14);
+    expect(tile('adventures').art.single.left, -8);
+    expect([for (final a in tile('stays').art) (a.left, a.right)], [(null, 40), (null, -66)]);
+    for (final t in HubTiles.all.where((t) => t.side == HubTileSide.textLeft)) {
+      for (final a in t.art) {
+        expect(a.left, isNull, reason: t.id);
+        expect(-a.right!, lessThanOrEqualTo(t.artReach), reason: t.id);
+      }
+    }
   });
 
   test('groups tile carries its copy and art', () {
     final groups = HubTiles.all.firstWhere((t) => t.id == 'groups');
-    expect(groups.line, 'Find people to travel with');
-    expect(groups.title, 'JOIN A PLAN');
+    expect(groups.line, "Join others' trips and events");
+    expect(groups.title, 'JOIN A TRIP');
     expect(groups.art.map((a) => a.asset).toList(), [HubArt.buddies]);
   });
 
@@ -79,7 +97,7 @@ void main() {
       expect(t.textWidthFactor, lessThan(0.52));
       final a = t.art.first;
       if (t.side == HubTileSide.textLeft) {
-        expect(a.right, t.id == 'taxi' ? -14 : -8, reason: t.id);
+        expect(a.right, isNotNull, reason: t.id);
       } else {
         expect(a.left, isNotNull, reason: t.id);
       }

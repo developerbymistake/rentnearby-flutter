@@ -50,7 +50,7 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('section 1: header, "What do you need?", WHERE TO NEXT? first and CREATE EVENT right under it', (tester) async {
+  testWidgets('section 1: header, "What do you need?", CREATE TRIP first and CREATE EVENT right under it', (tester) async {
     await _pump(tester);
     expect(find.text(OutingStrings.tripsHeader), findsOneWidget);
     expect(find.text(OutingStrings.tripsHeaderKicker), findsOneWidget);
@@ -61,7 +61,14 @@ void main() {
     final events = tester.getRect(_tile(HubTiles.eventsId));
     final title = tester.getRect(find.text(TripStringsHub.needTitle));
     expect(plans.top, greaterThan(title.bottom));
-    expect(events.top, greaterThan(plans.bottom), reason: 'the event tile sits directly below WHERE TO NEXT?');
+    expect(events.top, greaterThan(plans.bottom), reason: 'the event tile sits directly below CREATE TRIP');
+  });
+
+  testWidgets('tiles run down the page in the owner order', (tester) async {
+    await _pump(tester, size: const Size(392, 2400));
+    final tops = [for (final id in ['plans', 'events', 'groups', 'taxi', 'stays', 'rentals']) tester.getRect(_tile(id)).top];
+    expect(tops, [...tops]..sort());
+    expect(tops.toSet().length, tops.length);
   });
 
   testWidgets('no start cards, no "Your trips", no See all, no empty line, no list call on the tab itself', (tester) async {
@@ -77,7 +84,7 @@ void main() {
     expect(t.calls.where((c) => c.path == OutingPaths.mine), isEmpty);
   });
 
-  testWidgets('WHERE TO NEXT? opens the Plans page', (tester) async {
+  testWidgets('CREATE TRIP opens the Plans page', (tester) async {
     await pumpPhone(tester, _screen(), pages: _pages);
     await tester.pump();
     await tester.tap(_tile(HubTiles.plansId));

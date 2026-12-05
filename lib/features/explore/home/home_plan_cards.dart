@@ -5,12 +5,17 @@ import '../../outings/feed/feed_card.dart';
 import '../../outings/list/outing_format.dart';
 import '../../outings/models/outing_models.dart';
 import '../../outings/outing_strings.dart';
+import '../../outings/page/sections/outing_cover.dart';
 import '../widgets/rail_chevron.dart';
 
-String _semanticsOf(Outing o) =>
-    '${OutingStrings.wordCap(o.kind)}. ${o.title}. ${FeedCard.placeOf(o)}. ${OutingFormat.when(o.when)}. ${OutingFormat.goingLine(o)}';
+String? _tagOf(Outing o) => o.visibility == OutingVisibility.public ? null : OutingStrings.visibilityTag(o.visibility);
 
-/// Home Trending card: drawn mountain scene (a plan has no cover photo) with a glass panel; only "N going", no faces.
+String _semanticsOf(Outing o) {
+  final tag = _tagOf(o);
+  return '${OutingStrings.wordCap(o.kind)}. ${o.title}. ${FeedCard.placeOf(o)}. ${OutingFormat.when(o.when)}. ${OutingFormat.goingLine(o)}${tag == null ? '' : '. $tag'}';
+}
+
+/// Home Trending card: spot or city photo, else the drawn mountain scene, with a glass panel; only "N going", no faces.
 class TrendingPlanCard extends StatelessWidget {
   const TrendingPlanCard({super.key, required this.outing, required this.width, required this.minHeight, required this.onTap});
 
@@ -25,6 +30,12 @@ class TrendingPlanCard extends StatelessWidget {
     final palette = MountainPalette.of(o.tripId);
     final radius = DS.circular(28);
     final ink = ListingTone.indigo.text;
+    final tag = _tagOf(o);
+    Widget pill(String text) => Container(
+          padding: DS.sym(h: 10, v: 3),
+          decoration: BoxDecoration(color: Ink3D.title.withValues(alpha: Alpha.v55), borderRadius: DS.circular(12)),
+          child: Text(text, style: Ink3D.text(11, FontWeight.w700, Colors.white, letterSpacing: 0)),
+        );
     return SizedBox(
       width: width,
       child: RepaintBoundary(
@@ -38,7 +49,16 @@ class TrendingPlanCard extends StatelessWidget {
               borderRadius: radius,
               child: Stack(
                 children: [
-                  Positioned.fill(child: MountainScene(palette: palette)),
+                  Positioned.fill(
+                    child: OutingCover(
+                      kind: o.kind,
+                      height: double.infinity,
+                      photoUrl: o.coverUrl,
+                      cityKey: o.city.key,
+                      fallback: MountainScene(palette: palette),
+                      memCacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                    ),
+                  ),
                   ConstrainedBox(
                     constraints: BoxConstraints(minHeight: minHeight, minWidth: width),
                     child: Column(
@@ -46,11 +66,13 @@ class TrendingPlanCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          margin: DS.insets(l: 12, t: 12),
-                          padding: DS.sym(h: 10, v: 3),
-                          decoration: BoxDecoration(color: Ink3D.title.withValues(alpha: Alpha.v55), borderRadius: DS.circular(12)),
-                          child: Text(OutingStrings.wordCap(o.kind), style: Ink3D.text(11, FontWeight.w700, Colors.white, letterSpacing: 0)),
+                        Padding(
+                          padding: DS.insets(l: 12, t: 12, r: 12),
+                          child: Wrap(
+                            spacing: DS.gh(6),
+                            runSpacing: DS.gv(6),
+                            children: [pill(OutingStrings.wordCap(o.kind)), if (tag != null) pill(tag)],
+                          ),
                         ),
                         Padding(
                           padding: DS.insets(l: 9, t: 40, r: 9, b: 9),
@@ -115,6 +137,12 @@ class UpcomingTicket extends StatelessWidget {
     final o = outing;
     final start = OutingFormat.startOf(o.when);
     final color = o.isEvent ? ExploreLook.eventTag : ExploreLook.planTag;
+    final tag = _tagOf(o);
+    Widget pill(String text) => Container(
+          padding: DS.sym(h: 9, v: 2),
+          decoration: BoxDecoration(color: color, borderRadius: DS.circular(10)),
+          child: Text(text, style: FeedCardFrame.chipStyle(Colors.white)),
+        );
     return Tap3D(
       onTap: onTap,
       label: _semanticsOf(o),
@@ -165,10 +193,12 @@ class UpcomingTicket extends StatelessWidget {
           Positioned(
             right: DS.s(11),
             top: -DS.s(6),
-            child: Container(
-              padding: DS.sym(h: 9, v: 2),
-              decoration: BoxDecoration(color: color, borderRadius: DS.circular(10)),
-              child: Text(OutingStrings.wordCap(o.kind), style: FeedCardFrame.chipStyle(Colors.white)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (tag != null) ...[pill(tag), Gap.h(6)],
+                pill(OutingStrings.wordCap(o.kind)),
+              ],
             ),
           ),
         ],
