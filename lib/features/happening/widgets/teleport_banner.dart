@@ -11,6 +11,12 @@ abstract final class HappeningLook {
   static const Color scrimTop = Color(0x000A0E28);
   static const Color scrimBottom = Color(0x730A0E28);
   static const Color dateChip = Color(0x6B141932);
+  // Shade of a loaded photo only: at least 62% under the white text, so a white photo still gives 4.5:1.
+  static const Color photoScrimTop = Color(0x000A0E28);
+  static const Color photoScrimText = Color(0x9E0A0E28);
+  static const Color photoScrimBottom = Color(0xC70A0E28);
+  // Share of the tile over the text in which the shade fades in; the photo above stays as it is.
+  static const double photoScrimFade = 0.28;
   static LinearGradient get pale =>
       LinearGradient(colors: [ListingPalette.forest.page, ListingPalette.forest.tint], begin: Alignment.topLeft, end: Alignment.bottomRight);
   static Color get green => ListingPalette.forest.g2;

@@ -164,7 +164,7 @@ class OutingCreateController extends GetxController {
 
   static Future<void> _defaultSaveEventCity(GeoPoint p) async {
     final r = await const SocialMeApi().setEventCity(p);
-    if (r case BuddyOk(:final value)) SocialMeController.maybe?.applyEventCity(value.eventCity);
+    if (r case BuddyOk(:final value)) SocialMeController.maybe?.applyEventCity(value);
   }
 
   @override

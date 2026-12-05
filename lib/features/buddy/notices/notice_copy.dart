@@ -89,11 +89,11 @@ abstract final class NoticeCopy {
         );
     }
     if (!NoticeKinds.known(n.kind)) return null;
-    return ofRow(NoticeRow(id: n.id, kind: n.kind, tripId: n.tripId, tripTitle: n.tripTitle, createdAt: n.updatedAt ?? n.createdAt, read: n.isRead, count: n.amount), actorName: n.actorName, actorPhotoUrl: n.actorPhotoUrl, actorId: n.actorUserId);
+    return ofRow(NoticeRow(id: n.id, kind: n.kind, tripId: n.tripId, tripTitle: n.tripTitle, placeName: n.tripCity, createdAt: n.updatedAt ?? n.createdAt, read: n.isRead, count: n.amount), actorName: n.actorName, actorPhotoUrl: n.actorPhotoUrl, actorId: n.actorUserId);
   }
 
   /// Rows of the traveller tabs (`NoticeRowDto`, frames N1 / N1c and COPY_FOR_OWNER section 11). `tripTitle == null` means the
-  /// reader can no longer see the outing: the row says "a plan" and opens nothing.
+  /// reader can no longer see the outing: the row says "a plan" and opens nothing (`FriendPosted` still opens the page).
   static NoticeView? ofRow(NoticeRow n, {String? actorName, String? actorPhotoUrl, String? actorId}) {
     final a = n.actor;
     final fullName = _text(a?.name) ?? _text(actorName);
@@ -171,6 +171,12 @@ abstract final class NoticeCopy {
         return plan(NoticeStrings.hiddenRow, NoticeStrings.hiddenLine, OutingRouteNames.myOutings, mine);
       case NoticeKinds.nearbyPosted:
         return person(NoticeStrings.nearbyRow(first), NoticeStrings.nearbyLine, pageRoute ?? OutingRouteNames.feed, page);
+      case NoticeKinds.friendPosted:
+        final target = <String, dynamic>{'tripId': ?n.tripId};
+        final route = n.tripId == null ? null : OutingRouteNames.page;
+        return n.tripKind == OutingKind.event.wire
+            ? person(NoticeStrings.friendEventRow(first), NoticeStrings.friendEventLine(first, title), route, target)
+            : person(NoticeStrings.friendTripRow(first), NoticeStrings.friendTripLine(first, _text(n.placeName)), route, target);
       case NoticeKinds.planLimitsChanged:
         return plan(NoticeStrings.lockedRow, NoticeStrings.lockedLine, OutingRouteNames.myOutings, mine);
       case NoticeKinds.plansStarting:

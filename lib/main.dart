@@ -16,6 +16,7 @@ import 'services/api_service.dart';
 import 'services/deep_link_service.dart';
 import 'services/map_pause_observer.dart';
 import 'services/notification_service.dart';
+import 'services/screen_guard.dart';
 import 'services/storage_service.dart';
 import 'services/top_route_observer.dart';
 import 'services/tour_dismiss_observer.dart';
@@ -30,6 +31,7 @@ import 'widgets/tour_host.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   DS.applyApproved();
+  ScreenGuard.instance.start();
   PaintingBinding.instance.imageCache
     ..maximumSizeBytes = 100 << 20
     ..maximumSize = 300;

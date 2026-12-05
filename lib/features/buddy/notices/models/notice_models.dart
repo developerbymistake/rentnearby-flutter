@@ -26,10 +26,11 @@ abstract final class NoticeKinds {
   static const String profileViewsDaily = 'ProfileViewsDaily';
   static const String friendReqWaiting = 'FriendReqWaiting';
   static const String joinSeatsFull = 'JoinSeatsFull';
+  static const String friendPosted = 'FriendPosted';
 
   static const List<String> nudges = [profileViewsDaily, friendReqWaiting, joinSeatsFull];
 
-  static const List<String> social = [joinRequest, joinAccepted, joinDeclined, nearbyPosted, planHidden, linkJoined, friendJoined];
+  static const List<String> social = [joinRequest, joinAccepted, joinDeclined, nearbyPosted, planHidden, linkJoined, friendJoined, friendPosted];
 
   static const List<String> money = [paymentSaidPaid, settleReminder, paymentNotReceived, expensesChanged, expenseAdded, shareChanged];
 

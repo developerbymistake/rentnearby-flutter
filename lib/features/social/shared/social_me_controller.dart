@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../buddy/buddy_live.dart';
 import '../../buddy/shared/buddy_result.dart';
+import '../../explore/models/explore_models.dart' show DistrictRef;
 import '../../outings/models/outing_places.dart';
 import '../../plan_limits/item_limit_models.dart';
 import 'data/social_me_api.dart';
@@ -40,6 +41,8 @@ class SocialMeController extends GetxController {
   PlusState get plus => me.value?.plus ?? PlusState.none;
 
   EventCityRef? get eventCity => me.value?.eventCity;
+
+  DistrictRef? get eventDistrict => me.value?.eventDistrict;
 
   /// Server clock minus device clock at the last `/social/me`, for countdowns ("available again at").
   Duration serverOffset = Duration.zero;
@@ -142,9 +145,15 @@ class SocialMeController extends GetxController {
     if (current != null) me.value = current.copyWith(chatUnread: u);
   }
 
-  void applyEventCity(EventCityRef? city) {
+  /// The answer of `POST /social/me/event-city`.
+  void applyEventCity(EventCityResult answer) {
     final current = me.value;
-    if (current != null && city != null) me.value = current.copyWith(eventCity: city);
+    if (current == null) return;
+    final city = answer.eventCity;
+    final district = answer.district;
+    final sameCity = city == null || (city.key == current.eventCity?.key && city.name == current.eventCity?.name);
+    if (sameCity && district?.id == current.eventDistrict?.id && district?.name == current.eventDistrict?.name) return;
+    me.value = current.withEventPlace(city, district);
   }
 
   void applyPlusBadge(bool show) {

@@ -30,6 +30,11 @@ Map<String, dynamic> exploreHomeJson() {
     d['coverUrl'] = null;
   }
   j['latestEvents'] = latestEventsJson();
+  for (final key in const ['trending', 'upcoming', 'latestEvents']) {
+    for (final o in j[key] as List) {
+      (o as Map)['coverUrl'] = null;
+    }
+  }
   return j;
 }
 

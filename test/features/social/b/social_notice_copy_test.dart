@@ -35,7 +35,7 @@ void main() {
   setUpAll(initSocialTestStorage);
 
   test('all social kinds are known', () {
-    expect(NoticeKinds.social, hasLength(7));
+    expect(NoticeKinds.social, hasLength(8));
     for (final k in NoticeKinds.social) {
       expect(NoticeKinds.known(k), isTrue, reason: k);
     }

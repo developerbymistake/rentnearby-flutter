@@ -61,6 +61,10 @@ abstract final class NoticeStrings {
   static const String hiddenLine = 'It was removed after a review';
   static String nearbyRow(String first) => '$first posted a plan near you';
   static const String nearbyLine = 'Open it to have a look';
+  static String friendTripRow(String first) => 'New trip from $first';
+  static String friendTripLine(String first, String? place) => place == null ? '$first is planning a trip.' : '$first is planning a trip to $place.';
+  static String friendEventRow(String first) => 'New event from $first';
+  static String friendEventLine(String first, String? title) => title == null ? '$first created an event.' : '$first created an event: $title.';
   static const String lockedRow = 'Some plans are locked';
   static const String lockedLine = 'Subscribe again to unlock them, or delete some';
   static const String startsRow = 'Your plan starts soon';

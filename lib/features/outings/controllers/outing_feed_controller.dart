@@ -5,8 +5,10 @@ import 'package:get/get.dart';
 import '../../social/shared/data/social_me_api.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../../buddy/shared/buddy_result.dart';
+import '../../explore/models/explore_models.dart' show DistrictRef;
 import '../../plan_limits/item_limit_models.dart';
 import '../data/outing_errors.dart';
+import '../data/outing_paths.dart';
 import '../data/outing_repository.dart';
 import '../models/outing_models.dart';
 import '../models/outing_places.dart';
@@ -23,9 +25,11 @@ class FeedStream {
   final items = <Outing>[].obs;
   final state = FeedLoad.idle.obs;
   final moreFailed = false.obs;
+  final district = Rxn<DistrictRef>();
   String? nextCursor;
   bool done = false;
   int seq = 0;
+  int? moreSeq;
   int? cityKey;
 }
 
@@ -59,6 +63,16 @@ class OutingFeedController extends GetxController {
 
   EventCityRef? get eventsCity => travelCity.value ?? homeCity;
 
+  DistrictRef? get homeDistrict => _me?.eventDistrict;
+
+  String? get eventsDistrict {
+    final answered = events.district.value;
+    final ready = events.state.value == FeedLoad.ready;
+    final travelling = travelCity.value != null;
+    final own = homeDistrict;
+    return answered?.name ?? (ready || travelling ? null : own?.name);
+  }
+
   bool get travelModeOn => _me?.itemLimits.travelMode ?? false;
 
   bool get showsEvents => chip.value != FeedChip.plans;
@@ -91,10 +105,16 @@ class OutingFeedController extends GetxController {
     final r = await _meApi.setEventCity(point);
     if (r case BuddyOk<EventCityResult>(:final value)) {
       final city = value.eventCity;
-      if (city != null && city.key != homeCity?.key) {
-        _me?.applyEventCity(city);
-        if (travelCity.value == null) await _reload(events);
+      final moved = city != null && city.key != homeCity?.key;
+      final redistricted = _me?.me.value != null && value.district?.id != homeDistrict?.id;
+      _me?.applyEventCity(value);
+      if ((!moved && !redistricted) || travelCity.value != null) return;
+      // Same city key, other district: the stored and the running answer of this request are both the old one.
+      if (redistricted) {
+        _repo.abandonRead(OutingPaths.feed);
+        events.district.value = null;
       }
+      await _reload(events, force: redistricted);
     }
   }
 
@@ -123,22 +143,28 @@ class OutingFeedController extends GetxController {
     final city = s.kind == OutingKind.event ? eventsCity?.key : null;
     if (s.kind == OutingKind.event && city == null) {
       s.items.clear();
+      s.district.value = null;
       s.done = true;
       s.state.value = FeedLoad.locationRequired;
       return;
     }
-    if (s.cityKey != city) s.items.clear();
+    if (s.cityKey != city) {
+      s.items.clear();
+      s.district.value = null;
+    }
     s.cityKey = city;
     s.state.value = FeedLoad.loading;
     final r = await _repo.feed(kind: s.kind, cityKey: city, limit: pageSize, force: force);
     if (seq != s.seq) return;
     _take(s, r, replace: true);
+    if (s.items.isEmpty && !s.done) await _more(s);
   }
 
   void _take(FeedStream s, OutingResult<OutingPageOf<Outing>> r, {required bool replace}) {
     switch (r) {
       case OutingOk<OutingPageOf<Outing>>(:final value):
         if (replace) {
+          s.district.value = value.district;
           s.items.assignAll(value.items);
         } else {
           final known = s.items.map((o) => o.tripId).toSet();
@@ -156,6 +182,7 @@ class OutingFeedController extends GetxController {
         s.done = true;
         if (failure is OutingPlaceRefused) {
           s.items.clear();
+          s.district.value = null;
           s.state.value = FeedLoad.locationRequired;
         } else if (failure is OutingPlusRequired) {
           if (travelCity.value != null) onPlusRequired?.call(failure.data);
@@ -170,21 +197,38 @@ class OutingFeedController extends GetxController {
     }
   }
 
-  bool _moreRunning = false;
-
   /// Next page of the stream that is shown last and not finished (events before plans on All).
   Future<void> loadMore() async {
-    if (_moreRunning) return;
     final s = showsEvents && !events.done ? events : (showsPlans && !plans.done ? plans : null);
-    final cursor = s?.nextCursor;
-    if (s == null || cursor == null || s.moreFailed.value || s.state.value == FeedLoad.loading) return;
-    _moreRunning = true;
+    if (s == null || s.nextCursor == null || s.moreFailed.value || s.state.value == FeedLoad.loading) return;
+    final before = s.items.length;
     final seq = s.seq;
+    await _more(s);
+    // That stream ended without a new row: nothing changed on screen, so the next stream is asked at once.
+    if (seq == s.seq && s.done && s.items.length == before) await loadMore();
+  }
+
+  /// Asks on until the stream shows a new row, ends or fails: a merged page can be empty and still have a cursor.
+  Future<void> _more(FeedStream s) async {
+    final seq = s.seq;
+    if (s.moreSeq == seq) return;
+    s.moreSeq = seq;
+    final before = s.items.length;
     try {
-      final r = await _repo.feed(kind: s.kind, cityKey: s.cityKey, cursor: cursor, limit: pageSize);
-      if (seq == s.seq) _take(s, r, replace: false);
+      var sent = s.nextCursor;
+      while (sent != null) {
+        final r = await _repo.feed(kind: s.kind, cityKey: s.cityKey, cursor: sent, limit: pageSize);
+        if (seq != s.seq) return;
+        _take(s, r, replace: false);
+        if (r is! OutingOk<OutingPageOf<Outing>> || s.items.length > before) return;
+        if (s.nextCursor == sent) {
+          s.nextCursor = null;
+          s.done = true;
+        }
+        sent = s.nextCursor;
+      }
     } finally {
-      _moreRunning = false;
+      if (s.moreSeq == seq) s.moreSeq = null;
     }
   }
 

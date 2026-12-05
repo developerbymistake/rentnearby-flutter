@@ -33,7 +33,7 @@ class ExplorePlansListController extends GetxController {
   String? _cursor;
   bool _done = false;
   int _seq = 0;
-  bool _moreRunning = false;
+  int? _moreSeq;
 
   bool get hasMore => trending?.hasMore ?? (!_done && _cursor != null);
 
@@ -70,6 +70,7 @@ class ExplorePlansListController extends GetxController {
         _cursor = value.nextCursor;
         _done = _cursor == null;
         state.value = FeedLoad.ready;
+        if (items.isEmpty && hasMore) await loadMore();
       case OutingErr<OutingPageOf<Outing>>(:final failure):
         if (items.isEmpty) {
           _done = true;
@@ -84,21 +85,26 @@ class ExplorePlansListController extends GetxController {
   Future<void> loadMore() async {
     final t = trending;
     if (t != null) return t.loadMore();
-    final cursor = _cursor;
-    if (_moreRunning || _done || cursor == null || state.value != FeedLoad.ready) return;
-    _moreRunning = true;
     final seq = _seq;
+    var sent = _cursor;
+    if (_moreSeq == seq || _done || sent == null || state.value != FeedLoad.ready) return;
+    _moreSeq = seq;
+    final before = items.length;
     try {
-      final r = await _repo.feed(all: true, sort: FeedSort.start, days: upcomingDays, cursor: cursor, limit: pageSize);
-      if (isClosed || seq != _seq) return;
-      if (r case OutingOk<OutingPageOf<Outing>>(:final value)) {
+      // A merged page can be empty and still have a cursor: ask on until a row, the end or a failure.
+      while (sent != null && items.length == before) {
+        final r = await _repo.feed(all: true, sort: FeedSort.start, days: upcomingDays, cursor: sent, limit: pageSize);
+        if (isClosed || seq != _seq) return;
+        if (r is! OutingOk<OutingPageOf<Outing>>) return;
+        final value = r.value;
         final known = items.map((o) => o.tripId).toSet();
         items.addAll(value.items.where((o) => known.add(o.tripId)));
-        _cursor = value.nextCursor;
+        _cursor = value.nextCursor == sent ? null : value.nextCursor;
         _done = _cursor == null;
+        sent = _cursor;
       }
     } finally {
-      _moreRunning = false;
+      if (_moreSeq == seq) _moreSeq = null;
     }
   }
 

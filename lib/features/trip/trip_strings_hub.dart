@@ -4,8 +4,8 @@ abstract final class TripStringsHub {
   static const String needSub = 'Pick one and plan your journey';
   static const String comingSoon = 'Coming soon';
 
-  static const String whereLine = 'Pick a city and plan your journey';
-  static const String whereTitle = 'WHERE TO NEXT?';
+  static const String whereLine = 'Pick a city or spot and plan your journey';
+  static const String whereTitle = 'CREATE TRIP';
   static const String eventLine = 'A meetup in your city';
   static const String eventTitle = 'CREATE EVENT';
   static const String yourEvents = 'Your events';
@@ -20,8 +20,8 @@ abstract final class TripStringsHub {
   static const String rentalsTitle = 'RENT A BIKE';
   static const String adventuresLine = 'Rafting, trekking, paragliding and more';
   static const String adventuresTitle = 'ADVENTURES';
-  static const String groupsLine = 'Find people to travel with';
-  static const String groupsTitle = 'JOIN A PLAN';
+  static const String groupsLine = 'Join others\' trips and events';
+  static const String groupsTitle = 'JOIN A TRIP';
 
   static const String tourLabel = 'Trips Tour';
 }

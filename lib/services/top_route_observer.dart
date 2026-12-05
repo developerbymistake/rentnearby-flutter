@@ -1,11 +1,28 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
+class _PagesChanged extends ChangeNotifier {
+  void fire() => notifyListeners();
+}
+
 class TopRouteObserver extends NavigatorObserver {
   static final RxnString top = RxnString();
   static final List<Route<dynamic>> _pages = [];
 
+  static final _PagesChanged _changed = _PagesChanged();
+
+  /// Fires after every change of the page stack; sheets and dialogs are not pages.
+  static Listenable get changes => _changed;
+
+  static Route<dynamic>? get topPage => _pages.isEmpty ? null : _pages.last;
+
   static bool hasAny(Set<String> names) => _pages.any((r) => names.contains(r.settings.name));
+
+  @visibleForTesting
+  static void debugReset() {
+    _pages.clear();
+    top.value = null;
+  }
 
   static void _set(Route<dynamic>? route) {
     if (route is PageRoute) top.value = route.settings.name;
@@ -19,6 +36,7 @@ class TopRouteObserver extends NavigatorObserver {
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is PageRoute) _pages.add(route);
     _set(route);
+    _changed.fire();
   }
 
   @override
@@ -26,6 +44,7 @@ class TopRouteObserver extends NavigatorObserver {
     if (route is PageRoute) {
       _pages.remove(route);
       _set(_revealed(previousRoute));
+      _changed.fire();
     }
   }
 
@@ -34,6 +53,7 @@ class TopRouteObserver extends NavigatorObserver {
     if (route is! PageRoute) return;
     _pages.remove(route);
     if (route.settings.name == top.value) _set(_revealed(previousRoute));
+    _changed.fire();
   }
 
   @override
@@ -49,5 +69,6 @@ class TopRouteObserver extends NavigatorObserver {
       _pages.removeAt(i);
     }
     _set(newRoute);
+    _changed.fire();
   }
 }

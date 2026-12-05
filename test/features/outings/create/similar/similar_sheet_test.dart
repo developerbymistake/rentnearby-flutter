@@ -179,12 +179,11 @@ void main() {
       expect(r.c.stepId, OutingStepId.size);
     });
 
-    testWidgets('only blocked kinds in the answer (own, requested, full, friends, private): no sheet', (tester) async {
+    testWidgets('only blocked kinds in the answer (own, requested, full, private): no sheet', (tester) async {
       final r = await pumpSimilar(tester, simPlanExact, answer: (_) => simPage([
             simCard('a', myState: 'owner'),
             simCard('b', myState: 'requested'),
             simCard('c', seatsLeft: 0),
-            simCard('d', visibility: 'friends'),
             simCard('e', visibility: 'private'),
             simCard('f', locked: true),
           ]));

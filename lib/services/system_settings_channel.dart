@@ -28,6 +28,7 @@ class SystemSettingsChannel implements RingAlertControl {
   static const String _fullScreen = 'openFullScreenIntentSettings';
   static const String _hold = 'ringAlertHold';
   static const String _end = 'ringAlertEnd';
+  static const String _secure = 'setSecure';
 
   static final SystemSettingsChannel instance = SystemSettingsChannel();
 
@@ -74,6 +75,9 @@ class SystemSettingsChannel implements RingAlertControl {
 
   @override
   Future<bool> ringAlertEnd(String tag, {bool unlock = false}) => _ask(_end, {'tag': tag, 'unlock': unlock});
+
+  /// Android FLAG_SECURE; only ScreenGuard calls this.
+  Future<bool> setSecure(bool on) => _ask(_secure, {'on': on});
 
   Future<bool> _ask(String method, Map<String, Object?> args) async {
     try {

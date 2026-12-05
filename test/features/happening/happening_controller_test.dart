@@ -658,12 +658,23 @@ void main() {
     final c = _make();
     await c.open();
     expect(happeningCalls(t), 1);
-    me.applyEventCity(goa);
+    me.applyEventCity(const EventCityResult(eventCity: goa, available: true, withinGuard: true));
     await tester.pump();
     expect(happeningCalls(t), 1);
     me.set(nearMe: true);
     await tester.pump();
     expect(happeningCalls(t), 2);
+  });
+
+  test('the event-city answer sets the stored district, and no district clears the old one', () {
+    final me = installMe();
+    void answer(DistrictRef? district) => me.applyEventCity(EventCityResult(eventCity: goa, district: district, available: true, withinGuard: true));
+    answer(const DistrictRef(id: 'd7', name: 'North Goa'));
+    expect((me.eventCity?.key, me.eventDistrict?.name), (goa.key, 'North Goa'));
+    answer(const DistrictRef(id: 'd8', name: 'South Goa'));
+    expect(me.eventDistrict?.name, 'South Goa', reason: 'same city key, other district');
+    answer(null);
+    expect((me.eventCity?.key, me.eventDistrict), (goa.key, null));
   });
 
   testWidgets('people: open with items, locked count only, absent; header place unknown -> null', (tester) async {

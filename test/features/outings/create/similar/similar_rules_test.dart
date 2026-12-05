@@ -60,13 +60,16 @@ void main() {
       expect(SimilarRules.joinable([simOuting('a')], OutingKind.plan).map((o) => o.tripId), ['a']);
     });
 
+    test("a friend's plan (the server sends it only to a friend) is kept", () {
+      expect(SimilarRules.joinable([simOuting('f', visibility: 'friends')], OutingKind.plan).map((o) => o.tripId), ['f']);
+    });
+
     final never = <String, Outing>{
       'own plan': simOuting('own', myState: 'owner'),
       'already a member': simOuting('m', myState: 'member'),
       'invited': simOuting('i', myState: 'invited'),
       'request waiting': simOuting('r', myState: 'requested'),
       'not open (gender, removed, declined, 50 requests)': simOuting('n', myState: 'notOpen'),
-      'friends-only': simOuting('f', visibility: 'friends'),
       'private (invite only)': simOuting('p', visibility: 'private'),
       'full': simOuting('full', seatsLeft: 0),
       'locked': simOuting('l', locked: true),

@@ -136,7 +136,7 @@ abstract final class OutingStrings {
   static String aboutEvent(String title, String date, String time, String place, int seats, JoinGender g) =>
       '$title on $date at $time, $place. $seats places. ${whoLine(g)}.';
   static const String allowLocationTitle = 'Allow your location';
-  static const String allowLocationSub = 'Events are for places in your own city';
+  static const String allowLocationSub = 'Events are for places in your own district';
   static const String allowLocationInfo = 'We use your location to find your city and nearby people. You can turn it off anytime.';
   static const String allowLocation = 'Allow location';
   static const String locationOffTitle = 'Location is off';
@@ -351,17 +351,20 @@ abstract final class OutingStrings {
   static const String tagReadOnly = 'Read-only';
   static String lockedCard(String when) => 'Locked · $when';
   static const String deleteToUnlock = 'Delete a plan to unlock this one';
-  static const String feedTitle = 'Join a Plan';
-  static const String feedSubtitle = 'Plans & events';
+  static const String feedTitle = 'Join a Trip';
+  static const String feedSubtitle = 'Trips & events';
+  static const String segTripPlans = 'Trip Plans';
+  static String joinKind(OutingKind k) => k == OutingKind.event ? 'Event' : 'Trip';
+  static String districtName(String district) => '$district district';
   static const String eventsIn = 'Events in ';
   static const String changeCity = 'Change';
   static String goingSpots(int going, int left) => '$going going · $left spots';
-  static const String otherCities = 'OTHER CITIES';
-  static const String travelModeLine = 'Travel mode: Browse events in any city with Plus';
+  static const String otherCities = 'OTHER DISTRICTS';
+  static const String travelModeLine = 'Travel mode: Browse events in any district with Plus';
   static const String getPlus = 'Get Plus';
   static const String locationForEvents = 'Turn on location to see events near you.';
   static const String travelMode = 'Travel mode';
-  static const String eventsAnyCity = 'Events in any city';
+  static const String eventsAnyCity = 'Events in any district';
   static const String pickCityEvents = 'Pick a city to see its events';
   static String travelModeInfo(String city) => 'You are in $city. Travel mode shows events elsewhere, only for you.';
 

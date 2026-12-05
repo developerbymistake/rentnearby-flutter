@@ -7,10 +7,13 @@ import '../../../config/app_frame.dart';
 import '../../../config/error_messages.dart';
 import '../../../controllers/location_controller.dart';
 import '../../../design/design.dart';
+import '../../../widgets/paged_footer.dart';
+import '../../../design/extra/tone_segment_control.dart';
 import '../../trip/widgets/hub/hub_art.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import '../controllers/outing_feed_controller.dart';
-import '../list/outing_filter_chips.dart';
+import '../list/my_outing_card.dart';
+import '../list/outing_format.dart';
 import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_nav.dart';
@@ -18,11 +21,10 @@ import '../outing_strings.dart';
 import '../page/outing_page_strings.dart';
 import '../page/page_seams.dart';
 import 'feed_card.dart';
-import 'feed_row.dart';
 import 'travel_mode_city_sheet.dart';
 
-/// F1 public feed (plans of every city, events of one city) and T1 (free user: own city, other cities locked behind
-/// one Plus banner). Rows are built lazily; a viewer change rebuilds one card only.
+/// F1 public feed (plans of every city, events of one district) and T1 (free user: own district, other districts locked
+/// behind one Plus banner). Cards are built lazily.
 class OutingFeedScreen extends StatefulWidget {
   const OutingFeedScreen({super.key, this.controller, this.point});
 
@@ -48,9 +50,6 @@ class OutingFeedScreen extends StatefulWidget {
 
 class _OutingFeedScreenState extends State<OutingFeedScreen> {
   late final OutingFeedController _c;
-  final _scroll = ScrollController();
-
-  static const _chipIds = ['all', 'plan', 'event'];
 
   @override
   void initState() {
@@ -59,7 +58,6 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
     final chip = OutingNav.args()['chip'];
     final initial = chip == 'event' ? FeedChip.events : (chip == 'plan' ? FeedChip.plans : FeedChip.all);
     _c = given ?? OutingFeedController(initial: initial);
-    _scroll.addListener(_onScroll);
     _c.onPlusRequired = (_) {
       if (mounted) PageSeams.travelModePlus(context);
     };
@@ -71,17 +69,6 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
     if (!Get.isRegistered<LocationController>()) return null;
     final at = Get.find<LocationController>().userLocation.value;
     return at == null ? null : GeoPoint(latitude: at.latitude, longitude: at.longitude);
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    final p = _scroll.position;
-    if (p.maxScrollExtent > 0 && p.pixels >= p.maxScrollExtent - DS.s(600)) _c.loadMore();
   }
 
   Future<void> _city() async {
@@ -103,24 +90,28 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
-              child: RefreshIndicator(
-                color: HubTokens.accent,
-                onRefresh: _c.refresh,
-                child: CustomScrollView(
-                  controller: _scroll,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: SafeArea(
-                        bottom: false,
-                        child: FlowHeader(tone: OutingLook.plan, title: OutingStrings.feedTitle, subtitle: OutingStrings.feedSubtitle, large: true),
+              // Also asks for the next page while a short list does not fill the screen.
+              child: PagedScrollTrigger.custom(
+                onNearEnd: _c.loadMore,
+                lists: [_c.events.items, _c.plans.items],
+                child: RefreshIndicator(
+                  color: HubTokens.accent,
+                  onRefresh: _c.refresh,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: SafeArea(
+                          bottom: false,
+                          child: FlowHeader(tone: OutingLook.plan, title: OutingStrings.feedTitle, subtitle: OutingStrings.feedSubtitle, large: true),
+                        ),
                       ),
-                    ),
-                    SliverToBoxAdapter(child: Obx(_chips)),
-                    Obx(_list),
-                    SliverToBoxAdapter(child: Obx(_tail)),
-                    SliverToBoxAdapter(child: SizedBox(height: DS.s(24) + MediaQuery.paddingOf(context).bottom)),
-                  ],
+                      SliverToBoxAdapter(child: Obx(_chips)),
+                      Obx(_list),
+                      SliverToBoxAdapter(child: Obx(_tail)),
+                      SliverToBoxAdapter(child: SizedBox(height: DS.s(24) + MediaQuery.paddingOf(context).bottom)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -131,26 +122,21 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
   Widget _chips() {
     final chip = _c.chip.value;
     final city = _c.eventsCity?.name;
+    final district = _c.eventsDistrict;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
+        ToneSegmentControl(
           key: OutingFeedScreen.chipsKey,
-          padding: DS.gapInsets(l: 20, t: 12, r: 20, b: 4),
-          child: OutingFilterChips(
-            singleLine: true,
-            tone: OutingLook.plan,
-            picks: const [
-              QuickPick(id: 'all', label: OutingStrings.chipAll),
-              QuickPick(id: 'plan', label: OutingStrings.chipPlans),
-              QuickPick(id: 'event', label: OutingStrings.chipEvents),
-            ],
-            selectedId: _chipIds[chip.index],
-            onPick: (p) => _c.setChip(FeedChip.values[_chipIds.indexOf(p.id)]),
-          ),
+          labels: const [OutingStrings.chipAll, OutingStrings.segTripPlans, OutingStrings.chipEvents],
+          selected: chip.index,
+          tone: OutingLook.plan,
+          margin: DS.gapInsets(l: 20, t: 12, r: 20),
+          onTap: (i) => _c.setChip(FeedChip.values[i]),
         ),
-        if (chip == FeedChip.events && city != null) _CityLine(key: OutingFeedScreen.cityLineKey, city: city, onTap: _city),
+        if (chip != FeedChip.plans && city != null)
+          _AreaLine(key: OutingFeedScreen.cityLineKey, area: district == null ? city : OutingStrings.districtName(district), onTap: _city),
       ],
     );
   }
@@ -169,7 +155,7 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
           return Padding(
             key: OutingFeedScreen.cardKey(o.tripId),
             padding: DS.gapInsets(b: 12),
-            child: FeedRow(outing: o, onTap: () => OutingNav.openPage(o.tripId)),
+            child: _FeedPhotoCard(outing: o, onTap: () => OutingNav.openPage(o.tripId)),
           );
         },
       ),
@@ -209,7 +195,7 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
           key: OutingFeedScreen.loadingKey,
           padding: DS.gapInsets(l: 20, t: 12, r: 20),
           child: Column(children: [
-            for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(14), SkeletonBox(height: DS.s(170), borderRadius: DS.circular(22))],
+            for (var i = 0; i < 3; i++) ...[if (i > 0) Gap.v(14), SkeletonBox(height: DS.s(MyOutingCard.skeletonHeight), borderRadius: DS.circular(MyOutingCard.radius))],
           ]),
         );
       case FeedLoad.failed || FeedLoad.offline:
@@ -247,11 +233,35 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
   }
 }
 
-/// "Events in <city>  Change" under the filters of the Events tab; a tap opens Travel mode.
-class _CityLine extends StatelessWidget {
-  const _CityLine({super.key, required this.city, required this.onTap});
+class _FeedPhotoCard extends StatelessWidget {
+  const _FeedPhotoCard({required this.outing, required this.onTap});
 
-  final String city;
+  final Outing outing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = outing;
+    final kind = OutingStrings.joinKind(o.kind);
+    final place = FeedCard.placeOf(o);
+    final date = o.when is OutingRough ? OutingFormat.when(o.when) : MyOutingCard.dateOf(o);
+    final tags = [OutingStrings.visibilityTag(o.visibility), if (o.joinGender != JoinGender.anyone) OutingStrings.whoLine(o.joinGender)];
+    return RepaintBoundary(
+      child: Semantics(
+        button: true,
+        label: '$kind. ${o.title}. $place. $date. ${OutingStrings.going(o.goingCount)}${tags.map((t) => '. $t').join()}',
+        excludeSemantics: true,
+        child: Tap3D(onTap: onTap, child: MyOutingCard(outing: o, kindLabel: kind, tags: tags, place: place, date: date)),
+      ),
+    );
+  }
+}
+
+/// "Events in {district} district  Change" under the switch of All and Events; a tap opens Travel mode.
+class _AreaLine extends StatelessWidget {
+  const _AreaLine({super.key, required this.area, required this.onTap});
+
+  final String area;
   final VoidCallback onTap;
 
   @override
@@ -259,7 +269,7 @@ class _CityLine extends StatelessWidget {
     final link = ListingTone.indigo.text;
     return Semantics(
       button: true,
-      label: '${OutingStrings.eventsIn}$city. ${OutingStrings.changeCity}',
+      label: '${OutingStrings.eventsIn}$area. ${OutingStrings.changeCity}',
       excludeSemantics: true,
       child: Tap3D(
         onTap: onTap,
@@ -272,7 +282,7 @@ class _CityLine extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     text: OutingStrings.eventsIn,
-                    children: [TextSpan(text: city, style: Ink3D.text(13.5, FontWeight.w700, Ink3D.title, letterSpacing: 0))],
+                    children: [TextSpan(text: area, style: Ink3D.text(13.5, FontWeight.w700, Ink3D.title, letterSpacing: 0))],
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

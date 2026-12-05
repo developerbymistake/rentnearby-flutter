@@ -35,7 +35,7 @@ class EventPosterRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final width = (box.maxWidth - DS.s(36) - DS.gh(12)) / 2;
-        final height = EventPosterTile.heightOf(context, width);
+        final height = EventPosterTile.heightOf(context, width, tagged: events.any((e) => EventPosterTile.tagOf(e) != null));
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),

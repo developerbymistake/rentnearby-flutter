@@ -72,7 +72,7 @@ abstract final class ItemLimitStrings {
 
   // PlusGate features (sheet layout of PlusSheets.limitReached).
   static String featureLine(String feature) => switch (feature) {
-        'travelMode' => 'Travel mode shows events in any city before you arrive. It comes with Bakhli Plus.',
+        'travelMode' => 'Travel mode shows events in any district before you arrive. It comes with Bakhli Plus.',
         'profileViews' => 'See who looked at your profile with Bakhli Plus.',
         'groupChat' => 'Send messages in plan and event chats with Bakhli Plus.',
         'nearMe' => 'Hear about new plans and events near you with Bakhli Plus.',
@@ -156,10 +156,10 @@ abstract final class ItemLimitStrings {
   static const String rowPeopleNear = 'People Near You';
   static const String countWord = 'Count';
   static const String seeWho = 'See who';
-  static const String ownCity = 'Own city';
-  static const String anyCity = 'Any city';
+  static const String ownCity = 'Own district';
+  static const String anyCity = 'Any district';
   static const String perkTravelMode = 'Travel mode';
-  static const String perkTravelModeSub = 'See events in any city before you arrive';
+  static const String perkTravelModeSub = 'See events in any district before you arrive';
   static const String perkProfileViews = 'Profile views';
   static const String perkProfileViewsSub = 'See who looked at your profile';
   static const String perkBadge = 'Plus badge';

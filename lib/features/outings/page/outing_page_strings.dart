@@ -13,14 +13,14 @@ abstract final class OutingPageStrings {
   static String placeRow(int n, String name, String category) => category.isEmpty ? '$n. $name' : '$n. $name, $category';
   static const String dragHandle = 'Drag to reorder';
   static const String locked = 'Locked';
-  static const String otherCityEvents = 'Events in other cities';
+  static const String otherCityEvents = 'Events in other districts';
   static const String changeCity = 'Change city';
   static const String myTrips = 'My trips';
   static const String addPlaces = 'Add places';
   static const String addShort = 'Add';
   static const String place = 'Place';
   static const String noExpenses = 'No expenses yet.';
-  static const String travelModeSub = 'Browse events in any city with Plus';
+  static const String travelModeSub = 'Browse events in any district with Plus';
   static const String callDriver = 'Call a driver yourself';
   static const String view = 'View';
   static const String viewExpenses = 'View expenses';

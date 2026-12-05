@@ -11,13 +11,11 @@ import 'package:bakhli/features/outings/create/steps/city_step.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/feed/feed_card.dart';
 import 'package:bakhli/features/outings/list/my_outing_card.dart';
-import 'package:bakhli/features/outings/list/outing_cover_card.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/models/outing_requests.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:bakhli/features/outings/requests/join_cta.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/features/outings/feed/feed_row.dart';
 import 'package:bakhli/features/outings/page/sections/outing_facts_card.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -73,7 +71,6 @@ void main() {
       expect(o.waitingRequests, 2);
       expect(FeedCard.placeOf(o), 'Naina Devi Temple');
       expect(MyOutingCard.placeOf(o), 'Naina Devi Temple, Nainital');
-      expect(OutingCardCover.photoOf(o), _photo);
     });
 
     test('a city plan, an older server and a broken spot keep the city and its own photo', () {
@@ -198,7 +195,7 @@ void main() {
       List<String> photos() => [for (final i in tester.widgetList<CachedNetworkImage>(find.byType(CachedNetworkImage))) i.imageUrl];
       for (final spotPlan in [true, false]) {
         final o = _outing(spot: spotPlan ? _spot : null);
-        await pumpAtSize(tester, Scaffold(body: ListView(children: [FeedRow(outing: o, onTap: () {}), MyOutingCard(outing: o)])), const Size(360, 800));
+        await pumpAtSize(tester, Scaffold(body: ListView(children: [MyOutingCard(outing: o, place: FeedCard.placeOf(o)), MyOutingCard(outing: o)])), const Size(360, 800));
         expect(photos(), spotPlan ? [_photo, _photo] : isEmpty);
         expect(find.textContaining('Naina Devi Temple'), spotPlan ? findsNWidgets(2) : findsNothing);
 

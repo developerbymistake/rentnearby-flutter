@@ -10,13 +10,20 @@ import '../../models/outing_models.dart';
 import '../../outing_look.dart';
 import '../../outing_strings.dart';
 
-/// Cover of the page: the city's photo, else the drawn mountains.
+/// Cover of a plan or event: the photo of [photoUrl], else the city's photo, else [fallback] (the drawn mountains).
 class OutingCover extends StatelessWidget {
-  const OutingCover({super.key, required this.kind, required this.height, this.muted = false, this.cityKey, this.photoUrl});
+  const OutingCover({super.key, required this.kind, required this.height, this.muted = false, this.cityKey, this.photoUrl, this.fallback, this.loaded, this.memCacheWidth});
 
   final int? cityKey;
 
   final String? photoUrl;
+
+  final Widget? fallback;
+
+  /// Wraps a photo that really loaded, never the fallback.
+  final Widget Function(BuildContext context, Widget photo)? loaded;
+
+  final int? memCacheWidth;
 
   final OutingKind kind;
   final double height;
@@ -45,8 +52,25 @@ class OutingCover extends StatelessWidget {
   Widget build(BuildContext context) {
     // The city's uploaded photo, else the drawn mountains: never an icon on the cover (owner 2026-12-03).
     final city = muted || cityKey == null ? null : _cityPhoto(cityKey!);
-    final drawing = MountainScene(palette: MountainPalette.of('$cityKey'));
-    Widget cityCover() => city == null ? drawing : CachedNetworkImage(imageUrl: city, fit: BoxFit.cover, placeholder: (_, _) => drawing, errorWidget: (_, _, _) => drawing);
+    final drawing = fallback ?? MountainScene(palette: MountainPalette.of('$cityKey'));
+    final wrap = loaded;
+    // imageBuilder hands out the provider without the decode size, so the size is put back here.
+    Widget photo(String url, Widget Function() onError) => CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          memCacheWidth: memCacheWidth,
+          imageBuilder: wrap == null
+              ? null
+              : (context, provider) => wrap(
+                    context,
+                    Image(image: ResizeImage.resizeIfNeeded(memCacheWidth, null, provider), fit: BoxFit.cover, width: double.infinity, height: double.infinity, gaplessPlayback: true),
+                  ),
+          placeholder: (_, _) => drawing,
+          errorWidget: (_, _, _) => onError(),
+        );
+    Widget cityCover() => city == null ? drawing : photo(city, () => drawing);
     final spot = muted ? null : photoUrl;
     return ExcludeSemantics(
       child: SizedBox(
@@ -56,7 +80,7 @@ class OutingCover extends StatelessWidget {
             ? DecoratedBox(decoration: BoxDecoration(gradient: skeletonGradient))
             : spot == null
                 ? cityCover()
-                : CachedNetworkImage(imageUrl: spot, fit: BoxFit.cover, placeholder: (_, _) => drawing, errorWidget: (_, _, _) => cityCover()),
+                : photo(spot, cityCover),
       ),
     );
   }

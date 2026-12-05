@@ -35,17 +35,18 @@ void main() {
     expect(found.query.cityName, 'Nainital');
   });
 
-  test('the mixed answer is filtered: own, requested, full, friends-only, events are dropped', () async {
+  test('the mixed answer is filtered: own, requested, full, invite-only, events are dropped; friends plans stay', () async {
     t.when('GET', OutingPaths.feed, (_) => simPage([
           simCard('own', myState: 'owner'),
           simCard('req', myState: 'requested'),
           simCard('full', seatsLeft: 0),
           simCard('fr', visibility: 'friends'),
+          simCard('inv', visibility: 'private'),
           simCard('ev', kind: 'event'),
           simCard('ok'),
         ]));
     final found = await check.find(_exact(), _now);
-    expect(found!.items.map((o) => o.tripId), ['ok']);
+    expect(found!.items.map((o) => o.tripId), ['fr', 'ok']);
   });
 
   test('no match = null (no sheet) and the same city and dates are not read again', () async {
