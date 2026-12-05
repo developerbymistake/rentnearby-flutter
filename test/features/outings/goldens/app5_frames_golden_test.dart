@@ -110,7 +110,7 @@ void main() {
           _wrap(Scaffold(
             body: Align(
               alignment: Alignment.bottomCenter,
-              child: StayAskBody(travel: ask.travelFor(places: b), stay: stay, checkIn: DateTime(2026, 12, 6), checkOut: DateTime(2026, 12, 8)),
+              child: StayAskBody(travel: ask.travelFor(places: b), stay: stay, checkIn: DateTime(2026, 12, 6), checkOut: DateTime(2026, 12, 8), clock: () => DateTime.utc(2026, 12, 1)),
             ),
           )),
           s,

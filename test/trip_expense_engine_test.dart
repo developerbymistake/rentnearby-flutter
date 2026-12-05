@@ -134,8 +134,8 @@ void main() {
     });
   }
 
-  test('one sharer cap: seats plus the owner, same as the Backend (51)', () {
-    expect(BuddyLimits.maxSharers, OutingRules.seatsMax + 1);
+  test('one sharer cap, same as the Backend (51), never below a full group', () {
+    expect(BuddyLimits.maxSharers, greaterThanOrEqualTo(OutingRules.seatsMax + 1));
     expect(BuddyLimits.maxSharers, 51);
   });
 

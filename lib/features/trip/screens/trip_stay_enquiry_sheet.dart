@@ -53,13 +53,14 @@ class TripStayEnquirySheet {
 }
 
 class StayAskBody extends StatefulWidget {
-  const StayAskBody({super.key, required this.travel, required this.stay, required this.checkIn, required this.checkOut, this.travelRepo = const TripTravelRepository()});
+  const StayAskBody({super.key, required this.travel, required this.stay, required this.checkIn, required this.checkOut, this.travelRepo = const TripTravelRepository(), this.clock = DateTime.now});
 
   final OutingTravel travel;
   final StayNearbyModel stay;
   final DateTime checkIn;
   final DateTime checkOut;
   final TripTravelRepository travelRepo;
+  final DateTime Function() clock;
 
   static const Key sendKey = ValueKey('stay_ask_send');
   static const Key peopleKey = ValueKey('stay_ask_people');
@@ -142,7 +143,7 @@ class _StayAskBodyState extends State<StayAskBody> {
       children: _t.children,
       places: places,
     );
-    final now = DateTime.now().toUtc();
+    final now = widget.clock().toUtc();
     final short = TripEnquiryRules.enquiryExpiry(_t.start ?? widget.checkIn, widget.checkIn, now).veryShortNotice;
     final limit = _limitLine;
     final asksLeft = TripSupplyController.to.asksLeft.value;
