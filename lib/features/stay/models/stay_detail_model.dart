@@ -24,6 +24,7 @@ class StayDetailModel {
   final double? longitude;
   final String? districtName;
   final String? cityName;
+  final String? landmark;
   final String? cityId;
   final double? cityLat;
   final double? cityLng;
@@ -54,6 +55,7 @@ class StayDetailModel {
     this.longitude,
     this.districtName,
     this.cityName,
+    this.landmark,
     this.cityId,
     this.cityLat,
     this.cityLng,
@@ -126,6 +128,7 @@ class StayDetailModel {
         longitude: (j['longitude'] as num?)?.toDouble(),
         districtName: j['districtName'] as String?,
         cityName: j['cityName'] as String?,
+        landmark: j['landmark'] as String?,
         cityId: j['cityId']?.toString(),
         cityLat: (j['cityLatitude'] as num?)?.toDouble(),
         cityLng: (j['cityLongitude'] as num?)?.toDouble(),

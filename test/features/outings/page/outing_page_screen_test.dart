@@ -434,6 +434,7 @@ void main() {
       if (scroll > 0) {
         await tester.drag(find.byKey(OutingPageScreen.scrollKey), Offset(0, -scroll));
         await tester.pump();
+        await tester.pump();
       }
       await expectLater(find.byKey(phoneRoot), matchesGoldenFile('goldens/$frame.png'));
     }

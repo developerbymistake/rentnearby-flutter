@@ -191,7 +191,7 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
               children: [
                 Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
                 if (o != null)
-                  Text(OutingStrings.membersLine(n, OutingMembersSheet.dateLine(o.when), o.placeName ?? o.city.name),
+                  Text(OutingStrings.membersLine(n, OutingMembersSheet.dateLine(o.when), o.placeName ?? o.cityLine),
                       maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
               ],
             ),

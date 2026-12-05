@@ -186,6 +186,7 @@ class FakeSource implements QuoteSource {
     }
   }
   final reserves = <(String, QuoteKind)>[];
+  final fingerprints = <String>[];
   final List<QuoteReserveOutcome> outcomes = [];
   final log = <String>[];
 
@@ -246,7 +247,8 @@ class FakeSource implements QuoteSource {
   }
 
   @override
-  Future<QuoteReserveOutcome> reserve(String documentId, QuoteKind kind) async {
+  Future<QuoteReserveOutcome> reserve(String documentId, QuoteKind kind, String fingerprint) async {
+    fingerprints.add(fingerprint);
     reserves.add((documentId, kind));
     log.add('reserve');
     return outcomes.isEmpty ? QuoteReserved(ok(kind: kind)) : outcomes.removeAt(0);

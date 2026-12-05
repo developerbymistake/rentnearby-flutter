@@ -147,7 +147,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
     return Stack(
         clipBehavior: Clip.none,
         children: [
-          OutingCover(kind: o.kind, height: cover, cityKey: o.city.key),
+          OutingCover(kind: o.kind, height: cover, cityKey: o.city.key, photoUrl: o.spotPhotoUrl),
           Container(
             margin: EdgeInsets.only(top: cover - DS.s(28)),
             padding: DS.insets(l: 18, t: 26, r: 18),

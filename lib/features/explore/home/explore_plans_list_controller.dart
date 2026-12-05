@@ -17,6 +17,8 @@ class ExplorePlansListController extends GetxController {
 
   static const int pageSize = 20;
 
+  static const int upcomingDays = 20;
+
   /// The Trending list; null for Upcoming.
   late final PagedListController<Outing>? trending = mode != ExplorePlansMode.trending
       ? null
@@ -60,7 +62,7 @@ class ExplorePlansListController extends GetxController {
   Future<void> _reload({required bool force}) async {
     final seq = ++_seq;
     if (items.isEmpty) state.value = FeedLoad.loading;
-    final r = await _repo.feed(all: true, sort: FeedSort.start, limit: pageSize, force: force);
+    final r = await _repo.feed(all: true, sort: FeedSort.start, days: upcomingDays, limit: pageSize, force: force);
     if (isClosed || seq != _seq) return;
     switch (r) {
       case OutingOk<OutingPageOf<Outing>>(:final value):
@@ -87,7 +89,7 @@ class ExplorePlansListController extends GetxController {
     _moreRunning = true;
     final seq = _seq;
     try {
-      final r = await _repo.feed(all: true, sort: FeedSort.start, cursor: cursor, limit: pageSize);
+      final r = await _repo.feed(all: true, sort: FeedSort.start, days: upcomingDays, cursor: cursor, limit: pageSize);
       if (isClosed || seq != _seq) return;
       if (r case OutingOk<OutingPageOf<Outing>>(:final value)) {
         final known = items.map((o) => o.tripId).toSet();

@@ -73,10 +73,10 @@ void main() {
       });
       final c = ExplorePlansListController(ExplorePlansMode.upcoming, repository: kit.repo);
       await c.open();
-      expect(kit.transport.calls.first.params, {'kind': 'all', 'limit': 20, 'sort': 'start'});
+      expect(kit.transport.calls.first.params, {'kind': 'all', 'limit': 20, 'sort': 'start', 'days': 20});
       expect(c.hasMore, isTrue);
       await c.loadMore();
-      expect(kit.transport.calls.last.params, {'kind': 'all', 'cursor': 'c2', 'limit': 20, 'sort': 'start'});
+      expect(kit.transport.calls.last.params, {'kind': 'all', 'cursor': 'c2', 'limit': 20, 'sort': 'start', 'days': 20});
       expect(c.items.map((o) => o.tripId), ['u1', 'u2', 'u3']);
       expect(c.hasMore, isFalse);
     });

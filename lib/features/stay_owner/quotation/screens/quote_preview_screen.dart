@@ -225,11 +225,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
     }
   }
 
-  String _footLine(QuoteFormController c) {
-    final res = c.draft.value.reservation;
-    if (res != null && res.freeAt(DateTime.now())) return StayQuoteStrings.freeUntil(res.freeUntil.toLocal());
-    return StayQuoteStrings.downloadsLine(QuoteUsageSource.view(hub: _source.usage).line1);
-  }
+  String _footLine() => StayQuoteStrings.downloadsLine(QuoteUsageSource.view(hub: _source.usage).line1);
 
   Widget _chip(QuoteTemplateInfo t, bool on) => Semantics(
         button: true,
@@ -340,7 +336,7 @@ class _QuotePreviewScreenState extends State<QuotePreviewScreen> {
           ),
         ]),
         Gap.v(4),
-        Text(canDownload ? _footLine(c) : StayQuoteStrings.updateToDownload, textAlign: TextAlign.center, style: QuoteText.small),
+        Text(canDownload ? _footLine() : StayQuoteStrings.updateToDownload, textAlign: TextAlign.center, style: QuoteText.small),
       ]),
     );
   }
@@ -380,7 +376,6 @@ class QuoteSavedSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = result.file;
-    final r = result.reservation;
     final u = result.usage;
     return SheetFrame(
       tone: ListingTone.indigo,
@@ -408,11 +403,6 @@ class QuoteSavedSheet extends StatelessWidget {
         _kv(StayQuoteStrings.total, QuoteMoney.inr(total)),
         _kv(StayQuoteStrings.template, template),
         _kv(StayQuoteStrings.downloadsThisMonth, QuoteUsageSource.view(hub: u).line1),
-        if (r.freeAt(DateTime.now()))
-          Padding(
-            padding: DS.insets(t: 10),
-            child: Text(StayQuoteStrings.freeReDownload(r.freeUntil.toLocal()), textAlign: TextAlign.center, style: QuoteText.label.copyWith(color: DesignColors.primary)),
-          ),
         Gap.v(8),
       ]),
     );

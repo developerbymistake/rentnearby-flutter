@@ -68,6 +68,15 @@ abstract final class NoticeStrings {
   static const String expensesRow = 'Trip expenses changed';
   static const String expensesLine = 'Open expenses to see the update';
 
+  static const String profileViewsTitle = 'Your profile is getting noticed';
+  static String profileViewsBody(int n) => n == 1 ? '1 traveller viewed your profile yesterday.' : '$n travellers viewed your profile yesterday.';
+  static const String friendsWaitingTitle = 'Friend requests are waiting';
+  static String friendsWaitingBody(int n) => n == 1 ? '1 person is waiting for your reply.' : '$n people are waiting for your reply.';
+  static const String seatsFullTitle = 'Seats are full';
+  static String seatsFullBody(String title) => '$title has no seats left. Your join request has been closed.';
+  static const String aPlanStart = 'A plan';
+  static const String anEventStart = 'An event';
+
   static const String friendRequestKind = 'Friend request';
   static String wantsToJoin(String title) => 'Wants to join $title';
   static String invitedYouTo(String title) => 'Invited you to $title';

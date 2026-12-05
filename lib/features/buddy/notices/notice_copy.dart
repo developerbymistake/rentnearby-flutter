@@ -1,5 +1,7 @@
 import '../../../config/app_routes.dart';
+import '../../friends/models/friend_models.dart';
 import '../../outings/models/outing_inbox_models.dart';
+import '../../outings/models/outing_models.dart';
 import '../../outings/outing_route_names.dart';
 import '../shared/buddy_format.dart';
 import '../shared/buddy_look.dart';
@@ -87,7 +89,7 @@ abstract final class NoticeCopy {
         );
     }
     if (!NoticeKinds.known(n.kind)) return null;
-    return ofRow(NoticeRow(id: n.id, kind: n.kind, tripId: n.tripId, tripTitle: n.tripTitle, createdAt: n.updatedAt ?? n.createdAt, read: n.isRead), actorName: n.actorName, actorPhotoUrl: n.actorPhotoUrl, actorId: n.actorUserId);
+    return ofRow(NoticeRow(id: n.id, kind: n.kind, tripId: n.tripId, tripTitle: n.tripTitle, createdAt: n.updatedAt ?? n.createdAt, read: n.isRead, count: n.amount), actorName: n.actorName, actorPhotoUrl: n.actorPhotoUrl, actorId: n.actorUserId);
   }
 
   /// Rows of the traveller tabs (`NoticeRowDto`, frames N1 / N1c and COPY_FOR_OWNER section 11). `tripTitle == null` means the
@@ -125,11 +127,25 @@ abstract final class NoticeCopy {
           route: route,
           args: args,
         );
+    NoticeView? counted(String line, String Function(int) body, String route, Map<String, dynamic> args) {
+      final c = n.count;
+      if (c == null || c < 1) return null;
+      return NoticeView(title: line, body: body(c), tag: NoticeStrings.tagFriends, art: BuddyArt.panda, tone: NoticeTone.teal, route: route, args: args);
+    }
+
     final userArgs = <String, dynamic>{'userId': ?(a?.userId ?? actorId)};
     final mine = <String, dynamic>{OutingRouteArgs.kind: ?n.tripKind};
     switch (n.kind) {
       case NoticeKinds.friendRequest:
         return person(NoticeStrings.friendRequestRow(first), NoticeStrings.friendRequestLine, OutingRouteNames.friendRequests, const {});
+      case NoticeKinds.profileViewsDaily:
+        return counted(NoticeStrings.profileViewsTitle, NoticeStrings.profileViewsBody, OutingRouteNames.profileViews, const {});
+      case NoticeKinds.friendReqWaiting:
+        return counted(NoticeStrings.friendsWaitingTitle, NoticeStrings.friendsWaitingBody, OutingRouteNames.friendRequests,
+            {OutingRouteArgs.tab: FriendRequestBox.received.wire});
+      case NoticeKinds.joinSeatsFull:
+        final named = title ?? (n.tripKind == OutingKind.event.wire ? NoticeStrings.anEventStart : NoticeStrings.aPlanStart);
+        return plan(NoticeStrings.seatsFullTitle, NoticeStrings.seatsFullBody(named), pageRoute, page);
       case NoticeKinds.friendAccepted:
         return person(NoticeStrings.friendAcceptedRow(first), NoticeStrings.friendAcceptedLine, userArgs.isEmpty ? null : AppRoutes.traveller, userArgs);
       case NoticeKinds.joinRequest:

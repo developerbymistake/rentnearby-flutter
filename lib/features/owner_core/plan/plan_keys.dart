@@ -43,7 +43,7 @@ abstract final class PlanKeys {
     PlanKey.monthSummary: 0,
     PlanKey.reminders: 0,
     PlanKey.specialPrices: 1,
-    PlanKey.quotationsPerMonth: 2,
+    PlanKey.quotationsPerMonth: 5,
   };
 
   static const Map<PlanKey, int> plusSeed = {

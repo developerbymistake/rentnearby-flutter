@@ -55,8 +55,8 @@ class QuoteApi {
   Future<OwnerResult<QuoteTermsAccepted>> acceptTerms({required int version, required String appVersion}) =>
       OwnerApi.post('$base/terms/accept', {'version': version, 'appVersion': appVersion}, QuoteTermsAccepted.fromJson);
 
-  Future<OwnerResult<QuoteReserveResult>> reserve({required String documentId, required QuoteKind kind}) =>
-      OwnerApi.post('$base/reserve', {'documentId': documentId, 'kind': kind.wire}, QuoteReserveResult.fromJson);
+  Future<OwnerResult<QuoteReserveResult>> reserve({required String documentId, required QuoteKind kind, required String fingerprint}) =>
+      OwnerApi.post('$base/reserve', {'documentId': documentId, 'kind': kind.wire, 'fingerprint': fingerprint}, QuoteReserveResult.fromJson);
 
   Future<OwnerResult<String?>> nameChange({required String name, String? note}) => OwnerApi.post(
         '$base/name-change',

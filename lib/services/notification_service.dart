@@ -38,6 +38,7 @@ import 'push_token_registrar.dart';
 import 'system_settings_channel.dart';
 import 'taxi_ring_service.dart';
 import 'taxi_ring_session.dart';
+import 'top_route_observer.dart';
 import 'trip_push_sync.dart';
 
 // Every push is data-only: nothing shows unless this draws it.
@@ -513,6 +514,12 @@ class NotificationService extends GetxService {
       _routesOnTopOfMain.contains(route) &&
       (!_stayGateRoutes.contains(route) || Get.isRegistered<HomeController>());
 
+  // A page not in the list above can sit on main too: main is never rebuilt while it is in the stack.
+  static bool _mainInStack(String route) => _mainIsBelow(route) || TopRouteObserver.hasAny(const {AppRoutes.main});
+
+  @visibleForTesting
+  void dispatchTapForTest(Map<String, dynamic> data) => _dispatchNotificationRoute(data);
+
   // One routing decision for every notification tap, live or cold start.
   static Map<String, dynamic> liveRouteData(Map<String, dynamic> data) {
     final route = data['action_route'];
@@ -542,7 +549,7 @@ class NotificationService extends GetxService {
       // Already on main screen — no rebuild needed for the tab case; the
       // pushed-route case just navigates on top.
       _routeForNotificationData(data);
-    } else if (_mainIsBelow(currentRoute)) {
+    } else if (_mainInStack(currentRoute)) {
       // Detail/add screens are on top of main — main screen is alive underneath
       // Pop back to main WITHOUT recreating it (IndexedStack state preserved)
       Get.until((route) => route.settings.name == AppRoutes.main);
@@ -709,7 +716,7 @@ class NotificationService extends GetxService {
     final currentRoute = Get.currentRoute;
     if (currentRoute == AppRoutes.main) {
       _openChatConversation(conversationId);
-    } else if (_mainIsBelow(currentRoute)) {
+    } else if (_mainInStack(currentRoute)) {
       Get.until((route) => route.settings.name == AppRoutes.main);
       _openChatConversation(conversationId);
     } else {

@@ -931,22 +931,68 @@ class DetailSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SkeletonBox(height: heroHeight, radius: 0),
-          _bone(152, DetailLook.r68, const EdgeInsets.fromLTRB(18, 30, 18, 0)),
-          if (taxi) ...[
-            _bone(140, DetailLook.r40, const EdgeInsets.fromLTRB(18, 22, 18, 0)),
-            _bone(120, DetailLook.r54, const EdgeInsets.fromLTRB(18, 22, 18, 0)),
-          ] else ...[
-            _bone(88, DetailLook.r54, const EdgeInsets.fromLTRB(18, 22, 18, 0)),
-            _bone(88, DetailLook.r54, const EdgeInsets.fromLTRB(18, 22, 18, 0)),
-            _bone(14, DS.circular(6), const EdgeInsets.fromLTRB(22, 16, 22, 0)),
-            _bone(14, DS.circular(6), const EdgeInsets.fromLTRB(22, 16, 22, 0), w: 200),
-          ],
-        ],
+        children: taxi ? _taxi() : _stay(),
       ),
     );
   }
+
+  List<Widget> _taxi() => [
+        SkeletonBox(height: heroHeight, radius: 0),
+        _bone(152, DetailLook.r68, const EdgeInsets.fromLTRB(18, 30, 18, 0)),
+        _bone(140, DetailLook.r40, const EdgeInsets.fromLTRB(18, 22, 18, 0)),
+        _bone(120, DetailLook.r54, const EdgeInsets.fromLTRB(18, 22, 18, 0)),
+      ];
+
+  List<Widget> _stay() => [
+        SizedBox(
+          height: heroHeight,
+          width: double.infinity,
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: ListingTone.indigo.gradient),
+            child: const Align(alignment: Alignment.bottomCenter, child: DetailEdge(page: DesignColors.scaffold)),
+          ),
+        ),
+        _card(
+          top: DetailTitleCard.topRoom,
+          radius: DS.br(CardRadius.hero),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [_line(56, 16), Gap.v(10), _line(210, 22), Gap.v(10), _line(130, 12)],
+          ),
+        ),
+        Padding(padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(28), DS.s(18), DS.gv(10)), child: _line(90, 18)),
+        for (var i = 0; i < 2; i++)
+          _card(
+            top: 14,
+            child: Row(
+              children: [
+                SkeletonBox(width: DS.s(66), height: DS.s(66), borderRadius: DS.circular(33)),
+                Gap.h(14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_line(120, 16), Gap.v(8), _line(160, 13)]),
+                ),
+                Gap.h(12),
+                _line(56, 18),
+              ],
+            ),
+          ),
+        _card(
+          top: 26,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_line(70, 12), Gap.v(8), _line(180, 15), Gap.v(20), _line(70, 12), Gap.v(8), _line(200, 15)]),
+        ),
+      ];
+
+  Widget _line(double w, double h) => SkeletonBox(width: DS.s(w), height: DS.s(h));
+
+  Widget _card({required double top, required Widget child, BorderRadius? radius}) => Padding(
+        padding: DS.insets(l: 18, t: top, r: 18),
+        child: Container(
+          width: double.infinity,
+          padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
+          decoration: DetailLook.calmCard(ListingPalette.indigo, radius: radius),
+          child: child,
+        ),
+      );
 }
 
 class GettingThereHeader extends StatelessWidget {

@@ -74,6 +74,28 @@ void main() {
     expect(find.text(OutingStrings.remove), findsNWidgets(2));
   });
 
+  testWidgets('a plan on a spot shows the spot and the city in the header line', (t) async {
+    final spotOuting = Outing.parse({
+      ...sample('outing_card_owner.json'),
+      'title': 'Nainital trip',
+      'goingCount': 3,
+      'when': {'mode': 'exact', 'startDate': '2026-12-06', 'endDate': '2026-12-08'},
+      'spot': {'spotId': 'sp-1', 'name': 'Naina Devi Temple'},
+    });
+    await pumpRequests(
+        t,
+        SheetHost(
+          open: (c) => showModalBottomSheet<void>(
+            context: c,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => OutingMembersSheet(tripId: tripId, outing: spotOuting, repo: kit.reads),
+          ),
+        ));
+    await openHost(t);
+    expect(find.text(OutingStrings.membersLine(3, 'Dec 6', 'Naina Devi Temple, Nainital')), findsOneWidget);
+  });
+
   testWidgets('only a row that opens a profile is a card; my own row and a hidden member are flat', (t) async {
     await pumpRequests(t, host());
     await openHost(t);

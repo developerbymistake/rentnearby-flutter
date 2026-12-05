@@ -324,9 +324,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final plans = _planRows;
     final rows = all.rows.toList();
     final oldHasMore = _ctrl.hasMoreNotifications.value;
-    final merged = InboxFeed.mergeRows(_ctrl.notifications.toList(), rows, oldHasMore: oldHasMore, rowsHasMore: all.hasMore);
+    final merged = [
+      for (final i in InboxFeed.mergeRows(_ctrl.notifications.toList(), rows, oldHasMore: oldHasMore, rowsHasMore: all.hasMore))
+        if (i is! OutingNoticeItem || _drawable(i.row)) i,
+    ];
     final anyUnread = _ctrl.unreadCount.value > 0 || merged.any(_isUnreadItem);
-    final planRows = plans?.rows.toList() ?? const <NoticeRow>[];
+    final planRows = [for (final r in plans?.rows ?? const <NoticeRow>[]) if (_drawable(r)) r];
     final Widget body = switch (chip) {
       NoticeChip.requests => RequestsInboxView(controller: _requests!, bottomPadding: DS.s(20) + AppInsets.bottomViewPadding(context)),
       NoticeChip.all => _rowsBody(
@@ -366,6 +369,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ],
     );
   }
+
+  static bool _drawable(NoticeRow r) => NoticeCopy.ofRow(r) != null;
 
   static bool _isUnreadItem(InboxItem i) => switch (i) {
         OldRowItem(row: final n) => !n.isRead,

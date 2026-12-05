@@ -65,7 +65,7 @@ class OutingNoticesController extends GetxController {
     final i = rows.indexWhere((n) => n.id == id);
     if (i < 0 || rows[i].read) return;
     final n = rows[i];
-    rows[i] = NoticeRow(id: n.id, kind: n.kind, actor: n.actor, tripId: n.tripId, tripTitle: n.tripTitle, tripKind: n.tripKind, createdAt: n.createdAt, read: true);
+    rows[i] = NoticeRow(id: n.id, kind: n.kind, actor: n.actor, tripId: n.tripId, tripTitle: n.tripTitle, tripKind: n.tripKind, createdAt: n.createdAt, read: true, count: n.count);
     await _api.markRead(id);
   }
 
@@ -85,6 +85,6 @@ class OutingNoticesController extends GetxController {
 
   void markAllReadLocal() {
     if (!rows.any((n) => !n.read)) return;
-    rows.assignAll([for (final n in rows) n.read ? n : NoticeRow(id: n.id, kind: n.kind, actor: n.actor, tripId: n.tripId, tripTitle: n.tripTitle, tripKind: n.tripKind, createdAt: n.createdAt, read: true)]);
+    rows.assignAll([for (final n in rows) n.read ? n : NoticeRow(id: n.id, kind: n.kind, actor: n.actor, tripId: n.tripId, tripTitle: n.tripTitle, tripKind: n.tripKind, createdAt: n.createdAt, read: true, count: n.count)]);
   }
 }

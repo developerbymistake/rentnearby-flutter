@@ -45,7 +45,7 @@ abstract class QuoteSource {
   Future<QuoteBank?> bank();
   Future<bool> hasImage(QuoteImageKind kind, int version);
   Future<void> ensureImages(int assetsVersion);
-  Future<QuoteReserveOutcome> reserve(String documentId, QuoteKind kind);
+  Future<QuoteReserveOutcome> reserve(String documentId, QuoteKind kind, String fingerprint);
   // Forced hub reload (after a limit sheet: the owner may have bought Plus).
   Future<void> refreshUsage();
   // Calls onChange whenever the hub (Business details, images, numbers) changes; returns the stop function.
@@ -138,8 +138,8 @@ class AppQuoteSource implements QuoteSource {
   Future<void> ensureImages(int assetsVersion) => hub.fetchMissingImages(assetsVersion: assetsVersion);
 
   @override
-  Future<QuoteReserveOutcome> reserve(String documentId, QuoteKind kind) async {
-    final r = await hub.api.reserve(documentId: documentId, kind: kind);
+  Future<QuoteReserveOutcome> reserve(String documentId, QuoteKind kind, String fingerprint) async {
+    final r = await hub.api.reserve(documentId: documentId, kind: kind, fingerprint: fingerprint);
     switch (r) {
       case OwnerOk<QuoteReserveResult>(:final value):
         hub.applyReserve(value);

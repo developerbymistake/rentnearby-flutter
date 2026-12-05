@@ -12,9 +12,11 @@ import '../../outing_strings.dart';
 
 /// Cover of the page: the city's photo, else the drawn mountains.
 class OutingCover extends StatelessWidget {
-  const OutingCover({super.key, required this.kind, required this.height, this.muted = false, this.cityKey});
+  const OutingCover({super.key, required this.kind, required this.height, this.muted = false, this.cityKey, this.photoUrl});
 
   final int? cityKey;
+
+  final String? photoUrl;
 
   final OutingKind kind;
   final double height;
@@ -42,17 +44,19 @@ class OutingCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The city's uploaded photo, else the drawn mountains: never an icon on the cover (owner 2026-12-03).
-    final photo = muted || cityKey == null ? null : _cityPhoto(cityKey!);
+    final city = muted || cityKey == null ? null : _cityPhoto(cityKey!);
     final drawing = MountainScene(palette: MountainPalette.of('$cityKey'));
+    Widget cityCover() => city == null ? drawing : CachedNetworkImage(imageUrl: city, fit: BoxFit.cover, placeholder: (_, _) => drawing, errorWidget: (_, _, _) => drawing);
+    final spot = muted ? null : photoUrl;
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
         width: double.infinity,
         child: muted
             ? DecoratedBox(decoration: BoxDecoration(gradient: skeletonGradient))
-            : photo == null
-                ? drawing
-                : CachedNetworkImage(imageUrl: photo, fit: BoxFit.cover, placeholder: (_, _) => drawing, errorWidget: (_, _, _) => drawing),
+            : spot == null
+                ? cityCover()
+                : CachedNetworkImage(imageUrl: spot, fit: BoxFit.cover, placeholder: (_, _) => drawing, errorWidget: (_, _, _) => cityCover()),
       ),
     );
   }

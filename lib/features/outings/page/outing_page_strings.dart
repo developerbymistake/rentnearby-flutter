@@ -7,6 +7,7 @@ abstract final class OutingPageStrings {
   static const String stay = 'Stay';
   static const String taxi = 'Taxi';
   static const String requests = 'Join requests';
+  static const String noRequestsYet = 'No requests yet';
   static const String moreOptions = 'More options';
   static const String openMap = 'Open in maps';
   static String placeRow(int n, String name, String category) => category.isEmpty ? '$n. $name' : '$n. $name, $category';

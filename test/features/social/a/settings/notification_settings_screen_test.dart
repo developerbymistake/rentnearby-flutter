@@ -41,16 +41,27 @@ void main() {
     expect(find.textContaining('ollow'), findsNothing);
   });
 
-  testWidgets('free user: the two Plus rows show the tag, stay off and open the Plus sheet', (t) async {
+  testWidgets('free user: the near row shows the tag, stays off and opens the Plus sheet; Profile views is open', (t) async {
     await open(t);
     expect(t.takeException(), isNull, reason: 'UIC-1: a locked switch is built without Obx');
     expect(find.byType(ErrorWidget), findsNothing);
-    expect(find.byKey(RowPlusTag.tagKey), findsNWidgets(2));
+    expect(find.byKey(RowPlusTag.tagKey), findsOneWidget);
     expect(_switch(t, NotificationSwitches.nearbyKey).value, isFalse);
-    expect(_switch(t, NotificationSwitches.viewsKey).value, isFalse);
+    expect(_switch(t, NotificationSwitches.viewsKey).value, isTrue);
+    expect(_switch(t, NotificationSwitches.viewsKey).onChanged, isNotNull);
+    expect(find.text('Once a day, how many viewed you'), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('free user turns the daily Profile views push off: only its key is sent, no Plus sheet', (t) async {
+    final server = await open(t);
+    final profile = Map<String, dynamic>.from(meJson()['profile'] as Map);
+    server.on('PUT', '/social/me/privacy', {...profile, 'notifyProfileViews': false});
     await t.tap(find.byKey(NotificationSwitches.viewsKey));
     await settle(t);
-    expect(find.byKey(const ValueKey('plus_sheet_profileViews')), findsOneWidget);
+    expect(server.calls('PUT', '/social/me/privacy').single.data, {'notifyProfileViews': false});
+    expect(_switch(t, NotificationSwitches.viewsKey).value, isFalse);
+    expect(find.byKey(const ValueKey('plus_sheet_profileViews')), findsNothing);
     await drain(t);
   });
 
@@ -87,14 +98,14 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.descendant(of: find.byKey(NotificationSwitches.nearbyKey), matching: find.byKey(RowPlusTag.tagKey)), findsNothing);
     expect(_switch(t, NotificationSwitches.nearbyKey).onChanged, isNotNull);
-    expect(find.byKey(RowPlusTag.tagKey), findsOneWidget, reason: 'Profile views keeps its own flag');
+    expect(find.byKey(RowPlusTag.tagKey), findsNothing);
     await t.tap(find.byKey(NotificationSwitches.nearbyKey));
     await settle(t);
     expect(find.byKey(const ValueKey('plus_sheet_nearMe')), findsNothing);
     await drain(t);
   });
 
-  testWidgets('Plus member: the Plus rows work', (t) async {
+  testWidgets('Plus member: no tag, Profile views works', (t) async {
     await open(t, me: meJson(isPlus: true, views: true));
     expect(find.byKey(RowPlusTag.tagKey), findsNothing);
     expect(_switch(t, NotificationSwitches.viewsKey).onChanged, isNotNull);

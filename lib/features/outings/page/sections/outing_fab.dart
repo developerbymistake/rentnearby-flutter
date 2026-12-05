@@ -87,3 +87,61 @@ class FabMorph extends StatelessWidget {
     );
   }
 }
+
+class FabLift extends StatefulWidget {
+  const FabLift({super.key, required this.lift, required this.glide, required this.bottom, required this.child});
+
+  final ValueListenable<double> lift;
+  final bool Function() glide;
+  final double bottom;
+  final Widget child;
+
+  @override
+  State<FabLift> createState() => _FabLiftState();
+}
+
+class _FabLiftState extends State<FabLift> with SingleTickerProviderStateMixin {
+  late final AnimationController _anim = AnimationController(vsync: this, duration: FabMorph.duration, value: 1);
+  late double _target = widget.lift.value;
+  double _from = 0;
+
+  double get _shown => _target + (_from - _target) * (1 - Curves.easeOut.transform(_anim.value));
+
+  @override
+  void initState() {
+    super.initState();
+    widget.lift.addListener(_move);
+  }
+
+  void _move() {
+    final next = widget.lift.value;
+    final now = _anim.isAnimating ? _shown : _target;
+    if ((next - _target).abs() > DS.s(24) && widget.glide() && !KitMotion.reduce(context)) {
+      _from = now;
+      _target = next;
+      _anim.forward(from: 0);
+    } else {
+      _target = next;
+    }
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.lift.removeListener(_move);
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _anim,
+        child: widget.child,
+        builder: (context, child) => Positioned(
+          left: DS.s(20),
+          right: DS.s(20),
+          bottom: widget.bottom + (_anim.isAnimating ? _shown : _target),
+          child: child!,
+        ),
+      );
+}

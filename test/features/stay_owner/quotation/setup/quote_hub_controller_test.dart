@@ -221,7 +221,7 @@ void main() {
       statusCode: 409,
       data: {'key': 'StayQuotationsPerMonth', 'limit': 2, 'used': 7, 'canUpgrade': true, 'resetsAt': '2026-11-30T18:30:00Z'},
     );
-    final out = await AppQuoteSource(hub: t.hub).reserve('doc-1', QuoteKind.quotation);
+    final out = await AppQuoteSource(hub: t.hub).reserve('doc-1', QuoteKind.quotation, 'a' * 64);
     expect(out, isA<QuoteReserveRefused>());
     expect(t.hub.usage!.used, 7);
     expect(t.hub.usage!.limit, 2);

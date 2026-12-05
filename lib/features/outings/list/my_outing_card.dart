@@ -20,6 +20,7 @@ class MyOutingCard extends StatelessWidget {
   static const double skeletonHeight = 200;
 
   static const Key photoKey = ValueKey('my_outing_photo');
+  static const Key requestsKey = ValueKey('my_outing_requests');
 
   /// Every tag of the card except the kind (top left) and the going count (footer).
   static List<String> tagsOf(Outing o) {
@@ -33,7 +34,7 @@ class MyOutingCard extends StatelessWidget {
 
   static String placeOf(Outing o) {
     final place = (o.placeName ?? '').trim();
-    return o.isEvent && place.isNotEmpty ? place : o.city.name;
+    return o.isEvent && place.isNotEmpty ? place : o.cityLine;
   }
 
   static List<Shadow> get _textShadow => [Shadow(color: Colors.black.withValues(alpha: Alpha.v30), offset: const Offset(0, 2), blurRadius: 8)];
@@ -57,7 +58,7 @@ class MyOutingCard extends StatelessWidget {
       key: photoKey,
       fit: StackFit.passthrough,
       children: [
-        Positioned.fill(child: OutingCover(kind: outing.kind, height: DS.s(photoHeight), cityKey: outing.city.key)),
+        Positioned.fill(child: OutingCover(kind: outing.kind, height: DS.s(photoHeight), cityKey: outing.city.key, photoUrl: outing.spotPhotoUrl)),
         ConstrainedBox(
           constraints: BoxConstraints(minHeight: DS.s(photoHeight)),
           child: Padding(
@@ -108,7 +109,7 @@ class MyOutingCard extends StatelessWidget {
             Expanded(child: Text(dateOf(outing), maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w400, Ink3D.title, letterSpacing: 0))),
             if (!outing.isCompleted) ...[
               Gap.h(10),
-              _pill(OutingStrings.going(outing.goingCount), OutingLook.tagFill(OutingKind.plan), Ink3D.text(11, FontWeight.w600, OutingLook.tagInk(OutingKind.plan), letterSpacing: 0)),
+              if ((outing.waitingRequests ?? 0) > 0) _withRequests(outing.waitingRequests!) else _going(),
             ],
             Gap.h(8),
             Icon(Icons.chevron_right_rounded, size: DS.s(22), color: Ink3D.hint),
@@ -116,7 +117,26 @@ class MyOutingCard extends StatelessWidget {
         ),
       );
 
-  static Widget _pill(String text, Color fill, TextStyle style) => Container(
+  Widget _going() =>
+      _pill(OutingStrings.going(outing.goingCount), OutingLook.tagFill(OutingKind.plan), Ink3D.text(11, FontWeight.w600, OutingLook.tagInk(OutingKind.plan), letterSpacing: 0));
+
+  Widget _withRequests(int n) => Builder(
+        builder: (context) => ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.45),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: DS.gh(8),
+            runSpacing: DS.gv(6),
+            children: [
+              _pill(OutingStrings.requestsCount(n), OutingLook.requestsFill, Ink3D.text(11, FontWeight.w600, OutingLook.requestsInk, letterSpacing: 0), key: requestsKey),
+              _going(),
+            ],
+          ),
+        ),
+      );
+
+  static Widget _pill(String text, Color fill, TextStyle style, {Key? key}) => Container(
+        key: key,
         padding: DS.sym(h: 11, v: 4),
         decoration: BoxDecoration(color: fill, borderRadius: DS.circular(14)),
         child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),

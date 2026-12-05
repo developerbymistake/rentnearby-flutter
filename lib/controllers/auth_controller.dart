@@ -469,6 +469,8 @@ class AuthController extends GetxController {
       unawaited(QuoteLocalWipe.run(previousUserId));
       unawaited(SocialSessionHooks.wipeOutings(previousUserId));
     }
+    // A fresh login starts on the default tab; set here so no tab listener runs during the logout.
+    if (previousUserId == null) tabIndex.value = AppTabs.home;
     user.value = userModel;
     _syncProfileFields(userModel);
     signupUsername.value = null;
@@ -547,6 +549,9 @@ class AuthController extends GetxController {
     } catch (_) {}
     try {
       await imageDisk.timeout(hubDisconnectTimeout);
+    } catch (_) {}
+    try {
+      TravellerSession.clearExplore();
     } catch (_) {}
     user.value = null;
     roleKey.value = UserRoleKeys.seeker;

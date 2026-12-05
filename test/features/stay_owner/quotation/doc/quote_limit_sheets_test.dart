@@ -31,7 +31,7 @@ void main() {
     test('plan plumbing: wire name, seeds, refusal type is a limit type', () {
       expect(PlanKey.quotationsPerMonth.wire, 'StayQuotationsPerMonth');
       expect(PlanKeys.fromWire('StayQuotationsPerMonth'), PlanKey.quotationsPerMonth);
-      expect(PlanKeys.freeSeed[PlanKey.quotationsPerMonth], 2);
+      expect(PlanKeys.freeSeed[PlanKey.quotationsPerMonth], 5);
       expect(PlanKeys.plusSeed[PlanKey.quotationsPerMonth], 30);
       expect(OwnerErrorTypes.limitTypes, contains('QuotationMonthLimit'));
     });

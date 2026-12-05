@@ -119,7 +119,7 @@ void main() {
     expect(find.text('Step 1 of 3'), findsOneWidget);
     expect(find.text('Pin Your Location'), findsOneWidget);
     expect(find.text('District & City'), findsOneWidget);
-    expect(find.text('Search city'), findsOneWidget);
+    expect(find.text('Search location'), findsOneWidget);
     expect(loc.resolves, 1);
     expect(find.text('Bageshwar'), findsOneWidget);
     expect(find.text('Kausani'), findsOneWidget);
@@ -152,26 +152,6 @@ void main() {
     await t.enterText(field, 'Main road');
     await t.pump();
     expect(_footer(t).onPrimary, isNotNull);
-    await _close(t);
-  });
-
-  testWidgets('city search over the map lists only ready cities and shows the pick', (t) async {
-    _setup();
-    await _openLocation(t);
-    await t.tap(find.text('Search city'));
-    await _settle(t);
-    expect(find.text('Find your city'), findsOneWidget);
-    expect(find.byKey(const ValueKey('stay_city_1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('stay_city_2')), findsOneWidget);
-    expect(find.byKey(const ValueKey('stay_city_3')), findsNothing);
-    await t.enterText(find.descendant(of: find.byType(SheetSearchField), matching: find.byType(TextField)), 'kaus');
-    await t.pump();
-    expect(find.byKey(const ValueKey('stay_city_2')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('stay_city_1')));
-    await _settle(t);
-    expect(find.text('Find your city'), findsNothing);
-    expect(find.text('Kausani'), findsNWidgets(2));
-    expect(find.text('District & City'), findsOneWidget);
     await _close(t);
   });
 
@@ -211,7 +191,7 @@ void main() {
     t.view.physicalSize = const Size(300, 1800);
     Get.to<void>(() => const StayBasicDetailsScreen(), arguments: {'section': 'location'});
     await _settle(t);
-    expect(find.text('Search city'), findsOneWidget);
+    expect(find.text('Search location'), findsOneWidget);
     expect(find.text('District & City'), findsOneWidget);
     expect(t.takeException(), isNull);
     await _close(t);

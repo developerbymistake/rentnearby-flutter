@@ -179,13 +179,15 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('E-S2: skeleton (3 boxes) under the real pill, first open only', (t) async {
+  testWidgets('E-S2: skeleton (the three rails) under the real pill, first open only', (t) async {
     _register();
     putExplore(loading: true);
     await _pump(t);
     expect(find.byKey(ExploreSearchPill.pillKey), findsOneWidget);
     expect(find.byKey(ExploreHomeBody.skeletonKey), findsOneWidget);
-    expect(find.descendant(of: find.byType(SeekerHomeSkeleton), matching: find.byType(SkeletonBox)), findsNWidgets(3));
+    for (final k in const [SeekerHomeSkeleton.peopleKey, SeekerHomeSkeleton.destinationsKey, SeekerHomeSkeleton.plansKey]) {
+      expect(find.byKey(k), findsOneWidget);
+    }
     expect(_pill(t).bottom, lessThanOrEqualTo(t.getRect(find.byType(SeekerHomeSkeleton)).top));
     await drain(t);
   });

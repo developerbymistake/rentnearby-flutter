@@ -19,8 +19,16 @@ class StayCitySearchStrings {
 }
 
 class StayCitySearchBar extends StatelessWidget {
-  const StayCitySearchBar({super.key, required this.onTap, this.label, this.onClear});
+  const StayCitySearchBar(
+      {super.key,
+      required this.onTap,
+      this.label,
+      this.onClear,
+      this.hint = StayCitySearchStrings.searchCity,
+      this.clearLabel = StayCitySearchStrings.clear});
 
+  final String hint;
+  final String clearLabel;
   final String? label;
   final VoidCallback onTap;
   final VoidCallback? onClear;
@@ -29,8 +37,8 @@ class StayCitySearchBar extends StatelessWidget {
   Widget build(BuildContext context) => PlaceSearchBarView(
         compact: true,
         label: label,
-        hint: StayCitySearchStrings.searchCity,
-        clearLabel: StayCitySearchStrings.clear,
+        hint: hint,
+        clearLabel: clearLabel,
         onTap: onTap,
         onClear: onClear,
       );

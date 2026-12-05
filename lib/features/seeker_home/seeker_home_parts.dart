@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../design/design.dart';
+import '../explore/home/plans_rail.dart';
+import '../explore/home/recommended_rail.dart';
 import '../owner_core/data/single_flight.dart';
+import '../people/widgets/person_portrait_card.dart';
+import '../trip/widgets/trip_city_tile.dart';
 import 'seeker_trip_card.dart';
 import 'strings/seeker_home_strings.dart';
 
-/// E-S2: three boxes (170 high, radius 22) under the pinned search pill, first open only.
+/// E-S2: the shape of the Explore rails (people, destinations, trending plans), first open without a saved copy only.
 class SeekerHomeSkeleton extends StatelessWidget {
   const SeekerHomeSkeleton({super.key});
 
-  static const int boxes = 3;
+  static const Key peopleKey = ValueKey('home_skeleton_people');
+  static const Key destinationsKey = ValueKey('home_skeleton_destinations');
+  static const Key plansKey = ValueKey('home_skeleton_plans');
 
   @override
   Widget build(BuildContext context) {
@@ -17,21 +23,43 @@ class SeekerHomeSkeleton extends StatelessWidget {
       label: SeekerHomeStrings.loading,
       liveRegion: true,
       child: ExcludeSemantics(
-        child: Padding(
-          padding: DS.gapInsets(l: 20, t: 12, r: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: LayoutBuilder(builder: (context, box) {
+          final person = box.maxWidth * RecommendedRail.widthRatio;
+          final city = box.maxWidth * TripCityTile.scenicWidthRatio;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < boxes; i++) ...[
-                if (i > 0) Gap.v(14),
-                SkeletonBox(height: DS.s(170), borderRadius: DS.circular(22), tone: SkeletonTone.sunrise),
-              ],
+              _section(peopleKey, 3, person, PersonPortraitCard.heightOf(context, person), 13, 22),
+              _section(destinationsKey, 3, city, TripCityTile.scenicHeightOf(context, city), 12, 26),
+              _section(plansKey, 2, box.maxWidth * PlansRail.widthRatio, box.maxWidth * 232 / 378, 12, 28),
             ],
-          ),
-        ),
+          );
+        }),
       ),
     );
   }
+
+  static Widget _section(Key key, int count, double width, double height, double gap, double radius) => Column(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(DS.s(18), DS.gv(28), DS.s(18), DS.gv(10)),
+            child: SkeletonBox(width: DS.s(180), height: DS.s(18)),
+          ),
+          SizedBox(
+            height: height,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: DS.insets(l: 18),
+              itemCount: count,
+              separatorBuilder: (_, _) => SizedBox(width: DS.gh(gap)),
+              itemBuilder: (_, _) => SkeletonBox(width: width, height: height, borderRadius: DS.circular(radius)),
+            ),
+          ),
+        ],
+      );
 }
 
 class SeekerRailsErrorCard extends StatelessWidget {

@@ -12,6 +12,7 @@ class CreateOutingBody {
     required this.visibility,
     required int this.cityKey,
     required OutingWhen this.when,
+    this.spotId,
   })  : kind = OutingKind.plan,
         eventAt = null,
         devicePoint = null;
@@ -27,7 +28,8 @@ class CreateOutingBody {
     required int this.cityKey,
     required GeoPoint this.devicePoint,
   })  : kind = OutingKind.event,
-        when = null;
+        when = null,
+        spotId = null;
 
   final String clientTripId;
   final OutingKind kind;
@@ -37,6 +39,7 @@ class CreateOutingBody {
   final JoinGender joinGender;
   final OutingVisibility visibility;
   final int? cityKey;
+  final String? spotId;
   final OutingWhen? when;
   final DateTime? eventAt;
   final GeoPoint? devicePoint;
@@ -49,7 +52,7 @@ class CreateOutingBody {
         'seats': seats,
         'joinGender': joinGender.wire,
         'visibility': visibility.wire,
-        if (kind == OutingKind.plan) ...{'cityKey': cityKey, 'when': when!.toJson()},
+        if (kind == OutingKind.plan) ...{'cityKey': cityKey, if (spotId != null) 'spotId': spotId, 'when': when!.toJson()},
         if (kind == OutingKind.event) ...{
           'eventAt': OutingTime.withOffset(eventAt!),
           'cityKey': cityKey,

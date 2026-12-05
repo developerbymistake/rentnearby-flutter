@@ -12,7 +12,9 @@ import '../features/taxi/requests/controllers/driver_rating_controller.dart';
 import '../features/taxi/requests/controllers/driver_ready_controller.dart';
 import '../features/taxi/requests/controllers/driver_requests_controller.dart';
 import '../features/outings/controllers/my_outings_controller.dart';
+import '../features/outings/models/outing_models.dart';
 import '../features/outings/outing_route_names.dart';
+import '../features/social/shared/social_live.dart';
 import '../features/trip/controllers/trip_taxi_request_controller.dart';
 import '../features/trip/enquiries/my_enquiries_controller.dart';
 import '../features/trip/enquiries/my_enquiry_count_controller.dart';
@@ -60,6 +62,7 @@ class TripPushSync {
   // Hub and FCM both deliver the same event in foreground; one refresh covers both.
   static void onPush(String? type, String? pushRoute, [Map<String, dynamic>? args]) {
     BuddyPushSync.onPush(type, pushRoute, args);
+    _socialHints(NotificationTypeKeys.toWire(type), args);
     NextUpController.onPushIfRegistered();
     final actionRoute = AppRoutes.liveTarget(pushRoute)?.route;
     final driver = _markDriver(type, actionRoute);
@@ -71,6 +74,18 @@ class TripPushSync {
     }
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 600), _run);
+  }
+
+  static void _socialHints(String? type, Map<String, dynamic>? args) {
+    if (type != NotificationTypeKeys.friendRequestsWaitingWire && type != NotificationTypeKeys.joinSeatsFullWire) return;
+    if (!TravellerGate.allowed) return;
+    if (type == NotificationTypeKeys.friendRequestsWaitingWire) {
+      SocialLive.onPlanChanged(const PlanChanged(scope: PlanScopes.friendRequests));
+      return;
+    }
+    final id = args?['tripId'];
+    if (id is String && id.isNotEmpty) SocialLive.onPlanChanged(PlanChanged(tripId: id, scope: PlanScopes.requests));
+    SocialLive.onPlanChanged(const PlanChanged(scope: PlanScopes.limits));
   }
 
   static void refreshNow(String route, {String? enquiryId}) {

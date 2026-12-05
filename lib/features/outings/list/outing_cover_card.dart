@@ -29,6 +29,8 @@ abstract final class OutingCardCover {
   }
 
   static String? photoOf(Outing o) {
+    final spot = o.spotPhotoUrl;
+    if (spot != null) return spot;
     final city = (TripCityCatalog.to..warmFromDisk()).byKey(o.city.key);
     final url = city?.coverUrl?.isNotEmpty == true ? city!.coverUrl : city?.imageUrl;
     return url == null || url.isEmpty ? null : url;

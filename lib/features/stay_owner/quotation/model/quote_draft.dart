@@ -84,6 +84,7 @@ class QuoteReservation {
     required this.freeUntil,
     required this.freeLeft,
     required this.businessName,
+    this.fingerprint,
     this.fileUri,
     this.fileName,
     this.pages,
@@ -96,12 +97,11 @@ class QuoteReservation {
   final DateTime freeUntil;
   final int freeLeft;
   final String businessName;
+  final String? fingerprint;
   final String? fileUri;
   final String? fileName;
   final int? pages;
   final DateTime? savedAt;
-
-  bool freeAt(DateTime now) => freeUntil.isAfter(now) && freeLeft > 0;
 
   QuoteReservation withFile({required String uri, required String name, required int pages, required DateTime at}) => QuoteReservation(
         number: number,
@@ -110,14 +110,21 @@ class QuoteReservation {
         freeUntil: freeUntil,
         freeLeft: freeLeft,
         businessName: businessName,
+        fingerprint: fingerprint,
         fileUri: uri,
         fileName: name,
         pages: pages,
         savedAt: at,
       );
 
-  QuoteReservation withoutFile() =>
-      QuoteReservation(number: number, display: display, issuedAt: issuedAt, freeUntil: freeUntil, freeLeft: freeLeft, businessName: businessName);
+  QuoteReservation withoutFile() => QuoteReservation(
+      number: number,
+      display: display,
+      issuedAt: issuedAt,
+      freeUntil: freeUntil,
+      freeLeft: freeLeft,
+      businessName: businessName,
+      fingerprint: fingerprint);
 
   Map<String, dynamic> toJson() => {
         'number': number,
@@ -126,6 +133,7 @@ class QuoteReservation {
         'freeUntil': _day(freeUntil),
         'freeLeft': freeLeft,
         'businessName': businessName,
+        'fingerprint': fingerprint,
         'fileUri': fileUri,
         'fileName': fileName,
         'pages': pages,
@@ -139,6 +147,7 @@ class QuoteReservation {
         freeUntil: _date(j['freeUntil']) ?? DateTime(2000),
         freeLeft: _int(j['freeLeft']),
         businessName: _str(j['businessName']),
+        fingerprint: j['fingerprint'] as String?,
         fileUri: j['fileUri'] as String?,
         fileName: j['fileName'] as String?,
         pages: (j['pages'] as num?)?.toInt(),

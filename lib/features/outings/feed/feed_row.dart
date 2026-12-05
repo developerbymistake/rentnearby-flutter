@@ -38,7 +38,7 @@ class FeedRow extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: DS.circular(18),
-                  child: SizedBox(width: DS.s(thumb), child: OutingCover(kind: o.kind, height: DS.s(thumb), cityKey: o.city.key)),
+                  child: SizedBox(width: DS.s(thumb), child: OutingCover(kind: o.kind, height: DS.s(thumb), cityKey: o.city.key, photoUrl: o.spotPhotoUrl)),
                 ),
                 Gap.h(12),
                 Expanded(

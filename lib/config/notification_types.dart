@@ -93,6 +93,11 @@ class NotificationTypeKeys {
 
   static bool isRingsMissed(String? type) => type == taxiRingsMissed || type == taxiRingsMissedWire;
 
+  static const String friendRequestsWaiting = 'FriendRequestsWaiting';
+  static const String friendRequestsWaitingWire = 'friend_requests_waiting';
+  static const String joinSeatsFull = 'JoinSeatsFull';
+  static const String joinSeatsFullWire = 'join_seats_full';
+
   static const String stayEnquiryRingWire = 'stay_enquiry_ring';
   static const String stayEnquiryRingMissed = 'StayEnquiryRingMissed';
   static const String stayEnquiryRingMissedWire = 'stay_enquiry_ring_missed';

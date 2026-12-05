@@ -224,6 +224,21 @@ class PersonLite {
   }
 }
 
+class OutingSpot {
+  const OutingSpot({required this.spotId, required this.name});
+
+  final String spotId;
+  final String name;
+
+  static OutingSpot? fromJson(Object? raw) {
+    final j = BuddyJson.mapOrNull(raw);
+    if (j == null) return null;
+    final id = BuddyJson.str(j['spotId']);
+    final name = BuddyJson.str(j['name']).trim();
+    return id.isEmpty || name.isEmpty ? null : OutingSpot(spotId: id, name: name);
+  }
+}
+
 /// `OutingCardDto`: one plan or event in a list (feed, My Trips, invites).
 class Outing {
   const Outing({
@@ -246,6 +261,8 @@ class Outing {
     this.readOnly,
     this.createdAt,
     this.coverUrl,
+    this.spot,
+    this.waitingRequests,
   });
 
   final String tripId;
@@ -273,6 +290,14 @@ class Outing {
 
   /// One cover photo of the card (feed answers only); null = the app's own art.
   final String? coverUrl;
+  final OutingSpot? spot;
+
+  final int? waitingRequests;
+
+  String get cityLine => spot == null ? city.name : '${spot!.name}, ${city.name}';
+
+  // Only a spot plan takes the server cover; a city plan keeps the city photo of the phone.
+  String? get spotPhotoUrl => spot == null ? null : coverUrl;
 
   bool get isEvent => kind == OutingKind.event;
   bool get isOwner => myState == OutingMyState.owner;
@@ -300,6 +325,8 @@ class Outing {
         readOnly: j['readOnly'] is bool ? j['readOnly'] as bool : null,
         createdAt: BuddyJson.time(j['createdAt']),
         coverUrl: BuddyJson.photo(j['coverUrl']),
+        spot: ItemKind.parse(j['kind']) == ItemKind.plan ? OutingSpot.fromJson(j['spot']) : null,
+        waitingRequests: BuddyJson.intOrNull(j['waitingRequests']),
       );
 }
 

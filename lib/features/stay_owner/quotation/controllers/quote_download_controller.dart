@@ -10,6 +10,7 @@ import '../data/quote_models.dart';
 import '../model/quote_doc.dart';
 import '../model/quote_draft.dart';
 import '../model/quote_file_name.dart';
+import '../model/quote_fingerprint.dart';
 import '../model/quote_source.dart';
 import '../pdf/quote_engine.dart';
 import '../pdf/quote_log.dart';
@@ -136,15 +137,15 @@ class QuoteDownloadController extends GetxController {
     final layoutError = await _layout(template);
     if (layoutError != null) return layoutError;
 
-    final saved = form.draft.value.reservationFor(kind);
-    final inWindow = saved != null && saved.freeAt(_now());
+    final fingerprint = QuoteFingerprint.of(form.draft.value);
+    final unchanged = form.draft.value.reservationFor(kind)?.fingerprint == fingerprint;
     final usage = source.usage;
     // The cached hub may predate a plan change (Plus bought, Plus lapsed): only a hub that agrees with /plans/me may refuse locally.
-    if (!inWindow && usage != null && usage.full && usage.limit == source.planLimit) {
+    if (!unchanged && usage != null && usage.full && usage.limit == source.planLimit) {
       return QuoteDownloadLimit(used: usage.used, limit: usage.limit, canUpgrade: usage.canUpgrade, resetsAt: usage.resetsAt);
     }
 
-    final outcome = await source.reserve(form.draft.value.documentId, kind);
+    final outcome = await source.reserve(form.draft.value.documentId, kind, fingerprint);
     final QuoteReserveResult r;
     switch (outcome) {
       case QuoteReserved(:final result):
@@ -166,13 +167,14 @@ class QuoteDownloadController extends GetxController {
       freeUntil: r.freeUntil ?? now,
       freeLeft: r.freeLeft,
       businessName: r.businessName,
+      fingerprint: fingerprint,
       fileUri: previous?.fileUri,
       fileName: previous?.fileName,
       pages: previous?.pages,
       savedAt: previous?.savedAt,
     );
     form.applyReservation(kind, reservation);
-    // From here one quotation may be counted: every failure ends in a message, and the reservation stays on the draft so the retry is free (24 h server window of this document).
+    // From here one quotation may be counted: every failure ends in a message, and the reservation stays on the draft so the retry of the same content is free.
     try {
       return await _afterReserve(r, reservation, previous, template, kind);
     } catch (e) {

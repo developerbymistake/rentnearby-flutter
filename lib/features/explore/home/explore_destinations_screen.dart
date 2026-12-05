@@ -14,11 +14,12 @@ import '../../trip/data/trip_city_catalog.dart';
 import '../../trip/models/trip_city_model.dart';
 import '../../trip/widgets/hub/hub_tokens.dart';
 import '../../trip/widgets/trip_city_tile.dart';
+import '../../trip/widgets/trip_popular_rail.dart';
 import '../explore_nav.dart';
 import 'destinations_store.dart';
 import 'explore_strings.dart';
 
-/// E-D1 Popular Destinations: search and a 2-column grid of the Home destination cards; with no active plans, the catalog's
+/// E-D1 Popular Destinations: search and a 2-column grid of the Home destination cards; with an empty answer, the catalog's
 /// popular cities. The grid pages while it scrolls; the search looks in the whole catalog.
 class ExploreDestinationsScreen extends StatefulWidget {
   const ExploreDestinationsScreen({super.key, this.store});
@@ -143,12 +144,18 @@ class _ExploreDestinationsScreenState extends State<ExploreDestinationsScreen> {
   Widget _body(double width) {
     final active = _s.items.toList();
     final st = _s.state.value;
-    final plans = <int, int>{for (final d in active) d.toTileCity().cityKey: d.activePlans};
-    final items = <({TripCityModel city, int? activePlans})>[
+    final listed = {for (final d in active) d.cityKey: d};
+    PopularRailCity found(TripCityModel c) {
+      final d = listed[c.cityKey];
+      if (d == null) return (city: c, activePlans: null);
+      return d.activePlans > 0 ? (city: c, activePlans: d.activePlans) : DestinationsStore.tileOf(d);
+    }
+
+    final items = <PopularRailCity>[
       if (_q.isNotEmpty)
-        for (final c in TripCityCatalog.to.search(_q).take(TripCityCatalog.searchCap)) (city: c, activePlans: plans[c.cityKey])
+        for (final c in TripCityCatalog.to.search(_q).take(TripCityCatalog.searchCap)) found(c)
       else ...[
-        for (final d in active) (city: d.toTileCity(), activePlans: d.activePlans),
+        for (final d in active) DestinationsStore.tileOf(d),
         if (active.isEmpty && st == FeedLoad.ready)
           for (final c in _popular) (city: c, activePlans: null),
       ],

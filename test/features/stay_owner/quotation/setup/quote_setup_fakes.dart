@@ -115,7 +115,7 @@ class FakeQuoteApi implements QuoteApi {
   }
 
   @override
-  Future<OwnerResult<QuoteReserveResult>> reserve({required String documentId, required QuoteKind kind}) async {
+  Future<OwnerResult<QuoteReserveResult>> reserve({required String documentId, required QuoteKind kind, required String fingerprint}) async {
     calls.add('reserve');
     final r = reserveResult;
     if (r == null) throw UnimplementedError();

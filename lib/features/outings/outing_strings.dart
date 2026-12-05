@@ -32,8 +32,9 @@ abstract final class OutingStrings {
   static const String next = 'Continue';
   static String createCta(OutingKind k) => k == OutingKind.event ? 'Create event' : 'Create plan';
   static const String whereTitle = 'Where to next?';
-  static const String whereSub = 'Pick one city. Add more places later.';
+  static const String whereSub = 'Pick a city or a place.';
   static const String searchCity = 'Search a city';
+  static const String searchCityOrPlace = 'Search a city or place';
   static const String popular = 'Popular';
   static const String eventWhereTitle = 'Where is it happening?';
   static String eventWhereSub(String district) => 'Pick a city in $district district';

@@ -263,6 +263,7 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
               DetailInfoCard(tone: _kTone, rows: [
                 if (s.stayTypeName != null && s.stayTypeName!.isNotEmpty) DetailInfo(ListingArt.hotel, 'Stay type', s.stayTypeName!),
                 DetailInfo(ListingArt.roundPushpin, 'Location', s.locality.isEmpty ? '-' : s.locality),
+                if (s.landmark?.trim().isNotEmpty ?? false) DetailInfo(ListingArt.worldMap, StayDetailStrings.landmark, s.landmark!.trim()),
               ]),
             ])),
             if (s.taxiTarget case final to?)

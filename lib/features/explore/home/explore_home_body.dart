@@ -17,6 +17,7 @@ import '../models/explore_models.dart';
 import '../next_up/next_up_controller.dart';
 import '../next_up/next_up_rail.dart';
 import '../widgets/rail_chevron.dart';
+import 'destinations_store.dart';
 import 'explore_home_controller.dart';
 import 'explore_strings.dart';
 import 'latest_events_rail.dart';
@@ -146,7 +147,7 @@ class _DestinationsRail extends StatelessWidget {
         revision: revision,
         scenic: true,
         title: ExploreStrings.destinationsTitle,
-        cities: destinations.isEmpty ? null : [for (final d in destinations) (city: d.toTileCity(), activePlans: d.activePlans)],
+        cities: destinations.isEmpty ? null : [for (final d in destinations) DestinationsStore.tileOf(d)],
         onTileTap: (c) => ExploreNav.openCityPlans(cityKey: c.cityKey, cityName: c.name),
         trailing: RailChevron(title: ExploreStrings.destinationsTitle, onTap: () => ExploreNav.openDestinations()),
       );

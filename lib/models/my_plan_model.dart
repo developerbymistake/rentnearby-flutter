@@ -40,7 +40,7 @@ class PlanLimitsModel {
     this.monthSummary = false,
     this.reminders = false,
     this.specialPrices = 1,
-    this.quotationsPerMonth = 2,
+    this.quotationsPerMonth = 5,
     this.quotationsUsed = 0,
     this.quotationsResetsAt,
   });
@@ -65,7 +65,7 @@ class PlanLimitsModel {
         monthSummary: _switch(j['monthSummary']),
         reminders: _switch(j['reminders']),
         specialPrices: BuddyJson.integer(j['specialPrices'], 1),
-        quotationsPerMonth: BuddyJson.integer(j['quotationsPerMonth'], 2),
+        quotationsPerMonth: BuddyJson.integer(j['quotationsPerMonth'], 5),
         quotationsUsed: BuddyJson.integer(j['quotationsUsed']),
         quotationsResetsAt: BuddyJson.time(j['quotationsResetsAt']),
       );

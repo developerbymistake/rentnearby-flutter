@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/events/event_location_gate.dart';
+import 'package:bakhli/features/explore/search/place_index_store.dart';
 import 'package:bakhli/features/outings/controllers/outing_create_controller.dart';
 import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/outings/data/outing_draft_store.dart';
@@ -53,7 +56,16 @@ const haldwani = TripCityModel(
   status: TripCityStatus.notReady,
 );
 
-void seedCatalog() => TripCityCatalog.to.seedForTest(const [nainital, jaipur, manali, chopta]);
+void seedCatalog() {
+  TripCityCatalog.to.seedForTest(const [nainital, jaipur, manali, chopta]);
+  PlaceIndexStore.instance = spotIndex();
+}
+
+/// A place index with no network and no disk: rows `[name, cityKey, category, spotId?]`.
+PlaceIndexStore spotIndex([List<List<Object?>> spots = const []]) => PlaceIndexStore(
+      box: MemoryOutingBox(),
+      fetch: (_) async => PlaceIndexAnswer(status: 200, bytes: utf8.encode(jsonEncode({'version': 'v1', 'spots': spots})), etag: '"v1"'),
+    );
 
 /// Wednesday 2 Dec 2026, 10:00 IST.
 final DateTime fixedNow = DateTime.utc(2026, 12, 2, 4, 30);

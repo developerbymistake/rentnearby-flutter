@@ -6,17 +6,19 @@ import '../../list/outing_format.dart';
 import '../../models/outing_models.dart';
 import '../../outing_look.dart';
 import '../../outing_strings.dart';
+import '../outing_page_strings.dart';
 import 'outing_cover.dart';
 import 'outing_section_card.dart';
 
 /// "Going with" / "Going" (mock 10b, E11): avatars, "3 going · 4 seats left", Invite pill for the owner, and for a plan
 /// the red requests row inside the card (an event shows it under the card, see [RequestsRow]).
 class GoingWithCard extends StatelessWidget {
-  const GoingWithCard({super.key, required this.page, this.onInvite, this.onRequests, this.onMembers});
+  const GoingWithCard({super.key, required this.page, this.onInvite, this.onRequests, this.onMembers, this.requestsAnchor});
 
   final OutingPage page;
   final VoidCallback? onInvite;
   final VoidCallback? onRequests;
+  final Key? requestsAnchor;
 
   /// Opens "Who's going"; null for a viewer the server gives no member list.
   final VoidCallback? onMembers;
@@ -65,24 +67,26 @@ class GoingWithCard extends StatelessWidget {
               exclude: true,
               child: ConstrainedBox(constraints: BoxConstraints(minHeight: DS.s(44)), child: row),
             ),
-          if (onRequests != null && !o.isEvent) ...[Gap.v(12), RequestsRow(count: page.waitingRequests, onTap: onRequests!)],
+          if (onRequests != null && !o.isEvent) ...[Gap.v(12), KeyedSubtree(key: requestsAnchor, child: RequestsRow(count: page.waitingRequests, onTap: onRequests!))],
         ],
       ),
     );
   }
 }
 
-/// Red requests row (mock `.rqrow`): only for the owner and only while requests wait.
+/// Requests row of the owner: red while requests wait (mock `.rqrow`), a quiet line at 0. [standalone] = outside a card.
 class RequestsRow extends StatelessWidget {
-  const RequestsRow({super.key, required this.count, required this.onTap});
+  const RequestsRow({super.key, required this.count, required this.onTap, this.standalone = false});
 
   final int count;
   final VoidCallback onTap;
+  final bool standalone;
 
   static const Key rowKey = ValueKey('outing_requests_row');
 
   @override
   Widget build(BuildContext context) {
+    if (count <= 0) return _none();
     final ink = OutingLook.requestsInk;
     final label = OutingStrings.requestsCount(count);
     return Semantics(
@@ -109,4 +113,25 @@ class RequestsRow extends StatelessWidget {
       ),
     );
   }
+
+  Widget _none() => Semantics(
+        key: rowKey,
+        button: true,
+        label: OutingPageStrings.noRequestsYet,
+        excludeSemantics: true,
+        child: Tap3D(
+          onTap: onTap,
+          child: Container(
+            constraints: BoxConstraints(minHeight: DS.s(44)),
+            alignment: Alignment.centerLeft,
+            padding: DS.sym(h: 14, v: 11),
+            decoration: BoxDecoration(
+              color: standalone ? Colors.white : Form3D.fillOff,
+              borderRadius: DS.circular(14),
+              boxShadow: standalone ? OutingLook.sectionShadow : null,
+            ),
+            child: Text(OutingPageStrings.noRequestsYet, style: Ink3D.text(14, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+          ),
+        ),
+      );
 }

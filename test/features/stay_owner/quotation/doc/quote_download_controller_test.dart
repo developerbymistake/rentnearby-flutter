@@ -5,6 +5,7 @@ import 'package:bakhli/features/stay_owner/quotation/controllers/quote_download_
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_form_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/data/quote_models.dart';
 import 'package:bakhli/features/stay_owner/quotation/model/quote_draft.dart';
+import 'package:bakhli/features/stay_owner/quotation/model/quote_fingerprint.dart';
 import 'package:bakhli/features/stay_owner/quotation/model/quote_source.dart';
 import 'package:bakhli/features/stay_owner/quotation/pdf/quote_engine.dart';
 import 'package:bakhli/features/stay_owner/strings/stay_quote_strings.dart';
@@ -137,15 +138,39 @@ void main() {
     expect(source.reserves, isEmpty);
   });
 
-  test('Q14 G1: used = limit but the document was reserved 1 h ago -> no sheet, reserve is called', () async {
+  test('Q14 G1: used = limit but this content was already downloaded -> no sheet, reserve is called', () async {
     final reserved = sampleDraft().withReservation(
       QuoteKind.quotation,
-      QuoteReservation(number: 42, display: 'Q-0042', issuedAt: now.subtract(const Duration(hours: 1)), freeUntil: now.add(const Duration(hours: 23)), freeLeft: 4, businessName: 'B'),
+      QuoteReservation(number: 42, display: 'Q-0042', issuedAt: now, freeUntil: now, freeLeft: 0, businessName: 'B', fingerprint: QuoteFingerprint.of(sampleDraft())),
     );
     final dl = make(draft: reserved, usage: const QuoteUsage(used: 2, limit: 2, canUpgrade: true));
     source.outcomes.add(QuoteReserved(FakeSource.ok(counted: false, used: 2)));
     expect(await dl.download(), isA<QuoteDownloadSaved>());
     expect(source.reserves.length, 1);
+  });
+
+  test('used = limit and the content changed since the download -> the sheet, nothing is sent', () async {
+    final reserved = sampleDraft().withReservation(
+      QuoteKind.quotation,
+      QuoteReservation(number: 42, display: 'Q-0042', issuedAt: now, freeUntil: now.add(const Duration(hours: 23)), freeLeft: 4, businessName: 'B', fingerprint: QuoteFingerprint.of(sampleDraft())),
+    );
+    final dl = make(draft: reserved.copyWith(discount: 100), usage: const QuoteUsage(used: 2, limit: 2, canUpgrade: true));
+    expect(await dl.download(), isA<QuoteDownloadLimit>());
+    expect(source.reserves, isEmpty);
+  });
+
+  test('the fingerprint of the printed content is sent and kept: same on a re-download, new after an edit', () async {
+    final dl = make();
+    await dl.download();
+    expect(form.draft.value.reservationFor(QuoteKind.quotation)!.fingerprint, source.fingerprints.single);
+    expect(source.fingerprints.single, matches(RegExp(r'^[0-9a-f]{64}$')));
+    source.outcomes.add(QuoteReserved(FakeSource.ok(counted: false)));
+    await dl.download();
+    expect(source.fingerprints[1], source.fingerprints[0]);
+    form.draft.value = form.draft.value.copyWith(discount: 100);
+    await dl.download();
+    expect(source.fingerprints[2], isNot(source.fingerprints[0]));
+    expect((await form.store.load(form.draft.value.documentId))!.reservation!.fingerprint, source.fingerprints[2]);
   });
 
   test('freeUntil in the future never skips the server call', () async {

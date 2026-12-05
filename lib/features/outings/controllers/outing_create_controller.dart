@@ -339,10 +339,15 @@ class OutingCreateController extends GetxController {
   void pickCity(TripCityModel c) {
     if (!c.isReady) return;
     final d = draft.value;
-    _set(d.copyWith(city: OutingCity(key: c.cityKey, name: c.name, state: c.stateName)));
+    _set(d.copyWith(city: OutingCity(key: c.cityKey, name: c.name, state: c.stateName), clearSpot: true));
   }
 
-  bool isPickedCity(TripCityModel c) => draft.value.city?.key == c.cityKey;
+  void pickSpot(TripCityModel c, OutingSpot spot) {
+    if (!c.isReady) return;
+    _set(draft.value.copyWith(city: OutingCity(key: c.cityKey, name: c.name, state: c.stateName), spot: spot));
+  }
+
+  bool isPickedCity(TripCityModel c) => draft.value.spot == null && draft.value.city?.key == c.cityKey;
 
   // Step 1 (event): the city is the venue; a city without spots counts too.
 
@@ -480,7 +485,7 @@ class OutingCreateController extends GetxController {
       final c = d.city;
       if (when == null || c == null) return null;
       return CreateOutingBody.plan(
-          clientTripId: d.clientTripId, title: title, about: about, seats: d.seats, joinGender: d.joinGender, visibility: v, cityKey: c.key, when: when);
+          clientTripId: d.clientTripId, title: title, about: about, seats: d.seats, joinGender: d.joinGender, visibility: v, cityKey: c.key, spotId: d.spot?.spotId, when: when);
     }
     final day = d.eventDate;
     final m = d.eventMinutes;
@@ -544,6 +549,7 @@ class OutingCreateController extends GetxController {
     'joinGender': OutingStepId.who,
     'visibility': OutingStepId.visibility,
     'cityKey': OutingStepId.city,
+    'spotId': OutingStepId.city,
     'when': OutingStepId.when,
     'eventAt': OutingStepId.dateTime,
     'devicePoint': OutingStepId.place,
@@ -562,6 +568,7 @@ class OutingCreateController extends GetxController {
         // An event has no city step: its city is picked on the place step.
         final id = isEvent && _fields[field] == OutingStepId.city ? OutingStepId.place : _fields[field];
         if (id != null && steps.contains(id)) {
+          if (field == 'spotId') _set(draft.value.copyWith(clearCity: true));
           goTo(id);
           if (type == OutingErrorTypes.textNotAllowed || type == OutingErrorTypes.textTooLong) {
             fieldErrorLine = type == OutingErrorTypes.textTooLong ? ErrorMessages.textTooLong : OutingStrings.textNotAllowed;

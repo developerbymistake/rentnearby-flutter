@@ -61,7 +61,7 @@ class OutingFactsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = page.card;
     final when = OutingFormat.when(o.when);
-    final place = o.isEvent ? (page.place?.name ?? o.placeName ?? o.city.name) : o.city.name;
+    final place = o.isEvent ? (page.place?.name ?? o.placeName ?? o.city.name) : o.cityLine;
     final point = page.point;
     final seats = OutingStrings.seatsLeft(o.kind, o.seatsLeft < 0 ? 0 : o.seatsLeft);
     final who = OutingStrings.whoLine(o.joinGender);

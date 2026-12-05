@@ -13,11 +13,12 @@ import '../../outings/data/outing_paths.dart';
 
 /// One place (spot) name of the index; [folded] is made once, for matching on the phone.
 class PlaceName {
-  PlaceName({required this.name, required this.cityKey, this.category = ''}) : folded = SearchFold.fold(name);
+  PlaceName({required this.name, required this.cityKey, this.category = '', this.spotId}) : folded = SearchFold.fold(name);
 
   final String name;
   final int cityKey;
   final String category;
+  final String? spotId;
   final String folded;
 }
 
@@ -36,7 +37,7 @@ enum PlaceIndexState { idle, loading, ready, failed }
 
 typedef PlaceIndexBody = ({String text, List<PlaceName> places});
 
-/// `{version, spots: [[name, cityKey, category]]}`, bare or inside the `data` envelope, plain or still gzipped.
+/// `{version, spots: [[name, cityKey, category, spotId?]]}`, bare or inside the `data` envelope, plain or still gzipped.
 /// Null = not an index.
 PlaceIndexBody? decodePlaceIndex(List<int> bytes) {
   try {
@@ -53,7 +54,8 @@ PlaceIndexBody? decodePlaceIndex(List<int> bytes) {
       final key = row[1];
       if (name is! String || name.trim().isEmpty || key is! num || key <= 0) continue;
       final category = row.length > 2 && row[2] is String ? row[2] as String : '';
-      places.add(PlaceName(name: name.trim(), cityKey: key.toInt(), category: category));
+      final spotId = row.length > 3 && row[3] is String && (row[3] as String).isNotEmpty ? row[3] as String : null;
+      places.add(PlaceName(name: name.trim(), cityKey: key.toInt(), category: category, spotId: spotId));
     }
     return (text: text, places: places);
   } catch (_) {

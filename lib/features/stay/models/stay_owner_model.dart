@@ -231,6 +231,7 @@ class StayOwnerModel {
   final double? latitude;
   final double? longitude;
   final String? address;
+  final String? landmark;
   final String? districtId;
   final String? districtName;
   final String? cityId;
@@ -280,6 +281,7 @@ class StayOwnerModel {
     this.latitude,
     this.longitude,
     this.address,
+    this.landmark,
     this.districtId,
     this.districtName,
     this.cityId,
@@ -356,6 +358,7 @@ class StayOwnerModel {
       latitude: OwnerJson.doubleOrNull(json['latitude']),
       longitude: OwnerJson.doubleOrNull(json['longitude']),
       address: OwnerJson.strOrNull(json['address']),
+      landmark: OwnerJson.strOrNull(json['landmark']),
       districtId: OwnerJson.strOrNull(json['districtId']),
       districtName: OwnerJson.strOrNull(json['districtName']),
       cityId: OwnerJson.strOrNull(json['cityId']),

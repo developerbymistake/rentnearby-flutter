@@ -7,6 +7,7 @@ import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../owner_core/data/single_flight.dart';
 import '../../outings/data/outing_errors.dart';
+import '../../outings/data/outing_paths.dart';
 import '../../outings/data/outing_repository.dart';
 import '../../outings/models/outing_models.dart';
 import '../../social/shared/social_me_controller.dart';
@@ -21,7 +22,11 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
 
   static ExploreHomeController? get maybe => Get.isRegistered<ExploreHomeController>() ? Get.find<ExploreHomeController>() : null;
 
-  static ExploreHomeController get to => maybe ?? Get.put(ExploreHomeController());
+  static ExploreHomeController get to => maybe ?? Get.put(ExploreHomeController(), permanent: true);
+
+  static const Duration deadline = Duration(seconds: 20);
+
+  static const String snapshotName = 'explore';
 
   static const Duration minGap = Duration(seconds: 30);
 
@@ -47,6 +52,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   SingleFlight<void> _flight = SingleFlight<void>();
   final _latest = LatestOnly();
   final _workers = <Worker>[];
+  final _pending = <Timer>{};
   DateTime? _lastLoad;
   DateTime? _changedAt;
   String? _shownSig;
@@ -65,7 +71,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _repo.changes.addListener(_onChange);
     // The trip card above the rails lives and dies with Explore; it asks nothing until Explore is built.
-    if (NextUpController.maybe == null) Get.put(NextUpController(repository: _repo, userIdOf: userIdOf));
+    if (NextUpController.maybe == null) Get.put(NextUpController(repository: _repo, userIdOf: userIdOf), permanent: true);
     _loadedFor = _userId;
     if (Get.isRegistered<AuthController>()) {
       final auth = Get.find<AuthController>();
@@ -87,6 +93,9 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
       w.dispose();
     }
     _latest.cancel();
+    for (final t in _pending) {
+      t.cancel();
+    }
     if (NextUpController.maybe != null) Get.delete<NextUpController>(force: true);
     super.onClose();
   }
@@ -134,20 +143,50 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
   /// Pull-to-refresh: the explore answer and the quiet social refresh (counts of the header).
   Future<void> reload() => Future.wait<void>([load(force: true), ?SocialMeController.maybe?.refreshQuiet()]);
 
-  Future<void> _load(bool force) async {
+  // Ends at the answer or at [deadline]; after the deadline the next load asks anew and a late answer still fills an empty Home.
+  Future<void> _load(bool force) {
     final ticket = _latest.next();
-    if (home.value == null) firstLoading.value = true;
+    if (home.value == null) {
+      failed.value = false;
+      offline.value = false;
+      firstLoading.value = true;
+      unawaited(_showSaved());
+    }
+    final done = Completer<void>();
+    final timer = Timer(deadline, () {
+      if (!isClosed && _latest.isLatest(ticket)) {
+        _repo.abandonRead(OutingPaths.explore);
+        if (home.value == null) failed.value = true;
+        firstLoading.value = false;
+      }
+      done.complete();
+    });
+    _pending.add(timer);
+    unawaited(_ask(ticket, force).whenComplete(() {
+      timer.cancel();
+      _pending.remove(timer);
+      if (!done.isCompleted) done.complete();
+    }));
+    return done.future;
+  }
+
+  Future<void> _ask(int ticket, bool force) async {
+    final user = _userId;
     final asked = _clock();
     final OutingResult<ExploreHome> r;
     try {
       r = await _repo.exploreHome(force: force || _changedAt != null);
     } catch (_) {
-      if (isClosed || !_latest.isLatest(ticket)) return;
+      if (isClosed || user != _userId || !_latest.isLatest(ticket)) return;
       if (home.value == null) failed.value = true;
       firstLoading.value = false;
       return;
     }
-    if (isClosed || !_latest.isLatest(ticket)) return;
+    if (isClosed || user != _userId) return;
+    if (!_latest.isLatest(ticket)) {
+      if (home.value == null && r is OutingOk<ExploreHome>) _show(r.value);
+      return;
+    }
     switch (r) {
       case OutingOk<ExploreHome>(:final value):
         final changed = _changedAt;
@@ -155,13 +194,8 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
           _changedAt = null;
           _lastLoad = _clock();
         }
-        failed.value = false;
-        offline.value = false;
-        final sig = signatureOf(value);
-        if (sig != _shownSig || home.value == null) {
-          _shownSig = sig;
-          home.value = value;
-        }
+        _show(value);
+        _save();
       case OutingErr<ExploreHome>(:final failure):
         if (home.value == null) {
           offline.value = failure is OutingOffline;
@@ -169,6 +203,35 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
         }
     }
     firstLoading.value = false;
+  }
+
+  void _show(ExploreHome value) {
+    failed.value = false;
+    offline.value = false;
+    final sig = signatureOf(value);
+    if (sig != _shownSig || home.value == null) {
+      _shownSig = sig;
+      home.value = value;
+    }
+    firstLoading.value = false;
+  }
+
+  bool get _loggingOut => Get.isRegistered<AuthController>() && Get.find<AuthController>().cleaningUp.value;
+
+  void _save() {
+    if (_loggingOut) return;
+    final key = _repo.cache.keyFor(OutingPaths.explore);
+    final body = key == null ? null : _repo.cache.body(key);
+    if (body != null) unawaited(_repo.cache.saveSnapshot(snapshotName, body).catchError((_) {}));
+  }
+
+  Future<void> _showSaved() async {
+    final user = _userId;
+    try {
+      final saved = await _repo.cache.readSnapshot(snapshotName);
+      if (saved == null || isClosed || user != _userId || home.value != null) return;
+      _show(ExploreHome.fromJson(OutingRepository.dataOf(saved)));
+    } catch (_) {}
   }
 
   /// Everything a section draws; an equal answer is not assigned again, so the page does not rebuild.

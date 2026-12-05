@@ -215,13 +215,11 @@ abstract final class StayQuoteStrings {
   static const previewOnly = 'Preview only. The PDF is made when you download.';
   static const downloadPdf = 'Download PDF';
   static String downloadsLine(String usage) => 'Downloads this month: $usage';
-  static String freeUntil(DateTime t) => 'This download is free until ${clock(t)}, ${dayMonth(t)}';
   static const updateToDownload = 'Update the app to download.';
   static const savedTitle = 'Saved to Downloads';
   static String savedSub(String file, int pages) => '$file · A4, ${pages == 1 ? '1 page' : '$pages pages'}';
   static const template = 'Template';
   static const downloadsThisMonth = 'Downloads this month';
-  static String freeReDownload(DateTime t) => 'Free re-download until ${clock(t)}, ${dayMonth(t)}';
   static const openFile = 'Open file';
   static const done = 'Done';
   static const offlineDownload = 'You are offline. Connect to download. Your quotation is saved on this phone.';
@@ -248,7 +246,7 @@ abstract final class StayQuoteStrings {
   static const limitTipNoDate = 'Preview always works.';
   static String calmBody(int limit, DateTime resets) => 'You have used all $limit quotations this month. Resets on 1 ${months[resets.month - 1]}.';
   static String calmBodyNoDate(int limit) => 'You have used all $limit quotations this month.';
-  static const calmNote = 'You can still edit and preview. A quotation downloaded in the last 24 hours can be downloaded again.';
+  static const calmNote = 'You can still edit and preview. A downloaded quotation can be downloaded again if nothing in it has changed.';
   static const ok = 'OK';
 
   // Plans page

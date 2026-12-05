@@ -57,7 +57,7 @@ class _ReserveThrows extends FakeSource {
   _ReserveThrows() : super(business0: sampleBusiness(), usage0: const QuoteUsage(used: 0, limit: 2, canUpgrade: true));
 
   @override
-  Future<QuoteReserveOutcome> reserve(String documentId, kind) async => throw StateError('boom');
+  Future<QuoteReserveOutcome> reserve(String documentId, kind, String fingerprint) async => throw StateError('boom');
 }
 
 QuotePreview _onePage({bool tooLong = false}) => QuotePreview(pages: [FakeEngine.tinyPage()], fit: 0, tooLong: tooLong);

@@ -35,11 +35,14 @@ class _HomeScreenState extends State<HomeScreen> {
           final firstName = name.isNotEmpty ? name.split(' ').first : SeekerHomeStrings.greetingFallbackName;
           final title = SeekerHomeStrings.greeting(firstName);
           if (_auth.canUseTravellerFeatures) {
+            final userId = _auth.user.value?.id;
+            // A logged-out build never creates the controller (the old Home is still mounted while login opens).
+            final home = ExploreHomeController.maybe ?? (userId == null || _auth.cleaningUp.value ? null : ExploreHomeController.to);
             return BlueTabFrame(
               title: title,
               subtitle: SeekerHomeStrings.whereToNext,
               headerBottom: const ExploreSearchPill(),
-              child: ExploreHomeBody(controller: ExploreHomeController.to),
+              child: home == null ? const SizedBox.shrink() : ExploreHomeBody(key: ValueKey((userId, home)), controller: home),
             );
           }
           return TabHeaderFrame(

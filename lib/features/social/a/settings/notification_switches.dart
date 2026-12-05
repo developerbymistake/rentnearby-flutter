@@ -10,7 +10,7 @@ import 'settings_controller.dart';
 import 'settings_parts.dart';
 import 'settings_strings.dart';
 
-/// P9 switches (`PUT /social/me/privacy`). The two Plus rows show the Plus tag for a free user: a tap opens the Plus
+/// P9 switches (`PUT /social/me/privacy`). The Plus row shows the Plus tag for a free user: a tap opens the Plus
 /// sheet and the switch stays off.
 abstract final class NotificationSwitches {
   static const Key messagesKey = ValueKey('settings_notify_messages');
@@ -40,11 +40,9 @@ abstract final class NotificationSwitches {
   static List<Widget> rows(BuildContext context, SocialSettingsController c, MyProfile p) {
     final me = SocialMeController.maybe;
     final plus = me?.plus.isPlus ?? false;
-    final views = me?.itemLimits.profileViews ?? plus;
     final near = me?.itemLimits.nearMe ?? plus;
     VoidCallback? gate(bool allowed, String feature) => allowed ? null : () => PlusGate.show(context, feature);
     final nearLock = gate(near, PlusFeatures.nearMe);
-    final viewsLock = gate(views, PlusFeatures.profileViews);
     return [
       IconRow3D(
         art: ListingArt.speechBalloon,
@@ -76,10 +74,9 @@ abstract final class NotificationSwitches {
       IconRow3D(
         art: ListingArt.search,
         title: SettingsStrings.notifyViews,
-        subtitleChild: RowSubLine(text: SettingsStrings.notifyViewsLine, plusTag: viewsLock != null),
+        subtitle: SettingsStrings.notifyViewsLine,
         divider: true,
-        onTap: viewsLock,
-        trailing: _switch(c, 'notifyProfileViews', p.notifyProfileViews, switchKey: viewsKey, label: SettingsStrings.notifyViews, locked: viewsLock),
+        trailing: _switch(c, 'notifyProfileViews', p.notifyProfileViews, switchKey: viewsKey, label: SettingsStrings.notifyViews),
       ),
     ];
   }

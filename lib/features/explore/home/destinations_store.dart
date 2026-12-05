@@ -5,6 +5,8 @@ import '../../owner_core/data/single_flight.dart';
 import '../../outings/controllers/outing_feed_controller.dart';
 import '../../outings/data/outing_cache.dart';
 import '../../outings/data/outing_repository.dart';
+import '../../trip/models/trip_city_model.dart';
+import '../../trip/widgets/trip_popular_rail.dart';
 import '../models/explore_models.dart';
 
 /// `GET /trips/destinations` for the E-D1 grid (20 a page) and the search rail (the first 20): one copy per user, 5 min
@@ -17,7 +19,16 @@ class DestinationsStore extends GetxController {
 
   static DestinationsStore? get maybe => Get.isRegistered<DestinationsStore>() ? Get.find<DestinationsStore>() : null;
 
-  static DestinationsStore get to => maybe ?? Get.put(DestinationsStore());
+  static DestinationsStore get to => maybe ?? Get.put(DestinationsStore(), permanent: true);
+
+  static PopularRailCity tileOf(Destination d) {
+    final c = d.toTileCity();
+    if (d.activePlans > 0) return (city: c, activePlans: d.activePlans);
+    return (
+      city: TripCityModel(cityKey: c.cityKey, name: c.name, stateName: '', latitude: 0, longitude: 0, imageUrl: c.imageUrl, coverUrl: c.coverUrl, isPopularDestination: true),
+      activePlans: null,
+    );
+  }
 
   static const Duration memo = Duration(minutes: 5);
   static const int pageSize = 20;

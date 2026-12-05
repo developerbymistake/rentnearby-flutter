@@ -4,17 +4,19 @@ import 'stay_page_look.dart';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter, SystemUiOverlayStyle;
 import 'package:get/get.dart';
 import 'package:animations/animations.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import 'package:permission_handler/permission_handler.dart';
+import '../../../config/app_constants.dart';
 import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/plan_controller.dart';
 import '../../../models/city_model.dart';
+import '../../../models/place_result_model.dart';
 import '../../../screens/add_listing_location_mixin.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/concurrency.dart';
@@ -23,6 +25,7 @@ import '../../../utils/photo_upload/add_photo_sheet.dart';
 import '../../../utils/photo_upload/app_photo_pick.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_stay_owner.dart';
+import '../../../widgets/location_search_sheet.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../../widgets/photo_permission_dialog.dart';
 import '../models/stay_owner_model.dart';
@@ -30,6 +33,8 @@ import '../models/stay_registration_type_model.dart';
 import '../stay_registration_types_controller.dart';
 import '../stay_types_controller.dart';
 import '../../owner_core/data/owner_error_types.dart';
+import '../../owner_core/money/phone_guard.dart';
+import '../../owner_core/strings/owner_shared_strings.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
 import '../../owner_core/plan/gate_keys.dart';
 import '../../owner_core/plan/plan_bindings.dart';
@@ -39,7 +44,7 @@ import '../../stay_owner/stay_owner_deps.dart';
 import '../../stay_owner/widgets/stay_widgets.dart';
 import '../../stay_owner/strings/stay_gate_strings.dart';
 import '../../stay_owner/strings/stay_setup_strings.dart';
-import '../../trip/models/trip_city_model.dart';
+import '../guest/stay_map_load_logic.dart';
 import 'stay_onboarding_strings.dart';
 import 'stay_onboarding_widgets.dart';
 import 'stay_option_sets.dart';
@@ -87,6 +92,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   final _regOtherFocus = FocusNode();
   final _gstinCtrl = TextEditingController();
   final _gstinFocus = FocusNode();
+  final _landmarkCtrl = TextEditingController();
+  final _landmarkFocus = FocusNode();
+  late final _landmarkAuto = AutoFilledText(_landmarkCtrl);
 
   String? _stayTypeId;
   String? _regTypeId;
@@ -118,7 +126,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   String? _savedRoomsKey;
   String? _savedRulesKey;
   bool _submitting = false;
-  TripCityModel? _pickedCity;
+  PlaceResult? _pickedPlace;
   bool _autoResolveTried = false;
   LatLng? _resolvedPin;
 
@@ -140,25 +148,63 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   @override
   Widget? get mapOverlay => StayCitySearchBar(
-        label: _pickedCity?.name,
-        onTap: _searchCity,
+        label: _pickedPlace?.name,
+        hint: StayOnboardingStrings.searchLocation,
+        clearLabel: StayOnboardingStrings.clearSearch,
+        onTap: _searchPlace,
         onClear: () {
-          setState(() => _pickedCity = null);
+          setState(() => _pickedPlace = null);
           final me = userLocation;
-          if (me != null) moveMapTo(me, zoom: 15);
+          if (me != null) moveMapTo(me, zoom: pinOpenZoom!);
         },
       );
 
-  Future<void> _searchCity() async {
+  Future<void> _searchPlace() async {
     FocusScope.of(context).unfocus();
-    final city = await StayCitySearchSheet.pick(
-      context,
-      allow: (c) => canPinAt(LatLng(c.latitude, c.longitude)),
-      selectedKey: _pickedCity?.cityKey,
-    );
-    if (city == null || !mounted) return;
-    setState(() => _pickedCity = city);
-    moveMapTo(LatLng(city.latitude, city.longitude));
+    final place = await LocationSearchSheet.show(context, bias: pinnedOrLiveLocation, palette: templateModulePalette);
+    if (place == null || !mounted || !pinPlace(place.latLng)) return;
+    setState(() => _pickedPlace = place);
+  }
+
+  double _zoomForKm(double km) => StayMapRules.zoomForRadius(
+      km, pinnedOrLiveLocation?.latitude ?? AppConstants.fallbackLat, MediaQuery.sizeOf(context).width);
+
+  @override
+  double? get pinOpenZoom => _zoomForKm(1);
+
+  @override
+  double? get pinMinZoom => _zoomForKm(5);
+
+  @override
+  bool get keepTypedAddress => true;
+
+  @override
+  void onAddressResolved(List<String> parts) {
+    for (final p in parts) {
+      if (p.length < 2 || int.tryParse(p) != null) continue;
+      _landmarkAuto.fill(p.length > 120 ? p.substring(0, 120).trim() : p);
+      return;
+    }
+  }
+
+  String get _landmark => _landmarkCtrl.text.trim();
+
+  String? get _landmarkError {
+    if (_landmark.isEmpty) return StayOnboardingStrings.landmarkRequired;
+    if (_landmark.length < 2) return StayOnboardingStrings.landmarkLength;
+    return PhoneGuard.hasPhone(_landmark) ? OwnerSharedStrings.noPhone : null;
+  }
+
+  bool _landmarkValid() {
+    final error = _landmarkError;
+    if (error == null) return true;
+    AppToast.error(error);
+    _landmarkFocus.requestFocus();
+    return false;
+  }
+
+  void _onLandmarkChanged() {
+    if (mounted) setState(() {});
   }
 
   void _enterLocationStep() {
@@ -249,7 +295,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       _photos.addAll(s.photos.map(_PhotoEntry.remote));
       final lat = s.latitude, lng = s.longitude;
       if (lat != null && lng != null) prefillLocation(LatLng(lat, lng), s.address);
+      _landmarkCtrl.text = s.landmark ?? '';
     }
+    _landmarkCtrl.addListener(_onLandmarkChanged);
     if (_onboarding) {
       _rooms.seed(s);
       _rules.seed(s);
@@ -285,6 +333,8 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     _regOtherFocus.dispose();
     _gstinCtrl.dispose();
     _gstinFocus.dispose();
+    _landmarkCtrl.dispose();
+    _landmarkFocus.dispose();
     super.dispose();
   }
 
@@ -601,6 +651,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         AppToast.error('Please select a district to continue');
         return;
       }
+      if (!_landmarkValid()) return;
       if (!hasAddressText) {
         AppToast.error('Address is required');
         focusAddressField();
@@ -661,6 +712,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         AppToast.error('Please select a district to continue');
         return;
       }
+      if (!_landmarkValid()) return;
       if (!hasAddressText) {
         AppToast.error('Address is required');
         focusAddressField();
@@ -835,6 +887,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       'latitude': pin.latitude,
       'longitude': pin.longitude,
       'address': trimmedAddress,
+      'landmark': _landmark.isEmpty ? null : _landmark,
       'districtId': districtId,
       'cityId': resolvedCityId,
     };
@@ -1155,7 +1208,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
                     _isFinalizing ||
                     _isUploading ||
                     _submitting ||
-                    (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || !hasAddressText));
+                    (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || !hasAddressText || _landmark.isEmpty));
                 return FormFooter(
                   tone: _tone,
                   primaryLabel: _primaryLabel,
@@ -1203,7 +1256,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       _isFinalizing ||
       _isUploading ||
       _submitting ||
-      (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || (_sub == 1 && !hasAddressText)));
+      (_step == 1 && (isResolvingDistrict || selectedDistrictId == null || (_sub == 1 && (!hasAddressText || _landmark.isEmpty))));
 
   Widget _obCta() => ListenableBuilder(
         listenable: _rooms,
@@ -1486,6 +1539,15 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         StayObReadOnly(_placeText(resolvedDistrictName)),
         const OnbLabel(StayOnboardingStrings.city),
         StayObReadOnly(_placeText(resolvedCityName)),
+        const OnbLabel(StayOnboardingStrings.landmark, required: true),
+        StayObField(
+          key: const ValueKey('stay-ob-landmark'),
+          controller: _landmarkCtrl,
+          focusNode: _landmarkFocus,
+          look: OnbBoxLook.outline,
+          inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(120)],
+          hint: StayOnboardingStrings.landmarkHint,
+        ),
         const OnbLabel(StayOnboardingStrings.address, required: true),
         StayObField(
           key: const ValueKey('stay-ob-address'),
@@ -1692,6 +1754,20 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
           place('District', ListingArt.roundPushpin, resolvedDistrictName, isRequired: true),
           place('City / Area (optional)', ListingArt.worldMap, resolvedCityName),
         ]),
+      ),
+      _card(
+        art: ListingArt.roundPushpin,
+        title: StayOnboardingStrings.landmark,
+        child: PillField(
+          key: const ValueKey('stay-edit-landmark'),
+          tone: _tone,
+          controller: _landmarkCtrl,
+          focusNode: _landmarkFocus,
+          maxLength: 120,
+          inputFormatters: noEmojiInputFormatters,
+          hint: StayOnboardingStrings.landmarkHint,
+          leadingArt: ListingArt.roundPushpin,
+        ),
       ),
       _card(
         art: ListingArt.stay,

@@ -18,6 +18,12 @@ abstract final class StayOnboardingStrings {
   static const district = 'District';
   static const city = 'City / Area (optional)';
   static const address = 'Address';
+  static const landmark = 'Landmark';
+  static const landmarkHint = 'Nearby place';
+  static const landmarkRequired = 'Landmark is required';
+  static const landmarkLength = 'Landmark must be 2 to 120 characters';
+  static const searchLocation = 'Search location';
+  static const clearSearch = 'Clear search';
   static const photos = 'Photos';
   static const addStayPhotos = 'Add Stay Photos';
   static const cameraOrGallery = 'Camera or Gallery';

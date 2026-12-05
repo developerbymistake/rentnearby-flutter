@@ -23,6 +23,11 @@ abstract final class NoticeKinds {
   static const String nearbyPosted = 'NearbyPosted';
   static const String planLimitsChanged = 'PlanLimitsChanged';
   static const String plansStarting = 'PlansStarting';
+  static const String profileViewsDaily = 'ProfileViewsDaily';
+  static const String friendReqWaiting = 'FriendReqWaiting';
+  static const String joinSeatsFull = 'JoinSeatsFull';
+
+  static const List<String> nudges = [profileViewsDaily, friendReqWaiting, joinSeatsFull];
 
   static const List<String> social = [joinRequest, joinAccepted, joinDeclined, nearbyPosted, planHidden, linkJoined, friendJoined];
 
@@ -40,7 +45,7 @@ abstract final class NoticeKinds {
     ...social,
   ];
 
-  static bool known(String kind) => all.contains(kind);
+  static bool known(String kind) => all.contains(kind) || nudges.contains(kind);
 }
 
 class Notice {

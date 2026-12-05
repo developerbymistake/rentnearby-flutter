@@ -42,6 +42,20 @@ class LocationStepStyle {
   });
 }
 
+class AutoFilledText {
+  AutoFilledText(this.controller);
+
+  final TextEditingController controller;
+  String? _auto;
+
+  void fill(String value) {
+    if (value.isEmpty) return;
+    if (controller.text.trim().isNotEmpty && controller.text != _auto) return;
+    _auto = value;
+    controller.text = value;
+  }
+}
+
 /// Shared map/GPS/district/address subsystem, shared by Stay and Taxi setup's
 /// Location + Address steps — identical mechanism in both flows (pin
 /// placement, the live-position safety check, resume-only pin
@@ -56,6 +70,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
   final double _minZoom = 10.0;
   final _addressCtrl = TextEditingController();
   final _addressFocusNode = FocusNode();
+  late final _addressAuto = AutoFilledText(_addressCtrl);
 
   DistrictModel? _resolvedDistrict;
   CityModel? _resolvedCity;
@@ -112,16 +127,46 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
   void recenterOnUser() {
     final me = _userLocation;
     _aimed = null;
-    if (me != null) _animateTo(me, 15.0);
+    if (me != null) _animateTo(me, pinOpenZoom ?? 15.0);
   }
 
   // Opt-in hooks (taxi keeps the defaults).
   void onPinChanged({bool manual = true}) {}
   Widget? get mapOverlay => null;
+  // Set both only where the map opens on the pin instead of the whole district; read after the first build.
+  double? get pinOpenZoom => null;
+  double? get pinMinZoom => null;
+  bool get keepTypedAddress => false;
+  void onAddressResolved(List<String> parts) {}
+
+  double get _openZoom => pinOpenZoom ?? 14.0;
+  double get _floorZoom => pinMinZoom ?? _minZoom;
 
   bool canPinAt(LatLng p) {
     final geojson = _districtBoundaryGeoJson;
     return geojson == null || isPointInGeoJsonFeatureCollection(p.latitude, p.longitude, geojson);
+  }
+
+  bool pinPlace(LatLng target) {
+    if (!canPinAt(target)) {
+      _warnOutsideDistrict();
+      return false;
+    }
+    _placePin(target);
+    moveMapTo(target, zoom: _openZoom);
+    return true;
+  }
+
+  void _warnOutsideDistrict() {
+    final name = _locationCtrl.effectiveDistrict?.name;
+    AppToast.warning(name != null ? 'You can only pin within $name district' : 'You can only pin within your current district');
+  }
+
+  void _placePin(LatLng latLng) {
+    _pinManuallyPlaced = true;
+    setState(() => _selectedLocation = latLng);
+    _setNativePin(latLng);
+    onPinChanged();
   }
 
   void moveMapTo(LatLng target, {double zoom = 14.0}) {
@@ -260,7 +305,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     if (_selectedLocation != null) await _setNativePin(_selectedLocation!);
     if (_userLocation != null && !_cameraInitialized) {
       _cameraInitialized = true;
-      if (_aimed == null) _animateTo(_userLocation!, 14.0);
+      if (_aimed == null) _animateTo(pinOpenZoom == null ? _userLocation! : pinnedOrLiveLocation!, _openZoom);
     }
     if (_aimed != null) _flyToAimed();
   }
@@ -365,7 +410,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
           northeast: LatLng(north + latPad, east + lngPad),
         );
       });
-      if (_aimed != null) return;
+      if (_aimed != null || pinOpenZoom != null) return;
       await ctrl.animateCamera(CameraUpdate.newLatLngBounds(
         LatLngBounds(southwest: LatLng(south, west), northeast: LatLng(north, east)),
         left: DS.s(24), top: DS.s(24), right: DS.s(24), bottom: DS.s(24),
@@ -457,9 +502,15 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
       final keepSavedAddress = pos.latitude == _prefilledPin?.latitude &&
           pos.longitude == _prefilledPin?.longitude &&
           _addressCtrl.text.trim().isNotEmpty;
-      if (!keepSavedAddress && displayName != null && displayName.isNotEmpty) {
+      if (displayName != null && displayName.isNotEmpty) {
         final parts = displayName.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
-        _addressCtrl.text = parts.take(3).join(', ');
+        final line = parts.take(3).join(', ');
+        if (keepTypedAddress) {
+          _addressAuto.fill(line);
+        } else if (!keepSavedAddress) {
+          _addressCtrl.text = line;
+        }
+        onAddressResolved(parts);
       }
       if (ctx.nearestCity != null) {
         _locationCtrl.loadCitiesForDistrict(ctx.district.id, forceRefresh: true);
@@ -540,9 +591,11 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
   Widget pinMap() => MapLibreMap(
       styleString: 'assets/map_style.json',
       initialCameraPosition: CameraPosition(
-        target: _userLocation ?? const LatLng(AppConstants.fallbackLat, AppConstants.fallbackLng),
-        zoom: 14.0,
+        target: (pinOpenZoom == null ? _userLocation : pinnedOrLiveLocation) ??
+            const LatLng(AppConstants.fallbackLat, AppConstants.fallbackLng),
+        zoom: _openZoom,
       ),
+      minMaxZoomPreference: MinMaxZoomPreference(pinMinZoom, null),
       compassEnabled: false,
       rotateGesturesEnabled: false,
       tiltGesturesEnabled: false,
@@ -556,6 +609,7 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
           : CameraTargetBounds.unbounded,
       onMapCreated: (ctrl) {
         _mapController = ctrl;
+        _currentZoom = _openZoom;
         _nativePin = null;
         _boundarySourceAdded = false;
         _userDot = null;
@@ -563,21 +617,17 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
       onStyleLoadedCallback: _onStyleLoaded,
       onCameraMove: (pos) { _currentZoom = pos.zoom; },
       onCameraIdle: () {
-        if (_currentZoom < _minZoom && _mapController != null && mounted) {
-          _mapController!.animateCamera(CameraUpdate.zoomTo(_minZoom));
+        if (_currentZoom < _floorZoom && _mapController != null && mounted) {
+          _mapController!.animateCamera(CameraUpdate.zoomTo(_floorZoom));
         }
       },
       onMapClick: (_, latLng) {
         final geojson = _districtBoundaryGeoJson;
         if (geojson != null && !isPointInGeoJsonFeatureCollection(latLng.latitude, latLng.longitude, geojson)) {
-          final name = _locationCtrl.effectiveDistrict?.name;
-          AppToast.warning(name != null ? 'You can only pin within $name district' : 'You can only pin within your current district');
+          _warnOutsideDistrict();
           return;
         }
-        _pinManuallyPlaced = true;
-        setState(() => _selectedLocation = latLng);
-        _setNativePin(latLng);
-        onPinChanged();
+        _placePin(latLng);
       },
     );
 

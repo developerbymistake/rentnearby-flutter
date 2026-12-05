@@ -202,7 +202,7 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
 
   static void _openCity(TripCityModel c) => ExploreNav.openCityPlans(cityKey: c.cityKey, cityName: c.name);
 
-  /// No destination with plans: the catalog's popular cities, without a plan count.
+  /// No destination answered: the catalog's popular cities, without a plan count.
   Widget _rail() => Obx(() {
         final items = _store.items.take(DestinationsStore.pageSize).toList();
         final st = _store.state.value;
@@ -222,7 +222,7 @@ class _ExploreSearchScreenState extends State<ExploreSearchScreen> {
               : TripPopularRail(
                   key: const ValueKey('search_plan_rail'),
                   title: SearchStrings.popularDestinations,
-                  cities: [for (final d in items) (city: d.toTileCity(), activePlans: d.activePlans)],
+                  cities: [for (final d in items) DestinationsStore.tileOf(d)],
                   scenic: true,
                   autoScroll: true,
                   onTileTap: _openCity,

@@ -15,6 +15,7 @@ class OutingDraft {
     required this.kind,
     this.step = 0,
     this.city,
+    this.spot,
     this.title = '',
     this.titleEdited = false,
     this.dateMode = OutingDateMode.rough,
@@ -42,6 +43,7 @@ class OutingDraft {
 
   /// Plan: the picked city. Event: the picked city of the device district (the venue).
   final OutingCity? city;
+  final OutingSpot? spot;
   final String title;
   final bool titleEdited;
   final OutingDateMode dateMode;
@@ -65,6 +67,8 @@ class OutingDraft {
     int? step,
     OutingCity? city,
     bool clearCity = false,
+    OutingSpot? spot,
+    bool clearSpot = false,
     String? title,
     bool? titleEdited,
     OutingDateMode? dateMode,
@@ -87,6 +91,7 @@ class OutingDraft {
         kind: kind,
         step: step ?? this.step,
         city: clearCity ? null : (city ?? this.city),
+        spot: clearCity || clearSpot ? null : (spot ?? this.spot),
         title: title ?? this.title,
         titleEdited: titleEdited ?? this.titleEdited,
         dateMode: dateMode ?? this.dateMode,
@@ -138,6 +143,7 @@ class OutingDraft {
         'kind': kind.wire,
         'step': step,
         'city': city?.toJson(),
+        if (spot != null) 'spot': {'spotId': spot!.spotId, 'name': spot!.name},
         'title': title,
         'titleEdited': titleEdited,
         'dateMode': dateMode.name,
@@ -169,6 +175,7 @@ class OutingDraft {
       step: BuddyJson.integer(j['step']),
       // An old event draft holds the gate's city and a spot venue (`place`): that city was never picked.
       city: c == null || (kind == OutingKind.event && j.containsKey('place')) ? null : OutingCity.fromJson(c),
+      spot: kind == OutingKind.plan && c != null ? OutingSpot.fromJson(j['spot']) : null,
       title: BuddyJson.str(j['title']),
       titleEdited: BuddyJson.boolean(j['titleEdited']),
       dateMode: j['dateMode'] == OutingDateMode.exact.name ? OutingDateMode.exact : OutingDateMode.rough,

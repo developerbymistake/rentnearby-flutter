@@ -224,7 +224,9 @@ void main() {
         await _pumpHome(t, s);
         expectPinnedPill(ExploreSearchPill.pillKey);
         expect(find.byKey(ExploreHomeBody.skeletonKey), findsOneWidget);
-        expect(find.descendant(of: find.byType(SeekerHomeSkeleton), matching: find.byType(SkeletonBox)), findsNWidgets(3));
+        for (final k in const [SeekerHomeSkeleton.peopleKey, SeekerHomeSkeleton.destinationsKey, SeekerHomeSkeleton.plansKey]) {
+          expect(find.byKey(k), findsOneWidget);
+        }
         expect(t.getRect(find.byKey(ExploreSearchPill.pillKey)).bottom, lessThanOrEqualTo(t.getRect(find.byType(SeekerHomeSkeleton)).top));
         _expectSections(const {});
         await frameShot(t, 'E-S2', s);

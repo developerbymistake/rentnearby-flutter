@@ -65,6 +65,10 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
   final _solid = ValueNotifier<bool>(false);
   final _collapsed = ValueNotifier<bool>(false);
   final _barHeight = ValueNotifier<double>(0);
+  final _fabLift = ValueNotifier<double>(0);
+  final _requestsAnchor = GlobalKey();
+  final _stack = GlobalKey();
+  bool _liftScheduled = false;
   OutingPlacesController? _places;
   Worker? _pageWorker;
   Animation<double>? _covered;
@@ -74,6 +78,8 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _collapsed.addListener(_scheduleLift);
+    _barHeight.addListener(_scheduleLift);
     _pageWorker = ever<OutingPage?>(c.page, _onPage);
     final p = c.page.value;
     if (p != null) _onPage(p);
@@ -101,6 +107,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     _solid.dispose();
     _collapsed.dispose();
     _barHeight.dispose();
+    _fabLift.dispose();
     if (_places != null) unawaited(OutingPlacesController.release(widget.tripId));
     OutingPageController.release(widget.tripId);
     super.dispose();
@@ -108,6 +115,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
 
   void _onPage(OutingPage? p) {
     if (p == null) return;
+    _scheduleLift();
     if (_places == null && p.member != null && !p.card.isEvent) {
       _places = OutingPlacesController.acquire(widget.tripId, kind: p.card.kind);
       unawaited(_places!.load());
@@ -122,7 +130,33 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
 
   double _coverHeight(BuildContext context) => OutingLook.coverHeight(context);
 
+  void _scheduleLift() {
+    if (_liftScheduled) return;
+    _liftScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _liftScheduled = false;
+      if (mounted) _updateLift();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _updateLift() {
+    final stack = _stack.currentContext?.findRenderObject();
+    final row = _requestsAnchor.currentContext?.findRenderObject();
+    if (stack is! RenderBox || row is! RenderBox || !row.attached || !row.hasSize) {
+      _fabLift.value = 0;
+      return;
+    }
+    final top = row.localToGlobal(Offset.zero, ancestor: stack).dy;
+    final gap = DS.s(8);
+    final fabBottom = stack.size.height - DS.s(22) - MediaQuery.paddingOf(context).bottom;
+    final fabTop = fabBottom - (_collapsed.value ? DS.s(OutingLook.fabRound) : _barHeight.value);
+    final covers = top < fabBottom + gap && top + row.size.height > fabTop - gap;
+    _fabLift.value = covers ? fabBottom - top + gap : 0;
+  }
+
   void _onScroll() {
+    _scheduleLift();
     final o = _scroll.offset;
     final edge = _coverHeight(context) - DS.s(OutingLook.topBar);
     if (!_solid.value && o > edge + DS.s(8)) _solid.value = true;
@@ -185,18 +219,17 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
   List<Widget> _actions(OutingPage p, bool solid) {
     final offline = c.offlineCopy.value;
     final canShare = (p.shareUrl ?? '').isNotEmpty || p.isOwner;
-    final waiting = p.isOwner ? p.waitingRequests : 0;
     final canReport = !p.isOwner && OutingMenuRules.of(p.card, viewer: p.viewer).contains(OutingMenuItem.report);
     return [
       if (canShare)
         TopBarButton(key: OutingPageScreen.shareKey, icon: Icons.share_rounded, label: OutingStrings.share, solid: solid, onTap: offline ? _offline : () => _share(p)),
-      if (waiting > 0)
+      if (p.isOwner)
         TopBarButton(
           key: OutingPageScreen.requestsKey,
           icon: Icons.assignment_turned_in_rounded,
           label: OutingPageStrings.requests,
           solid: solid,
-          badge: waiting,
+          badge: p.waitingRequests,
           onTap: offline ? _offline : _openRequests,
         ),
       if (canReport)
@@ -258,12 +291,18 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
 
   Widget _content(BuildContext context, double cover) {
     final page = Stack(
+      key: _stack,
       children: [
         RefreshIndicator(
           color: OutingLook.plan.g2,
           edgeOffset: MediaQuery.paddingOf(context).top + DS.s(54),
           onRefresh: _refresh,
-          child: CustomScrollView(
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (_) {
+              _scheduleLift();
+              return false;
+            },
+            child: CustomScrollView(
             key: OutingPageScreen.scrollKey,
             controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(),
@@ -294,6 +333,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
               ),
             ],
           ),
+          ),
         ),
         Positioned(
           left: 0,
@@ -305,9 +345,9 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
             return p == null ? const SizedBox.shrink() : OutingTopBar(solid: _solid, onBack: _back, actions: (solid) => _actions(p, solid));
           }),
         ),
-        Positioned(
-          left: DS.s(20),
-          right: DS.s(20),
+        FabLift(
+          lift: _fabLift,
+          glide: () => _scroll.hasClients && _scroll.offset > 0,
           bottom: DS.s(22) + MediaQuery.paddingOf(context).bottom,
           child: _MeasureSize(
             onSize: _onBarSize,
@@ -371,18 +411,22 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
   Widget _going(OutingPage? p) {
     if (p == null) return const SizedBox.shrink();
     final owner = _canEdit(p);
-    final requests = p.isOwner && p.waitingRequests > 0 && !c.offlineCopy.value;
+    final requests = p.isOwner && !c.offlineCopy.value;
     return GoingWithCard(
       page: p,
       onInvite: owner && !c.offlineCopy.value ? () => OutingNav.openInviteFriends(widget.tripId) : null,
       onMembers: _membersTap(p),
       onRequests: requests ? _openRequests : null,
+      requestsAnchor: _requestsAnchor,
     );
   }
 
   Widget _eventRequests(OutingPage? p) {
-    if (p == null || !p.card.isEvent || !p.isOwner || p.waitingRequests <= 0 || c.offlineCopy.value) return const SizedBox.shrink();
-    return Padding(padding: DS.gapInsets(b: 14), child: RequestsRow(count: p.waitingRequests, onTap: _openRequests));
+    if (p == null || !p.card.isEvent || !p.isOwner || c.offlineCopy.value) return const SizedBox.shrink();
+    return Padding(
+      padding: DS.gapInsets(b: 14),
+      child: KeyedSubtree(key: _requestsAnchor, child: RequestsRow(count: p.waitingRequests, onTap: _openRequests, standalone: true)),
+    );
   }
 
   Widget _placesCard(OutingPage? p) {
@@ -491,7 +535,7 @@ class _HeaderSection extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            OutingCover(kind: o.kind, height: coverHeight, cityKey: o.city.key),
+            OutingCover(kind: o.kind, height: coverHeight, cityKey: o.city.key, photoUrl: o.spotPhotoUrl),
             Container(
               margin: EdgeInsets.only(top: coverHeight - DS.s(28)),
               padding: DS.insets(l: 18, t: 26, r: 18),

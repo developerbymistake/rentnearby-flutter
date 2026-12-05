@@ -24,7 +24,7 @@ class FeedCard extends StatelessWidget {
   /// Fixed card width for a horizontal rail; null = the width of the parent.
   final double? width;
 
-  static String placeOf(Outing o) => o.isEvent ? ((o.placeName ?? '').isEmpty ? o.city.name : o.placeName!) : o.city.name;
+  static String placeOf(Outing o) => o.isEvent ? ((o.placeName ?? '').isEmpty ? o.city.name : o.placeName!) : (o.spot?.name ?? o.city.name);
 
   static List<String> chipsOf(Outing o) => [OutingFormat.when(o.when), OutingFormat.goingLine(o), ...tagsOf(o)];
 

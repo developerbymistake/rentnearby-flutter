@@ -1,0 +1,370 @@
+import 'dart:convert';
+
+import 'package:bakhli/controllers/location_controller.dart';
+import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/owner_core/data/owner_cache.dart';
+import 'package:bakhli/features/owner_core/onboarding/owner_city_search.dart';
+import 'package:bakhli/features/owner_core/plan/plan_gate.dart';
+import 'package:bakhli/features/stay/guest/stay_map_load_logic.dart';
+import 'package:bakhli/features/stay/models/stay_detail_model.dart';
+import 'package:bakhli/features/stay/models/stay_owner_model.dart';
+import 'package:bakhli/features/stay/setup/stay_basic_details_screen.dart';
+import 'package:bakhli/models/city_model.dart';
+import 'package:bakhli/models/location_context.dart';
+import 'package:bakhli/services/api_service.dart';
+import 'package:bakhli/services/photon_service.dart';
+import 'package:bakhli/widgets/location_search_sheet.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart' hide Response;
+import 'package:maplibre_gl/maplibre_gl.dart';
+
+import '../../../support/owner_fakes.dart';
+import 'stay_onboarding_v2_kit.dart';
+import 'stay_setup_fixtures.dart';
+
+// The map platform: records every camera move and the annotation sources so the pin can be read back.
+class _FakeMap extends MapLibrePlatform {
+  static final maps = <_FakeMap>[];
+
+  final camera = <List<dynamic>>[];
+  final sources = <String, Map<String, dynamic>>{};
+  bool _created = false;
+
+  @override
+  Future<void> initPlatform(int id) async {}
+
+  @override
+  Widget buildView(Map<String, dynamic> creationParams, OnPlatformViewCreatedCallback onPlatformViewCreated, Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers) {
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        onPlatformViewCreated(0);
+        await Future<void>.delayed(Duration.zero);
+        onMapStyleLoadedPlatform(null);
+      });
+    }
+    return const SizedBox.expand();
+  }
+
+  @override
+  Future<CameraPosition?> updateMapOptions(Map<String, dynamic> optionsUpdate) async => null;
+
+  @override
+  Future<bool?> animateCamera(CameraUpdate cameraUpdate, {Duration? duration}) async {
+    camera.add(cameraUpdate.toJson() as List<dynamic>);
+    return true;
+  }
+
+  @override
+  Future<bool?> moveCamera(CameraUpdate cameraUpdate) async {
+    camera.add(cameraUpdate.toJson() as List<dynamic>);
+    return true;
+  }
+
+  @override
+  Future<void> addGeoJsonSource(String sourceId, Map<String, dynamic> geojson, {String? promoteId}) async => sources[sourceId] = geojson;
+
+  @override
+  Future<void> setGeoJsonSource(String sourceId, Map<String, dynamic> geojson) async => sources[sourceId] = geojson;
+
+  @override
+  // ignore: must_call_super
+  void dispose() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
+
+  List<LatLng> get pins => [
+        for (final s in sources.values)
+          for (final f in (s['features'] as List? ?? const []))
+            if ((f as Map)['properties']?['iconImage'] == 'location_pin')
+              LatLng((f['geometry']['coordinates'][1] as num).toDouble(), (f['geometry']['coordinates'][0] as num).toDouble()),
+      ];
+}
+
+class _Photon implements HttpClientAdapter {
+  final places = <String, LatLng>{};
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final q = (options.queryParameters['q'] as String).toLowerCase();
+    final features = [
+      for (final e in places.entries)
+        if (e.key.toLowerCase().startsWith(q))
+          {
+            'type': 'Feature',
+            'geometry': {'type': 'Point', 'coordinates': [e.value.longitude, e.value.latitude]},
+            'properties': {'name': e.key, 'osm_key': 'place', 'osm_value': 'locality', 'state': 'Uttarakhand'},
+          },
+    ];
+    return ResponseBody.fromString(jsonEncode({'type': 'FeatureCollection', 'features': features}), 200, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _Loc extends ObLocation {
+  String address = 'Naina Devi Temple, Mall Road, Mallital, Nainital, Uttarakhand';
+
+  @override
+  Future<LocationContext> resolveDistrictAt(double lat, double lng, {bool includeAddress = false}) async {
+    resolves++;
+    return LocationContext(
+      district: DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand', businessOnboardingEnabled: true),
+      nearestCity: CityModel(id: 'c1', districtId: 'd1', name: 'Nainital'),
+      address: address,
+    );
+  }
+}
+
+// The pin bitmap is rasterised by the engine, which fake time never completes.
+Future<void> _mapReady(WidgetTester t) async {
+  await obSettle(t);
+  await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+  await obSettle(t);
+}
+
+const _me = LatLng(29.3919, 79.4542);
+const _inside = LatLng(29.3950, 79.4600);
+const _outside = LatLng(30.3165, 78.0322);
+
+// A square around Nainital; Dehradun is outside it.
+const _boundary = {
+  'type': 'FeatureCollection',
+  'features': [
+    {
+      'type': 'Feature',
+      'properties': <String, dynamic>{},
+      'geometry': {
+        'type': 'Polygon',
+        'coordinates': [
+          [
+            [79.2, 29.2],
+            [79.7, 29.2],
+            [79.7, 29.6],
+            [79.2, 29.6],
+            [79.2, 29.2],
+          ]
+        ]
+      }
+    }
+  ]
+};
+
+final _boundaryAnswer = InterceptorsWrapper(onRequest: (o, h) {
+  if (o.path.endsWith('/boundary')) return h.resolve(Response(requestOptions: o, statusCode: 200, data: {'data': _boundary}));
+  h.next(o);
+});
+
+late _Photon _photon;
+
+_Loc _loc() {
+  Get.delete<LocationController>(force: true);
+  final loc = Get.put<LocationController>(_Loc()) as _Loc;
+  loc.userLocation.value = _me;
+  loc.selectedDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand', businessOnboardingEnabled: true);
+  return loc;
+}
+
+double _zoom(WidgetTester t, double km) => StayMapRules.zoomForRadius(km, _me.latitude, MediaQuery.sizeOf(t.element(find.byType(MapLibreMap))).width);
+
+dynamic _screen(WidgetTester t) => t.state(find.byType(StayBasicDetailsScreen));
+
+TextEditingController _field(WidgetTester t, String key) =>
+    t.widget<TextField>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(TextField))).controller!;
+
+Future<_Loc> _openPin(WidgetTester t) async {
+  obSetup(null);
+  final loc = _loc();
+  await obOpen(t, size: const Size(360, 800), textScale: 1);
+  await obFillAbout(t);
+  await obTapCta(t);
+  await obFillRegistration(t);
+  await obTapCta(t);
+  await _mapReady(t);
+  return loc;
+}
+
+Future<void> _search(WidgetTester t, String name) async {
+  await _mapReady(t);
+  await t.tap(find.byType(StayCitySearchBar));
+  await obSettle(t);
+  await t.enterText(find.descendant(of: find.byType(LocationSearchSheet), matching: find.byType(TextField)), name);
+  await t.pump(const Duration(milliseconds: 600));
+  await obSettle(t);
+  await t.tap(find.descendant(of: find.byType(LocationSearchSheet), matching: find.text(name)).last);
+  await obSettle(t);
+}
+
+void main() {
+  late MapLibrePlatform Function() realMap;
+
+  setUpAll(() async {
+    await initTestStorage('stay_pin_search_test');
+    realMap = MapLibrePlatform.createInstance;
+    ApiService.init();
+  });
+  setUp(() {
+    OwnerCache.clearAll();
+    _FakeMap.maps.clear();
+    MapLibrePlatform.createInstance = () {
+      final m = _FakeMap();
+      _FakeMap.maps.add(m);
+      return m;
+    };
+    _photon = _Photon()..places.addAll({'Tallital Bus Stand': _inside, 'Clock Tower': _outside});
+    PhotonService.dio = Dio(BaseOptions(baseUrl: 'https://photon.test'))..httpClientAdapter = _photon;
+    ApiService.dio.interceptors.insert(0, _boundaryAnswer);
+  });
+  tearDown(() {
+    MapLibrePlatform.createInstance = realMap;
+    ApiService.dio.interceptors.remove(_boundaryAnswer);
+    PlanGate.debugPlan = null;
+    obTearDown();
+    resetOwnerTestState();
+  });
+
+  testWidgets('the map opens on the pin at about 1 km, stops at about 5 km and never fits the whole district', (t) async {
+    await _openPin(t);
+    final map = t.widget<MapLibreMap>(find.byType(MapLibreMap));
+    expect(map.initialCameraPosition!.target, _me);
+    expect(map.initialCameraPosition!.zoom, closeTo(_zoom(t, 1), 0.001));
+    expect(map.minMaxZoomPreference.minZoom, closeTo(_zoom(t, 5), 0.001));
+    expect(_zoom(t, 1) - _zoom(t, 5), closeTo(2.32, 0.01));
+    final fake = _FakeMap.maps.single;
+    expect(fake.sources.keys, contains('district-boundary-source'));
+    expect(fake.camera.where((c) => c.first == 'newLatLngBounds'), isEmpty);
+    for (final c in fake.camera) {
+      expect(c, ['newLatLngZoom', _me.toJson(), _zoom(t, 1)]);
+    }
+    await obClose(t);
+  });
+
+  testWidgets('a searched place takes the pin and the camera there and is resolved again', (t) async {
+    final loc = await _openPin(t);
+    final fake = _FakeMap.maps.single;
+    final before = loc.resolves;
+    fake.camera.clear();
+    loc.address = 'Tallital Bus Stand, Tallital, Nainital, Uttarakhand';
+    await _search(t, 'Tallital Bus Stand');
+    final pin = _screen(t).selectedLocation as LatLng;
+    expect(pin.latitude, closeTo(_inside.latitude, 1e-6));
+    expect(pin.longitude, closeTo(_inside.longitude, 1e-6));
+    expect(fake.pins.single.latitude, closeTo(_inside.latitude, 1e-6));
+    expect(fake.camera.last.first, 'newLatLngZoom');
+    expect((fake.camera.last[1] as List).first, closeTo(_inside.latitude, 1e-6));
+    expect(fake.camera.last[2], closeTo(_zoom(t, 1), 0.001));
+    expect(loc.resolves, before + 1);
+    expect(find.text('Tallital Bus Stand'), findsOneWidget);
+    expect(find.text('Tallital Bus Stand, Tallital, Nainital'), findsOneWidget);
+    await obClose(t);
+  });
+
+  testWidgets('a place outside the district is refused with a message and nothing moves', (t) async {
+    final loc = await _openPin(t);
+    final fake = _FakeMap.maps.single;
+    final before = loc.resolves;
+    fake.camera.clear();
+    await _search(t, 'Clock Tower');
+    expect(find.text('You can only pin within Nainital district'), findsOneWidget);
+    expect(_screen(t).selectedLocation, _me);
+    expect(fake.camera, isEmpty);
+    expect(loc.resolves, before);
+    expect(find.text('Search location'), findsOneWidget);
+    await obClose(t);
+  });
+
+  testWidgets('Landmark and Address fill from the pin; typed text stays, an emptied field fills again', (t) async {
+    final loc = await _openPin(t);
+    await obTapCta(t);
+    expect(find.text('Landmark *'), findsOneWidget);
+    expect(t.getTopLeft(find.text('Landmark *')).dy, lessThan(t.getTopLeft(find.text('Address *')).dy));
+    expect(_field(t, 'stay-ob-landmark').text, 'Naina Devi Temple');
+    expect(_field(t, 'stay-ob-address').text, 'Naina Devi Temple, Mall Road, Mallital');
+
+    await t.enterText(find.byKey(const ValueKey('stay-ob-landmark')), 'Behind the post office');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await t.tap(find.byIcon(Icons.chevron_left_rounded));
+    await obSettle(t);
+    loc.address = '12, Tallital Bus Stand, Tallital, Nainital';
+    await _search(t, 'Tallital Bus Stand');
+    await obTapCta(t);
+    expect(_field(t, 'stay-ob-landmark').text, 'Behind the post office');
+    expect(_field(t, 'stay-ob-address').text, '12, Tallital Bus Stand, Tallital', reason: 'an untouched address follows the pin');
+
+    await t.enterText(find.byKey(const ValueKey('stay-ob-landmark')), '');
+    await t.enterText(find.byKey(const ValueKey('stay-ob-address')), 'House 4, upper lane');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await t.tap(find.byIcon(Icons.chevron_left_rounded));
+    await obSettle(t);
+    await _search(t, 'Tallital Bus Stand');
+    await obTapCta(t);
+    expect(_field(t, 'stay-ob-landmark').text, 'Tallital Bus Stand', reason: 'a bare house number is not a landmark');
+    expect(_field(t, 'stay-ob-address').text, 'House 4, upper lane');
+    await obClose(t);
+  });
+
+  testWidgets('Landmark is required: empty disables Next, one letter and a phone number are refused', (t) async {
+    await _openPin(t);
+    await obTapCta(t);
+    await t.enterText(find.byKey(const ValueKey('stay-ob-landmark')), '  ');
+    await t.pump();
+    expect(obCtaButton(t).enabled, isFalse);
+    await t.enterText(find.byKey(const ValueKey('stay-ob-landmark')), 'A');
+    await t.pump();
+    await obTapCta(t);
+    await obToastShown(t, 'Landmark must be 2 to 120 characters');
+    await t.enterText(find.byKey(const ValueKey('stay-ob-landmark')), 'Call 9876543210');
+    await t.pump();
+    await obTapCta(t);
+    await obToastShown(t, 'Do not add phone numbers.');
+    expect(find.text('Stay address'), findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('stay-ob-landmark')), 'Near the lake');
+    await t.pump();
+    await obTapCta(t);
+    expect(find.text('Stay photos'), findsOneWidget);
+    await obClose(t);
+  });
+
+  testWidgets('a saved stay keeps its landmark and address and saves them', (t) async {
+    final json = draftJson(step1: true)
+      ..['latitude'] = _me.latitude
+      ..['longitude'] = _me.longitude
+      ..['address'] = 'Saved address'
+      ..['landmark'] = 'Saved landmark';
+    setupFor(StayOwnerModel.fromJson(json));
+    obSetup(StayOwnerModel.fromJson(json));
+    _loc();
+    DS.applyApproved();
+    addTearDown(DS.debugReset);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(360, 1800);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const GetMaterialApp(home: Scaffold(body: Text('below'))));
+    Get.to<void>(() => const StayBasicDetailsScreen(), arguments: {'section': 'location'});
+    await obSettle(t);
+    expect(find.text('Saved landmark'), findsOneWidget);
+    expect(find.text('Saved address'), findsOneWidget);
+    await t.tap(find.text('Next: Photos'));
+    await obSettle(t);
+    await t.tap(find.text('Save'));
+    await obSettle(t);
+    expect(FakeStayRepo.last!.lastBasic!['landmark'], 'Saved landmark');
+    expect(FakeStayRepo.last!.lastBasic!['address'], 'Saved address');
+    await obClose(t);
+  });
+
+  test('landmark is read for the owner and the traveller; an old server without it reads null', () {
+    expect(StayOwnerModel.fromJson(draftJson(step1: true)..['landmark'] = 'Near the lake').landmark, 'Near the lake');
+    expect(StayOwnerModel.fromJson(draftJson(step1: true)).landmark, isNull);
+    expect(StayDetailModel.fromJson({'id': 's1', 'landmark': 'Near the lake'}).landmark, 'Near the lake');
+    expect(StayDetailModel.fromJson({'id': 's1'}).landmark, isNull);
+  });
+}

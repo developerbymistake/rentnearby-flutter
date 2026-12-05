@@ -12,7 +12,7 @@ import 'auto_scroll_rail.dart';
 import 'trip_city_tile.dart';
 
 /// One Explore destination tile of [TripPopularRail.cities].
-typedef PopularRailCity = ({TripCityModel city, int activePlans});
+typedef PopularRailCity = ({TripCityModel city, int? activePlans});
 
 class TripPopularRail extends StatefulWidget {
   const TripPopularRail({super.key, this.revision = 0, this.cities, this.onTileTap, this.trailing, this.title, this.scenic = false, this.empty, this.autoScroll = false});
@@ -117,7 +117,7 @@ class _TripPopularRailState extends State<TripPopularRail> {
     }
   }
 
-  Widget _list(List<TripCityModel> cities, List<int>? plans) {
+  Widget _list(List<TripCityModel> cities, List<int?>? plans) {
     final trailing = widget.trailing;
     final oldAction = trailing == null && widget.cities == null;
     return Column(

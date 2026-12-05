@@ -101,6 +101,9 @@ class OutingRepository {
     changes.value = OutingChange(removedId: removedId);
   }
 
+  /// The next read of [path] asks anew instead of joining the one still running.
+  void abandonRead(String path) => _inFlight.removeWhere((k, _) => k.contains(path));
+
   Future<OutingResult<T>> read<T>(String path, T Function(Map<String, dynamic>) parse, {Map<String, Object?>? params, bool force = false}) async {
     final query = params == null ? null : BuddyApiBase.query(params);
     final key = _cache.keyFor(path, query);
@@ -239,6 +242,7 @@ class OutingRepository {
     DateTime? to,
     String? districtId,
     bool? around,
+    int? days,
     bool force = false,
   }) {
     assert(!all || kind == null);
@@ -255,6 +259,7 @@ class OutingRepository {
           'to': BuddyJson.dateText(to),
           'districtId': districtId,
           'around': around,
+          'days': days,
         },
         force: force);
   }
