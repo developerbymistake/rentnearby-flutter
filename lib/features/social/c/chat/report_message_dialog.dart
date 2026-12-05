@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../design/design.dart';
 import '../../../buddy/buddies/buddies_strings.dart';
 import '../../../buddy/buddies/buddy_feedback.dart';
@@ -66,7 +67,7 @@ class _ReportMessageDialogState extends State<ReportMessageDialog> {
     if (r is BuddyOk<void>) {
       Navigator.of(context).pop(true);
     } else {
-      BuddyFeedback.writeFailed(r);
+      BuddyFeedback.writeFailed(r, action: ErrorAction.reportPerson);
     }
   }
 

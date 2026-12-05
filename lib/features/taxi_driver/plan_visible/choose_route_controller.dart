@@ -148,13 +148,17 @@ class ChooseRouteController extends GetxController {
     }
   }
 
+  OwnerResult<Map<String, dynamic>>? lastFailure;
+
   Future<ChooseRouteSave> save() async {
+    lastFailure = null;
     final s = state;
     if (s == null || !ready) return ChooseRouteSave.failed;
     if (!dirty) return ChooseRouteSave.nothingToSave;
     limitLine.value = null;
     final r = await _save.run(() => api.save(selected.toList()));
     if (isClosed) return ChooseRouteSave.failed;
+    if (r is! OwnerOk<Map<String, dynamic>>) lastFailure = r;
     switch (r) {
       case OwnerOk<Map<String, dynamic>>(:final value):
         if (value.containsKey('routes') || value.containsKey('hiddenRoutes')) {

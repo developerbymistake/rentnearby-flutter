@@ -1,5 +1,9 @@
 import 'package:dio/dio.dart';
 
+import '../config/error_messages.dart';
+import '../features/buddy/shared/buddy_json.dart';
+import '../features/buddy/shared/buddy_result.dart';
+
 /// Shared DioException-to-user-message translation, previously hand-copied as
 /// `_errorMessage`/`_dioMessage` across controllers. Callers pass which
 /// status codes (beyond the always-shown 400) are safe to show verbatim for their endpoint —
@@ -33,7 +37,7 @@ class DioErrorMapper {
     final responseData = e.response?.data;
     if (responseData is Map<String, dynamic>) {
       final error = responseData['error'];
-      if (error is Map<String, dynamic>) return error['type'] as String?;
+      if (error is Map<String, dynamic>) return BuddyJson.strOrNull(error['type']);
     }
     return null;
   }
@@ -54,7 +58,7 @@ class DioErrorMapper {
     final responseData = e.response?.data;
     if (responseData is Map<String, dynamic>) {
       final error = responseData['error'];
-      if (error is Map<String, dynamic>) return error['message'] as String?;
+      if (error is Map<String, dynamic>) return BuddyJson.strOrNull(error['message']);
     }
     return null;
   }
@@ -67,15 +71,18 @@ class DioErrorMapper {
     Set<int> showRawMessageForStatusCodes = const {400},
   }) {
     if (e is DioException) {
+      final status = e.response?.statusCode;
+      if (status == 401 && e.requestOptions.extra['skipAuth'] != true) return '';
+      if (BuddyResult.isSlow(e)) return ErrorMessages.slow;
       if (isNetworkError(e)) {
         return 'No internet connection. Please check your network.';
       }
-      final status = e.response?.statusCode;
+      if (e.response != null && ErrorMessages.isLimit(e)) return ErrorMessages.messageFor(e)!;
       String? message;
       final responseData = e.response?.data;
       if (responseData is Map<String, dynamic>) {
-        message = responseData['error']?['message'] as String? ??
-            responseData['message'] as String?;
+        message = BuddyJson.strOrNull(BuddyJson.map(responseData['error'])['message']) ??
+            BuddyJson.strOrNull(responseData['message']);
       } else if (responseData is String) {
         final t = responseData.trim();
         if (t.isNotEmpty && t.length <= 160 && !t.startsWith('<') && !t.startsWith('{')) message = t;
@@ -87,14 +94,11 @@ class DioErrorMapper {
         return message;
       }
       if (typed && message != null && (status == 403 || status == 409 || status == 429)) return message;
-      if (status == 429) return 'Too many requests. Please wait a minute and try again.';
-      if (status == 502 || status == 503 || status == 504) return 'Server is busy. Please try again in a moment.';
-      if (status != null && status >= 500) {
-        final ref = message == null ? null : RegExp(r'Ref ([A-Za-z0-9]{4,12})\s*$').firstMatch(message)?.group(1);
-        return ref == null
-            ? 'Server error. Please try again.'
-            : 'Server error. Please try again. (Ref $ref)';
+      if (status == 503 && typed && type != BuddyResult.genericServerErrorType && message != null) {
+        return type == 'PhotoBusy' ? ErrorMessages.photoBusy : message;
       }
+      if (status == 502 || status == 503 || status == 504) return 'Server is busy. Please try again in a moment.';
+      if (status != null && status >= 500) return ErrorMessages.serverLine(message);
       if (message != null) return message;
     }
     return fallback;

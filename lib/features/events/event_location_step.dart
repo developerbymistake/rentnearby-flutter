@@ -90,7 +90,7 @@ class _EventLocationStepState extends State<EventLocationStep> with WidgetsBindi
     } else if (retry) {
       // Permission is already granted here: a retry never asks again, so its check shows the reading rows.
       title = OutingStrings.eventWhereTitle;
-      sub = OutingStrings.cityNotFoundSub;
+      sub = s == EventGateState.noFix ? OutingStrings.cityNotFoundSub : c.gateDetail ?? OutingStrings.cityNotFoundSub;
       info = s == EventGateState.noFix ? OutingStrings.noFixInfo : OutingStrings.waitMoment;
       cta = OutingStrings.tryAgain;
       action = () => c.runGate(ask: false);

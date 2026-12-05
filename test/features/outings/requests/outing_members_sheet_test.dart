@@ -1,3 +1,4 @@
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
@@ -101,7 +102,19 @@ void main() {
     await t.tap(find.byKey(OutingMembersSheet.removeKey('u-aman')));
     await pumpToast(t, const Duration(milliseconds: 400));
     expect(find.text('Aman, 26'), findsOneWidget);
-    expect(find.text(OutingStrings.failed), findsOneWidget);
+    expect(find.text(ErrorMessages.serverUnavailable), findsOneWidget);
+    await drainToasts(t);
+  });
+
+  testWidgets('removing a member who already left says so and reloads the list', (t) async {
+    kit.t.when('DELETE', OutingPaths.member(tripId, 'u-aman'), (c) => throw refusal(c.path, 409, 'NotOnTrip'));
+    await pumpRequests(t, host(confirm: (_, _) async => true));
+    await openHost(t);
+    final before = kit.callsTo('GET', OutingPaths.members(tripId)).length;
+    await t.tap(find.byKey(OutingMembersSheet.removeKey('u-aman')));
+    await pumpToast(t, const Duration(milliseconds: 400));
+    expect(find.text(ErrorMessages.personLeft), findsOneWidget);
+    expect(kit.callsTo('GET', OutingPaths.members(tripId)).length, greaterThan(before));
     await drainToasts(t);
   });
 

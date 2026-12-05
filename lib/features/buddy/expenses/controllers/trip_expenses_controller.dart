@@ -1,9 +1,11 @@
 import 'package:get/get.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../buddy_error_types.dart';
 import '../../buddy_live.dart';
 import '../../shared/buddy_result.dart';
 import '../../shared/models/person_models.dart';
+import '../../shared/strings_shared.dart';
 import '../data/expense_list_cache.dart';
 import '../data/expenses_api.dart';
 import '../expense_deps.dart';
@@ -28,6 +30,8 @@ class TripExpensesController extends GetxController {
   final RxSet<String> skipped = <String>{}.obs;
   final RxBool skipping = false.obs;
   final RxBool fromCache = false.obs;
+  /// Line under "Could not load" when the failure was not the network; null keeps the network line.
+  String? failedLine;
   bool latePromptHandled = false;
   bool formerHandled = false;
   String? _cursor;
@@ -116,6 +120,7 @@ class TripExpensesController extends GetxController {
       case BuddyRefused<ExpenseList>(:final type) when type == BuddyErrorTypes.tripNotFound || type == BuddyErrorTypes.notOnTrip:
         status.value = ExpenseLoad.gone;
       case BuddyOffline<ExpenseList>():
+        failedLine = null;
         if (list.value == null) {
           final cached = ExpenseListCache.read(tripId);
           if (cached != null) {
@@ -126,6 +131,7 @@ class TripExpensesController extends GetxController {
           }
         }
       default:
+        failedLine = ErrorMessages.isLimit(r) ? ErrorMessages.messageFor(r) : BuddySharedStrings.tryAgain;
         if (list.value == null) status.value = ExpenseLoad.failed;
     }
   }
@@ -160,15 +166,13 @@ class TripExpensesController extends GetxController {
       switch (r) {
         case BuddyOk<void>():
           skipped.add(s.sourceId);
-        case BuddyOffline<void>():
+        case BuddyOffline<void>(slow: false):
           ExpenseDeps.offline();
         case BuddyRefused<void>(:final type) when type == BuddyErrorTypes.tripExpensesFrozen:
           ExpenseDeps.toast(ExpenseStrings.frozenToast);
           await reload();
-        case BuddyRefused<void>(:final rateLimited) when rateLimited:
-          ExpenseDeps.toast(ExpenseStrings.tryAgainLater);
         default:
-          skipped.add(s.sourceId);
+          _toastFailure(r, ErrorMessages.couldNotSkip);
       }
     } finally {
       skipping.value = false;
@@ -182,14 +186,22 @@ class TripExpensesController extends GetxController {
       case BuddyOk<void>():
         await reload();
         return true;
-      case BuddyOffline<void>():
+      case BuddyOffline<void>(slow: false):
         ExpenseDeps.offline();
       case BuddyRefused<void>(:final type) when type == BuddyErrorTypes.tripExpensesFrozen:
         ExpenseDeps.toast(ExpenseStrings.frozenToast);
         await reload();
       default:
+        _toastFailure(r, ErrorMessages.couldNotSaveChoice);
         await reload();
     }
     return false;
+  }
+
+  static void _toastFailure(BuddyResult<Object?> r, String own) {
+    final e = AppError.of(r);
+    if (e.kind == ErrorKind.signedOut) return;
+    final line = e.kind == ErrorKind.slow || ErrorMessages.isLimit(r) ? ErrorMessages.messageFor(r) : own;
+    if (line != null) ExpenseDeps.toast(line);
   }
 }

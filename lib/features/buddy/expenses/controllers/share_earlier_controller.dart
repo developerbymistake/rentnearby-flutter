@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../utils/trip_expense_engine.dart';
 import '../../buddy_error_types.dart';
 import '../../shared/buddy_json.dart';
@@ -121,7 +122,7 @@ class ShareEarlierController extends GetxController {
           error.value = BuddySharedStrings.somethingWrong;
         case BuddyRefused<ShareWithResponse>(:final type, :final message, :final data, :final rateLimited):
           if (rateLimited) {
-            ExpenseDeps.toast(BuddySharedStrings.tooManyTries);
+            ExpenseDeps.toast(ErrorMessages.messageFor(r) ?? '');
             return ShareEnd.none;
           }
           switch (type) {

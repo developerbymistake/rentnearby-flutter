@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../utils/app_toast.dart';
 import '../buddies/data/buddies_api.dart';
 import '../ledger/data/ledger_api.dart';
@@ -16,10 +17,10 @@ abstract final class SharingDeps {
 
   static void toastError(BuddyResult<Object?> r) {
     switch (r) {
-      case BuddyOffline():
+      case BuddyOffline(slow: false):
         AppToast.error(BuddySharedStrings.needOnline);
-      case BuddyRefused(:final rateLimited, :final message):
-        AppToast.error(rateLimited ? BuddySharedStrings.tooManyTries : (message ?? BuddySharedStrings.somethingWrong));
+      case BuddyOffline() || BuddyRefused():
+        ErrorMessages.show(r, fallback: BuddySharedStrings.somethingWrong);
       case BuddyFailed():
         AppToast.error(BuddySharedStrings.somethingWrong);
       case BuddyOk():

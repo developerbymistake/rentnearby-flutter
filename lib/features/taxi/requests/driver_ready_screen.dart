@@ -2,6 +2,7 @@ import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../services/system_settings_channel.dart';
 import '../../../services/taxi_ring_service.dart';
 import '../../../widgets/ring/full_screen_ring_check.dart';
@@ -79,7 +80,9 @@ class _DriverReadyScreenState extends State<DriverReadyScreen> with WidgetsBindi
           _testNote = _testOk ? DriverReadyStrings.testShown : DriverReadyStrings.testNotShown;
         default:
           _testOk = false;
-          _testNote = shownNotSaved ? DriverReadyStrings.testNotSaved : DriverReadyStrings.testFailed;
+          _testNote = shownNotSaved
+              ? DriverReadyStrings.testNotSaved
+              : (r is TaxiPaused ? DriverReadyStrings.testFailed : ErrorMessages.messageFor(r, fallback: DriverReadyStrings.testFailed));
       }
     });
   }

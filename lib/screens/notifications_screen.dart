@@ -5,6 +5,7 @@ import 'package:bakhli/design/extra/chat_kit.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
 import 'package:bakhli/design/extra/ext_notifications.dart';
 import '../config/app_insets.dart';
+import '../config/error_messages.dart';
 import '../config/app_routes.dart';
 import '../config/app_tabs.dart';
 import '../config/notification_types.dart';
@@ -181,7 +182,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (!all) _allRows?.refreshFirstPage();
       AppToast.success(NotificationInboxStrings.cleared);
     } else {
-      AppToast.error(SocialStrings.failed);
+      _toastWrite(SocialStrings.failed);
     }
   }
 
@@ -190,9 +191,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   static const Key blankKey = ValueKey('notifications_blank');
 
   Future<void> _markAll() async {
-    await _ctrl.markAllRead();
+    if (!await _ctrl.markAllRead()) {
+      _toastWrite(ErrorMessages.couldNotMarkRead);
+      return;
+    }
     _allRows?.markAllReadLocal();
     _planRows?.markAllReadLocal();
+  }
+
+  void _toastWrite(String own) {
+    final e = AppError.of(_ctrl.writeError ?? Object());
+    final line = switch (e.kind) {
+      ErrorKind.signedOut => null,
+      ErrorKind.offline => ErrorMessages.offline,
+      ErrorKind.slow => ErrorMessages.slow,
+      _ => own,
+    };
+    if (line != null) AppToast.error(line);
+  }
+
+  String _loadFailedBody(OutingNoticesController? rows) {
+    final offline = (rows?.offline.value ?? false) || _ctrl.loadFailed.value && AppError.of(_ctrl.loadError ?? Object()).kind == ErrorKind.offline;
+    return offline ? NotificationStrings.loadFailedBody : ErrorMessages.couldNotLoadNotifications;
   }
 
   void _openNotice(Notice n) {
@@ -366,7 +386,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         tone: ListingTone.cC,
         art: TravelIcon.route,
         title: NotificationStrings.loadFailedTitle,
-        message: NotificationStrings.loadFailedBody,
+        message: _loadFailedBody(from),
         actionLabel: NotificationStrings.retry,
         onAction: _refresh,
         layout: StateLayout.tall,
@@ -412,7 +432,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         tone: ListingTone.cC,
         art: TravelIcon.route,
         title: NotificationStrings.loadFailedTitle,
-        message: NotificationStrings.loadFailedBody,
+        message: _loadFailedBody(null),
         actionLabel: NotificationStrings.retry,
         onAction: _refresh,
         layout: StateLayout.tall,

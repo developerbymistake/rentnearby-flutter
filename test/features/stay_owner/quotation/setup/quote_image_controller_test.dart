@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/features/owner_core/data/owner_result.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_hub_controller.dart';
 import 'package:bakhli/features/stay_owner/quotation/controllers/quote_image_controller.dart';
@@ -77,9 +78,11 @@ void main() {
     expect(await c.upload(QuoteImageKind.logo, f), isFalse);
     api.imagePutResult = const OwnerRefused(type: 'PhotoInvalid', statusCode: 400);
     expect(await c.upload(QuoteImageKind.logo, f), isFalse);
-    api.imagePutResult = const OwnerFailed(message: 'busy');
+    api.imagePutResult = const OwnerRefused(type: 'PhotoBusy', statusCode: 503);
     expect(await c.upload(QuoteImageKind.logo, f), isFalse);
-    expect(said, [QuoteSetupStrings.imageTooLarge, QuoteSetupStrings.imageInvalid, QuoteSetupStrings.imageBusy]);
+    api.imagePutResult = const OwnerFailed(message: 'down', statusCode: 500);
+    expect(await c.upload(QuoteImageKind.logo, f), isFalse);
+    expect(said, [QuoteSetupStrings.imageTooLarge, QuoteSetupStrings.imageInvalid, ErrorMessages.photoBusy, ErrorMessages.serverUnavailable]);
     expect(hub.hub.value!.profile!.hasLogo, isFalse);
     expect(engine.calls, isEmpty);
   });

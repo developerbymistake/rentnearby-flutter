@@ -30,6 +30,20 @@ void main() {
     await drain(t);
   });
 
+  testWidgets('a 409 RoleChanged is not reported as a pending request', (t) async {
+    final auth = putSeeker(role: UserRoleKeys.stayOwner);
+    final server = installServer();
+    server.refuse('POST', _path, status: 409, type: RoleRequestErrorTypes.changed, message: 'Your role has changed. Reload and try again.');
+    await pumpSocial(t, const Scaffold(body: Text('ROLE')));
+
+    final pending = auth.requestRoleChange(UserRoleKeys.taxiDriver);
+    await settle(t);
+    expect(await pending, RoleActionResult.failed);
+    expect(find.text('Your role has changed. Reload and try again.'), findsOneWidget);
+    expect(find.text('A request is already pending.'), findsNothing);
+    await drain(t);
+  });
+
   testWidgets('R2: an owner request that the server accepts still succeeds', (t) async {
     final auth = putSeeker(role: UserRoleKeys.stayOwner);
     final server = installServer();

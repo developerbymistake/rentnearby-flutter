@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/profile_photo_controller.dart';
@@ -275,7 +276,7 @@ void main() {
       expect(a.profileName.value, 'Rahul Kumar');
       expect(StorageService.getUser()!.name, 'Rahul Kumar');
       ApiService.dio.httpClientAdapter = _Adapter(500, {'error': {'type': 'Server', 'message': 'x'}});
-      expect(await a.saveName('Other'), 'Server error. Please try again.');
+      expect(await a.saveName('Other'), ErrorMessages.serverUnavailable);
       expect(a.profileName.value, 'Rahul Kumar');
       expect(a.isLoading.value, isFalse);
     });

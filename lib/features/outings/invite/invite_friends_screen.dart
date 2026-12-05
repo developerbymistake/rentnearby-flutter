@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../widgets/empty_section_line.dart';
 import '../../../utils/app_toast.dart';
@@ -149,18 +150,24 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
     if (!mounted) return;
     setState(() => _sending = false);
     switch (r) {
-      case OutingOk<void>():
+      case OutingOk<List<InviteOutcome>>(:final value):
         _clientRequestId = const Uuid().v4();
-        AppToast.success(ids.length == 1 ? RequestsStrings.inviteSentTo(_nameOf(ids.first)) : RequestsStrings.invitesSent(ids.length));
+        final refused = {for (final o in value) if (!o.invited) o.userId};
+        final sent = [for (final id in ids) if (!refused.contains(id)) id];
+        if (sent.isNotEmpty) {
+          AppToast.success(sent.length == 1 ? RequestsStrings.inviteSentTo(_nameOf(sent.first)) : RequestsStrings.invitesSent(sent.length));
+        }
+        final names = [for (final id in ids) if (refused.contains(id)) _nameOf(id)].where((n) => n.isNotEmpty).join(', ');
+        if (names.isNotEmpty) AppToast.error(RequestsStrings.couldNotInvite(names));
         await Navigator.of(context).maybePop();
-      case OutingErr<void>(:final failure):
-        AppToast.error(switch (failure) {
+      case OutingErr<List<InviteOutcome>>(:final failure):
+        final line = switch (failure) {
           OutingJoinNotOpen(:final type) when type == OutingErrorTypes.tripFull => OutingStrings.noSeatsLeft(widget.kind),
-          OutingRateLimited() => RequestsStrings.inviteLimit,
           OutingReadOnlyFailure() => OutingStrings.readOnly(widget.kind),
-          OutingOffline() => OutingStrings.offlineAction,
-          _ => OutingStrings.failed,
-        });
+          OutingOffline(slow: false) => OutingStrings.offlineAction,
+          _ => ErrorMessages.messageFor(failure, kind: widget.kind, fallback: OutingStrings.failed),
+        };
+        if (line != null) AppToast.error(line);
         if (failure is! OutingOffline && failure is! OutingRateLimited) {
           _ticked.clear();
           await _reload();

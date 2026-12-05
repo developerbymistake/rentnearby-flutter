@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/input_formatters.dart';
@@ -361,12 +362,11 @@ class StayEntryFormState extends State<StayEntryForm> {
       case OwnerOk():
         onOk();
       case OwnerOffline():
-        AppToast.error(OwnerSharedStrings.noConnection);
       case OwnerFailed():
-        AppToast.error(OwnerSharedStrings.noConnection);
+        ErrorMessages.show(r);
       case OwnerRefused():
         if (r.rateLimited) {
-          AppToast.info(OwnerSharedStrings.tooManyTries);
+          ErrorMessages.show(r);
           return;
         }
         if (await PlanGate.handleRefusal(context, r, StayGateStringsCalendar.fromRefusal)) return;
@@ -378,7 +378,7 @@ class StayEntryFormState extends State<StayEntryForm> {
           StayCalendarErrors.entryEnded => StayCalendarStrings.entryEnded,
           OwnerErrorTypes.entryNotManual => StayCalendarStrings.notManual,
           OwnerErrorTypes.staleEdit => OwnerSharedStrings.staleEdit,
-          _ => r.message ?? OwnerSharedStrings.noConnection,
+          _ => ErrorMessages.messageFor(r, fallback: OwnerSharedStrings.somethingWrong),
         };
         setState(() => serverLine = line);
     }

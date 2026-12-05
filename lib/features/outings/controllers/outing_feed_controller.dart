@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../social/shared/data/social_me_api.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../../buddy/shared/buddy_result.dart';
+import '../../plan_limits/item_limit_models.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_repository.dart';
 import '../models/outing_models.dart';
@@ -21,6 +22,7 @@ class FeedStream {
   final OutingKind kind;
   final items = <Outing>[].obs;
   final state = FeedLoad.idle.obs;
+  final moreFailed = false.obs;
   String? nextCursor;
   bool done = false;
   int seq = 0;
@@ -46,6 +48,9 @@ class OutingFeedController extends GetxController {
 
   /// Travel mode city picked by a Plus user (only for this screen; the stored event city is the GPS city).
   final travelCity = Rxn<EventCityRef>();
+
+  /// Set by the screen: a 403 `PlusRequired` on a Travel mode city (the pick is already cleared).
+  void Function(PlusRequiredData data)? onPlusRequired;
   bool _cityAsked = false;
 
   SocialMeController? get _me => SocialMeController.maybe;
@@ -76,6 +81,8 @@ class OutingFeedController extends GetxController {
   }
 
   bool get hasMore => (showsEvents && !events.done) || (showsPlans && !plans.done);
+
+  bool get moreFailed => (showsEvents && events.moreFailed.value) || (showsPlans && plans.moreFailed.value);
 
   /// Called once by the screen when it opens with a fresh GPS point: the server resolves and stores the event city.
   Future<void> rememberCity(GeoPoint? point) async {
@@ -112,6 +119,7 @@ class OutingFeedController extends GetxController {
 
   Future<void> _reload(FeedStream s, {bool force = false}) async {
     final seq = ++s.seq;
+    s.moreFailed.value = false;
     final city = s.kind == OutingKind.event ? eventsCity?.key : null;
     if (s.kind == OutingKind.event && city == null) {
       s.items.clear();
@@ -138,13 +146,19 @@ class OutingFeedController extends GetxController {
         }
         s.nextCursor = value.nextCursor;
         s.done = value.nextCursor == null;
+        s.moreFailed.value = false;
         s.state.value = FeedLoad.ready;
       case OutingErr<OutingPageOf<Outing>>(:final failure):
+        if (!replace && failure is! OutingPlaceRefused && failure is! OutingPlusRequired) {
+          s.moreFailed.value = true;
+          return;
+        }
         s.done = true;
         if (failure is OutingPlaceRefused) {
           s.items.clear();
           s.state.value = FeedLoad.locationRequired;
         } else if (failure is OutingPlusRequired) {
+          if (travelCity.value != null) onPlusRequired?.call(failure.data);
           travelCity.value = null;
           s.state.value = FeedLoad.idle;
           unawaited(_reload(s));
@@ -163,7 +177,7 @@ class OutingFeedController extends GetxController {
     if (_moreRunning) return;
     final s = showsEvents && !events.done ? events : (showsPlans && !plans.done ? plans : null);
     final cursor = s?.nextCursor;
-    if (s == null || cursor == null || s.state.value == FeedLoad.loading) return;
+    if (s == null || cursor == null || s.moreFailed.value || s.state.value == FeedLoad.loading) return;
     _moreRunning = true;
     final seq = s.seq;
     try {
@@ -172,5 +186,11 @@ class OutingFeedController extends GetxController {
     } finally {
       _moreRunning = false;
     }
+  }
+
+  Future<void> retryMore() {
+    events.moreFailed.value = false;
+    plans.moreFailed.value = false;
+    return loadMore();
   }
 }

@@ -169,7 +169,7 @@ class OnboardingPhotoLead extends StatelessWidget {
                 children: [
                   Text(SocialStringsA.addPhoto, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
                   failed
-                      ? Text(ProfilePhotoStrings.uploadFailed, textAlign: TextAlign.center, style: Ink3D.text(11.5, FontWeight.w600, ObLook.bad, letterSpacing: 0))
+                      ? Text(controller.failureLine ?? ProfilePhotoStrings.uploadFailed, textAlign: TextAlign.center, style: Ink3D.text(11.5, FontWeight.w600, ObLook.bad, letterSpacing: 0))
                       : Text(SocialStringsA.addPhotoWhy, textAlign: TextAlign.center, style: Ink3D.text(11.5, FontWeight.w400, OnbLook.copy, letterSpacing: 0)),
                 ],
               ),

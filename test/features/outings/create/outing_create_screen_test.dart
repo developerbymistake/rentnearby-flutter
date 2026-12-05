@@ -126,6 +126,21 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('public plan on hold at Create shows the limit line with the server wait', (tester) async {
+    final f = frame('8');
+    final r = f.rig();
+    r.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 403, 'SocialOnHold', {'retryAfterSeconds': 172800}));
+    await pumpPhone(tester, f.screen(r), toastHost: true);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(FlowCta.nextKey));
+    await tester.pumpAndSettle();
+    expect(find.text('Limit reached. Try again after 48 hours.'), findsOneWidget);
+    expect(find.text(OutingStrings.failed), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+  });
+
   testWidgets('Name: the tips hide while typing and come back after (rule 4)', (tester) async {
     await pumpAtSize(tester, frame('2').screen(), const Size(360, 800));
     expect(find.byKey(NameStep.tipsKey), findsOneWidget);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../design/design.dart';
 import '../../buddy_error_types.dart';
 import '../../shared/buddy_look.dart';
@@ -75,7 +76,7 @@ class _ReportDialogState extends State<ReportDialog> {
       case BuddyRefused(:final type) when type == BuddyErrorTypes.tooManyBlocks:
         setState(() => _error = BuddiesStrings.tooManyBlocks);
       default:
-        BuddyFeedback.writeFailed(r);
+        BuddyFeedback.writeFailed(r, action: ErrorAction.reportPerson);
     }
   }
 

@@ -174,6 +174,12 @@ void main() {
     expect(c.hasFailed(DriverReadyAction.testRing), isTrue);
   });
 
+  test('test_ring_refusal_keeps_the_server_wait', () async {
+    repo.testRingResult = const TaxiRefused<void>(type: 'TooManyRequests', statusCode: 429, waitSeconds: 1500);
+    final r = await make().testRing();
+    expect((r as TaxiRefused<DriverTestRing>).waitSeconds, 1500);
+  });
+
   test('start_and_resume_reports_never_claim_ring_tested', () async {
     final c = Get.put(make());
     await pumpEventQueue();

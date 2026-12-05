@@ -38,11 +38,9 @@ abstract final class FriendsStrings {
   static const String withdrawAsk = 'Withdraw your request?';
   static const String withdrawBody = 'They are not told.';
 
-  static String cooldownLine(String first) => 'You can send $first a request again later.';
   static String receiverCap(String first) => '$first cannot take new requests right now.';
   static const String friendCap = 'You have reached the most friends you can have.';
   static const String alreadyFriends = 'You are already friends.';
-  static const String onHold = 'You cannot send friend requests right now.';
   static const String personGone = 'This traveller is not available.';
 
   static const String limitTitle = 'Request limit reached';

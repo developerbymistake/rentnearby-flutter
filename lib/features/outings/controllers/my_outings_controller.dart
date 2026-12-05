@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_paths.dart';
 import '../data/outing_repository.dart';
@@ -26,6 +27,7 @@ class OutingListState {
   final offline = false.obs;
   final loaded = false.obs;
   String? nextCursor;
+  String? error;
   int seq = 0;
 
   bool get hasMore => nextCursor != null;
@@ -136,6 +138,7 @@ class MyOutingsController extends GetxController {
         _loadedAt[_keyOf(s)] = DateTime.now();
       case OutingErr<OutingPageOf<Outing>>(:final failure):
         s.offline.value = failure is OutingOffline && s.items.isNotEmpty;
+        s.error = ErrorMessages.messageFor(failure);
         s.failed.value = s.items.isEmpty;
         s.nextCursor = null;
     }

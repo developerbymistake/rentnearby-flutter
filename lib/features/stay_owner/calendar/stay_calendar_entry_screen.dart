@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
@@ -16,7 +17,6 @@ import '../../owner_core/money/money_notes_fields.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../owner_core/sheets/owner_confirm.dart';
 import '../../owner_core/sheets/owner_states.dart';
-import '../../owner_core/strings/owner_shared_strings.dart';
 import '../stay_owner_deps.dart';
 import '../strings/stay_calendar_strings.dart';
 import 'models/stay_calendar_models.dart';
@@ -318,8 +318,8 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
     if (!mounted) return;
     if (r is OwnerOk<void>) {
       Navigator.of(context).maybePop();
-    } else {
-      AppToast.error(r is OwnerRefused<void> ? (r.message ?? OwnerSharedStrings.noConnection) : OwnerSharedStrings.noConnection);
+    } else if (!(r is OwnerRefused<void> && PlanGate.handleInactive(r))) {
+      ErrorMessages.show(r);
     }
   }
 
@@ -380,8 +380,8 @@ class _StayCalendarEntryScreenState extends State<StayCalendarEntryScreen> {
           if (!mounted) return;
           if (r is OwnerOk<void>) {
             Navigator.of(context).maybePop();
-          } else {
-            AppToast.error(OwnerSharedStrings.noConnection);
+          } else if (!(r is OwnerRefused<void> && PlanGate.handleInactive(r))) {
+            ErrorMessages.show(r);
           }
         },
       );

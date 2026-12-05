@@ -23,6 +23,7 @@ import '../features/outings/outing_route_names.dart';
 import '../features/buddy/buddy_strings.dart';
 import '../features/buddy/username_actions.dart';
 import '../features/buddy/widgets/username_qr_sheet.dart';
+import '../utils/account_delete_message.dart';
 import '../utils/app_date_format.dart';
 import '../utils/app_toast.dart';
 import '../utils/input_formatters.dart';
@@ -821,12 +822,17 @@ class _EditNameSheetState extends State<_EditNameSheet> {
       _saving = true;
       _error = null;
     });
-    final error = await widget.onSave(_ctrl.text.trim());
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      _error = error;
-    });
+    String? error;
+    try {
+      error = await widget.onSave(_ctrl.text.trim());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = error == null || error.isEmpty ? null : error;
+        });
+      }
+    }
   }
 
   @override

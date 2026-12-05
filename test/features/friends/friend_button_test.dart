@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/features/friends/friend_state_store.dart';
 import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/friends/models/friend_models.dart';
@@ -116,12 +117,12 @@ void main() {
     final tr = installFriends();
     final at = DateTime.now().toUtc().add(const Duration(seconds: 30));
     tr.when('POST', OutingPaths.friendRequests,
-        (c) => throw refusal(c.path, 409, 'FriendResendCooldown', {'availableAt': at.toIso8601String(), 'serverNow': DateTime.now().toUtc().toIso8601String()}));
+        (c) => throw refusal(c.path, 409, 'FriendResendCooldown', {'availableAt': at.toIso8601String(), 'serverNow': DateTime.now().toUtc().toIso8601String(), 'retryAfterSeconds': 30}));
     await pumpSocial(t, _host());
     await t.tap(find.byKey(FriendButton.addKey));
     await settle(t);
     expect(FriendStateStore.to.of(_id).state, FriendStateKind.cooldown);
-    expect(find.text(FriendsStrings.cooldownLine('Kabir')), findsOneWidget);
+    expect(find.text(ErrorMessages.limitLine(30)), findsOneWidget);
     await t.pump(const Duration(seconds: 31));
     await t.pump();
     expect(FriendStateStore.to.of(_id).state, FriendStateKind.none);

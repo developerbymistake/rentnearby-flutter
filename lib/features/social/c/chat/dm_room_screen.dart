@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
 import '../../../../design/extra/ext_chat.dart';
+import '../../../../config/error_messages.dart';
 import '../../../../utils/app_toast.dart';
 import '../../../../utils/input_formatters.dart';
 import '../../../buddy/buddies/buddy_feedback.dart';
@@ -180,7 +181,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     }
     if (type == SocialErrorTypes.textTooLong) return;
     if (failure is OutingReadOnlyFailure) return;
-    AppToast.error(r.message ?? ChatStrings.sendFailed);
+    ErrorMessages.show(r, kind: _c.outingKind, fallback: ChatStrings.sendFailed);
   }
 
   void _onBounced(String? text) {
@@ -288,7 +289,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       case RoomView.offline:
       case RoomView.failed:
         return ListView(children: [
-          StateCard.error(title: view == RoomView.offline ? SocialStrings.offline : SocialStrings.failed, actionLabel: SocialStrings.retry, onAction: _c.open),
+          StateCard.error(title: view == RoomView.offline ? SocialStrings.offline : _failedTitle(), actionLabel: SocialStrings.retry, onAction: _c.open),
         ]);
       case RoomView.gone:
         return ListView(children: [
@@ -297,6 +298,11 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       case RoomView.ready:
         return _messages();
     }
+  }
+
+  String _failedTitle() {
+    final e = _c.loadError;
+    return (e == null ? null : ErrorMessages.messageFor(e, kind: _c.outingKind, fallback: SocialStrings.failed)) ?? SocialStrings.failed;
   }
 
   Widget _messages() {
@@ -594,7 +600,8 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         ReadOnlyCause.ended => _cbar(OutingStrings.hasEnded(_c.outingKind), key: 'dm_bar_ended', icon: Icons.lock_rounded),
         ReadOnlyCause.lockedOwner => _barBox(const LockedChatBar(owner: true)),
         ReadOnlyCause.lockedMember => _barBox(const LockedChatBar(owner: false)),
-        ReadOnlyCause.hidden || ReadOnlyCause.none => _cbar(OutingStrings.chatReadOnly, key: 'dm_bar_read_only', icon: Icons.lock_rounded),
+        ReadOnlyCause.hidden => _cbar(OutingStrings.chatReadOnly, key: 'dm_bar_read_only', icon: Icons.lock_rounded),
+        ReadOnlyCause.none => _cbar(ErrorMessages.chatReadOnly, key: 'dm_bar_read_only', icon: Icons.lock_rounded),
       };
     }
     if (_c.ownerOnlyShown) {

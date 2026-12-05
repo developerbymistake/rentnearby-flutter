@@ -125,8 +125,10 @@ abstract final class ProfileActions {
 
   static Future<void> _deleteAccount(BuildContext context) async {
     final bad = _ProfileScreenState._bad;
-    showDialog(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final loading = DialogRoute<void>(
       context: context,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
       barrierDismissible: false,
       barrierColor: DesignColors.scrim,
       builder: (_) => PopScope(
@@ -146,9 +148,14 @@ abstract final class ProfileActions {
         ),
       ),
     );
-    final blocked = await Get.find<AuthController>().deleteAccountBlocks();
+    navigator.push(loading);
+    List<AccountDeleteBlock>? blocked;
+    try {
+      blocked = await Get.find<AuthController>().deleteAccountBlocks();
+    } finally {
+      if (loading.isActive) loading.navigator?.removeRoute(loading);
+    }
     if (!context.mounted) return;
-    if (Navigator.canPop(context)) Navigator.pop(context);
     if (blocked != null && blocked.isNotEmpty) AccountBlockersSheet.show(context, blocked);
   }
 }

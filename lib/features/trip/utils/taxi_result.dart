@@ -1,6 +1,4 @@
-import 'package:dio/dio.dart';
-
-import '../../../utils/dio_error_mapper.dart';
+import '../../buddy/shared/buddy_result.dart';
 
 class TaxiErrorTypes {
   static const String executionDisabled = 'TripExecutionDisabled';
@@ -33,15 +31,29 @@ sealed class TaxiResult<T> {
       };
 
   static TaxiResult<T> fromError<T>(Object error) {
-    if (error is! DioException) return TaxiFailed<T>(message: error.toString());
-    if (DioErrorMapper.isNetworkError(error) || error.response == null) return TaxiOffline<T>();
-    final status = error.response?.statusCode;
-    final body = error.response?.data;
-    final map = body is Map ? body : const {};
-    final err = map['error'];
-    final type = err is Map && err['type'] is String ? err['type'] as String : null;
-    final message = err is Map && err['message'] is String ? err['message'] as String : null;
-    final data = map['data'] is Map ? Map<String, dynamic>.from(map['data'] as Map) : const <String, dynamic>{};
+    final String? type;
+    final String? message;
+    final Map<String, dynamic> data;
+    final int status;
+    BuddyRefused<T>? refused;
+    switch (BuddyResult.fromError<T>(error)) {
+      case BuddyOk<T>():
+        return TaxiFailed<T>(message: error.toString());
+      case BuddyOffline<T>(:final slow):
+        return TaxiOffline<T>(slow: slow);
+      case final BuddyFailed<T> f:
+        if (f.statusCode == null) return TaxiFailed<T>(message: f.message);
+        type = f.type;
+        message = f.serverMessage;
+        data = const {};
+        status = f.statusCode!;
+      case final BuddyRefused<T> r:
+        refused = r;
+        type = r.type;
+        message = r.message;
+        data = r.data;
+        status = r.statusCode;
+    }
     switch (type) {
       case TaxiErrorTypes.executionDisabled:
         return TaxiPaused<T>(message: message);
@@ -72,17 +84,16 @@ sealed class TaxiResult<T> {
       case TaxiErrorTypes.overlapping:
         return TaxiOverlap<T>(tripId: data['tripId'] as String?, tripName: data['tripName'] as String?, message: message);
     }
+    final pace = refused?.retryAfterSeconds;
     return TaxiRefused<T>(
       type: type,
-      statusCode: status ?? 0,
+      statusCode: status,
       message: message,
-      retryAfterSeconds: status == 429 ? _retryAfter(error) : null,
+      retryAfterSeconds: status == 429 ? (pace == null ? 1 : (pace > 120 ? 120 : pace)) : null,
+      data: data,
+      waitSeconds: refused?.waitSeconds,
+      shortThrottle: refused?.shortThrottle ?? false,
     );
-  }
-
-  static int _retryAfter(DioException error) {
-    final seconds = int.tryParse(error.response?.headers.value('retry-after')?.trim() ?? '');
-    return seconds == null || seconds < 1 ? 1 : (seconds > 120 ? 120 : seconds);
   }
 }
 
@@ -158,15 +169,29 @@ class TaxiRefused<T> extends TaxiResult<T> {
   final String? type;
   final int statusCode;
   final String? message;
+  /// Retry pacing only (clamped to 120); copy uses [waitSeconds].
   final int? retryAfterSeconds;
+  final Map<String, dynamic> data;
+  final int? waitSeconds;
+  final bool shortThrottle;
 
-  const TaxiRefused({required this.type, required this.statusCode, this.message, this.retryAfterSeconds});
+  const TaxiRefused({
+    required this.type,
+    required this.statusCode,
+    this.message,
+    this.retryAfterSeconds,
+    this.data = const {},
+    this.waitSeconds,
+    this.shortThrottle = false,
+  });
 
   bool get rateLimited => statusCode == 429;
 }
 
 class TaxiOffline<T> extends TaxiResult<T> {
-  const TaxiOffline();
+  final bool slow;
+
+  const TaxiOffline({this.slow = false});
 }
 
 class TaxiFailed<T> extends TaxiResult<T> {

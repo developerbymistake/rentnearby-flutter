@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_trip_replies.dart';
 import 'package:uuid/uuid.dart';
+import '../../../config/error_messages.dart';
 import '../../../config/module_palette.dart';
 import '../../../models/browse_item.dart';
+import '../../../utils/app_toast.dart';
 import '../../../widgets/nearby_item_row.dart';
 import '../controllers/trip_enquiry_controller.dart';
 import '../data/trip_enquiry_repository.dart';
@@ -204,8 +206,12 @@ class _SimilarStaysBodyState extends State<SimilarStaysBody> {
     if (batch != null) {
       if (!widget.sheet) _load();
       if (host.mounted) await TripSendResultSheet.show(host, batch: batch, names: names, shortlist: true);
-    } else if (full != null && host.mounted) {
-      await TripStepFullSheet.show(host, full);
+    } else if (full != null) {
+      if (host.mounted) await TripStepFullSheet.show(host, full);
+    } else if (ctrl.lastErrorType == TripEnquiryErrorTypes.enquiryLimit) {
+      AppToast.warning(ErrorMessages.limitLine(ctrl.lastWaitSeconds));
+    } else if (ctrl.lastErrorType == TripEnquiryErrorTypes.tripDatesRequired) {
+      AppToast.warning(ctrl.lastErrorMessage ?? ErrorMessages.somethingWrong);
     }
   }
 

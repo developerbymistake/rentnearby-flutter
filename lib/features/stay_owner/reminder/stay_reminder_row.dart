@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
-import '../../../utils/app_toast.dart';
 import '../../owner_core/calendar/calendar_api.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/data/owner_result.dart';
@@ -52,15 +52,11 @@ class _StayReminderRowState extends State<StayReminderRow> {
       switch (r) {
         case OwnerOk(:final value):
           StayReminderState.value.value = value;
-        case OwnerRefused(:final message):
-          StayReminderState.value.value = before;
-          AppToast.error(message == null || message.isEmpty ? OwnerSharedStrings.noConnection : message);
+        case OwnerRefused():
         case OwnerOffline():
-          StayReminderState.value.value = before;
-          AppToast.error(OwnerSharedStrings.noConnection);
         case OwnerFailed():
           StayReminderState.value.value = before;
-          AppToast.error(OwnerSharedStrings.noConnection);
+          ErrorMessages.show(r);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

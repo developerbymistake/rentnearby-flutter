@@ -347,8 +347,9 @@ class OutingRepository {
         params: {'q': query == null || query.isEmpty ? null : query, 'cursor': cursor}, force: force);
   }
 
-  Future<OutingResult<void>> invite(String tripId, List<String> userIds, {required String clientRequestId}) =>
-      _afterTripWrite(tripId, write(() => _t.post(OutingPaths.invites(tripId), {'userIds': userIds, 'clientRequestId': clientRequestId}), _none), listed: false);
+  Future<OutingResult<List<InviteOutcome>>> invite(String tripId, List<String> userIds, {required String clientRequestId}) => _afterTripWrite(
+      tripId, write(() => _t.post(OutingPaths.invites(tripId), {'userIds': userIds, 'clientRequestId': clientRequestId}), InviteOutcome.listOf),
+      listed: false);
 
   Future<OutingResult<void>> cancelInvite(String tripId, String userId) =>
       _afterTripWrite(tripId, write(() => _t.delete(OutingPaths.cancelInvite(tripId, userId)), _none), listed: false);

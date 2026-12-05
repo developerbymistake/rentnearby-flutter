@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../controllers/plan_controller.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
@@ -115,7 +116,7 @@ class StayPlanVisibleController extends GetxController {
       errorLine.value = switch (r.type) {
         OwnerErrorTypes.planVisibleLimit => StayPlanVisibleStrings.threeADay,
         OwnerErrorTypes.planVisibleNotNeeded => StayPlanVisibleStrings.notNeeded,
-        _ => r.message ?? OwnerSharedStrings.noConnection,
+        _ => ErrorMessages.messageFor(r, fallback: OwnerSharedStrings.somethingWrong),
       };
       if (r.type == OwnerErrorTypes.planVisibleNotNeeded) load.value = const OwnerLoadEmpty();
     }
@@ -178,10 +179,10 @@ class _StayPlanVisibleScreenState extends State<StayPlanVisibleScreen> {
         Navigator.of(context).pop();
       case OwnerOffline():
       case OwnerFailed():
-        AppToast.error(OwnerSharedStrings.noConnection);
+        ErrorMessages.show(r);
       case OwnerRefused():
         if (r.rateLimited) {
-          AppToast.info(OwnerSharedStrings.tooManyTries);
+          ErrorMessages.show(r);
         } else if (r.type == OwnerErrorTypes.planVisibleInvalid) {
           AppToast.info(OwnerSharedStrings.staleEdit);
         }

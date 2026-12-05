@@ -224,7 +224,7 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
       return Padding(
         key: MyOutingsScreen.errorKey,
         padding: DS.gapInsets(t: 40),
-        child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => _c.load(_tab, _kind, force: true)),
+        child: StateCard.error(title: all.where((s) => s.failed.value).firstOrNull?.error ?? OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => _c.load(_tab, _kind, force: true)),
       );
     }
     return null;

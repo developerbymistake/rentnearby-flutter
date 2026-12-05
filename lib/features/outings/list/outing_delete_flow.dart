@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
+import '../../buddy/sharing/widgets/trip_delete_flow.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../controllers/my_outings_controller.dart';
 import '../data/outing_errors.dart';
@@ -47,8 +49,12 @@ abstract final class OutingDeleteFlow {
           } else if (failure is OutingNotFound) {
             MyOutingsController.maybe?.removeLocal(o.tripId);
             return true;
+          } else if (failure.type == OutingErrorTypes.tripHasOpenBalances) {
+            await TripDeleteFlow.settleFirst(context, o.tripId, const []);
+          } else if (failure is OutingOffline && !failure.slow) {
+            AppToast.error(OutingStrings.offlineAction);
           } else {
-            AppToast.error(failure is OutingOffline ? OutingStrings.offlineAction : OutingStrings.failed);
+            ErrorMessages.show(failure, action: ErrorAction.delete, kind: o.kind, fallback: OutingStrings.failed);
           }
           return false;
       }

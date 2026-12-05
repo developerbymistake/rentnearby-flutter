@@ -172,9 +172,24 @@ class DriverReadyController extends GetxController with WidgetsBindingObserver {
         TaxiNotFound(:final message) => TaxiNotFound<T>(message: message),
         TaxiStateInvalid(:final state, :final version, :final message) =>
           TaxiStateInvalid<T>(state: state, version: version, message: message),
-        TaxiRefused(:final type, :final statusCode, :final message) =>
-          TaxiRefused<T>(type: type, statusCode: statusCode, message: message),
-        TaxiOffline() => TaxiOffline<T>(),
+        TaxiRefused(
+          :final type,
+          :final statusCode,
+          :final message,
+          :final retryAfterSeconds,
+          :final data,
+          :final waitSeconds,
+          :final shortThrottle,
+        ) =>
+          TaxiRefused<T>(
+              type: type,
+              statusCode: statusCode,
+              message: message,
+              retryAfterSeconds: retryAfterSeconds,
+              data: data,
+              waitSeconds: waitSeconds,
+              shortThrottle: shortThrottle),
+        TaxiOffline(:final slow) => TaxiOffline<T>(slow: slow),
         TaxiFailed(:final message) => TaxiFailed<T>(message: message),
         TaxiPlanLocked(:final reason, :final requestId, :final message) =>
           TaxiPlanLocked<T>(reason: reason, requestId: requestId, message: message),

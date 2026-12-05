@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../config/error_messages.dart';
 import '../friends/data/friends_api.dart';
 import '../outings/data/outing_errors.dart';
 import '../outings/data/outing_join_repository.dart';
@@ -90,18 +91,21 @@ class RequestsInboxController extends GetxController {
     }
   }
 
-  /// Null when done (or the request ended elsewhere); the failure when the row came back.
+  static bool isGone(OutingFailure f) => f is OutingNotFound || AppError.of(f).gone;
+
+  /// Null only when done. A failure for an ended or already done request also drops the row; any other brings it back.
   Future<OutingFailure?> answer(RequestInboxRow row, {required bool accept}) async {
     if (busy.contains(row.id)) return null;
     busy.add(row.id);
     _gen++;
     final f = await _call(row, accept);
-    final gone = f is OutingNotFound || f?.type == OutingErrorTypes.joinRequestGone || f?.type == OutingErrorTypes.requestEnded;
-    if (f == null || gone) {
+    final over = f == null ||
+        isGone(f) ||
+        f.type == OutingErrorTypes.alreadyFriends ||
+        row.kind == InboxKind.invite && f.type == OutingErrorTypes.alreadyMember;
+    if (over) {
       rows.removeWhere((x) => x.id == row.id);
-      busy.remove(row.id);
       SocialMeController.maybe?.invalidate();
-      return null;
     }
     busy.remove(row.id);
     return f;

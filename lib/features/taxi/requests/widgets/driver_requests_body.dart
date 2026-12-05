@@ -16,8 +16,8 @@ import '../../../taxi_driver/widgets/taxi_see_plus.dart';
 import '../../../trip/utils/taxi_result.dart';
 import '../controllers/driver_ready_controller.dart';
 import '../controllers/driver_requests_controller.dart';
-import '../data/driver_request_repository.dart';
 import '../models/driver_request_models.dart';
+import '../utils/driver_offer_errors.dart';
 import 'driver_offer_card.dart';
 import 'driver_ready_strip.dart';
 
@@ -210,21 +210,11 @@ class _DriverRequestsBodyState extends State<DriverRequestsBody> with AutomaticK
   bool _enabled(DriverOffer o) =>
       !_c.isBusy(DriverRequestAction.accept, o.offerId) && !_c.isBusy(DriverRequestAction.decline, o.offerId);
 
-  static String? _messageOf(TaxiResult<DriverOffer> r) => switch (r) {
-        TaxiOk<DriverOffer>() => null,
-        TaxiOfferMissed<DriverOffer>() => TaxiWorkStrings.wentToNext,
-        TaxiDatesAlreadyBooked<DriverOffer>() => TaxiWorkStrings.datesTaken,
-        TaxiPaused<DriverOffer>() => TaxiWorkStrings.pausedNow,
-        TaxiOffline<DriverOffer>() => TaxiWorkStrings.noConnection,
-        TaxiRefused<DriverOffer>(:final statusCode) when statusCode == 429 => TaxiWorkStrings.tooManyTries,
-        _ => TaxiWorkStrings.didNotWork,
-      };
-
   Future<void> _act(Future<TaxiResult<DriverOffer>> Function() call) async {
     if (_notice != null) setState(() => _notice = null);
     final r = await call();
     if (!mounted) return;
-    setState(() => _notice = _messageOf(r));
+    setState(() => _notice = driverOfferMessage(r));
   }
 
   Future<void> _refresh() async {

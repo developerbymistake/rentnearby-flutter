@@ -250,7 +250,7 @@ class ProfilePhotoBlock extends StatelessWidget {
         Obx(() {
           final failed = controller.failed.value && controller.localPath.value != null;
           return failed
-              ? Text(ProfilePhotoStrings.uploadFailed, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, AuthInk.badText, height: 1.5))
+              ? Text(controller.failureLine ?? ProfilePhotoStrings.uploadFailed, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, AuthInk.badText, height: 1.5))
               : Text(optional ? ProfilePhotoStrings.optionalHint : ProfilePhotoStrings.helper, textAlign: TextAlign.center, style: Ink3D.text(large ? 14 : 12, FontWeight.w400, Ink3D.grey, letterSpacing: 0));
         }),
       ],

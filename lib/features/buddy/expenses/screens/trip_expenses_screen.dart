@@ -97,6 +97,8 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
         _snack(ExpenseStrings.added);
       case SheetSaveEnd.closeFrozen:
         ExpenseDeps.toast(ExpenseStrings.frozenToast);
+      case SheetSaveEnd.closeLimit:
+        ExpenseDeps.toast(ExpenseStrings.limitLine);
       default:
         break;
     }
@@ -138,7 +140,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
             scroll: false,
             body: switch (status) {
               ExpenseLoad.gone => _state(ExpenseStrings.tripGone, ExpenseStrings.tripGoneLine),
-              ExpenseLoad.failed => _state(BuddySharedStrings.couldNotLoad, BuddySharedStrings.couldNotLoadLine, retry: true),
+              ExpenseLoad.failed => _state(BuddySharedStrings.couldNotLoad, c.failedLine ?? BuddySharedStrings.couldNotLoadLine, retry: true),
               _ => const Center(child: CircularProgressIndicator()),
             },
           );

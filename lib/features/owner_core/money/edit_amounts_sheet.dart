@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../data/owner_result.dart';
 import '../data/single_flight.dart';
@@ -7,8 +8,6 @@ import '../look/owner_look.dart';
 import '../sheets/owner_confirm.dart';
 import '../sheets/owner_sheet.dart';
 import '../sheets/sheet_disposables.dart';
-import '../strings/owner_shared_strings.dart';
-import '../../../utils/app_toast.dart';
 import 'money_note_math.dart';
 import 'money_notes_fields.dart';
 
@@ -61,11 +60,9 @@ abstract final class EditAmountsSheet {
                     case OwnerOk():
                       Navigator.of(c).pop(true);
                     case OwnerOffline():
-                      AppToast.error(OwnerSharedStrings.noConnection);
-                    case OwnerRefused(:final message):
-                      AppToast.error(message ?? OwnerSharedStrings.noConnection);
+                    case OwnerRefused():
                     case OwnerFailed():
-                      AppToast.error(OwnerSharedStrings.noConnection);
+                      ErrorMessages.show(r);
                   }
                 },
           builder: (c, onPressed, busy) => PrimaryButton(label: words.save, tone: look.kit, loading: busy, onPressed: onPressed),

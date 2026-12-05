@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
-import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/data/owner_error_types.dart';
@@ -227,10 +227,10 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
         Navigator.of(context).pop();
       case OwnerOffline():
       case OwnerFailed():
-        AppToast.error(OwnerSharedStrings.noConnection);
+        ErrorMessages.show(r);
       case OwnerRefused():
         if (r.rateLimited) {
-          AppToast.info(OwnerSharedStrings.tooManyTries);
+          ErrorMessages.show(r);
           return;
         }
         if (await PlanGate.handleRefusal(context, r, StayGateStringsCalendar.fromRefusal)) return;
@@ -256,7 +256,7 @@ class StaySpecialPriceFormState extends State<StaySpecialPriceForm> {
               serverLine = OwnerSharedStrings.staleEdit;
               c.fetch();
             default:
-              serverLine = r.message ?? OwnerSharedStrings.noConnection;
+              serverLine = ErrorMessages.messageFor(r, fallback: OwnerSharedStrings.somethingWrong);
           }
         });
     }

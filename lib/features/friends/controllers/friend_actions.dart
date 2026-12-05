@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../utils/app_toast.dart';
 import '../../outings/data/outing_errors.dart';
 import '../../social/shared/social_me_controller.dart';
@@ -55,14 +56,18 @@ abstract final class FriendActions {
     store.set(userId, FriendState.none);
     try {
       final r = await _api.cancel(requestId);
-      final gone = r.failureOrNull is OutingNotFound;
-      if (r is OutingOk || gone) {
+      if (r is OutingOk) {
         FriendQuotaController.to.dropWaiting();
         AppToast.success(FriendsStrings.requestWithdrawn);
         return true;
       }
+      final failure = r.failureOrNull;
+      if (_closed(userId, failure)) {
+        FriendQuotaController.to.dropWaiting();
+        return true;
+      }
       store.set(userId, before);
-      _toast(r.failureOrNull);
+      _toast(failure, action: ErrorAction.respondRequest);
       return false;
     } finally {
       store.end(userId);
@@ -81,12 +86,13 @@ abstract final class FriendActions {
         AppToast.success(FriendsStrings.nowFriends(firstName));
         return true;
       }
-      if (r.failureOrNull case OutingFriendRefused(:final type) when type == OutingErrorTypes.alreadyFriends) {
+      final failure = r.failureOrNull;
+      if (_closed(userId, failure)) {
         _requestsDone();
         return true;
       }
       store.set(userId, before);
-      _toast(r.failureOrNull);
+      _toast(failure, action: ErrorAction.respondRequest);
       return false;
     } finally {
       store.end(userId);
@@ -100,13 +106,18 @@ abstract final class FriendActions {
     store.set(userId, FriendState.none);
     try {
       final r = await _api.decline(requestId);
-      if (r is OutingOk || r.failureOrNull is OutingNotFound) {
+      if (r is OutingOk) {
         _requestsDone();
         AppToast.info(FriendsStrings.requestDeclined);
         return true;
       }
+      final failure = r.failureOrNull;
+      if (_closed(userId, failure)) {
+        _requestsDone();
+        return true;
+      }
       store.set(userId, before);
-      _toast(r.failureOrNull);
+      _toast(failure, action: ErrorAction.respondRequest);
       return false;
     } finally {
       store.end(userId);
@@ -133,6 +144,20 @@ abstract final class FriendActions {
     }
   }
 
+  /// A request that ended elsewhere or is already done: never worded as success.
+  static bool _closed(String userId, OutingFailure? f) {
+    if (f == null) return false;
+    if (f.type == OutingErrorTypes.alreadyFriends) {
+      _store.set(userId, const FriendState(state: FriendStateKind.friends));
+      AppToast.info(FriendsStrings.alreadyFriends);
+      return true;
+    }
+    if (f is! OutingNotFound && !AppError.of(f).gone) return false;
+    _store.set(userId, FriendState.none);
+    AppToast.info(ErrorMessages.requestClosed);
+    return true;
+  }
+
   static void _requestsDone() {
     final me = SocialMeController.maybe;
     if (me == null) return;
@@ -152,7 +177,7 @@ abstract final class FriendActions {
             await FriendLimitSheet.showWaiting(context, data);
           case OutingErrorTypes.friendResendCooldown:
             _store.set(userId, FriendState(state: FriendStateKind.cooldown, availableAt: data.availableAt));
-            AppToast.info(FriendsStrings.cooldownLine(firstName));
+            AppToast.info(ErrorMessages.limitLine(failure.waitSeconds));
           case OutingErrorTypes.friendLimit:
             AppToast.error(FriendsStrings.friendCap);
           case OutingErrorTypes.alreadyFriends:
@@ -161,10 +186,10 @@ abstract final class FriendActions {
           case OutingErrorTypes.cannotAddNow:
             AppToast.info(FriendsStrings.receiverCap(firstName));
           default:
-            AppToast.error(SocialStrings.failed);
+            _toast(failure);
         }
       case OutingOnHold():
-        AppToast.error(FriendsStrings.onHold);
+        ErrorMessages.show(failure);
       case OutingNotFound():
         AppToast.error(FriendsStrings.personGone);
       default:
@@ -172,5 +197,11 @@ abstract final class FriendActions {
     }
   }
 
-  static void _toast(OutingFailure? f) => AppToast.error(f is OutingOffline ? SocialStrings.offline : SocialStrings.failed);
+  static void _toast(OutingFailure? f, {ErrorAction action = ErrorAction.general}) {
+    if (f == null || f is OutingOffline && !f.slow) {
+      AppToast.error(f == null ? SocialStrings.failed : SocialStrings.offline);
+      return;
+    }
+    ErrorMessages.show(f, action: action, fallback: SocialStrings.failed);
+  }
 }

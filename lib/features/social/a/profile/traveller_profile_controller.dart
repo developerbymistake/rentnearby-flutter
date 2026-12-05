@@ -21,6 +21,7 @@ class TravellerProfileController extends GetxController {
   final profile = Rxn<TravellerProfile>();
   int _gen = 0;
   Worker? _friend;
+  BuddyResult<Object?>? loadError;
 
   @override
   void onInit() {
@@ -43,6 +44,7 @@ class TravellerProfileController extends GetxController {
     if (profile.value == null) state.value = TravellerLoad.loading;
     final r = await _api.traveller(userId);
     if (gen != _gen) return;
+    loadError = r.isOk ? null : r;
     switch (r) {
       case BuddyOk(:final value):
         FriendStateStore.to.fromServer(userId, value.friend);

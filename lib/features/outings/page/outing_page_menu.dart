@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../services/api_service.dart';
 import '../../../utils/app_toast.dart';
@@ -187,12 +188,15 @@ class _Ctx {
 
   OutingKind get k => outing.kind;
 
-  void _toast(OutingFailure f) => AppToast.error(switch (f) {
-        OutingOffline() => OutingStrings.offlineAction,
-        OutingReadOnlyFailure() => OutingStrings.readOnly(k),
-        OutingLocked() => OutingStrings.lockedToast(k),
-        _ => OutingStrings.failed,
-      });
+  void _toast(OutingFailure f, {ErrorAction action = ErrorAction.general}) {
+    final line = switch (f) {
+      OutingOffline(slow: false) => OutingStrings.offlineAction,
+      OutingReadOnlyFailure() => OutingStrings.readOnly(k),
+      OutingLocked() => OutingStrings.lockedToast(k),
+      _ => ErrorMessages.messageFor(f, action: action, kind: k, fallback: OutingStrings.failed),
+    };
+    if (line != null) AppToast.error(line);
+  }
 
   Future<void> edit() async {
     await OutingNav.openEdit(outing.tripId);
@@ -230,7 +234,7 @@ class _Ctx {
         } else if (failure.type == OutingErrorTypes.tripHasOpenBalances) {
           await TripDeleteFlow.settleFirst(context, outing.tripId, const []);
         } else {
-          _toast(failure);
+          _toast(failure, action: ErrorAction.delete);
         }
     }
   }
@@ -352,7 +356,7 @@ class _ReportOutingDialogState extends State<ReportOutingDialog> {
     if (r is BuddyOk<void>) {
       Navigator.of(context).pop(_alsoBlock ? ReportOutcome.reportedAndBlocked : ReportOutcome.reported);
     } else {
-      BuddyFeedback.writeFailed(r);
+      BuddyFeedback.writeFailed(r, action: ErrorAction.reportPerson);
     }
   }
 

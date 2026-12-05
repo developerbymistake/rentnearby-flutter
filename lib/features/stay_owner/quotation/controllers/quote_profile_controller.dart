@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../owner_core/data/owner_result.dart';
 import '../../../stay/setup/stay_registration_validators.dart';
 import '../../../trip/trip_constants.dart';
@@ -202,7 +203,6 @@ class QuoteProfileController extends GetxController {
           return QuoteSaveOutcome.saved;
         case final OwnerRefused<QuoteProfile> refused:
           final type = refused.type;
-          final message = refused.message;
           if (type == QuoteErrorTypes.gstinMismatch) {
             errors.assignAll({'gstin': QuoteSetupStrings.gstinMismatch});
             return QuoteSaveOutcome.invalid;
@@ -212,14 +212,16 @@ class QuoteProfileController extends GetxController {
             errors.assignAll(fields);
             return QuoteSaveOutcome.invalid;
           }
-          tell?.call(refused.rateLimited ? QuoteSetupStrings.tooMany : (message ?? QuoteSetupStrings.couldNotSave));
+          final line = ErrorMessages.messageFor(refused,
+              fallback: type == QuoteErrorTypes.bankUnavailable ? QuoteSetupStrings.bankOff : QuoteSetupStrings.couldNotSave);
+          if (line != null) tell?.call(line);
           return QuoteSaveOutcome.failed;
         case OwnerOffline<QuoteProfile>():
           tell?.call(QuoteSetupStrings.offline);
           return QuoteSaveOutcome.failed;
         case OwnerFailed<QuoteProfile>():
-          final bankDown = body.bankMode == QuoteBankMode.set;
-          tell?.call(bankDown ? QuoteSetupStrings.bankOff : QuoteSetupStrings.couldNotSave);
+          final line = ErrorMessages.messageFor(r, fallback: QuoteSetupStrings.couldNotSave);
+          if (line != null) tell?.call(line);
           return QuoteSaveOutcome.failed;
       }
     } finally {

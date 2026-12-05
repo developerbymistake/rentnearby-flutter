@@ -79,7 +79,6 @@ abstract final class SocialStringsA {
   static const String editSub = 'Others see everything except your birth date';
   static const String nameRule = 'You can change your name once every 14 days';
   static String nameAgainOn(String day) => 'You can change it again on $day';
-  static const String nameTooSoon = 'You changed your name recently.';
   static const String genderAndBirth = 'Gender and birth date';
   static const String lockedNote = 'These cannot be changed. Contact support if they are wrong.';
   static const String homeCity = 'Home city';
@@ -142,7 +141,6 @@ abstract final class SocialStringsA {
   static const String typeUsername = 'Type a username';
   static const String searchUsername = 'Search';
   static const String ownUsername = 'This is your own username.';
-  static const String scanTryLater = 'Too many tries. Try again in a few minutes.';
 
   static const String getPlus = 'Get Plus';
 

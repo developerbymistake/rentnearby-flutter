@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
+import '../../owner_core/plan/plan_gate.dart';
 import '../availability/taxi_availability_api.dart';
 import '../../../utils/money_format.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
@@ -139,11 +141,12 @@ class _TaxiCalendarEntryScreenState extends State<TaxiCalendarEntryScreen> {
       return;
     }
     if (r is OwnerRefused<void> && r.type == OwnerErrorTypes.entryNotManual) {
-      AppToast.error(r.message ?? OwnerSharedStrings.noConnection);
+      ErrorMessages.show(r);
       return;
     }
     if (r is OwnerRefused<void> && TaxiHourlyLimit.toastIfLimited(r)) return;
-    AppToast.error(r is OwnerRefused<void> && r.statusCode == 429 ? OwnerSharedStrings.tooManyTries : OwnerSharedStrings.noConnection);
+    if (r is OwnerRefused<void> && PlanGate.handleInactive(r)) return;
+    ErrorMessages.show(r);
   }
 
   void _openBooking(CalendarEntry e) {

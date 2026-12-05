@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../config/app_routes.dart';
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../services/notification_service.dart';
 import '../../../utils/app_toast.dart';
@@ -174,18 +175,17 @@ class _JoinCtaState extends State<JoinCta> {
         if (f is OutingJoinNotOpen) _availableAt = f.availableAt;
       });
       widget.onChanged();
+      if (f.type == OutingErrorTypes.tripCompleted) ErrorMessages.show(f, kind: _kind);
       return;
     }
     switch (f) {
       case OutingNotFound():
         AppToast.error(OutingStrings.notAvailableTitle(_kind));
         widget.onChanged();
-      case OutingOffline():
+      case OutingOffline(slow: false):
         AppToast.error(OutingStrings.offlineAction);
-      case OutingRateLimited():
-        AppToast.error(OutingStrings.waitMoment);
       default:
-        AppToast.error(OutingStrings.couldNotSend);
+        ErrorMessages.show(f, kind: _kind, fallback: OutingStrings.couldNotSend);
     }
   }
 
@@ -209,10 +209,10 @@ class _JoinCtaState extends State<JoinCta> {
         SocialMeController.maybe?.invalidate();
         widget.onChanged();
       case OutingErr<void>(:final failure):
-        if (failure is OutingOffline) {
+        if (failure is OutingOffline && !failure.slow) {
           AppToast.error(OutingStrings.offlineAction);
         } else {
-          AppToast.error(OutingStrings.failed);
+          ErrorMessages.show(failure, kind: _kind, fallback: OutingStrings.failed);
           widget.onChanged();
         }
     }

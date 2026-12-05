@@ -18,6 +18,7 @@ import '../services/billing/play_billing_gateway.dart';
 import '../services/billing/razorpay_gateway.dart';
 import '../utils/app_toast.dart';
 import '../utils/dio_error_mapper.dart';
+import '../config/error_messages.dart';
 
 class _PlayInflight {
   final PlanOrder order;
@@ -50,6 +51,8 @@ class PlanController extends GetxController {
   final isLoadingHistory = false.obs;
   SingleFlight<void> _historyFlight = SingleFlight<void>();
   final historyLoadFailed = false.obs;
+  String historyFailureLine = ErrorMessages.couldNotLoad;
+  String planFailureLine = ErrorMessages.couldNotLoad;
   final isPurchasing = false.obs;
   final activePurchase = Rxn<PurchaseStatus>();
   final pollTimedOut = false.obs;
@@ -134,11 +137,24 @@ class PlanController extends GetxController {
       } else if (open != null && !_skipOpenIds.contains(open) && active == null && !_polling) {
         unawaited(resumeOpenPurchase());
       }
-    } catch (_) {
-      if (seq == _planSeq) planLoadFailed.value = true;
+    } catch (e) {
+      if (seq == _planSeq) {
+        planFailureLine = loadFailureLine(e);
+        planLoadFailed.value = true;
+      }
     } finally {
       if (seq == _planSeq) isLoadingPlan.value = false;
     }
+  }
+
+  static String loadFailureLine(Object? failure) {
+    if (failure == null) return ErrorMessages.couldNotLoad;
+    final error = AppError.of(failure);
+    final ownLine = switch (error.kind) {
+      ErrorKind.offline || ErrorKind.slow || ErrorKind.signedOut => true,
+      _ => ErrorMessages.isLimit(error),
+    };
+    return ownLine ? ErrorMessages.messageFor(error) ?? '' : ErrorMessages.couldNotLoad;
   }
 
   Future<void> ensureLoaded() async {
@@ -479,6 +495,7 @@ class PlanController extends GetxController {
     final pages = historyPages;
     await pages.load(clear: false);
     if (!identical(pages, historyPages)) return;
+    historyFailureLine = loadFailureLine(pages.error);
     historyLoadFailed.value = pages.error != null;
     isLoadingHistory.value = false;
   }
@@ -732,7 +749,8 @@ class PlanController extends GetxController {
         await _pollUntilSettled(order.purchaseId);
         _afterSettled();
       } else {
-        await _restore(force: true, userInitiated: true, order: order);
+        final sheetFailed = event.kind == BillingEventKind.error || event.kind == BillingEventKind.alreadyOwned;
+        await _restore(force: true, userInitiated: true, order: order, sheetFailed: sheetFailed);
       }
       return;
     }
@@ -801,7 +819,8 @@ class PlanController extends GetxController {
   Future<void> restorePurchases({bool force = false, bool userInitiated = false}) =>
       _restore(force: force, userInitiated: userInitiated);
 
-  Future<void> _restore({required bool force, required bool userInitiated, PlanOrder? order}) async {
+  Future<void> _restore(
+      {required bool force, required bool userInitiated, PlanOrder? order, bool sheetFailed = false}) async {
     if (_disposed || !hasPlanFeature) return;
     final g = userInitiated && isPlay && _gateway is! PlayBillingGateway ? await _ensureGateway('Play') : _gateway;
     if (_disposed) return;
@@ -819,7 +838,7 @@ class PlanController extends GetxController {
       await _restoreFlight;
       if (_disposed) return;
     }
-    final flight = _runRestore(g, userInitiated: userInitiated, order: order);
+    final flight = _runRestore(g, userInitiated: userInitiated, order: order, sheetFailed: sheetFailed);
     _restoreFlight = flight;
     try {
       await flight;
@@ -845,7 +864,8 @@ class PlanController extends GetxController {
     return byToken.values.toList();
   }
 
-  Future<void> _runRestore(PlayBillingGateway g, {required bool userInitiated, PlanOrder? order}) async {
+  Future<void> _runRestore(PlayBillingGateway g,
+      {required bool userInitiated, PlanOrder? order, bool sheetFailed = false}) async {
     _lastRestoreAt = DateTime.now();
     isRestoring.value = true;
     if (userInitiated) {
@@ -898,7 +918,7 @@ class PlanController extends GetxController {
             if (x.$2.outcome == 'Detached') x.$1.productId: x.$2.endsAt,
         });
       isRestoring.value = false;
-      if (userInitiated) await _showRestoreOutcome(g, items, order);
+      if (userInitiated) await _showRestoreOutcome(g, items, order, sheetFailed: sheetFailed);
     } finally {
       if (!_disposed) isRestoring.value = false;
     }
@@ -921,7 +941,8 @@ class PlanController extends GetxController {
   static const String nothingToRestore = 'NothingToRestore';
 
   Future<void> _showRestoreOutcome(
-      PlayBillingGateway g, List<(OwnedPurchase, RestoreItemResult)> items, PlanOrder? order) async {
+      PlayBillingGateway g, List<(OwnedPurchase, RestoreItemResult)> items, PlanOrder? order,
+      {bool sheetFailed = false}) async {
     if (_disposed) return;
     if (order != null) {
       (OwnedPurchase, RestoreItemResult)? hit;
@@ -936,10 +957,10 @@ class PlanController extends GetxController {
         }
         if (_disposed) return;
         activePurchase.value = null;
-        AppToast.error('Could not open Google Play. Try again.');
+        AppToast.error(sheetFailed ? ErrorMessages.paymentNotCompleted : 'Could not open Google Play. Try again.');
         return;
       }
-      await _showRestoreItem(hit.$1, hit.$2, order);
+      await _showRestoreItem(hit.$1, hit.$2, order, sheetFailed: sheetFailed);
       return;
     }
     if (items.isEmpty) {
@@ -958,7 +979,8 @@ class PlanController extends GetxController {
     await _showRestoreItem(pick.$1, pick.$2, null);
   }
 
-  Future<void> _showRestoreItem(OwnedPurchase owned, RestoreItemResult r, PlanOrder? order) async {
+  Future<void> _showRestoreItem(OwnedPurchase owned, RestoreItemResult r, PlanOrder? order,
+      {bool sheetFailed = false}) async {
     final planName = order?.planName ?? _planNameForProduct(owned.productId);
     final purchaseId = r.purchaseId;
     switch (r.outcome) {
@@ -982,7 +1004,12 @@ class PlanController extends GetxController {
       default:
         if (order != null) _skipOpenIds.add(order.purchaseId);
         activePurchase.value = null;
-        AppToast.error(order != null ? 'Could not complete purchase. Try again.' : 'Could not restore this purchase.');
+        AppToast.error(switch (r.outcome) {
+          'Expired' => ErrorMessages.subscriptionEnded,
+          'ProductUnknown' => ErrorMessages.planUnavailable,
+          _ when sheetFailed => ErrorMessages.paymentNotCompleted,
+          _ => order != null ? 'Could not complete purchase. Try again.' : 'Could not restore. Try again.',
+        });
     }
   }
 

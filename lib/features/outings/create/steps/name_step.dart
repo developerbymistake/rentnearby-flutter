@@ -68,7 +68,7 @@ class _NameStepState extends State<NameStep> {
               onSubmitted: (v) {
                 if (OutingCreateController.titleValid(v)) c.next();
               },
-              errorText: c.fieldError.value == OutingStepId.name ? OutingStrings.textNotAllowed : null,
+              errorText: c.fieldError.value == OutingStepId.name ? c.fieldErrorLine : null,
             )),
         if (!typing)
           Column(

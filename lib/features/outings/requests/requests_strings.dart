@@ -9,7 +9,6 @@ abstract final class RequestsStrings {
   static const String removed = 'Removed';
   static const String declined = 'Request declined';
   static String joinedTo(String first) => '$first joined';
-  static const String inviteLimit = 'You can send 30 invites a day. Try again later.';
   static String inviteSentTo(String first) => 'Invite sent to $first';
   static String invitesSent(int n) => '$n invites sent';
   static String couldNotInvite(String first) => 'Could not invite $first.';
@@ -20,7 +19,6 @@ abstract final class RequestsStrings {
   static String usesOf(int n, int max) => '$n of $max';
   static const String requestPendingShort = 'Request pending';
   static const String inviteDeclined = 'Invite declined';
-  static const String socialOnHold = 'New accounts can join a day after sign up. Try again tomorrow.';
   static const String openItem = 'Open';
   static String cannotJoinReason(String? reason, OutingKind k, JoinGender g) => switch (reason) {
         'gender' => OutingStrings.genderOnly(k, g),

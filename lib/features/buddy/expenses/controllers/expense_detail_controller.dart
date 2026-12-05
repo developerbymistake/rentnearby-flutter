@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../utils/keyset_page.dart';
 import '../../../../utils/paged_list_controller.dart';
 import '../../buddy_error_types.dart';
@@ -199,7 +200,7 @@ class ExpenseDetailController extends GetxController {
           return DeleteEnd.none;
         case ExpenseRefused(:final error):
           if (error.rateLimited) {
-            ExpenseDeps.toast(BuddySharedStrings.tooManyTries);
+            ExpenseDeps.toast(ErrorMessages.messageFor(error) ?? '');
             return DeleteEnd.none;
           }
           switch (error.type) {

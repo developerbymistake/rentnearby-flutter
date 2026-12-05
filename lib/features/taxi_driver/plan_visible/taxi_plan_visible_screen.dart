@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_plans.dart';
 import '../../../utils/app_toast.dart';
@@ -84,9 +85,13 @@ class _TaxiPlanVisibleScreenState extends State<TaxiPlanVisibleScreen> {
         Navigator.of(context).pop();
       case ChooseRouteSave.offline:
       case ChooseRouteSave.failed:
-        AppToast.error(OwnerSharedStrings.noConnection);
       case ChooseRouteSave.rateLimited:
-        AppToast.info(OwnerSharedStrings.tooManyTries);
+        final f = c.lastFailure;
+        if (f != null) {
+          ErrorMessages.show(f);
+        } else {
+          AppToast.error(OwnerSharedStrings.somethingWrong);
+        }
       case ChooseRouteSave.invalid:
         AppToast.info(OwnerSharedStrings.staleEdit);
       case ChooseRouteSave.limit:

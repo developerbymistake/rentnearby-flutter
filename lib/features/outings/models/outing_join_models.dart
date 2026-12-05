@@ -146,6 +146,16 @@ class InviteLink {
       InviteLink(url: BuddyJson.str(j['url']), expiresAt: BuddyJson.time(j['expiresAt']), usesLeft: BuddyJson.integer(j['usesLeft']));
 }
 
+class InviteOutcome {
+  const InviteOutcome({required this.userId, required this.invited});
+
+  final String userId;
+  final bool invited;
+
+  static List<InviteOutcome> listOf(Map<String, dynamic> j) =>
+      BuddyJson.list(j['results'], (r) => InviteOutcome(userId: BuddyJson.str(r['userId']), invited: r['outcome'] == 'Invited'));
+}
+
 enum RedeemMode { join, request }
 
 class InvitePreview {

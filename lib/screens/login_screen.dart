@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:pinput/pinput.dart';
 import '../config/app_routes.dart';
+import '../config/error_messages.dart';
 import '../controllers/auth_controller.dart';
 import '../design/design.dart';
 import '../design/extra/ext_auth.dart';
@@ -169,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     setState(() {
-      _attempts++;
+      if (!_auth.otpFailureNotCounted) _attempts++;
       _otpCtrl.clear();
     });
     AppToast.error(result);
@@ -191,7 +192,7 @@ class _LoginScreenState extends State<LoginScreen> {
         artSize: 86,
         titleSize: 20,
         title: 'Too Many Attempts',
-        body: 'Please try again with your phone number.',
+        body: ErrorMessages.limitLine(null),
         primaryLabel: 'Go Back',
         onPrimary: () {
           Navigator.pop(context);

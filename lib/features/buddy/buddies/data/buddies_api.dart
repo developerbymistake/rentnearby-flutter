@@ -16,8 +16,9 @@ class BuddiesApi {
     return r;
   }
 
-  Future<BuddyResult<void>> block(String userId, {ReportInput? alsoReport, String? context}) => _blockChange(BuddyApiBase.run(
-      () async => ApiService.post('/users/$userId/block', {'alsoReport': alsoReport?.toJson(), 'context': context})));
+  /// Ok carries false when the block was done but the report with it was refused (`reportSent: false`).
+  Future<BuddyResult<void>> block(String userId, {ReportInput? alsoReport, String? context}) => _blockChange(BuddyApiBase.run<bool>(() async =>
+      BuddyApiBase.dataOf(await ApiService.post('/users/$userId/block', {'alsoReport': alsoReport?.toJson(), 'context': context}))['reportSent'] != false));
 
   Future<BuddyResult<void>> unblock(String userId) =>
       _blockChange(BuddyApiBase.run(() async => ApiService.post('/users/$userId/unblock', const {})));

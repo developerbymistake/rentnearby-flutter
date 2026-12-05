@@ -29,7 +29,7 @@ class AppToast {
   }
 
   static void _show(String message, ToastKind kind, Alignment alignment, {bool compact = false}) {
-    if (Get.overlayContext == null && overlayKey.currentState == null) return;
+    if (message.isEmpty || (Get.overlayContext == null && overlayKey.currentState == null)) return;
     final top = alignment.y < 0;
     toastification.showCustom(
       context: Get.overlayContext,

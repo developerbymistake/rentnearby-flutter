@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../buddy/shared/buddy_result.dart';
 import '../../events/event_location_gate.dart';
 import '../../events/event_time_rules.dart';
@@ -22,6 +23,7 @@ import '../models/outing_models.dart';
 import '../models/outing_places.dart';
 import '../models/outing_requests.dart';
 import '../outing_rules.dart';
+import '../outing_strings.dart';
 
 enum OutingStepId { city, place, name, when, dateTime, size, who, visibility, about }
 
@@ -128,6 +130,7 @@ class OutingCreateController extends GetxController {
 
   /// Server text refusal shown under the field of that step (name or about).
   final fieldError = Rxn<OutingStepId>();
+  String fieldErrorLine = OutingStrings.textNotAllowed;
 
   final nameText = TextEditingController();
   final aboutText = TextEditingController();
@@ -434,6 +437,10 @@ class OutingCreateController extends GetxController {
   bool get gateAsking => _gateAsking;
   bool _gateAsking = false;
 
+  /// Server or connection line of the last failed district read.
+  String? get gateDetail => _gateDetail;
+  String? _gateDetail;
+
   Future<void> runGate({required bool ask}) async {
     if (!isEvent) return;
     _gateAsking = ask;
@@ -445,6 +452,7 @@ class OutingCreateController extends GetxController {
       out = const EventGateOutcome(EventGateState.tryAgain);
     }
     if (isClosed) return;
+    _gateDetail = out.message;
     final cities = out.cities;
     if (out.state == EventGateState.ready && cities != null && out.point != null) {
       _devicePoint = out.point;
@@ -555,7 +563,10 @@ class OutingCreateController extends GetxController {
         final id = isEvent && _fields[field] == OutingStepId.city ? OutingStepId.place : _fields[field];
         if (id != null && steps.contains(id)) {
           goTo(id);
-          if (type == OutingErrorTypes.textNotAllowed || type == OutingErrorTypes.textTooLong) fieldError.value = id;
+          if (type == OutingErrorTypes.textNotAllowed || type == OutingErrorTypes.textTooLong) {
+            fieldErrorLine = type == OutingErrorTypes.textTooLong ? ErrorMessages.textTooLong : OutingStrings.textNotAllowed;
+            fieldError.value = id;
+          }
         }
       case OutingPlaceRefused(:final type):
         if (isEvent) {

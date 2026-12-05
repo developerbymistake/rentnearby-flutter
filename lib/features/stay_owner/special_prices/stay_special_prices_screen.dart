@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/data/owner_args.dart';
+import '../../owner_core/data/owner_error_types.dart';
 import '../../owner_core/data/owner_result.dart';
 import '../../owner_core/json/owner_dates.dart';
 import '../../owner_core/look/owner_look.dart';
@@ -106,8 +108,12 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
     final res = await c.delete(r);
     if (res is OwnerRefused<void> && res.type == _stayLocked) {
       AppToast.info(res.message ?? StayHubStrings.underReview);
+    } else if (res is OwnerRefused<void> && res.type == OwnerErrorTypes.specialPriceSavesLimit) {
+      AppToast.info(StaySpecialPriceStrings.savesLimit);
+    } else if (res is OwnerRefused<void> && PlanGate.handleInactive(res)) {
+      return;
     } else if (res is! OwnerOk<void>) {
-      AppToast.error(OwnerSharedStrings.noConnection);
+      ErrorMessages.show(res);
     }
   }
 
@@ -117,12 +123,12 @@ class _StaySpecialPricesScreenState extends State<StaySpecialPricesScreen> {
     if (res is OwnerRefused && PlanGate.handleInactive(res)) return;
     if (res is OwnerRefused && res.type == _stayLocked) {
       AppToast.info(res.message ?? StayHubStrings.underReview);
-    } else if (res is OwnerRefused && res.type == 'SpecialPriceSavesLimit') {
+    } else if (res is OwnerRefused && res.type == OwnerErrorTypes.specialPriceSavesLimit) {
       AppToast.info(StaySpecialPriceStrings.savesLimit);
-    } else if (res is OwnerRefused && res.rateLimited) {
-      AppToast.info(OwnerSharedStrings.tooManyTries);
+    } else if (res is OwnerRefused && await PlanGate.handleRefusal(context, res, StayGateStringsCalendar.fromRefusal)) {
+      return;
     } else {
-      AppToast.error(OwnerSharedStrings.noConnection);
+      ErrorMessages.show(res, action: ErrorAction.specialPrice);
     }
   }
 

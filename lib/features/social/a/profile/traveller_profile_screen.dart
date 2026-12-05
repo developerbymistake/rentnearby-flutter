@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../widgets/profile_avatar.dart';
 import '../../../../design/design.dart';
 import '../../../buddy/buddies/models/buddy_models.dart';
@@ -197,6 +198,11 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
     );
   }
 
+  String _failedTitle() {
+    final e = c.loadError;
+    return (e == null ? null : ErrorMessages.messageFor(e, fallback: SocialStrings.failed)) ?? SocialStrings.failed;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Obx(() {
@@ -213,7 +219,7 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
             ),
           TravellerLoad.failed => Padding(
               padding: DS.gapInsets(t: 40),
-              child: StateCard.error(title: SocialStrings.failed, actionLabel: SocialStrings.retry, onAction: c.load),
+              child: StateCard.error(title: _failedTitle(), actionLabel: SocialStrings.retry, onAction: c.load),
             ),
           _ => Padding(
               padding: DS.gapInsets(l: 18, t: 8, r: 18),

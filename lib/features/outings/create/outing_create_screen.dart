@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../events/event_date_time_step.dart';
@@ -131,18 +132,17 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
 
   Future<void> _refused(OutingFailure f, JoinGender wanted) async {
     switch (f) {
-      case OutingOffline():
+      case OutingOffline(slow: false):
         AppToast.error(OutingStrings.offlineSaved(kind));
       case OutingGenderRefused(:final joinGender):
         final g = wanted != JoinGender.anyone ? wanted : JoinGender.parse(joinGender);
         AppToast.error(OutingStrings.genderToast(kind, g == JoinGender.anyone ? JoinGender.women : g));
-      case OutingInvalidField(:final type):
-        if (type != OutingErrorTypes.invalidPlan) AppToast.error(OutingStrings.textNotAllowed);
-      case OutingRateLimited():
-        AppToast.error(OutingStrings.waitMoment);
+      case OutingInvalidField(:final type) when type == OutingErrorTypes.textNotAllowed:
+        AppToast.error(OutingStrings.textNotAllowed);
+      case OutingInvalidField() || OutingDatesRefused():
+        // A step check made on the phone has no server refusal: it only jumps to the step.
+        if (f.refusal != null) _say(f);
       case OutingPlusRequired(:final data) when data.feature == 'womenOnly':
-        break;
-      case OutingDatesRefused():
         break;
       case OutingPlaceRefused(:final type) when type == OutingErrorTypes.placeOutsideCity && c.isEvent:
         AppToast.error(OutingStrings.pickDistrictCity);
@@ -150,10 +150,12 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
         if (CreateLimits.handles(f)) {
           await CreateLimits.handle(f);
         } else {
-          AppToast.error(OutingStrings.failed);
+          _say(f);
         }
     }
   }
+
+  void _say(OutingFailure f) => ErrorMessages.show(f, action: ErrorAction.create, kind: kind, fallback: OutingStrings.failed);
 
   Future<void> _nextOrSimilar() async {
     if (_similar.checking.value) return;

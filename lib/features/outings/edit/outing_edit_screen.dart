@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../outing_rules.dart';
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../trip/widgets/hub/hub_art.dart';
@@ -149,14 +150,14 @@ class _OutingEditScreenState extends State<OutingEditScreen> {
               _eventAt = null;
             });
             await _load(force: true);
-          case OutingLocked() || OutingReadOnlyFailure():
+          case OutingLocked():
             AppToast.error(OutingStrings.lockedToast(p.card.kind));
           case OutingInvalidField(:final type) when type == OutingErrorTypes.textNotAllowed:
             AppToast.error(OutingStrings.textNotAllowed);
           case OutingOffline():
             AppToast.error(OutingStrings.offlineAction);
           default:
-            AppToast.error(OutingStrings.failed);
+            ErrorMessages.show(failure, kind: p.card.kind, fallback: OutingStrings.failed);
         }
     }
   }

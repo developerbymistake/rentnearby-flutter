@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../utils/app_toast.dart';
 import '../../social/shared/social_live.dart';
 import '../data/outing_errors.dart';
@@ -30,6 +31,9 @@ class OutingPlacesController extends GetxController {
   final items = <OutingPlace>[].obs;
   final state = PlacesLoad.idle.obs;
   final saving = false.obs;
+
+  /// Why the first load failed; set before [state] turns to failed.
+  String? loadError;
 
   int _version = 0;
   List<OutingPlace> _saved = const [];
@@ -86,8 +90,10 @@ class OutingPlacesController extends GetxController {
     switch (r) {
       case OutingOk<OutingPlaces>(:final value):
         _apply(value);
-      case OutingErr<OutingPlaces>():
-        if (items.isEmpty) state.value = PlacesLoad.failed;
+      case OutingErr<OutingPlaces>(:final failure):
+        if (items.isNotEmpty) return;
+        loadError = ErrorMessages.messageFor(failure, kind: kind, fallback: OutingStrings.failed);
+        state.value = PlacesLoad.failed;
     }
   }
 
@@ -243,7 +249,12 @@ class OutingPlacesController extends GetxController {
           return;
         }
         items.assignAll(_saved);
-        AppToast.error(failure is OutingOffline ? OutingStrings.offlineAction : OutingStrings.failed);
+        final line = switch (failure) {
+          OutingOffline(slow: false) => OutingStrings.offlineAction,
+          OutingLocked() => OutingStrings.lockedToast(kind),
+          _ => ErrorMessages.messageFor(failure, kind: kind, fallback: OutingStrings.failed),
+        };
+        if (line != null) AppToast.error(line);
     }
   }
 }

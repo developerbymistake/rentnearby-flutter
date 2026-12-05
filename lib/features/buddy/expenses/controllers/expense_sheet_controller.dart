@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../utils/trip_expense_engine.dart';
 import '../../buddy_error_types.dart';
 import '../../buddy_limits.dart';
@@ -476,7 +477,7 @@ class ExpenseSheetController extends GetxController {
 
   Future<SheetSaveEnd> _refused(BuddyRefused<Object?> e, {required bool ack}) async {
     if (e.rateLimited) {
-      ExpenseDeps.toast(ExpenseStrings.tryAgainLater);
+      ExpenseDeps.toast(ErrorMessages.messageFor(e) ?? '');
       return SheetSaveEnd.none;
     }
     final msg = e.message;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../config/app_frame.dart';
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../services/notification_service.dart';
 import '../../../utils/app_toast.dart';
@@ -50,6 +51,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
   final String _clientRequestId = const Uuid().v4();
   InvitePreview? _preview;
   _View _view = _View.loading;
+  OutingFailure? _loadFailure;
   bool _busy = false;
   bool _requested = false;
   final _scroll = ScrollController();
@@ -83,6 +85,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
           _preview = value;
           _view = _View.ready;
         case OutingErr<InvitePreview>(:final failure):
+          _loadFailure = failure;
           _view = failure is OutingNotFound ? _View.gone : (failure is OutingOffline ? _View.offline : _View.failed);
       }
     });
@@ -111,22 +114,25 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
         switch (failure) {
           case OutingNotFound():
             setState(() => _view = _View.gone);
-          case OutingOnHold():
-            AppToast.error(RequestsStrings.socialOnHold);
           case OutingUseJoinRequest(:final tripId):
             OutingNav.replaceWithPage(tripId);
-          case OutingOffline():
+          case OutingOffline(slow: false):
             AppToast.error(OutingStrings.offlineAction);
-          case OutingRateLimited():
-            AppToast.error(OutingStrings.waitMoment);
+          case OutingOnHold() || OutingRateLimited():
+            ErrorMessages.show(failure, kind: p.outing.kind);
           default:
-            AppToast.error(OutingStrings.couldNotSend);
+            ErrorMessages.show(failure, kind: p.outing.kind, fallback: OutingStrings.couldNotSend);
             await _load();
         }
     }
   }
 
   void _back() => Navigator.of(context).maybePop();
+
+  String get _failedLine {
+    final f = _loadFailure;
+    return (f == null ? null : ErrorMessages.messageFor(f, fallback: OutingStrings.failed)) ?? OutingStrings.failed;
+  }
 
   void _onScroll() {
     final edge = OutingLook.coverHeight(context) - DS.s(OutingLook.topBar);
@@ -242,7 +248,7 @@ class _InvitePreviewScreenState extends State<InvitePreviewScreen> {
               FlowHeader(tone: OutingLook.tone(kind), title: '', onBack: _back),
               Expanded(
                 child: Center(
-                  child: StateCard.error(title: _view == _View.offline ? OutingStrings.offlineAction : OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _load),
+                  child: StateCard.error(title: _view == _View.offline ? OutingStrings.offlineAction : _failedLine, actionLabel: OutingStrings.retry, onAction: _load),
                 ),
               ),
             ],

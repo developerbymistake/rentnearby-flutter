@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
+import '../../../config/error_messages.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
 import '../data/trip_enquiry_repository.dart';
@@ -32,7 +33,7 @@ class TripEnquiryController extends GetxController {
 
   String? lastErrorMessage;
 
-  int? lastRetryAfterMinutes;
+  int? lastWaitSeconds;
 
   int? lastAsksLeft;
 
@@ -115,7 +116,7 @@ class TripEnquiryController extends GetxController {
       return;
     }
     if (type == TripEnquiryErrorTypes.enquiryLimit) {
-      AppToast.warning('${TripStrings.askLimitTitle}. ${TripStrings.askLimitBody(lastRetryAfterMinutes ?? 1)}');
+      AppToast.warning(ErrorMessages.limitLine(lastWaitSeconds));
       return;
     }
     if (type == TripEnquiryErrorTypes.executionDisabled) {
@@ -131,7 +132,7 @@ class TripEnquiryController extends GetxController {
     lastConflict = null;
     lastErrorType = null;
     lastErrorMessage = null;
-    lastRetryAfterMinutes = null;
+    lastWaitSeconds = null;
     lastStepFull = null;
     try {
       return await run();
@@ -156,8 +157,7 @@ class TripEnquiryController extends GetxController {
     final res = e.response;
     lastAsksLeft = TripEnquiryRepository.asksLeftOf(res) ?? lastAsksLeft;
     if (res?.statusCode != 429) return;
-    final seconds = int.tryParse(res?.headers.value('retry-after') ?? '');
-    lastRetryAfterMinutes = seconds == null || seconds <= 0 ? 1 : (seconds / 60).ceil();
+    lastWaitSeconds = AppError.of(e).waitSeconds;
   }
 
   void _readBatch(TripEnquiryBatch? batch) {

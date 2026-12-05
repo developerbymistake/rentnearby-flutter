@@ -3,6 +3,7 @@ import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../utils/contact_launcher.dart';
 import '../controllers/trip_taxi_request_controller.dart';
 import '../models/taxi_request_models.dart';
@@ -99,7 +100,9 @@ class _TripTaxiRequestStatusScreenState extends State<TripTaxiRequestStatusScree
         message,
       _ => null,
     };
-    if (r is TaxiRefused<TaxiRequest> && r.rateLimited) return TripStringsTaxiStatus.tooFast;
+    if (r is TaxiRefused<TaxiRequest> && r.rateLimited) {
+      return r.waitSeconds == null ? TripStringsTaxiStatus.tooFast : ErrorMessages.limitLine(r.waitSeconds);
+    }
     if (server != null && server.trim().isNotEmpty) return server.trim();
     return r is TaxiOffline ? TripStringsTaxiStatus.actionOffline : TripStringsTaxiStatus.actionFailed;
   }

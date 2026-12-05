@@ -1,16 +1,15 @@
 import 'package:get/get.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../buddy/shared/buddy_json.dart';
 import '../../../buddy/shared/buddy_result.dart';
 import '../../shared/data/social_me_api.dart';
 import '../../shared/social_error_types.dart';
-import '../../shared/social_formats.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_models.dart';
 import '../../shared/social_strings.dart';
 import '../onboarding/onboarding_controller.dart';
-import '../social_strings_a.dart';
 
 class EditProfileController extends GetxController {
   EditProfileController({SocialMeApi api = const SocialMeApi()}) : _api = api;
@@ -172,14 +171,13 @@ class EditProfileController extends GetxController {
           SocialMeController.maybe?.applyProfile(value);
           if (Get.isRegistered<AuthController>()) Get.find<AuthController>().refreshProfile();
           return null;
-        case BuddyRefused(:final type, :final data) when type == SocialErrorTypes.nameChangeTooSoon:
+        case BuddyRefused(:final type, :final data, :final waitSeconds) when type == SocialErrorTypes.nameChangeTooSoon:
           final edits = changedBody()..remove('name');
           _lockName(BuddyJson.time(data['nextAllowedAt'] ?? data['nameChangeAllowedAt']));
           _restore(edits);
-          final until = nameLockedUntil.value;
-          return until == null ? SocialStringsA.nameTooSoon : '${SocialStringsA.nameTooSoon} ${SocialStringsA.nameAgainOn(SocialFormats.dayMonth(until))}';
-        case BuddyRefused(:final message):
-          return message ?? SocialStrings.failed;
+          return ErrorMessages.limitLine(waitSeconds);
+        case BuddyRefused():
+          return ErrorMessages.messageFor(r, action: ErrorAction.editProfile, fallback: SocialStrings.failed) ?? '';
         case BuddyOffline():
           return SocialStrings.offline;
         case BuddyFailed():

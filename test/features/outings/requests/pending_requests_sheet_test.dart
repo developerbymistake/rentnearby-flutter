@@ -1,3 +1,4 @@
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
@@ -85,7 +86,7 @@ void main() {
     await drainToasts(t);
   });
 
-  testWidgets('decline removes the row; a request that already ended stays out without a toast', (t) async {
+  testWidgets('decline removes the row; a request that already ended stays out and says it is closed', (t) async {
     kit.t.when('GET', OutingPaths.joinRequests(tripId), (_) => page(twoRows));
     kit.t.when('POST', OutingPaths.declineJoin('r1'), (_) => envelope(null));
     kit.t.when('POST', OutingPaths.declineJoin('r2'), (c) => throw refusal(c.path, 409, 'JoinRequestGone'));
@@ -94,8 +95,10 @@ void main() {
     await t.tap(find.byKey(PendingRequestsSheet.declineKey('r1')));
     await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.byKey(PendingRequestsSheet.declineKey('r2')));
-    await t.pump(const Duration(milliseconds: 400));
+    await pumpToast(t, const Duration(milliseconds: 400));
     expect(find.byKey(PendingRequestsSheet.emptyKey), findsOneWidget);
+    expect(find.text(ErrorMessages.requestClosed), findsOneWidget);
+    await drainToasts(t);
   });
 
   testWidgets('load error shows Retry; retry loads the rows', (t) async {

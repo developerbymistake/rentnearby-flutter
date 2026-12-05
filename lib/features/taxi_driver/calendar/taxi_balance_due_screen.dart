@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
-import '../../../utils/app_toast.dart';
+import '../../owner_core/plan/plan_gate.dart';
 import '../availability/taxi_availability_api.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/data/owner_error_types.dart';
@@ -80,12 +81,12 @@ class _TaxiBalanceDueScreenState extends State<TaxiBalanceDueScreen> {
           return;
         case OwnerRefused() when TaxiHourlyLimit.toastIfLimited(r):
           return;
-        case OwnerRefused(:final statusCode) when statusCode == 429:
-          AppToast.error(OwnerSharedStrings.tooManyTries);
         case OwnerRefused() when OwnerRefusal.stale(r):
           return;
+        case OwnerRefused() when PlanGate.handleInactive(r):
+          return;
         default:
-          AppToast.error(OwnerSharedStrings.noConnection);
+          ErrorMessages.show(r);
       }
     } finally {
       _busy.remove(e.id);

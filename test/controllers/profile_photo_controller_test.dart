@@ -323,6 +323,26 @@ void main() {
     expect(f.sent, [f.pickResult!.path, f.pickResult!.path]);
   });
 
+  testWidgets('an upload limit keeps the retry state and names the wait', (t) async {
+    final ctx = await _host(t);
+    final options = RequestOptions(path: ProfilePhotoController.path);
+    final f = _Fake()
+      ..pickResult = _tempFile('429.jpg')
+      ..error = DioException(
+        requestOptions: options,
+        response: Response(requestOptions: options, statusCode: 429, data: {
+          'error': {'type': 'TooManyRequests', 'message': 'x'},
+          'data': {'retryAfterSeconds': 7200},
+        }),
+      );
+    final c = Get.put(f.controller());
+    await c.change(ctx);
+    await _toast(t);
+    expect(c.failed.value, isTrue);
+    expect(find.text('Limit reached. Try again after 2 hours.'), findsOneWidget);
+    await _drainToasts(t);
+  });
+
   testWidgets('a 5xx keeps the retry state', (t) async {
     final ctx = await _host(t);
     final f = _Fake()

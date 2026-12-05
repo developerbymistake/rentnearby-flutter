@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/input_formatters.dart';
@@ -119,16 +120,12 @@ abstract final class TaxiDayFlow {
         _refused(r, store, controller);
       case OwnerOffline<TaxiAvailability>():
       case OwnerFailed<TaxiAvailability>():
-        AppToast.error(TaxiAvailabilityStrings.toastFailed);
+        ErrorMessages.show(r, fallback: TaxiAvailabilityStrings.toastFailed);
     }
   }
 
   static void _refused(OwnerRefused<TaxiAvailability> r, TaxiAvailabilityStore store, TaxiCalendarController controller) {
     if (TaxiHourlyLimit.toastIfLimited(r)) return;
-    if (r.statusCode == 429) {
-      AppToast.error(OwnerSharedStrings.tooManyTries);
-      return;
-    }
     switch (r.type) {
       case OwnerErrorTypes.dayOffBooked:
         AppToast.error(TaxiAvailabilityStrings.toastBooked);
@@ -137,10 +134,10 @@ abstract final class TaxiDayFlow {
       case OwnerErrorTypes.dayOffPast:
       case OwnerErrorTypes.planFeatureLocked:
       case OwnerErrorTypes.calendarOutsideWindow:
-        AppToast.error(TaxiAvailabilityStrings.toastFailed);
+        ErrorMessages.show(r, fallback: TaxiAvailabilityStrings.toastFailed);
         store.refresh(force: true).ignore();
       default:
-        AppToast.error(TaxiAvailabilityStrings.toastFailed);
+        ErrorMessages.show(r, fallback: TaxiAvailabilityStrings.toastFailed);
     }
   }
 }

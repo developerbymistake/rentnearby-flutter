@@ -375,9 +375,6 @@ class TripStrings {
   static const String myTripsAction = 'My trips';
   static const String updateAppTitle = 'Update the app';
   static const String updateAppBody = 'This trip was edited on a newer version.';
-  static const String askLimitTitle = 'Ask limit reached';
-  static String askLimitBody(int minutes) =>
-      'Up to 20 asks an hour and 60 a day. Try again in ${minutes < 1 ? 1 : minutes} min.';
   static String asksLeft(int n) => n == 1 ? '1 ask left this hour' : '$n asks left this hour';
   static const String notSavedCheckConnection = 'Not saved yet. Check your connection.';
   static const String tripCompletedEdits = 'This trip is complete. Plan changes are off.';

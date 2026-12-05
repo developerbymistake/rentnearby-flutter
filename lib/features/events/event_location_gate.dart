@@ -1,5 +1,6 @@
 import 'package:geolocator/geolocator.dart';
 
+import '../../config/error_messages.dart';
 import '../outings/data/outing_errors.dart';
 import '../outings/data/outing_repository.dart';
 import '../outings/models/outing_models.dart';
@@ -59,11 +60,14 @@ class GeolocatorLocation implements DeviceLocation {
 enum EventGateState { intro, checking, denied, serviceOff, noFix, notOpen, tryAgain, ready }
 
 class EventGateOutcome {
-  const EventGateOutcome(this.state, {this.cities, this.point});
+  const EventGateOutcome(this.state, {this.cities, this.point, this.message});
 
   final EventGateState state;
   final DistrictCities? cities;
   final GeoPoint? point;
+
+  /// Why the district call failed ([EventGateState.tryAgain]).
+  final String? message;
 }
 
 /// Location gate of the event flow: permission, one fix (10 s), then `POST /trips/cities/district`: the cities of the
@@ -93,7 +97,7 @@ class EventLocationGate {
     return switch (r) {
       OutingOk(:final value) when value.found => EventGateOutcome(EventGateState.ready, cities: value, point: point),
       OutingOk() => const EventGateOutcome(EventGateState.notOpen),
-      _ => const EventGateOutcome(EventGateState.tryAgain),
+      OutingErr(:final failure) => EventGateOutcome(EventGateState.tryAgain, message: ErrorMessages.messageFor(failure)),
     };
   }
 }

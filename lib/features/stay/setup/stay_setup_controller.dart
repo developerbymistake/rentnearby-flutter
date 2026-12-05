@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import '../../../config/error_messages.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
@@ -29,6 +30,8 @@ class StaySetupController extends GetxController {
   String? lastErrorMessage;
   bool lastCanUpgrade = false;
   bool lastNetwork = false;
+  Map<String, dynamic> lastErrorData = const {};
+  AppError? uploadFailure;
 
   static const _stayErrorTypes = {'StayStepLocked', 'StayLocked', 'StayNotApproved', 'StayAlreadyExists', 'StayRoomLimit', 'StayRegistrationRequired', 'StayOutsideDistrict'};
 
@@ -110,6 +113,7 @@ class StaySetupController extends GetxController {
       }
     }
     _readError(lastError);
+    _noteUploadFailure(lastError as Object);
     return false;
   }
 
@@ -130,6 +134,7 @@ class StaySetupController extends GetxController {
       }
     }
     _readError(lastError);
+    _noteUploadFailure(lastError as Object);
     return false;
   }
 
@@ -148,6 +153,7 @@ class StaySetupController extends GetxController {
     lastErrorMessage = null;
     lastCanUpgrade = false;
     lastNetwork = false;
+    lastErrorData = const {};
   }
 
   void _readError(dynamic e) {
@@ -157,6 +163,11 @@ class StaySetupController extends GetxController {
     final body = e is DioException ? e.response?.data : null;
     final data = body is Map<String, dynamic> ? body['data'] : null;
     lastCanUpgrade = data is Map && data['canUpgrade'] == true;
+    lastErrorData = data is Map<String, dynamic> ? data : const {};
+  }
+
+  void _noteUploadFailure(Object error) {
+    if (uploadFailure?.kind != ErrorKind.refused) uploadFailure = AppError.of(error);
   }
 
   Future<bool> deletePhoto(String photoId) async {

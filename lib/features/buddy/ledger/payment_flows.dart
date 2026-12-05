@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../config/error_messages.dart';
 import '../buddy_error_types.dart';
 import '../shared/buddy_format.dart';
 import '../shared/buddy_result.dart';
@@ -208,6 +209,8 @@ abstract final class PaymentFlows {
     }
   }
 
-  static void _refused(BuddyRefused<Object?> r) =>
-      LedgerDeps.toast(r.rateLimited ? BuddySharedStrings.tooManyTries : (r.message ?? BuddySharedStrings.somethingWrong));
+  static void _refused(BuddyRefused<Object?> r) {
+    final line = ErrorMessages.messageFor(r, fallback: BuddySharedStrings.somethingWrong);
+    if (line != null) LedgerDeps.toast(line);
+  }
 }

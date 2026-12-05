@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_reports.dart';
 import 'package:bakhli/design/extra/sheet_close_button.dart';
+import '../config/error_messages.dart';
 import '../config/module_palette.dart';
 import '../controllers/report_controller.dart';
 import '../utils/app_toast.dart';
@@ -64,7 +65,12 @@ class _ReportListingSheetState extends State<ReportListingSheet> {
   void initState() {
     super.initState();
     _detailsFocus.addListener(() => setState(() {}));
-    if (_ctrl.reportReasons.isEmpty) _ctrl.loadReportReasons();
+    if (_ctrl.reportReasons.isEmpty) _loadReasons();
+  }
+
+  Future<void> _loadReasons() async {
+    await _ctrl.loadReportReasons();
+    if (mounted && _ctrl.reasonsFailed) AppToast.error(ErrorMessages.couldNotLoadReasons);
   }
 
   @override

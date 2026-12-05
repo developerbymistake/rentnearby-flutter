@@ -1,4 +1,5 @@
 import 'package:bakhli/config/app_routes.dart';
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/features/buddy/scan/scan_outcome.dart';
@@ -97,7 +98,7 @@ void main() {
   });
 
   for (final (name, status, type, line) in <(String, int, String, String)>[
-    ('rate limited', 429, 'TooManyRequests', SocialStringsA.scanTryLater),
+    ('rate limited', 429, 'TooManyRequests', ErrorMessages.limitLine(null)),
     ('refused', 403, 'SeekerOnly', SocialStrings.failed),
   ]) {
     testWidgets('$name shows a calm line and opens nothing', (t) async {

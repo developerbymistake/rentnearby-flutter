@@ -666,7 +666,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         tone: tone,
         art: ListingArt.worldMap,
         title: 'Could not load plan',
-        message: 'Check your connection.',
+        message: _plans.planFailureLine,
         actionLabel: 'Retry',
         onAction: () => _load(force: true),
       );

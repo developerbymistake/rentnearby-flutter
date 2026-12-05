@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import '../config/error_messages.dart';
 import '../models/city_model.dart';
 import '../models/listing_report_model.dart';
 import '../services/api_service.dart';
@@ -8,6 +9,7 @@ import '../utils/keyset_page.dart';
 class ReportController extends GetxController {
   final reportReasons = <ReportReasonModel>[].obs;
   final reportedListingIds = <String>{}.obs;
+  bool reasonsFailed = false;
 
   @override
   void onInit() {
@@ -16,10 +18,13 @@ class ReportController extends GetxController {
   }
 
   Future<void> loadReportReasons() async {
+    reasonsFailed = false;
     try {
       final res = await ApiService.get('/admin/report-reasons');
       reportReasons.value = (res['data'] as List).map((e) => ReportReasonModel.fromJson(e)).toList();
-    } catch (_) {}
+    } catch (_) {
+      reasonsFailed = true;
+    }
   }
 
   static String basePath(String listingType) => switch (listingType) {
@@ -41,7 +46,7 @@ class ReportController extends GetxController {
       reportedListingIds.add(listingId);
       return true;
     } catch (e) {
-      AppToast.error('Could not submit report. Please try again.');
+      ErrorMessages.show(e, action: ErrorAction.reportListing, fallback: 'Could not submit report. Please try again.');
       return false;
     }
   }

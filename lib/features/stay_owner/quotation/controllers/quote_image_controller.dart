@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../utils/photo_upload/profile_photo_crop.dart';
 import '../../../../utils/photo_upload/profile_photo_pick.dart';
 import '../../../owner_core/data/owner_result.dart';
@@ -94,17 +95,19 @@ class QuoteImageController extends GetxController {
           await _afterVersion(kind, value);
           return true;
         case final OwnerRefused<int> refused:
-          _say(switch (refused.type) {
+          final line = switch (refused.type) {
             QuoteErrorTypes.photoTooLarge => QuoteSetupStrings.imageTooLarge,
             QuoteErrorTypes.photoInvalid => QuoteSetupStrings.imageInvalid,
-            _ => refused.rateLimited ? QuoteSetupStrings.tooMany : QuoteSetupStrings.imageFailed,
-          });
+            _ => ErrorMessages.messageFor(refused, fallback: QuoteSetupStrings.imageFailed),
+          };
+          if (line != null) _say(line);
           return false;
         case OwnerOffline<int>():
           _say(QuoteSetupStrings.offline);
           return false;
         case OwnerFailed<int>():
-          _say(QuoteSetupStrings.imageBusy);
+          final line = ErrorMessages.messageFor(r, fallback: QuoteSetupStrings.imageFailed);
+          if (line != null) _say(line);
           return false;
       }
     } finally {
@@ -128,7 +131,8 @@ class QuoteImageController extends GetxController {
           return false;
         case OwnerRefused<int>():
         case OwnerFailed<int>():
-          _say(QuoteSetupStrings.couldNotSave);
+          final line = ErrorMessages.messageFor(r, fallback: QuoteSetupStrings.couldNotSave);
+          if (line != null) _say(line);
           return false;
       }
     } finally {

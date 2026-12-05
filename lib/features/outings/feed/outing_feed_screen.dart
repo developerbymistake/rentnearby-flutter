@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../config/app_frame.dart';
+import '../../../config/error_messages.dart';
 import '../../../controllers/location_controller.dart';
 import '../../../design/design.dart';
 import '../../trip/widgets/hub/hub_art.dart';
@@ -59,6 +60,9 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
     final initial = chip == 'event' ? FeedChip.events : (chip == 'plan' ? FeedChip.plans : FeedChip.all);
     _c = given ?? OutingFeedController(initial: initial);
     _scroll.addListener(_onScroll);
+    _c.onPlusRequired = (_) {
+      if (mounted) PageSeams.travelModePlus(context);
+    };
     unawaited(_c.open());
     unawaited(_c.rememberCity(widget.point ?? _devicePoint()));
   }
@@ -173,13 +177,15 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
   }
 
   Widget _tail() {
-    final more = _c.hasMore && _c.items.isNotEmpty;
+    final failed = _c.moreFailed && _c.items.isNotEmpty;
+    final more = !failed && _c.hasMore && _c.items.isNotEmpty;
     final lockedCities = _c.chip.value == FeedChip.events && !_c.travelModeOn && _c.state != FeedLoad.locationRequired && _c.state != FeedLoad.loading;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (more) Padding(padding: DS.gapInsets(t: 4), child: Center(child: TemplatePlaceholder(height: DS.s(8), width: DS.s(60), radius: DS.radius(4)))),
+        if (failed) Padding(padding: DS.gapInsets(t: 4), child: Center(child: TextLink(label: ErrorMessages.couldNotLoadMore, onTap: _c.retryMore))),
         if (lockedCities) ...[
           Padding(
             padding: DS.gapInsets(l: 22, t: 6, r: 22, b: 8),

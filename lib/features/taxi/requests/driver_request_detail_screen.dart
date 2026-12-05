@@ -13,6 +13,7 @@ import '../../taxi_driver/strings/taxi_work_strings.dart';
 import '../../taxi_driver/taxi_driver_deps.dart';
 import '../../trip/trip_strings_taxi_driver.dart';
 import '../../trip/utils/taxi_result.dart';
+import 'utils/driver_offer_errors.dart';
 import 'widgets/driver_state_chip.dart';
 import '../../trip/widgets/taxi_status/taxi_status_states.dart';
 import 'controllers/driver_requests_controller.dart';
@@ -124,33 +125,11 @@ class _DriverRequestDetailScreenState extends State<DriverRequestDetailScreen> w
 
   void _back() => (widget.onBack ?? () => Get.back())();
 
-  static String _messageOf(TaxiResult<DriverOffer> r) {
-    switch (r) {
-      case TaxiConfirmWindowPassed<DriverOffer>():
-        return TaxiWorkStrings.timeToConfirmOver;
-      case TaxiOfferMissed<DriverOffer>():
-        return TaxiWorkStrings.wentToNext;
-      case TaxiPaused<DriverOffer>():
-        return TaxiWorkStrings.pausedNow;
-      case TaxiOffline<DriverOffer>():
-        return TaxiWorkStrings.noConnection;
-      case TaxiRefused<DriverOffer>(:final statusCode) when statusCode == 429:
-        return TaxiWorkStrings.tooManyTries;
-      default:
-    }
-    final server = switch (r) {
-      TaxiStateInvalid(:final message) || TaxiNotFound(:final message) || TaxiRefused(:final message) => message,
-      _ => null,
-    };
-    if (server != null && server.trim().isNotEmpty) return server.trim();
-    return TaxiWorkStrings.didNotWork;
-  }
-
   Future<TaxiResult<DriverOffer>> _act(Future<TaxiResult<DriverOffer>> Function() action) async {
     if (_error != null) setState(() => _error = null);
     final r = await action();
     if (!mounted) return r;
-    setState(() => _error = r is TaxiOk<DriverOffer> || r is TaxiDatesAlreadyBooked<DriverOffer> ? null : _messageOf(r));
+    setState(() => _error = r is TaxiDatesAlreadyBooked<DriverOffer> ? null : driverOfferMessage(r));
     return r;
   }
 

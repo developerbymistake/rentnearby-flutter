@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../utils/app_toast.dart';
 import '../../buddy/buddy_navigation.dart';
@@ -59,8 +60,9 @@ class ScanToAdd {
   }
 
   Future<void> _finish(String username, FriendRequestSource source) async {
-    final result = await lookup(username, source: source);
-    final line = messageOf(result);
+    OutingFailure? failure;
+    final result = await lookup(username, source: source, onFailure: (f) => failure = f);
+    final line = messageOf(result, failure);
     if (line == null) return;
     if (result == ScanLookup.notFound) {
       AppToast.info(line);
@@ -69,7 +71,7 @@ class ScanToAdd {
     }
   }
 
-  Future<ScanLookup> lookup(String raw, {required FriendRequestSource source}) async {
+  Future<ScanLookup> lookup(String raw, {required FriendRequestSource source, void Function(OutingFailure failure)? onFailure}) async {
     final username = ScanRules.normalize(raw);
     if (!ScanRules.isBakhliUsername(username)) return ScanLookup.notFound;
     final me = _auth?.user.value;
@@ -84,6 +86,7 @@ class ScanToAdd {
         openTraveller(person.userId);
         return ScanLookup.opened;
       case OutingErr<FoundPerson?>(:final failure):
+        onFailure?.call(failure);
         return switch (failure) {
           OutingRateLimited() => ScanLookup.tryLater,
           OutingNotFound() => ScanLookup.notFound,
@@ -98,10 +101,10 @@ class ScanToAdd {
     return ScanLookup.own;
   }
 
-  static String? messageOf(ScanLookup r) => switch (r) {
+  static String? messageOf(ScanLookup r, [OutingFailure? failure]) => switch (r) {
         ScanLookup.opened || ScanLookup.own => null,
         ScanLookup.notFound => SocialStringsA.noTravellerFound,
-        ScanLookup.tryLater => SocialStringsA.scanTryLater,
+        ScanLookup.tryLater => failure == null ? ErrorMessages.limitLine(null) : ErrorMessages.messageFor(failure),
         ScanLookup.offline => SocialStrings.offline,
         ScanLookup.failed => SocialStrings.failed,
       };

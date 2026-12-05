@@ -2,6 +2,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../owner_core/data/owner_result.dart';
 import '../../../owner_core/data/single_flight.dart';
 import '../../strings/stay_quote_strings.dart';
@@ -260,6 +261,8 @@ class QuoteDownloadController extends GetxController {
     if (info != null) return QuoteDownloadLimit(used: info.used, limit: info.limit, canUpgrade: info.canUpgrade, resetsAt: info.resetsAt);
     if (r.type == QuoteErrorTypes.stayNotApproved) return const QuoteDownloadMessage(StayQuoteStrings.notApproved);
     if (r.type == QuoteErrorTypes.termsNotAccepted) return const QuoteDownloadMessage(StayQuoteStrings.termsNeeded);
+    final limit = ErrorMessages.isLimit(r) ? ErrorMessages.messageFor(r) : null;
+    if (limit != null) return QuoteDownloadMessage(limit);
     final m = r.message;
     return QuoteDownloadMessage(m != null && m.isNotEmpty ? m : StayQuoteStrings.reserveFailed);
   }

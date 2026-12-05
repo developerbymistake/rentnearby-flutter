@@ -51,7 +51,7 @@ class _BalancesViewState extends State<BalancesView> {
           case LedgerLoad.gone:
             return LedgerStateCard.gone();
           case LedgerLoad.failed:
-            return LedgerStateCard.failed(_c.reload);
+            return LedgerStateCard.failed(_c.reload, message: _c.failedLine ?? BuddySharedStrings.couldNotLoadLine);
           case LedgerLoad.loading:
             if (b == null) return const LedgerLoadingBox();
           case LedgerLoad.ready:
@@ -102,11 +102,11 @@ class LedgerLoadingBox extends StatelessWidget {
 }
 
 abstract final class LedgerStateCard {
-  static Widget failed(VoidCallback onRetry) => StateCard3D(
+  static Widget failed(VoidCallback onRetry, {String message = BuddySharedStrings.couldNotLoadLine}) => StateCard3D(
         tone: BuddyLook.indigo,
         art: LedgerLook.warning,
         title: BuddySharedStrings.couldNotLoad,
-        message: BuddySharedStrings.couldNotLoadLine,
+        message: message,
         actionLabel: BuddySharedStrings.retry,
         onAction: onRetry,
         layout: StateLayout.tall,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../social/shared/social_me_controller.dart';
@@ -128,7 +129,11 @@ class _InviteLinkSheetState extends State<InviteLinkSheet> {
       case OutingOk<InviteLink>(:final value):
         setState(() => _link = value);
       case OutingErr<InviteLink>(:final failure):
-        AppToast.error(failure is OutingOffline ? OutingStrings.offlineAction : OutingStrings.failed);
+        if (failure is OutingOffline && !failure.slow) {
+          AppToast.error(OutingStrings.offlineAction);
+        } else {
+          ErrorMessages.show(failure, action: ErrorAction.inviteLink, kind: widget.kind, fallback: OutingStrings.failed);
+        }
     }
   }
 
@@ -179,7 +184,8 @@ class _InviteLinkSheetState extends State<InviteLinkSheet> {
         );
       }
       final f = _failure;
-      return StateCard.error(title: f is OutingOffline ? OutingStrings.offlineAction : OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _load);
+      final line = f == null ? null : ErrorMessages.messageFor(f, action: ErrorAction.inviteLink, kind: widget.kind, fallback: OutingStrings.failed);
+      return StateCard.error(title: f is OutingOffline && !f.slow ? OutingStrings.offlineAction : line ?? OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _load);
     }
     final seats = _seats ?? l.usesLeft;
     return Column(

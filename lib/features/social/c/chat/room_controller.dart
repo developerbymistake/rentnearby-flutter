@@ -93,6 +93,7 @@ class RoomController extends GetxController {
   Worker? _roomWorker;
   Worker? _freeWorker;
   bool _causeAsked = false;
+  BuddyResult<Object?>? loadError;
 
   static String? _authId() => Get.isRegistered<AuthController>() ? Get.find<AuthController>().user.value?.id : null;
 
@@ -248,10 +249,14 @@ class RoomController extends GetxController {
     if (id == null || _causeAsked) return;
     _causeAsked = true;
     final r = await _outings.page(id);
-    readOnlyCause.value = switch (r) {
-      OutingOk<OutingPage>(:final value) => causeOf(value),
-      OutingErr<OutingPage>(:final failure) => failure is OutingNotFound ? ReadOnlyCause.hidden : ReadOnlyCause.lockedMember,
-    };
+    switch (r) {
+      case OutingOk<OutingPage>(:final value):
+        readOnlyCause.value = causeOf(value);
+      case OutingErr<OutingPage>(:final failure):
+        final hidden = failure is OutingNotFound;
+        readOnlyCause.value = hidden ? ReadOnlyCause.hidden : ReadOnlyCause.none;
+        _causeAsked = hidden;
+    }
   }
 
   static ReadOnlyCause causeOf(OutingPage p) {
@@ -340,6 +345,7 @@ class RoomController extends GetxController {
   }
 
   void _fail(BuddyResult<Object?> r) {
+    loadError = r;
     view.value = switch (r) {
       BuddyOffline() => RoomView.offline,
       BuddyRefused(:final statusCode) when statusCode == 404 => RoomView.gone,
@@ -430,8 +436,14 @@ class RoomController extends GetxController {
       if (BuddyJson.boolean(hub['ok'])) {
         _sent(current, ChatMessageModel.fromJson(BuddyJson.map(hub['message'])));
       } else {
+        final type = BuddyJson.strOrNull(hub['type']);
+        final data = BuddyJson.map(hub['data']);
         final refused = BuddyRefused<Object?>(
-            type: BuddyJson.strOrNull(hub['type']), statusCode: _statusOf(BuddyJson.strOrNull(hub['type'])), message: BuddyJson.strOrNull(hub['message']), data: BuddyJson.map(hub['data']));
+            type: type,
+            statusCode: _statusOf(type),
+            message: BuddyJson.strOrNull(hub['message']),
+            data: data,
+            shortThrottle: type == SocialErrorTypes.tooManyRequests && BuddyResult.statedWait(data) == null);
         if (await _askAgain(refused, retried) && gen == _gen) {
           await _deliver(cid, text, retried: true);
           return;

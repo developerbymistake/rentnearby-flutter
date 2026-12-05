@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/input_formatters.dart';
@@ -213,17 +214,17 @@ abstract final class TaxiTripSheet {
         if (await PlanGate.handleRefusal(context, r, TaxiGateStringsCalendar.fromRefusal)) return;
         if (TaxiHourlyLimit.toastIfLimited(r)) return;
         if (r.statusCode == 429) {
-          AppToast.error(OwnerSharedStrings.tooManyTries);
+          ErrorMessages.show(r);
           return;
         }
         form.applyRefusal(r);
         if (r.type == OwnerErrorTypes.moneyNoteInvalid ||
             (r.type != OwnerErrorTypes.phoneNotAllowed && r.type != OwnerErrorTypes.calendarOutsideWindow && !OwnerRefusal.stale(r))) {
-          AppToast.error(r.message ?? OwnerSharedStrings.noConnection);
+          ErrorMessages.show(r);
         }
       case OwnerOffline():
       case OwnerFailed():
-        AppToast.error(OwnerSharedStrings.noConnection);
+        ErrorMessages.show(r);
     }
   }
 }

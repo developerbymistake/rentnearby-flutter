@@ -251,7 +251,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
   Widget _error() => Padding(
         key: OutingHubPage.errorKey,
         padding: DS.gapInsets(l: 18, t: 22, r: 18),
-        child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _refresh, padding: EdgeInsets.zero),
+        child: StateCard.error(title: _all.where((s) => s.failed.value).firstOrNull?.error ?? OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: _refresh, padding: EdgeInsets.zero),
       );
 
   Widget _emptyLine(String text) => EmptySectionLine(text, padding: DS.gapInsets(l: 20, t: 8, r: 20, b: 4));

@@ -1,11 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../buddy_live.dart';
 import '../../../../utils/keyset_page.dart';
 import '../../../../utils/paged_list_controller.dart';
 import '../../shared/buddy_result.dart';
 import '../../shared/models/person_models.dart';
+import '../../shared/strings_shared.dart';
 import '../ledger_deps.dart';
 import '../ledger_rules.dart';
 import '../models/ledger_models.dart';
@@ -19,6 +21,7 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
   final Rx<TripBalances?> balances = Rx<TripBalances?>(null);
   final Rx<LedgerLoad> status = LedgerLoad.loading.obs;
   final RxBool offline = false.obs;
+  String? failedLine;
   final RxSet<String> changed = <String>{}.obs;
   final Rx<LedgerRace> race = LedgerRace.none.obs;
   final RxSet<String> busy = <String>{}.obs;
@@ -107,15 +110,18 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
           race.value = LedgerRace.none;
         }
       case BuddyRefused(:final statusCode):
+        failedLine = ErrorMessages.isLimit(r) ? ErrorMessages.messageFor(r) : BuddySharedStrings.tryAgain;
         if (statusCode == 404 || statusCode == 403) {
           status.value = LedgerLoad.gone;
         } else if (balances.value == null) {
           status.value = LedgerLoad.failed;
         }
       case BuddyOffline():
+        failedLine = null;
         offline.value = true;
         if (balances.value == null) status.value = LedgerLoad.failed;
       case BuddyFailed():
+        failedLine = BuddySharedStrings.tryAgain;
         if (balances.value == null) status.value = LedgerLoad.failed;
     }
   }

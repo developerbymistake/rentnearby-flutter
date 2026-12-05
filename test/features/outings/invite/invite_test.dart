@@ -135,14 +135,35 @@ void main() {
 
     testWidgets('30 invites a day refusal shows the toast and keeps the picks', (t) async {
       friends(three);
-      kit.t.when('POST', OutingPaths.invites(tripId), (c) => throw refusal(c.path, 429, 'TooManyRequests'));
+      kit.t.when('POST', OutingPaths.invites(tripId), (c) => throw refusal(c.path, 429, 'TooManyRequests', {'scope': 'daily', 'retryAfterSeconds': 7200}));
       await pumpRequests(t, friendsScreen());
       await t.tap(find.text('Karan, 28'));
       await t.pump();
       await t.tap(find.byKey(InviteFriendsScreen.sendKey));
       await pumpToast(t, const Duration(milliseconds: 900));
       expect(find.text(OutingStrings.inviteN(1)), findsOneWidget);
-      expect(find.text(RequestsStrings.inviteLimit), findsOneWidget);
+      expect(find.text('Limit reached. Try again after 2 hours.'), findsOneWidget);
+      await drainToasts(t);
+    });
+
+    testWidgets('only invited people are counted; the others are named', (t) async {
+      friends(three);
+      kit.t.when('POST', OutingPaths.invites(tripId), (_) => envelope({
+            'results': [
+              {'userId': 'k', 'outcome': 'Invited'},
+              {'userId': 's', 'outcome': 'NotBuddy'},
+            ],
+            'seatsLeft': 3,
+          }));
+      await pumpRequests(t, friendsScreen());
+      await t.tap(find.text('Karan, 28'));
+      await t.pump();
+      await t.tap(find.text('Sneha, 25'));
+      await t.pump();
+      await t.tap(find.byKey(InviteFriendsScreen.sendKey));
+      await pumpToast(t, const Duration(milliseconds: 900));
+      expect(find.text(RequestsStrings.inviteSentTo('Karan')), findsOneWidget);
+      expect(find.text(RequestsStrings.couldNotInvite('Sneha')), findsOneWidget);
       await drainToasts(t);
     });
 

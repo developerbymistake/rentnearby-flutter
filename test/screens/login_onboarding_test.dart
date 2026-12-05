@@ -34,8 +34,13 @@ class _Auth extends AuthController {
     return wait == null;
   }
 
+  bool notCounted = false;
+
   @override
-  Future<String?> verifyLoginOtp(String phone, String otp) async => verifyResult;
+  Future<String?> verifyLoginOtp(String phone, String otp) async {
+    otpFailureNotCounted = notCounted;
+    return verifyResult;
+  }
 }
 
 class _Tabs extends TabConfigController {
@@ -166,10 +171,25 @@ void main() {
     await pumpToast(t);
     expect(find.text('Incorrect OTP. Please check and try again.'), findsWidgets);
     expect(find.text('Too Many Attempts'), findsOneWidget);
-    expect(find.text('Please try again with your phone number.'), findsOneWidget);
+    expect(find.text('Limit reached. Try again later.'), findsOneWidget);
     await _tapText(t, 'Go Back');
     expect(find.text("What's your number?"), findsOneWidget);
     await drainToasts(t);
+  });
+
+  testWidgets('a failure that is not a wrong code never locks the number', (t) async {
+    await _open(t);
+    await _toOtp(t);
+    _auth
+      ..notCounted = true
+      ..verifyResult = 'Could not verify the code. Try again.';
+    for (var i = 0; i < 3; i++) {
+      await t.enterText(find.byType(Pinput), '1234');
+      await pumpToast(t);
+      expect(find.text('Too Many Attempts'), findsNothing);
+      await drainToasts(t);
+    }
+    expect(find.byType(Pinput), findsOneWidget);
   });
 
   testWidgets('O2 keyboard, every frame: top fixed, only Send OTP rides, caret visible (320x568, 1.3)', (t) async {

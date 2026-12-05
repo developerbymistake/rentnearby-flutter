@@ -9,7 +9,6 @@ abstract final class QuoteSetupStrings {
   static const couldNotLoad = 'Could not load. Please try again.';
   static const couldNotSave = 'Could not save. Please try again.';
   static const offline = 'You are offline. Please try again.';
-  static const tooMany = 'Too many tries. Please wait a little.';
   static const saved = 'Business details saved';
 
   static const title = 'Business details';
@@ -30,7 +29,6 @@ abstract final class QuoteSetupStrings {
   static const imageFailed = 'Could not upload the image. Please try again.';
   static const imageInvalid = 'Use a JPG, PNG or WebP image.';
   static const imageTooLarge = 'This image is too large.';
-  static const imageBusy = 'Busy right now. Try again in a few seconds.';
   static const imageRemoved = 'Image removed';
 
   static const businessName = 'Business name';

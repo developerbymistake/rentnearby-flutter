@@ -12,6 +12,7 @@ import '../services/notification_service.dart';
 import '../services/pending_logout.dart';
 import '../services/storage_service.dart';
 import '../config/app_routes.dart';
+import '../config/error_messages.dart';
 import '../config/app_tabs.dart';
 import '../config/tab_shell.dart';
 import '../config/role_strings.dart';
@@ -22,6 +23,7 @@ import 'location_controller.dart';
 import 'profile_photo_controller.dart';
 import '../utils/account_delete_message.dart';
 import '../utils/app_toast.dart';
+import '../utils/dio_error_mapper.dart';
 import '../utils/jwt_claims.dart';
 import '../services/hub_session_manager.dart';
 import '../features/stay/setup/stay_setup_controller.dart';
@@ -296,7 +298,7 @@ class AuthController extends GetxController {
 
   // ── Phone Login ───────────────────────────────────────────────────────────
 
-  /// Set when the last send was refused by the 60 s resend cooldown: seconds to wait and the server text.
+  /// Set when the last send was refused by the 60 s resend cooldown: seconds to wait and the line to show.
   int? otpWaitSeconds;
   String? otpWaitMessage;
 
@@ -311,7 +313,7 @@ class AuthController extends GetxController {
       final wait = _otpCooldownSeconds(e);
       if (wait != null) {
         otpWaitSeconds = wait;
-        otpWaitMessage = _serverMessage(e) ?? 'Please wait before asking for a new code.';
+        otpWaitMessage = ErrorMessages.messageFor(e);
       } else {
         AppToast.error(_otpSendError(e));
       }
@@ -321,8 +323,17 @@ class AuthController extends GetxController {
     }
   }
 
+  /// True after a verify that failed for any reason other than a rejected code.
+  bool otpFailureNotCounted = false;
+
+  static bool _isCodeRejected(dynamic e) =>
+      e is DioException && e.response?.statusCode == 400 && _errorType(e) == invalidOtpType;
+
+  static const String invalidOtpType = 'InvalidOtp';
+
   /// Returns null on success (login), 'onboarding' if new user, error string on failure.
   Future<String?> verifyLoginOtp(String phone, String otp) async {
+    otpFailureNotCounted = false;
     try {
       isLoading.value = true;
       final res = await ApiService.post('/auth/phone/verify-otp', {
@@ -339,6 +350,7 @@ class AuthController extends GetxController {
       Get.offAllNamed(postLoginRoute);
       return null;
     } catch (e) {
+      otpFailureNotCounted = !_isCodeRejected(e);
       return _otpVerifyError(e);
     } finally {
       isLoading.value = false;
@@ -412,6 +424,7 @@ class AuthController extends GetxController {
   }
 
   Future<bool> verifyPhoneOtp(String phone, String otp) async {
+    otpFailureNotCounted = false;
     try {
       isLoading.value = true;
       final res = await ApiService.post('/auth/verify-phone', {
@@ -425,10 +438,11 @@ class AuthController extends GetxController {
       Get.find<UserRepository>().invalidate();
       return true;
     } catch (e) {
+      otpFailureNotCounted = !_isCodeRejected(e);
       if (e is DioException && e.response?.statusCode == 409) {
         AppToast.warning('This number is already verified by another account.');
       } else {
-        AppToast.error(_otpVerifyError(e) ?? 'Invalid or expired OTP.');
+        AppToast.error(_otpVerifyError(e));
       }
       return false;
     } finally {
@@ -801,10 +815,11 @@ class AuthController extends GetxController {
         return RoleActionResult.failed;
       }
       if (e is DioException && e.response?.statusCode == 409) {
-        final type = e.response?.data?['error']?['type'];
+        final type = _errorType(e);
         AppToast.warning(type == RoleRequestErrorTypes.cooldown ||
                 type == RoleRequestErrorTypes.liveListing ||
-                type == RoleRequestErrorTypes.locked
+                type == RoleRequestErrorTypes.locked ||
+                type == RoleRequestErrorTypes.changed
             ? _dioMessage(e, 'Try again later.')
             : 'A request is already pending.');
         await refreshProfile();
@@ -845,27 +860,7 @@ class AuthController extends GetxController {
     return type == RoleRequestErrorTypes.unavailable || type == RoleRequestErrorTypes.invalidRole;
   }
 
-  static String _retryAfter(DioException e) {
-    final raw = e.response?.headers.value('retry-after');
-    final seconds = raw != null ? int.tryParse(raw) : null;
-    if (seconds == null || seconds <= 0) return '1 hour';
-    final totalMinutes = (seconds / 60).ceil();
-    if (totalMinutes < 60) return '$totalMinutes minute${totalMinutes == 1 ? '' : 's'}';
-    final hours = totalMinutes ~/ 60;
-    final mins = totalMinutes % 60;
-    if (mins == 0) return '$hours hour${hours == 1 ? '' : 's'}';
-    return '$hours hour${hours == 1 ? '' : 's'} $mins minute${mins == 1 ? '' : 's'}';
-  }
-
   static const String otpCooldownType = 'OtpResendCooldown';
-
-  static String? _serverMessage(dynamic e) {
-    if (e is! DioException) return null;
-    final data = e.response?.data;
-    final error = data is Map ? data['error'] : null;
-    final m = error is Map ? error['message'] : null;
-    return m is String && m.trim().isNotEmpty ? m : null;
-  }
 
   static int? _otpCooldownSeconds(dynamic e) {
     if (e is! DioException || e.response?.statusCode != 429) return null;
@@ -880,71 +875,49 @@ class AuthController extends GetxController {
     return s.clamp(1, 600);
   }
 
-  static String _otpSendError(dynamic e) {
-    if (e is DioException) {
-      final status = e.response?.statusCode;
-      if (status == 429) return 'OTP limit reached. Try again in ${_retryAfter(e)}.';
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.connectionError) {
-        return 'No internet connection. Please check your network.';
-      }
-      final message = e.response?.data?['error']?['message'] as String?;
-      return message ?? 'Failed to send OTP. Please try again.';
+  static String _line(DioException e, String fallback) {
+    final status = e.response?.statusCode ?? 0;
+    if (status >= 400 && status != 401 && status != 429 && e.response?.data is! Map) {
+      return ErrorMessages.serverUnavailable;
     }
-    return 'Failed to send OTP. Please try again.';
+    return DioErrorMapper.toMessage(e, fallback);
   }
 
-  static String? _otpVerifyError(dynamic e) {
-    if (e is DioException) {
-      final status = e.response?.statusCode;
-      if (status == 429) return 'Too many attempts. Try again in ${_retryAfter(e)}.';
-      if (status == 400) return 'Incorrect OTP. Please check and try again.';
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.connectionError) {
-        return 'No internet connection. Please check your network.';
-      }
-      final message = e.response?.data?['error']?['message'] as String?;
-      return message ?? 'Invalid or expired OTP. Please try again.';
+  static String _otpError(DioException e, String fallback) {
+    final status = e.response?.statusCode;
+    final message = _errorMessage(e);
+    if (message != null && status != 401 && !ErrorMessages.isLimit(e)) return message;
+    return _line(e, fallback);
+  }
+
+  static String _otpSendError(dynamic e) {
+    const fallback = 'Failed to send OTP. Please try again.';
+    return e is DioException ? _otpError(e, fallback) : fallback;
+  }
+
+  static String _otpVerifyError(dynamic e) {
+    if (e is! DioException) return ErrorMessages.couldNotVerifyCode;
+    final data = e.response?.data;
+    if (_isCodeRejected(e)) {
+      final extra = data is Map ? data['data'] : null;
+      return extra is Map && extra['reason'] == 'expired' ? ErrorMessages.codeExpired : ErrorMessages.incorrectOtp;
     }
-    return 'Invalid or expired OTP. Please try again.';
+    if ((e.response?.statusCode ?? 0) >= 500) return ErrorMessages.couldNotVerifyCode;
+    return _otpError(e, ErrorMessages.couldNotVerifyCode);
   }
 
   static String _onboardingError(dynamic e) {
-    if (e is DioException) {
-      final status = e.response?.statusCode;
-      if (status == 409) {
-        final message = e.response?.data?['error']?['message'] as String?;
-        return message ?? 'This phone number is not available. Please try another.';
-      }
-      if (status == 400) {
-        final message = e.response?.data?['error']?['message'] as String?;
-        return message ?? 'Invalid details. Please check and try again.';
-      }
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.connectionError) {
-        return 'No internet connection. Please check your network.';
-      }
+    const fallback = 'Could not complete sign up. Please try again.';
+    if (e is! DioException) return fallback;
+    final status = e.response?.statusCode;
+    if (e.response?.data is Map && (status == 409 || status == 400) && !ErrorMessages.isLimit(e)) {
+      return _errorMessage(e) ??
+          (status == 409
+              ? 'This phone number is not available. Please try another.'
+              : 'Invalid details. Please check and try again.');
     }
-    return 'Could not complete sign up. Please try again.';
+    return _line(e, fallback);
   }
 
-  static String _dioMessage(dynamic e, String fallback) {
-    if (e is DioException) {
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.connectionError) {
-        return 'No internet connection. Please check your network.';
-      }
-      final status = e.response?.statusCode;
-      final message = e.response?.data?['error']?['message'] as String?;
-      if (status == 400 && message != null) return message;
-      if (status == 429) return 'Too many attempts. Please try again later.';
-      if (status != null && status >= 500) return 'Server error. Please try again.';
-      if (message != null) return message;
-    }
-    return fallback;
-  }
+  static String _dioMessage(dynamic e, String fallback) => e is DioException ? _line(e, fallback) : fallback;
 }

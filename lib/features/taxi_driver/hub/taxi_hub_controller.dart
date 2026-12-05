@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../../config/app_tabs.dart';
+import '../../../config/error_messages.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/plan_controller.dart';
 import '../../../utils/app_toast.dart';
@@ -150,8 +151,8 @@ class TaxiHubController extends GetxController with WidgetsBindingObserver {
       case OwnerRefused<Map<String, dynamic>>(:final type, :final statusCode) when statusCode == 403 && type == 'TabInactive':
         paused.value = true;
         if (saved == null) load.value = const OwnerLoadPaused<TaxiOwnerModel>(null);
-      case OwnerRefused<Map<String, dynamic>>(:final statusCode) when statusCode == 429:
-        AppToast.info(TaxiHubStrings.tooManyTries);
+      case OwnerRefused<Map<String, dynamic>>(:final statusCode, :final waitSeconds) when statusCode == 429:
+        AppToast.info(ErrorMessages.limitLine(waitSeconds));
         _keepOrError(saved);
       default:
         _keepOrError(saved);

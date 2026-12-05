@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bakhli/config/basic_details_strings.dart';
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
@@ -563,7 +564,7 @@ void main() {
     }
 
     final otpToasts = <String, void Function()>{
-      'login_otp_exp': () => AppToast.error('Invalid or expired OTP. Please try again.'),
+      'login_otp_exp': () => AppToast.error(ErrorMessages.codeExpired),
       'login_otp_429': () => AppToast.error('Too many attempts. Try again in 15 minutes.'),
       'login_resend_max': () => AppToast.warning('Maximum resends reached. Please use a different number.'),
     };

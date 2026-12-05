@@ -6,6 +6,7 @@ import 'package:dio/dio.dart' show DioException, FormData;
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart' hide FormData;
 
+import '../config/error_messages.dart';
 import '../config/profile_photo_strings.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -46,6 +47,9 @@ class ProfilePhotoController extends GetxController {
   final failed = false.obs;
   final localPath = RxnString();
   final progress = 0.0.obs;
+
+  /// The cause of the last failed upload; null = only the screen's own line is known.
+  String? failureLine;
 
   bool _picking = false;
   int _seq = 0;
@@ -115,6 +119,7 @@ class ProfilePhotoController extends GetxController {
       if (refused != null) {
         _forget(refused);
       } else {
+        failureLine = _causeOf(e);
         failed.value = true;
       }
       return false;
@@ -147,8 +152,8 @@ class ProfilePhotoController extends GetxController {
       failed.value = false;
       AppToast.success(ProfilePhotoStrings.removed);
       return true;
-    } catch (_) {
-      if (my == _seq && !isClosed) AppToast.error(ProfilePhotoStrings.removeFailed);
+    } catch (e) {
+      if (my == _seq && !isClosed) ErrorMessages.show(e, fallback: ProfilePhotoStrings.removeFailed);
       return false;
     } finally {
       if (my == _seq) busy.value = false;
@@ -180,6 +185,12 @@ class ProfilePhotoController extends GetxController {
     return status == 413 ? PhotoPickStrings.tooLarge : PhotoPickStrings.wrongType;
   }
 
+  static String? _causeOf(Object e) {
+    if (e is! DioException) return null;
+    final error = AppError.of(e);
+    return error.kind == ErrorKind.unknown ? null : ErrorMessages.messageFor(error) ?? '';
+  }
+
   Future<void> change(BuildContext context) async {
     if (!await choose(context)) return;
     await _uploadWithToast();
@@ -197,7 +208,7 @@ class ProfilePhotoController extends GetxController {
     if (ok) {
       AppToast.success(ProfilePhotoStrings.updated);
     } else if (failed.value) {
-      AppToast.error(ProfilePhotoStrings.updateFailed);
+      AppToast.error(failureLine ?? ProfilePhotoStrings.updateFailed);
     }
   }
 

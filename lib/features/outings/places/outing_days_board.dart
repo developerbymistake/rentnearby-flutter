@@ -146,7 +146,7 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
       );
     }
     if (items.isEmpty && _c.state.value == PlacesLoad.failed) {
-      return Center(child: StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => _c.load(force: true)));
+      return Center(child: StateCard.error(title: _c.loadError ?? OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => _c.load(force: true)));
     }
     final days = _days();
     if (_day > days) _day = days;

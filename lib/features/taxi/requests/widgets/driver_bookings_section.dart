@@ -4,6 +4,7 @@ import 'package:bakhli/design/extra/trip_plan_look.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../utils/app_toast.dart';
 import '../../../../utils/contact_launcher.dart';
 import '../../../owner_core/sheets/owner_confirm.dart';
@@ -80,12 +81,10 @@ class _DriverBookingsSectionState extends State<DriverBookingsSection> {
         AppToast.success(ok);
       case TaxiStateInvalid<T>():
         AppToast.info(TaxiWorkStrings.alreadyChanged);
-      case TaxiOffline<T>():
-        AppToast.error(TaxiWorkStrings.noConnection);
-      case TaxiRefused<T>(:final statusCode) when statusCode == 429:
-        AppToast.error(TaxiWorkStrings.tooManyTries);
+      case TaxiPaused<T>():
+        AppToast.info(TaxiWorkStrings.pausedNow);
       default:
-        AppToast.error(TaxiWorkStrings.somethingWrong);
+        ErrorMessages.show(r, fallback: TaxiWorkStrings.somethingWrong);
     }
   }
 

@@ -59,7 +59,7 @@ class _StayRingReadyScreenState extends State<StayRingReadyScreen> with WidgetsB
         if (testing) Center(child: Text(RingReadyStrings.running, style: Ink3D.text(14, FontWeight.w500, Ink3D.sub))),
         if (notShown || failed)
           Text(
-            failed ? RingReadyStrings.testFailed : StayRingReadyStrings.testNotShown,
+            failed ? (_ctrl.testLine.value ?? RingReadyStrings.testFailed) : StayRingReadyStrings.testNotShown,
             key: const ValueKey('stay_ready_test_note'),
             textAlign: TextAlign.center,
             style: Ink3D.text(14, FontWeight.w600, Ink3D.sub),

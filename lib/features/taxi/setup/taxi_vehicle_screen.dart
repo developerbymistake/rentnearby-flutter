@@ -22,6 +22,7 @@ import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../../widgets/photo_permission_dialog.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
 import '../../owner_core/onboarding/owner_city_search.dart';
+import '../../taxi_driver/strings/taxi_gate_strings.dart';
 import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
 import '../taxi_status_sync.dart';
@@ -743,7 +744,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         if (!ok) {
           final type = _ctrl.lastErrorType;
           if (type == TaxiSetupController.routeLimitType) {
-            AppToast.info(TaxiSetupStrings.oneRouteOnly);
+            final limit = _ctrl.lastErrorData['limit'];
+            AppToast.info(limit is int ? TaxiGateStrings.upTo(limit) : (_ctrl.lastErrorMessage ?? TaxiSetupStrings.oneRouteOnly));
           } else if (type == 'TaxiStepLocked') {
             await _recoverStep();
           }

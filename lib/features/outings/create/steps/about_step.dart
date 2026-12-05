@@ -55,7 +55,7 @@ class _AboutStepState extends State<AboutStep> {
               tone: tone,
               multiline: true,
               maxLength: OutingRules.aboutMax,
-              errorText: c.fieldError.value == OutingStepId.about ? OutingStrings.textNotAllowed : null,
+              errorText: c.fieldError.value == OutingStepId.about ? c.fieldErrorLine : null,
             )),
         if (AboutStep.hasChips(k)) ...[
           Padding(padding: DS.gapInsets(t: 16), child: const FieldLabel(OutingStrings.whatToWrite, first: true)),

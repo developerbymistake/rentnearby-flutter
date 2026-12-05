@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../config/app_routes.dart';
+import '../../../config/error_messages.dart';
 import '../../../services/system_settings_channel.dart';
 import '../../../services/taxi_ring_service.dart';
 import '../../../services/taxi_ring_session.dart';
@@ -82,7 +83,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
   Timer? _tick;
   Timer? _closeTimer;
   bool _loadFailed = false;
-  bool _actionFailed = false;
+  String? _failLine;
   bool _requestsPaused = false;
   bool _actionRan = false;
   bool _finished = false;
@@ -298,19 +299,23 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
       default:
         final o = _c.offer(_id);
         if (o != null && o.state != OfferState.ringing && o.state != OfferState.accepted) return _settle();
-        setState(() => _actionFailed = true);
+        setState(() => _failLine = switch (r) {
+              TaxiDatesAlreadyBooked<DriverOffer>() => TaxiWorkStrings.datesTaken,
+              TaxiPlanLocked<DriverOffer>() => TaxiWorkStrings.answerFailed,
+              _ => ErrorMessages.messageFor(r, fallback: TaxiWorkStrings.answerFailed),
+            });
     }
   }
 
   void _onAccept() {
     if (_c.isBusy(DriverRequestAction.accept, _id) || _c.isBusy(DriverRequestAction.decline, _id)) return;
-    setState(() => _actionFailed = false);
+    setState(() => _failLine = null);
     unawaited(_accept());
   }
 
   void _onDecline() {
     if (_c.isBusy(DriverRequestAction.accept, _id) || _c.isBusy(DriverRequestAction.decline, _id)) return;
-    setState(() => _actionFailed = false);
+    setState(() => _failLine = null);
     unawaited(_decline());
   }
 
@@ -424,9 +429,9 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
               );
             },
           ),
-          if (_actionFailed) ...[
+          if (_failLine case final line?) ...[
             Gap.v(12),
-            Text(TaxiWorkStrings.answerFailed, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, _onDark, height: 1.4)),
+            Text(line, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, _onDark, height: 1.4)),
           ],
           const Spacer(),
           RingCallButtons(

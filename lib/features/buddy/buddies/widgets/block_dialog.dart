@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../config/error_messages.dart';
 import '../../../../design/design.dart';
+import '../../../../utils/app_toast.dart';
 import '../../../../utils/input_formatters.dart';
 import '../../buddy_error_types.dart';
 import '../../buddy_limits.dart';
@@ -87,6 +89,9 @@ class _BlockDialogState extends State<BlockDialog> {
     if (!mounted) return;
     setState(() => _busy = false);
     switch (r) {
+      case BuddyOk<bool>(value: false):
+        AppToast.warning(ErrorMessages.reportNotSent);
+        Navigator.of(context).pop(true);
       case BuddyOk():
         Navigator.of(context).pop(true);
       case BuddyRefused(:final type) when type == BuddyErrorTypes.tooManyBlocks:

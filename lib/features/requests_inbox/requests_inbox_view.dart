@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../config/error_messages.dart';
 import '../../config/notification_inbox_strings.dart';
 import '../../design/design.dart';
 import '../../utils/app_toast.dart';
@@ -74,14 +75,19 @@ class _RequestsInboxViewState extends State<RequestsInboxView> {
       if (accept && row.kind == InboxKind.invite) AppToast.success(OutingStrings.youJoined(kind));
       return;
     }
+    if (RequestsInboxController.isGone(f)) {
+      AppToast.info(ErrorMessages.requestClosed);
+      return;
+    }
     if (await OutingLimitPrompt.show(context, f)) return;
-    AppToast.error(switch (f) {
+    final line = switch (f) {
       OutingJoinNotOpen(:final type) when type == OutingErrorTypes.tripFull => RequestsStrings.noSeatsToast,
       OutingGenderRefused() => OutingStrings.cannotJoinThis(row.person.firstName, kind),
       OutingReadOnlyFailure() => OutingStrings.readOnly(kind),
-      OutingOffline() => OutingStrings.offlineAction,
-      _ => OutingStrings.failed,
-    });
+      OutingOffline(slow: false) => OutingStrings.offlineAction,
+      _ => ErrorMessages.messageFor(f, action: ErrorAction.respondRequest, kind: kind, fallback: OutingStrings.failed),
+    };
+    if (line != null) AppToast.error(line);
   }
 
   void _open(RequestInboxRow r) {

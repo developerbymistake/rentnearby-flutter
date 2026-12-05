@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:pinput/pinput.dart';
+import '../config/error_messages.dart';
 import '../controllers/auth_controller.dart';
 import '../design/design.dart';
 import '../design/extra/ext_auth.dart';
@@ -128,7 +129,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
       await _showSuccessDialog();
       Get.back(result: true);
     } else {
-      _attempts++;
+      if (!_auth.otpFailureNotCounted) _attempts++;
       _otpCtrl.clear();
       if (_attempts >= _maxAttempts) {
         _showMaxAttemptsDialog();
@@ -208,7 +209,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> with TickerProvid
         artSize: 86,
         titleSize: 20,
         title: 'Too many attempts',
-        body: 'Please go back and try again later.',
+        body: ErrorMessages.limitLine(null),
         primaryLabel: 'Go Back',
         onPrimary: () {
           Navigator.pop(dialogContext);

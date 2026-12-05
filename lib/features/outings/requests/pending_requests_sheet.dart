@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../widgets/empty_section_line.dart';
 import '../../../utils/app_toast.dart';
@@ -61,20 +62,23 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
     final r = await act(row);
     if (!mounted || r == null) return;
     switch (r) {
-      case RequestDone() || RequestGone():
+      case RequestDone():
         break;
+      case RequestGone():
+        AppToast.info(ErrorMessages.requestClosed);
       case RequestKept(:final failure):
         if (await OutingLimitPrompt.show(context, failure)) return;
-        AppToast.error(_line(failure, row));
+        final line = _line(failure, row);
+        if (line != null) AppToast.error(line);
     }
   }
 
-  String _line(OutingFailure f, JoinRequestRow row) => switch (f) {
+  String? _line(OutingFailure f, JoinRequestRow row) => switch (f) {
         OutingJoinNotOpen(:final type) when type == OutingErrorTypes.tripFull => RequestsStrings.noSeatsToast,
         OutingGenderRefused() => OutingStrings.cannotJoinThis(row.person.firstName, widget.kind),
         OutingReadOnlyFailure() => OutingStrings.readOnly(widget.kind),
-        OutingOffline() => OutingStrings.offlineAction,
-        _ => OutingStrings.failed,
+        OutingOffline(slow: false) => OutingStrings.offlineAction,
+        _ => ErrorMessages.messageFor(f, action: ErrorAction.respondRequest, kind: widget.kind, fallback: OutingStrings.failed),
       };
 
   Widget _row(JoinRequestRow row) {

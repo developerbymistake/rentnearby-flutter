@@ -92,16 +92,32 @@ sealed class OutingFailure {
   final String? type;
   final int status;
 
+  static final Expando<BuddyRefused<Object?>> _refusals = Expando<BuddyRefused<Object?>>();
+
+  BuddyRefused<Object?>? get refusal => _refusals[this];
+
+  int? get waitSeconds => refusal?.waitSeconds;
+
   /// Maps a non-ok result; an ok result is a programming error and maps to [OutingUnknown].
   static OutingFailure of(BuddyResult<Object?> r) => switch (r) {
         BuddyOk() => const OutingUnknown(),
-        BuddyOffline() => const OutingOffline(),
+        BuddyOffline(:final slow) => slow ? const OutingOffline(slow: true) : const OutingOffline(),
         BuddyFailed() => const OutingServerError(),
-        BuddyRefused(:final type, :final statusCode, :final data, :final retryAfterSeconds) =>
-          fromRefusal(type: type, status: statusCode, data: data, retryAfterSeconds: retryAfterSeconds),
+        final BuddyRefused<Object?> refused => _keep(
+            _typed(type: refused.type, status: refused.statusCode, data: refused.data, retryAfterSeconds: refused.retryAfterSeconds),
+            refused),
       };
 
-  static OutingFailure fromRefusal({String? type, required int status, Map<String, dynamic> data = const {}, int? retryAfterSeconds}) {
+  static OutingFailure fromRefusal({String? type, required int status, Map<String, dynamic> data = const {}, int? retryAfterSeconds}) => _keep(
+        _typed(type: type, status: status, data: data, retryAfterSeconds: retryAfterSeconds),
+        BuddyRefused<Object?>(type: type, statusCode: status, data: data, retryAfterSeconds: retryAfterSeconds));
+
+  static OutingFailure _keep(OutingFailure failure, BuddyRefused<Object?> refused) {
+    _refusals[failure] = refused;
+    return failure;
+  }
+
+  static OutingFailure _typed({String? type, required int status, Map<String, dynamic> data = const {}, int? retryAfterSeconds}) {
     final t = type ?? (status == 413 ? OutingErrorTypes.payloadTooLarge : null);
     switch (t) {
       case OutingErrorTypes.planLimitReached:
@@ -200,7 +216,9 @@ sealed class OutingFailure {
 }
 
 class OutingOffline extends OutingFailure {
-  const OutingOffline();
+  const OutingOffline({this.slow = false});
+
+  final bool slow;
 }
 
 class OutingServerError extends OutingFailure {

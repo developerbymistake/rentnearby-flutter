@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
-import '../../../utils/app_toast.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
 import '../../owner_core/data/owner_error_types.dart';
 import '../../owner_core/data/owner_result.dart';
@@ -26,11 +26,7 @@ class TaxiReminderRow extends StatelessWidget {
       await controller.reload();
       return;
     }
-    if (r is OwnerRefused<CalendarReminder> && r.statusCode == 429) {
-      AppToast.error(OwnerSharedStrings.tooManyTries);
-      return;
-    }
-    AppToast.error(OwnerSharedStrings.noConnection);
+    ErrorMessages.show(r);
   }
 
   @override

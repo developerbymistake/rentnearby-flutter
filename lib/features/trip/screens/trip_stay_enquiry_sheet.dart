@@ -3,6 +3,7 @@ import 'package:bakhli/design/extra/ext_trip_replies.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../config/error_messages.dart';
 import '../../outings/data/outing_errors.dart';
 import '../../outings/dates/outing_travel.dart';
 import '../../outings/dates/people_sheet.dart';
@@ -73,7 +74,7 @@ class _StayAskBodyState extends State<StayAskBody> {
   final String _clientRequestId = const Uuid().v4();
   bool _sending = false;
   bool _savingPeople = false;
-  int? _limitMinutes;
+  String? _limitLine;
 
   ListingTone get _tone => OutingLook.stays;
 
@@ -99,7 +100,7 @@ class _StayAskBodyState extends State<StayAskBody> {
     if (_sending) return;
     setState(() {
       _sending = true;
-      _limitMinutes = null;
+      _limitLine = null;
     });
     final c = TripEnquiryController.to;
     Future<TripEnquiryBatch?> call() =>
@@ -108,7 +109,7 @@ class _StayAskBodyState extends State<StayAskBody> {
     if (!mounted) return;
     setState(() {
       _sending = false;
-      if (batch == null && c.lastErrorType == TripEnquiryErrorTypes.enquiryLimit) _limitMinutes = c.lastRetryAfterMinutes ?? 1;
+      if (batch == null && c.lastErrorType == TripEnquiryErrorTypes.enquiryLimit) _limitLine = ErrorMessages.limitLine(c.lastWaitSeconds);
     });
     final type = c.lastErrorType;
     if (batch == null && (type == OutingErrorTypes.itemLockedByPlan || type == OutingErrorTypes.outingHidden || type == OutingErrorTypes.tripCompleted)) {
@@ -143,7 +144,7 @@ class _StayAskBodyState extends State<StayAskBody> {
     );
     final now = DateTime.now().toUtc();
     final short = TripEnquiryRules.enquiryExpiry(_t.start ?? widget.checkIn, widget.checkIn, now).veryShortNotice;
-    final limit = _limitMinutes;
+    final limit = _limitLine;
     final asksLeft = TripSupplyController.to.asksLeft.value;
     return TripSheetFrame(
       tone: _tone,
@@ -200,7 +201,7 @@ class _StayAskBodyState extends State<StayAskBody> {
         ),
         if (short) RepliesBanner(art: ListingArt.calendar, text: TripStrings.veryShortNotice, margin: EdgeInsets.only(top: DS.gv(12))),
         if (limit != null)
-          RepliesBanner(art: ListingArt.clipboard, text: '${TripStrings.askLimitTitle}. ${TripStrings.askLimitBody(limit)}', margin: EdgeInsets.only(top: DS.gv(12))),
+          RepliesBanner(art: ListingArt.clipboard, text: limit, margin: EdgeInsets.only(top: DS.gv(12))),
       ],
     );
   }

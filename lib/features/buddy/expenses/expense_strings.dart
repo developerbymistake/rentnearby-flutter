@@ -41,7 +41,6 @@ abstract final class ExpenseStrings {
   static const String frozenToast = 'This trip is closed for changes.';
   static const String tripGone = 'This trip is gone.';
   static const String tripGoneLine = 'It was deleted or you are no longer on it.';
-  static const String tryAgainLater = 'Please try again in a few minutes';
 
   static const String addTitle = 'Add expense';
   static const String editTitle = 'Edit expense';

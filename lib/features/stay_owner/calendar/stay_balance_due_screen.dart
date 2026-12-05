@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../config/app_routes.dart';
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
-import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
 import '../../owner_core/calendar/calendar_api.dart';
 import '../../owner_core/calendar/models/calendar_models.dart';
@@ -144,8 +144,8 @@ class _StayBalanceDueScreenState extends State<StayBalanceDueScreen> {
     if (r is OwnerRefused<EntryWriteResult> && r.type == OwnerErrorTypes.staleEdit) {
       setState(() => _staleLine = OwnerSharedStrings.staleEdit);
       await _fetch();
-    } else if (r is! OwnerOk<EntryWriteResult>) {
-      AppToast.error(r is OwnerRefused<EntryWriteResult> && r.rateLimited ? OwnerSharedStrings.tooManyTries : OwnerSharedStrings.noConnection);
+    } else if (r is! OwnerOk<EntryWriteResult> && !(r is OwnerRefused<EntryWriteResult> && PlanGate.handleInactive(r))) {
+      ErrorMessages.show(r);
     }
   }
 

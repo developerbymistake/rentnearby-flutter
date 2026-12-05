@@ -5,6 +5,7 @@ import 'package:bakhli/utils/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../config/error_messages.dart';
 import '../../outings/data/outing_errors.dart';
 import '../../outings/dates/travel_details_gate.dart';
 import '../../outings/dates/travel_refusals.dart';
@@ -170,8 +171,8 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
       case TaxiRefused<TaxiRequest>(:final type) when TaxiRequestErrors.isDayInPast(type) || type == OutingErrorTypes.sightseeingDatesInvalid:
         AppToast.error(TaxiRequestErrors.dayInPastMessage(type));
         await _c.loadPlaces(widget.tripId);
-      case TaxiRefused<TaxiRequest>(:final message):
-        AppToast.error(message ?? TripStringsTaxiRequest.sendFailed);
+      case TaxiRefused<TaxiRequest>():
+        ErrorMessages.show(r, fallback: TripStringsTaxiRequest.sendFailed);
       case TaxiFailed<TaxiRequest>(:final message):
         AppToast.error(message.isEmpty ? TripStringsTaxiRequest.sendFailed : message);
       default:

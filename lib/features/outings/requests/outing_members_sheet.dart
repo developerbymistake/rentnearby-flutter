@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
+import '../../buddy/buddy_error_types.dart';
 import '../../friends/models/friend_models.dart';
 import '../../social/shared/social_nav.dart';
 import '../data/outing_errors.dart';
@@ -156,8 +158,11 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
         AppToast.success(RequestsStrings.removed);
       case OutingErr<void>(:final failure):
         setState(() => _removing.remove(id));
-        AppToast.error(failure is OutingOffline ? OutingStrings.offlineAction : OutingStrings.failed);
-        if (failure is OutingNotFound) await _reload();
+        final line = failure is OutingOffline && !failure.slow
+            ? OutingStrings.offlineAction
+            : ErrorMessages.messageFor(failure, action: ErrorAction.removeMember, kind: _kind, fallback: OutingStrings.failed);
+        if (line != null) AppToast.error(line);
+        if (failure is OutingNotFound || failure.type == BuddyErrorTypes.notOnTrip) await _reload();
     }
   }
 

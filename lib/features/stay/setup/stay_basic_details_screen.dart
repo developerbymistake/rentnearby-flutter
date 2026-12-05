@@ -1,3 +1,4 @@
+import '../../../config/error_messages.dart';
 import 'stay_page_header.dart';
 import 'stay_page_look.dart';
 import 'dart:io';
@@ -714,7 +715,10 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       if (!mounted) return;
       if (!ok) {
         if (_ctrl.lastErrorType == 'PlanRoomTypeLimit') {
-          AppToast.info(StayRoomsFormController.onboardingLimit);
+          final limit = _ctrl.lastErrorData['limit'];
+          AppToast.info(limit is int
+              ? 'You can add up to $limit room ${limit == 1 ? 'type' : 'types'}.'
+              : (_ctrl.lastErrorMessage ?? StayRoomsFormController.onboardingLimit));
         } else {
           await _afterLateLock();
         }
@@ -956,6 +960,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     });
     final progresses = List<double>.filled(files.length, 0.0);
     final results = List<bool>.filled(files.length, false);
+    _ctrl.uploadFailure = null;
 
     Future<void> uploadOne(int i) async {
       void onProgress(int sent, int total) {
@@ -976,7 +981,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     await runIndexedWithLimit(files.length, uploadOne);
     var failed = [for (var i = 0; i < results.length; i++) if (!results[i]) i];
 
-    if (failed.isNotEmpty && mounted) {
+    final failure = _ctrl.uploadFailure;
+    final canRetry = failure == null || (failure.kind == ErrorKind.refused ? failure.status >= 500 : failure.kind != ErrorKind.signedOut);
+    if (failed.isNotEmpty && canRetry && mounted) {
       setState(() => _askingRetry = true);
       final retry = await showDialog<bool>(
         context: context,
@@ -994,6 +1001,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       if (mounted) setState(() => _askingRetry = false);
       if (retry == true && mounted) {
         final retryList = failed;
+        _ctrl.uploadFailure = null;
         await runIndexedWithLimit(retryList.length, (j) => uploadOne(retryList[j]));
         failed = [for (var i = 0; i < results.length; i++) if (!results[i]) i];
       }
@@ -1006,7 +1014,12 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       } else if (_ctrl.lastErrorType == OwnerErrorTypes.planPhotoLimit) {
         await _ctrl.showLimitRefusal(context, StayGateStrings.photoGate);
       } else {
-        AppToast.error(_ctrl.lastNetwork ? StaySetupStrings.noConnection : StaySetupStrings.photoUploadFailed);
+        final last = _ctrl.uploadFailure;
+        if (last != null) {
+          ErrorMessages.show(last, fallback: StaySetupStrings.photoUploadFailed);
+        } else {
+          AppToast.error(_ctrl.lastNetwork ? StaySetupStrings.noConnection : StaySetupStrings.photoUploadFailed);
+        }
       }
     }
     return [for (final i in failed) files[i]];

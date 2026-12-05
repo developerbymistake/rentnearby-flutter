@@ -7,7 +7,6 @@ abstract final class BuddySharedStrings {
   static const String couldNotLoadLine = 'Check your network and try again.';
   static const String needOnline = 'You are offline. Try again when you are back online.';
   static const String offline = 'You are offline.';
-  static const String tooManyTries = 'Please try again in a few minutes';
   static const String somethingWrong = 'Something went wrong. Please try again.';
   static const String comingSoon = 'Coming soon';
   static const String you = '(you)';

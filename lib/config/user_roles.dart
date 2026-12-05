@@ -56,6 +56,7 @@ class RoleRequestErrorTypes {
   static const String requestPending = 'RoleRequestPending';
   static const String locked = 'RoleLocked';
   static const String notAllowed = 'RoleChangeNotAllowed';
+  static const String changed = 'RoleChanged';
 }
 
 class RoleRequestStatus {

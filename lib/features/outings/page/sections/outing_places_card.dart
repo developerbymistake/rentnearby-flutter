@@ -48,7 +48,7 @@ class OutingPlacesCard extends StatelessWidget {
           return Column(children: [SkeletonBox(height: DS.s(72), borderRadius: DS.circular(18)), Gap.v(12), SkeletonBox(height: DS.s(72), borderRadius: DS.circular(18))]);
         }
         if (items.isEmpty && st == PlacesLoad.failed) {
-          return StateCard.error(title: OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => places.load(force: true), padding: EdgeInsets.zero);
+          return StateCard.error(title: places.loadError ?? OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => places.load(force: true), padding: EdgeInsets.zero);
         }
         if (items.isEmpty) return const _EmptyPlaces(key: emptyKey);
         return Column(

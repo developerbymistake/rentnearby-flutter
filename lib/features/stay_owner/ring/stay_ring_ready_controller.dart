@@ -5,7 +5,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../../config/error_messages.dart';
 import '../../../services/taxi_ring_service.dart';
+import '../../../widgets/ring/ring_strings.dart';
 import '../../owner_core/data/owner_result.dart';
 import 'stay_ring_api.dart';
 
@@ -50,6 +52,7 @@ class StayRingReadyController extends GetxController with WidgetsBindingObserver
   final rangHere = false.obs;
   final testNotShown = false.obs;
   final testFailed = false.obs;
+  final testLine = RxnString();
 
   bool _observing = false;
 
@@ -90,11 +93,13 @@ class StayRingReadyController extends GetxController with WidgetsBindingObserver
     testing.value = true;
     testNotShown.value = false;
     testFailed.value = false;
+    testLine.value = null;
     try {
       final shownSignal = _testRingShown().then((_) => true);
       final asked = await _requestTest();
       if (isClosed) return;
       if (asked is! OwnerOk<void>) {
+        testLine.value = ErrorMessages.messageFor(asked, fallback: RingReadyStrings.testFailed);
         testFailed.value = true;
         return;
       }

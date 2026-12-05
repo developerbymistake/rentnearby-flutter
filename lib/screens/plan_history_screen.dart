@@ -63,7 +63,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
         tone: tone,
         art: ListingArt.worldMap,
         title: 'Could not load',
-        message: 'Check your connection.',
+        message: _plans.historyFailureLine,
         actionLabel: 'Retry',
         onAction: _plans.loadHistory,
       );

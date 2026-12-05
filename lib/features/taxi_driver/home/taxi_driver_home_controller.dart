@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 
 import '../../../config/app_routes.dart';
 import '../../../config/app_tabs.dart';
+import '../../../config/error_messages.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/plan_controller.dart';
 import '../../../services/notification_service.dart';
@@ -241,8 +242,8 @@ class TaxiDriverHomeController extends GetxController with WidgetsBindingObserve
         centreBadge.value = 0;
         switchOverride.value = null;
         OwnerCache.remove(_uid, OwnerCacheKeys.home);
-      case OwnerRefused<OwnerHomeDto>(:final statusCode) when statusCode == 429:
-        AppToast.info(TaxiHomeStrings.tooManyTries);
+      case OwnerRefused<OwnerHomeDto>(:final statusCode, :final waitSeconds) when statusCode == 429:
+        AppToast.info(ErrorMessages.limitLine(waitSeconds));
         load.value = saved != null ? OwnerLoadData<OwnerHomeDto>(saved, stale: true) : const OwnerLoadError<OwnerHomeDto>();
       default:
         load.value = saved != null ? OwnerLoadData<OwnerHomeDto>(saved, stale: true) : OwnerLoads.from<OwnerHomeDto>(r);
@@ -280,19 +281,14 @@ class TaxiDriverHomeController extends GetxController with WidgetsBindingObserve
           _loadedAt = null;
           if (on && notificationsDenied.value) Get.toNamed(AppRoutes.taxiReady);
           await reload();
-        case OwnerRefused<void>(:final statusCode, :final message):
+        case OwnerRefused<void>():
           switchOverride.value = null;
-          if (statusCode == 429) {
-            AppToast.warning(TaxiHomeStrings.tooManyTries);
-          } else {
-            AppToast.warning(message ?? TaxiHomeStrings.couldNotUpdate);
-          }
+          final line = ErrorMessages.messageFor(r, fallback: TaxiHomeStrings.couldNotUpdate);
+          if (line != null) AppToast.warning(line);
         case OwnerOffline<void>():
-          switchOverride.value = null;
-          AppToast.error(TaxiHomeStrings.couldNotUpdate);
         case OwnerFailed<void>():
           switchOverride.value = null;
-          AppToast.error(TaxiHomeStrings.couldNotUpdate);
+          ErrorMessages.show(r, fallback: TaxiHomeStrings.couldNotUpdate);
       }
     } catch (_) {
       if (!isClosed) {

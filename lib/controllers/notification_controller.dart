@@ -24,6 +24,8 @@ class NotificationController extends GetxController {
   final isLoadingMore = false.obs;
   final hasMoreNotifications = false.obs;
   final loadFailed = false.obs;
+  Object? loadError;
+  Object? writeError;
   int _notificationsPage = 1;
   String? _cursor;
   // Bumped on every loadNotifications() call — a pull-to-refresh racing an in-flight
@@ -79,9 +81,10 @@ class NotificationController extends GetxController {
       }
       _cursor = result.nextCursor;
       hasMoreNotifications.value = result.hasMore;
-    } catch (_) {
+    } catch (e) {
       if (requestId == _requestId) {
         if (reset) {
+          loadError = e;
           loadFailed.value = true;
         } else {
           _notificationsPage--;
@@ -115,18 +118,33 @@ class NotificationController extends GetxController {
     } catch (_) {}
   }
 
-  Future<void> markAllRead() async {
+  /// False when the server did not take it; the rows and the bell are then put back.
+  Future<bool> markAllRead() async {
     final noticeCtrl = NoticesController.maybe;
     final hadUnread = notifications.any((n) => !n.isRead) || (noticeCtrl?.notices.any((n) => !n.isRead) ?? false) || unreadCount.value > 0;
-    if (!hadUnread) return;
+    if (!hadUnread) return true;
 
+    final unreadIds = {for (final n in notifications) if (!n.isRead) n.id};
+    final noticeRows = noticeCtrl?.notices.toList();
+    final noticeUnread = noticeCtrl?.unread.value ?? 0;
+    final keepUnread = unreadCount.value;
     notifications.value = notifications.map((n) => n.copyWith(isRead: true)).toList();
     noticeCtrl?.markAllReadLocal();
     unreadCount.value = 0;
 
     try {
       await _repo.markAllRead();
-    } catch (_) {}
+      return true;
+    } catch (e) {
+      writeError = e;
+      notifications.value = [for (final n in notifications) unreadIds.contains(n.id) ? n.copyWith(isRead: false) : n];
+      if (noticeCtrl != null && noticeRows != null) {
+        noticeCtrl.notices.assignAll(noticeRows);
+        noticeCtrl.unread.value = noticeUnread;
+      }
+      unreadCount.value = keepUnread;
+      return false;
+    }
   }
 
   Future<bool> clearAll({required String tab, required void Function() clearLocal, required void Function() restoreLocal}) async {
@@ -146,7 +164,8 @@ class NotificationController extends GetxController {
       await _repo.clearAll(tab);
       if (!all) loadUnreadCount();
       return true;
-    } catch (_) {
+    } catch (e) {
+      writeError = e;
       if (all) {
         notifications.assignAll(keepRows);
         hasMoreNotifications.value = keepMore;
