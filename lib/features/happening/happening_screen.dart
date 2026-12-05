@@ -12,6 +12,7 @@ import '../../widgets/empty_section_line.dart';
 import '../../widgets/location_gate_actions.dart';
 import '../../widgets/tab_header.dart';
 import '../explore/explore_nav.dart';
+import '../explore/home/latest_events_rail.dart';
 import '../outings/feed/travel_mode_city_sheet.dart';
 import '../outings/outing_strings.dart';
 import '../outings/outing_look.dart';
@@ -22,12 +23,12 @@ import '../plan_limits/item_limit_models.dart';
 import '../plan_limits/plus_gate.dart';
 import 'happening_controller.dart';
 import 'happening_strings.dart';
-import 'widgets/event_poster_tile.dart';
 import 'widgets/happening_skeleton.dart';
 import 'widgets/location_off_cards.dart';
+import 'widgets/near_listing_rail.dart';
 import 'widgets/teleport_banner.dart';
 
-/// Second tab of a traveller (mock section B): Teleport banner, People Near You, Events Near You, in-tab location states.
+/// Second tab of a traveller: Teleport banner, People, Events, Taxi and Stay Near You, in-tab location states.
 class HappeningScreen extends StatefulWidget {
   const HappeningScreen({super.key, this.controller});
 
@@ -41,7 +42,9 @@ class HappeningScreen extends StatefulWidget {
   static const Key errorKey = ValueKey('happening_error');
   static const Key offlineBannerKey = ValueKey('happening_offline_banner');
   static const Key eventsTitleKey = ValueKey('happening_events_title');
-  static const Key gridKey = ValueKey('happening_events_grid');
+  static const Key eventsRailKey = ValueKey('happening_events_rail');
+  static const Key taxiRailKey = ValueKey('happening_taxis');
+  static const Key stayRailKey = ValueKey('happening_stays');
 
   @override
   State<HappeningScreen> createState() => _HappeningScreenState();
@@ -62,19 +65,7 @@ class _HappeningScreenState extends State<HappeningScreen> {
       _c = HappeningController.maybe ?? Get.put(HappeningController());
     }
     _c.onPlusRequired = _plusRefused;
-    _c.scroll.addListener(_onScroll);
     unawaited(_c.open());
-  }
-
-  @override
-  void dispose() {
-    if (!_c.isClosed) _c.scroll.removeListener(_onScroll);
-    super.dispose();
-  }
-
-  void _onScroll() {
-    final p = _c.scroll.position;
-    if (p.maxScrollExtent > 0 && p.pixels >= p.maxScrollExtent - DS.s(600)) _c.loadMoreEvents();
   }
 
   void _plusRefused(PlusRequiredData d) {
@@ -210,7 +201,28 @@ class _HappeningScreenState extends State<HappeningScreen> {
           ),
         );
       case HappeningView.content:
-        return SliverMainAxisGroup(slivers: [_people(), ..._events()]);
+        return SliverMainAxisGroup(slivers: [
+          _people(),
+          _events(),
+          SliverToBoxAdapter(
+            child: NearListingRail(
+              key: HappeningScreen.taxiRailKey,
+              title: HappeningStrings.taxis,
+              rail: _c.taxis.value,
+              emptyLine: HappeningStrings.noTaxis,
+              failedLine: HappeningStrings.taxisFailed,
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: NearListingRail(
+              key: HappeningScreen.stayRailKey,
+              title: HappeningStrings.stays,
+              rail: _c.stays.value,
+              emptyLine: HappeningStrings.noStays,
+              failedLine: HappeningStrings.staysFailed,
+            ),
+          ),
+        ]);
     }
   }
 
@@ -223,31 +235,20 @@ class _HappeningScreenState extends State<HappeningScreen> {
     );
   }
 
-  List<Widget> _events() {
+  Widget _events() {
     final items = _c.events.toList();
-    const title = SliverToBoxAdapter(child: TitleRow3D(key: HappeningScreen.eventsTitleKey, title: HappeningStrings.events));
-    if (items.isEmpty) return const [title, SliverToBoxAdapter(child: EmptySectionLine(HappeningStrings.noEvents))];
-    return [
-      title,
-      SliverLayoutBuilder(builder: (context, box) {
-        final width = (box.crossAxisExtent - DS.s(24) - DS.gh(12)) / 2;
-        return SliverPadding(
-          padding: DS.insets(l: 12, t: 2, r: 12),
-          sliver: SliverGrid.builder(
-            key: HappeningScreen.gridKey,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: DS.gh(12),
-              mainAxisSpacing: DS.gh(12),
-              mainAxisExtent: EventPosterTile.heightOf(context, width),
-            ),
-            itemCount: items.length,
-            addAutomaticKeepAlives: false,
-            itemBuilder: (context, i) => EventPosterTile(outing: items[i]),
-          ),
-        );
-      }),
-    ];
+    return SliverToBoxAdapter(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const TitleRow3D(key: HappeningScreen.eventsTitleKey, title: HappeningStrings.events),
+          if (items.isEmpty)
+            const EmptySectionLine(HappeningStrings.noEvents)
+          else
+            EventPosterRail(key: HappeningScreen.eventsRailKey, events: items),
+        ],
+      ),
+    );
   }
 }
 

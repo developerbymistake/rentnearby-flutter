@@ -11,6 +11,14 @@ abstract final class HappeningStrings {
   static String travelModeInfo(String city) => 'You are in $city. Travel mode shows travellers and events elsewhere, only for you.';
   static const String events = 'Events Near You';
   static const String noEvents = 'No events near you yet.';
+  static const String taxis = 'Taxi Near You';
+  static const String noTaxis = 'No taxis near you yet.';
+  static const String taxisFailed = 'Could not load taxis. Pull down to try again.';
+  static const String stays = 'Stay Near You';
+  static const String noStays = 'No stays near you yet.';
+  static const String staysFailed = 'Could not load stays. Pull down to try again.';
+  static const String kmPerDay = 'km/day';
+  static const String perDay = '/day';
   static const String peopleTitle = 'People Near You';
   static const String locPeople = 'Enable location to see nearby travellers.';
   static const String locTitle = 'Enable location access';

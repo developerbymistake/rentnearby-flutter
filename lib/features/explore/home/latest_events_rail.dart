@@ -20,12 +20,20 @@ class LatestEventsRail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const TitleRow3D(title: ExploreStrings.latestEventsTitle),
-        if (events.isEmpty) const EmptySectionLine(ExploreStrings.latestEventsEmpty) else _cards(),
+        if (events.isEmpty) const EmptySectionLine(ExploreStrings.latestEventsEmpty) else EventPosterRail(events: events, showCity: true),
       ],
     );
   }
+}
 
-  Widget _cards() => LayoutBuilder(builder: (context, box) {
+class EventPosterRail extends StatelessWidget {
+  const EventPosterRail({super.key, required this.events, this.showCity = false});
+
+  final List<Outing> events;
+  final bool showCity;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final width = (box.maxWidth - DS.s(36) - DS.gh(12)) / 2;
         final height = EventPosterTile.heightOf(context, width);
         return SingleChildScrollView(
@@ -37,7 +45,7 @@ class LatestEventsRail extends StatelessWidget {
             children: [
               for (var i = 0; i < events.length; i++) ...[
                 if (i > 0) SizedBox(width: DS.gh(12)),
-                SizedBox(width: width, height: height, child: EventPosterTile(outing: events[i], showCity: true)),
+                SizedBox(width: width, height: height, child: EventPosterTile(outing: events[i], showCity: showCity)),
               ],
             ],
           ),

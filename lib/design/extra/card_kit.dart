@@ -293,16 +293,53 @@ class RailCard extends StatelessWidget {
     this.media,
     this.stackedCaption = false,
     this.noPriceLabel,
+    this.titleMaxLines = 2,
+    this.factsHeight,
+    this.photoExtent,
   });
 
   final bool stackedCaption;
   final String? noPriceLabel;
+  final int titleMaxLines;
+
+  final double? factsHeight;
+  final double? photoExtent;
 
   static const double width = 168;
   static const double photoHeight = 112;
   static const double height = 260;
   static const double gridMaxExtent = 190;
   static const double gridSpacing = 16;
+
+  static TextStyle get _titleStyle => TypeTokens.style(14, FontWeight.w700, color: DesignColors.textStrong, height: 1.2);
+
+  static double _lineHeight(BuildContext context, TextStyle style) {
+    final base = Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
+    final tp = TextPainter(
+      text: TextSpan(text: 'Ag', style: base.merge(style)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final v = tp.height;
+    tp.dispose();
+    return v;
+  }
+
+  static double factsHeightOf(BuildContext context) => math.max(
+      DS.s(22), _lineHeight(context, TypeTokens.style(10, FontWeight.w700, chip: true)) + DS.s(6));
+
+  static double locationBlockOf(BuildContext context) =>
+      DS.s(4) + math.max(DS.s(12), _lineHeight(context, TypeTokens.caption));
+
+  static double factsBlockOf(BuildContext context) => DS.s(6) + factsHeightOf(context);
+
+  static double compactHeightOf(BuildContext context, {bool location = true, bool facts = true}) {
+    var h = DS.s(photoHeight) + DS.s(8) + _lineHeight(context, _titleStyle);
+    if (location) h += locationBlockOf(context);
+    if (facts) h += factsBlockOf(context);
+    h += DS.s(8) + math.max(DS.s(28), _lineHeight(context, TypeTokens.price)) + DS.s(10);
+    return h.ceilToDouble();
+  }
 
   final String title;
   final VoidCallback? onTap;
@@ -419,6 +456,7 @@ class RailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final photo = photoExtent ?? DS.s(photoHeight);
     return _Surface(
       onTap: onTap,
       shadow: selected ? ShadowTokens.elev3 : ShadowTokens.elev2,
@@ -432,7 +470,7 @@ class RailCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: DS.s(photoHeight),
+            height: photo,
             width: double.infinity,
             child: Stack(
               fit: StackFit.expand,
@@ -442,7 +480,7 @@ class RailCard extends StatelessWidget {
                       builder: (context, c) => KitPhoto(
                         url: thumbnailUrl,
                         width: c.maxWidth,
-                        height: DS.s(photoHeight),
+                        height: photo,
                         tone: tone,
                         asset: fallbackAsset,
                         iconSize: 40,
@@ -470,9 +508,9 @@ class RailCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      maxLines: 2,
+                      maxLines: titleMaxLines,
                       overflow: TextOverflow.ellipsis,
-                      style: TypeTokens.style(14, FontWeight.w700, color: DesignColors.textStrong, height: 1.2)),
+                      style: _titleStyle),
                   if (locationLabel != null && locationLabel!.isNotEmpty) ...[
                     SizedBox(height: DS.s(4)),
                     Row(
@@ -491,7 +529,7 @@ class RailCard extends StatelessWidget {
                   if (facts.isNotEmpty) ...[
                     SizedBox(height: DS.s(6)),
                     SizedBox(
-                      height: DS.s(22),
+                      height: factsHeight ?? DS.s(22),
                       width: double.infinity,
                       child: ClipRect(
                         child: Wrap(

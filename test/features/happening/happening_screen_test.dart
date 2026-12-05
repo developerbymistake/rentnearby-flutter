@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/offline_copy.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/happening/happening_controller.dart';
 import 'package:bakhli/features/happening/happening_screen.dart';
 import 'package:bakhli/features/happening/happening_strings.dart';
+import 'package:bakhli/features/happening/widgets/near_listing_rail.dart';
 import 'package:bakhli/features/happening/widgets/event_poster_tile.dart';
 import 'package:bakhli/features/happening/widgets/happening_skeleton.dart';
 import 'package:bakhli/features/happening/widgets/location_off_cards.dart';
@@ -64,7 +66,7 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('H1 Plus user: title, pin + place, Teleport banner, open people rail, Events Near You grid', (tester) async {
+  testWidgets('H1 Plus user: title, pin + place, Teleport banner, open people rail, Events Near You rail', (tester) async {
     installLoc();
     installMe(nearMe: true, travelMode: true);
     serveHappening(t);
@@ -126,12 +128,14 @@ void main() {
     installLoc();
     installMe();
     serveHappening(t, own: happeningJson(people: 0, events: 0));
+    hapRails.taxis = [];
+    hapRails.stays = [];
     await _pump(tester);
     expect(find.byKey(TeleportBanner.tapKey), findsOneWidget);
     expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
     expect(find.text(HappeningStrings.events), findsOneWidget);
     expect(find.text(HappeningStrings.noEvents), findsOneWidget);
-    expect(find.byType(EmptySectionLine), findsNWidgets(2));
+    expect(find.byType(EmptySectionLine, skipOffstage: false), findsNWidgets(4));
     expect(find.byType(EventPosterTile), findsNothing);
     expect(find.byType(StateCard), findsNothing);
     expect(find.byType(HappeningSkeleton), findsNothing);
@@ -347,21 +351,111 @@ void main() {
     expect(find.byKey(LocationOffCards.cardsKey), findsOneWidget);
   });
 
-  testWidgets('events grid pages through the district when the end comes near', (tester) async {
+  testWidgets('order: People, Events rail, Taxi, Stay; taxi and stay cards show the place, no distance', (tester) async {
+    installLoc();
+    installMe(nearMe: true);
+    serveHappening(t);
+    await _pump(tester, size: const Size(392, 1600));
+    double top(Finder f) => tester.getRect(f).top;
+    expect(top(find.byType(PeopleNearRail)), lessThan(top(find.byKey(HappeningScreen.eventsTitleKey))));
+    expect(top(find.byKey(HappeningScreen.eventsTitleKey)), lessThan(top(find.byKey(HappeningScreen.taxiRailKey))));
+    expect(top(find.byKey(HappeningScreen.taxiRailKey)), lessThan(top(find.byKey(HappeningScreen.stayRailKey))));
+    expect(find.byKey(HappeningScreen.eventsRailKey), findsOneWidget);
+    expect(find.text(HappeningStrings.taxis), findsOneWidget);
+    expect(find.text(HappeningStrings.stays), findsOneWidget);
+    expect(find.byKey(NearListingRail.cardKey('t0')), findsOneWidget);
+    expect(find.byKey(NearListingRail.cardKey('s0')), findsOneWidget);
+    expect(find.textContaining('km away'), findsNothing);
+    expect(find.textContaining('About'), findsNothing);
+    final first = tester.getRect(find.byKey(NearListingRail.cardKey('t0')));
+    final second = tester.getRect(find.byKey(NearListingRail.cardKey('t1')));
+    expect(second.top, first.top);
+    expect(second.left, greaterThan(first.right));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('empty rails keep the heading and one line; tab off hides; a failed load never says empty', (tester) async {
     installLoc();
     installMe();
-    serveHappening(t, own: happeningJson(events: 6, next: '1'));
-    serveEventPages(t, perPage: 4, pages: 2);
-    final c = await _pump(tester);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -3000));
+    serveHappening(t);
+    hapRails.taxis = [];
+    hapRails.stays = [];
+    final c = await _pump(tester, size: const Size(392, 1600));
+    expect(find.text(HappeningStrings.noTaxis), findsOneWidget);
+    expect(find.text(HappeningStrings.noStays), findsOneWidget);
+    hapRails.off.add('taxis');
+    hapRails.broken.add('stays');
+    await c.pullRefresh();
     await tester.pump();
-    await tester.pump();
-    final page = t.calls.where((x) => x.path == OutingPaths.feed).toList();
-    expect(page, isNotEmpty);
-    expect(page.first.params?['districtId'], 'd-own');
-    expect(page.first.params?['kind'], 'event');
-    expect(c.events.length, 10);
+    expect(find.text(HappeningStrings.taxis), findsNothing);
+    expect(find.text(HappeningStrings.noTaxis), findsNothing);
+    expect(find.text(HappeningStrings.stays), findsOneWidget);
+    expect(find.text(HappeningStrings.staysFailed), findsOneWidget);
+    expect(find.text(HappeningStrings.noStays), findsNothing);
   });
+
+  testWidgets('a card without the km chip has no blank row: taller picture, same card height and price line', (tester) async {
+    installLoc();
+    installMe();
+    serveHappening(t);
+    hapRails.taxis = [taxiJson('t0'), taxiJson('t1', rate: null)];
+    await _pump(tester, size: const Size(392, 1600));
+    Finder inCard(String id, Finder f) => find.descendant(of: find.byKey(NearListingRail.cardKey(id)), matching: f);
+    final full = tester.widget<RailCard>(inCard('t0', find.byType(RailCard)));
+    final bare = tester.widget<RailCard>(inCard('t1', find.byType(RailCard)));
+    final context = tester.element(find.byKey(NearListingRail.cardKey('t1')));
+    expect(bare.photoExtent! - full.photoExtent!, closeTo(RailCard.factsBlockOf(context), 0.01));
+    expect(tester.getSize(find.byKey(NearListingRail.cardKey('t1'))).height,
+        tester.getSize(find.byKey(NearListingRail.cardKey('t0'))).height);
+    Finder chevron(String id) => inCard(id, find.byIcon(Icons.chevron_right_rounded));
+    expect(tester.getCenter(chevron('t1')).dy, closeTo(tester.getCenter(chevron('t0')).dy, 0.01));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (kind, id, route) in const [('taxi', 't0', AppRoutes.taxiDetail), ('stay', 's0', AppRoutes.stayDetail)]) {
+    testWidgets('a $kind card opens its detail', (tester) async {
+      installLoc();
+      installMe();
+      serveHappening(t);
+      Object? args;
+      await pumpPhone(tester, HappeningScreen(controller: _controller()), size: const Size(392, 1600), pages: [
+        GetPage(
+          name: route,
+          page: () {
+            args = Get.arguments;
+            return const Scaffold(body: Text('detail page'));
+          },
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byKey(NearListingRail.cardKey(id)));
+      await tester.pumpAndSettle();
+      expect(find.text('detail page'), findsOneWidget);
+      expect(args, {'id': id});
+    });
+  }
+
+  for (final scale in const [1.0, 1.3]) {
+    testWidgets('rail cards: one line title and no overflow at 320x640 text $scale', (tester) async {
+      installLoc();
+      installMe();
+      serveHappening(t);
+      const long = 'Riverside Heritage Homestay Near Naini Lake Mall Road';
+      hapRails.taxis = [taxiJson('t0', name: long, featured: true), taxiJson('t1', rate: null)];
+      hapRails.stays = [stayJson('s0', name: long, featured: true), stayJson('s1', price: null)];
+      await _pump(tester, size: const Size(320, 640), textScale: scale);
+      for (var i = 0; i < 4; i++) {
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+      final title = find.descendant(of: find.byKey(NearListingRail.cardKey('s0')), matching: find.text(long));
+      final p = tester.renderObject<RenderParagraph>(title);
+      expect(p.maxLines, 1);
+      expect(p.overflow, TextOverflow.ellipsis);
+    });
+  }
 
   testWidgets('header place: one line + ellipsis for a long name; no place text when unknown', (tester) async {
     installLoc();

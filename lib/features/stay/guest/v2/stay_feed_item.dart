@@ -10,8 +10,10 @@ class StayFeedItem {
   final num? minPrice;
   final StayPriceChip? priceChip;
   final StayOffer? offer;
+  final String? cityName;
+  final String? typeName;
 
-  const StayFeedItem({required this.item, required this.distance, this.minPrice, this.priceChip, this.offer});
+  const StayFeedItem({required this.item, required this.distance, this.minPrice, this.priceChip, this.offer, this.cityName, this.typeName});
 
   String get id => item.id;
 
@@ -21,5 +23,7 @@ class StayFeedItem {
         minPrice: j['minPricePerNight'] as num?,
         priceChip: StayPriceChip.fromJson(j['priceChip']),
         offer: StayOffer.fromFeedJson(j),
+        cityName: j['cityName'] as String?,
+        typeName: j['stayTypeName'] as String?,
       );
 }

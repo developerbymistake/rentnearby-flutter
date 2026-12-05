@@ -196,7 +196,7 @@ void main() {
     Get.reset();
   });
 
-  group('H1 (switch on: Teleport banner, People Near You rail, Events Near You grid)', () {
+  group('H1 (switch on: Teleport banner, People Near You rail, Events Near You rail)', () {
     for (final (size, scale) in [..._scrolling, (_tablet, 1.0)]) {
       testWidgets('H1 at ${_name('H1', size, scale)}', (tester) async {
         installLoc();
@@ -216,7 +216,7 @@ void main() {
       });
     }
 
-    testWidgets('H1 scrolled (H2 merged: the events grid) at 392x800', (tester) async {
+    testWidgets('H1 scrolled (H2 merged: the events rail) at 392x800', (tester) async {
       installLoc();
       installMe(nearMe: true, travelMode: true);
       _serve(_open());
@@ -315,7 +315,7 @@ void main() {
     await _pump(tester, pages: [
       GetPage(name: OutingRouteNames.page, page: () => OutingPageScreen(tripId: OutingNav.tripIdOf()!, mapBuilder: fakeMap)),
     ]);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.ensureVisible(find.byKey(EventPosterTile.keyOf(id)));
     await settlePhone(tester);
     await tester.tap(find.byKey(EventPosterTile.keyOf(id)));
     await settlePhone(tester);
@@ -411,10 +411,12 @@ void main() {
     }
   });
 
-  testWidgets('N2 nothing at all: both headings with their line', (tester) async {
+  testWidgets('N2 nothing at all: every heading with its line', (tester) async {
     installLoc();
     installMe();
     _serve(_bannerOnly());
+    hapRails.taxis = [];
+    hapRails.stays = [];
     await _pump(tester);
     _emptyPeopleSection();
     expect(find.byKey(TeleportBanner.tapKey), findsOneWidget);

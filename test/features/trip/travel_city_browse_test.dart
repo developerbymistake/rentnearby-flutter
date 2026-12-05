@@ -10,7 +10,9 @@ import 'package:bakhli/features/stay/guest/v2/stay_landing_controller_v2.dart';
 import 'package:bakhli/features/stay/guest/v2/stay_landing_screen_v2.dart';
 import 'package:bakhli/features/stay/stay_types_controller.dart';
 import 'package:bakhli/features/taxi/guest/v2/taxi_list_screen_v2.dart';
+import 'package:bakhli/features/taxi/guest/v2/taxi_search_card.dart';
 import 'package:bakhli/features/taxi/guest/v2/taxi_seeker_cache.dart';
+import 'package:bakhli/models/city_model.dart';
 import 'package:bakhli/models/place_result_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,6 +124,29 @@ void main() {
     await settle(t);
     expect(taxis.localCalls.last.lat, _home.latitude);
     expect(find.text('Taxis near Manali'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('taxis: a preset city wins over the GPS city and the Stays pin; To is empty and the date is today', (t) async {
+    const gps = LatLng(29.22, 79.51);
+    final haldwani = CityModel(id: 'hld', districtId: 'd1', name: 'Haldwani', latitude: 29.22, longitude: 79.51);
+    final loc = Get.find<LocationController>();
+    loc.userLocation.value = gps;
+    loc.gpsCity.value = haldwani;
+    loc.autoCity.value = haldwani;
+    NearbyCentreController.to.setPin(const LatLng(32.01, 77.31), 'Kasol');
+    loc.searchPinOverride.value = const LatLng(32.01, 77.31);
+    loc.searchPinLabel.value = 'Kasol';
+    await start(t);
+    Get.toNamed(AppRoutes.taxiBrowse, arguments: _args);
+    await settle(t);
+    final card = t.widget<TaxiSearchCard>(find.byType(TaxiSearchCard));
+    expect(card.fromLabel, 'Manali');
+    expect(card.toLabel, isNull);
+    expect(card.isToday, isTrue);
+    expect(taxis.localCalls, isNotEmpty);
+    expect(taxis.localCalls.map((c) => c.lat), everyElement(32.24));
+    expect(find.text('Taxis near Manali'), findsWidgets);
     expect(t.takeException(), isNull);
   });
 

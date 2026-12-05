@@ -225,33 +225,23 @@ class _Args extends StatelessWidget {
   }
 }
 
-const _ways = {
-  'version': '1',
-  'allTheWay': [
-    {'taxiId': 'a', 'driverName': 'A', 'listedFare': 2600},
-  ],
-  'plans': [
-    {'planKey': 'p', 'cars': 2, 'total': 2300},
-  ],
-};
+_Answer get _browseNone => (_) => {'items': [], 'page': 1, 'pageSize': 3, 'totalCount': 0};
 
-void _setup({Future<bool> Function()? reportSubmit, String? me, bool located = true, bool localCity = false, bool locating = false, Map<String, _Answer> api = const {}}) {
+void _setup({Future<bool> Function()? reportSubmit, String? me, bool located = true, Map<String, _Answer> api = const {}}) {
   Get.reset();
   final loc = Get.put<LocationController>(JLoc());
   if (located) {
     loc.userLocation.value = const LatLng(29.22, 79.51);
     loc.selectedDistrict.value = DistrictModel(id: 'd', name: 'Nainital');
-    loc.autoCity.value = localCity
-        ? CityModel(id: 'c-nainital', districtId: 'd', name: 'Nainital', latitude: 29.39, longitude: 79.45)
-        : CityModel(id: 'c-hld', districtId: 'd', name: 'Haldwani', latitude: 29.22, longitude: 79.51);
+    loc.autoCity.value = CityModel(id: 'c-hld', districtId: 'd', name: 'Haldwani', latitude: 29.22, longitude: 79.51);
   }
-  loc.locationLoading.value = locating;
+  loc.locationLoading.value = false;
   final auth = Get.put<AuthController>(JAuth());
   if (me != null) auth.user.value = UserModel.fromJson({'id': me, 'createdAt': '2026-01-01T00:00:00Z'});
   Get.put<TabConfigController>(JTabs());
   Get.put<ReportController>(_Reports(submit: reportSubmit));
   ApiService.init();
-  ApiService.dio.httpClientAdapter = _Api({'/taxis/ways': (_) => _ways, ...api});
+  ApiService.dio.httpClientAdapter = _Api({'/trips/cities/nearest': _found, '/taxis/browse': _browseNone, ...api});
 }
 
 Future<void> _stay(WidgetTester t, {Future<StayDetailModel?> Function()? answer, Size size = phoneSize, double scale = 1, Object args = 's1'}) async {
@@ -449,51 +439,38 @@ void main() {
   });
 
   group('getting there', () {
-    final cases = <String, ({Map<String, _Answer> api, bool located, bool local, bool locating})>{
-      's_gt_ways': (api: const {}, located: true, local: false, locating: false),
-      's_gt_direct': (
-        api: {'/taxis/ways': (_) => {'allTheWay': [{'listedFare': 2400}, {'listedFare': 2600}], 'plans': []}},
-        located: true, local: false, locating: false),
-      's_gt_nodirect': (api: {'/taxis/ways': (_) => {'allTheWay': [], 'plans': [{'planKey': 'p', 'cars': 2, 'total': 2300}]}}, located: true, local: false, locating: false),
-      's_gt_noways': (api: {'/taxis/ways': (_) => {'allTheWay': [], 'plans': []}}, located: true, local: false, locating: false),
-      's_gt_error': (api: {'/taxis/ways': (_) => 500}, located: true, local: false, locating: false),
-      's_gt_offline': (api: {'/taxis/ways': (_) => DioExceptionType.connectionError}, located: true, local: false, locating: false),
-      's_gt_locating': (api: const {}, located: false, local: false, locating: true),
-      's_gt_noloc': (api: const {}, located: false, local: false, locating: false),
-      's_gt_local': (
-        api: {
-          '/trips/cities/nearest': _found,
-          '/taxis/browse': (_) => {
-                'items': [
-                  {'id': 'a', 'driverName': 'Rakesh Singh', 'vehicleTypeName': 'Innova', 'seats': 7, 'cityName': 'Nainital', 'localDayRate': 2400, 'localDayKm': 80, 'createdAt': '2026-11-01T00:00:00Z'},
-                  {'id': 'b', 'driverName': 'Sunil Negi', 'vehicleTypeName': 'Dzire', 'seats': 4, 'cityName': 'Nainital', 'localDayRate': 1800, 'localDayKm': 60, 'createdAt': '2026-11-01T00:00:00Z'},
-                ],
-                'page': 1,
-                'pageSize': 3,
-                'totalCount': 2,
-              },
-        },
-        located: true, local: true, locating: false),
-      's_gt_empty': (
-        api: {
-          '/trips/cities/nearest': _found,
-          '/taxis/browse': (_) => {'items': [], 'page': 1, 'pageSize': 3, 'totalCount': 0},
-        },
-        located: true, local: true, locating: false),
-      's_gt_lerror': (api: {'/trips/cities/nearest': _found, '/taxis/browse': (_) => 500}, located: true, local: true, locating: false),
-      's_gt_cities': (api: {'/trips/cities/nearest': _unavailable}, located: true, local: true, locating: false),
-      's_gt_nocity': (api: {'/trips/cities/nearest': _none}, located: true, local: true, locating: false),
+    const heading = 'Local taxis in Nainital';
+    final cases = <String, Map<String, _Answer>>{
+      's_gt_local': {
+        '/taxis/browse': (_) => {
+              'items': [
+                {'id': 'a', 'driverName': 'Rakesh Singh', 'vehicleTypeName': 'Innova', 'seats': 7, 'cityName': 'Nainital', 'localDayRate': 2400, 'localDayKm': 80, 'createdAt': '2026-11-01T00:00:00Z'},
+                {'id': 'b', 'driverName': 'Sunil Negi', 'vehicleTypeName': 'Dzire', 'seats': 4, 'cityName': 'Nainital', 'localDayRate': 1800, 'localDayKm': 60, 'createdAt': '2026-11-01T00:00:00Z'},
+              ],
+              'page': 1,
+              'pageSize': 3,
+              'totalCount': 2,
+            },
+      },
+      's_gt_empty': const {},
+      's_gt_lerror': {'/taxis/browse': (_) => 500},
+      's_gt_error': {'/trips/cities/nearest': (_) => 500},
+      's_gt_cities': {'/trips/cities/nearest': _unavailable},
+      's_gt_nocity': {'/trips/cities/nearest': _none},
     };
     final shows = <String, String>{
-      's_gt_empty': 'No local taxis in Nainital yet',
       's_gt_lerror': "Couldn't load taxis",
+      's_gt_error': "Couldn't load taxis",
       's_gt_cities': TripStringsCity.citiesLoadingTitle,
       's_gt_nocity': TripStringsCity.noTaxisTitle(''),
     };
-    cases.forEach((name, c) {
+    const withHeading = {'s_gt_local', 's_gt_empty', 's_gt_lerror'};
+    cases.forEach((name, api) {
       _tw(name, (t) async {
-        _setup(api: c.api, located: c.located, localCity: c.local, locating: c.locating);
+        _setup(api: api);
         await _gt(t, name);
+        expect(find.text(heading), withHeading.contains(name) ? findsOneWidget : findsNothing);
+        expect(find.text('Search taxis'), findsNothing);
         if (name == 's_gt_local') {
           expect(find.byIcon(Icons.call_rounded), findsNWidgets(2));
           expect(find.text('Ask driver'), findsNothing);
@@ -503,17 +480,21 @@ void main() {
       });
     });
 
+    _tw('s_gt_noloc shows the stay city without the user location', (t) async {
+      _setup(located: false);
+      await _gt(t, 's_gt_noloc');
+      expect(find.text(heading), findsOneWidget);
+    });
+
     _tw('s_gt_local asks for the IST day of today', (t) async {
       final sent = <Object?>[];
       _setup(
         api: {
-          '/trips/cities/nearest': _found,
           '/taxis/browse': (o) {
             sent.add(o.queryParameters['date']);
             return {'items': [], 'page': 1, 'pageSize': 3, 'totalCount': 0};
           },
         },
-        localCity: true,
       );
       await _stay(t);
       await _scrollTo(t, find.text('Getting there').first);
@@ -523,16 +504,16 @@ void main() {
 
     _tw('s_gt_load', (t) async {
       final never = Completer<Object?>();
-      _setup(api: {'/taxis/ways': (_) => never.future});
+      _setup(api: {'/trips/cities/nearest': (_) => never.future});
       await _gt(t, 's_gt_load');
     });
 
-    _tw('s_gt_ways at 1.3 and 300', (t) async {
-      _setup();
+    _tw('s_gt_local at 1.3 and 300', (t) async {
+      _setup(api: cases['s_gt_local']!);
       await _stay(t, scale: 1.3, size: const Size(300, 800));
       await _scrollTo(t, find.text('Getting there').first);
       expect(t.takeException(), isNull);
-      await shot(t, 's_gt_ways_300_1.3');
+      await shot(t, 's_gt_local_300_1.3');
     });
   });
 

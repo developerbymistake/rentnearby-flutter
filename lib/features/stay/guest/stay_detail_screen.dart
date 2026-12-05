@@ -271,12 +271,7 @@ class _StayDetailScreenState extends State<StayDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const TitleRow3D(title: 'Getting there'),
-                        StayTaxisSection(
-                          stayCityId: s.cityId,
-                          stayCityName: s.placeName,
-                          toLat: to.lat,
-                          toLng: to.lng,
-                        ),
+                        StayTaxisSection(toLat: to.lat, toLng: to.lng),
                       ],
                     ))
                   : const SizedBox.shrink())

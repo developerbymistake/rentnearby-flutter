@@ -7,6 +7,9 @@ import '../../config/app_tabs.dart';
 import '../../config/offline_copy.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/location_controller.dart';
+import '../../controllers/tab_config_controller.dart';
+import '../../services/api_service.dart';
+import '../../utils/dio_error_mapper.dart';
 import '../buddy/shared/buddy_result.dart';
 import '../explore/models/explore_models.dart';
 import '../outings/data/outing_errors.dart';
@@ -16,6 +19,7 @@ import '../outings/models/outing_places.dart';
 import '../plan_limits/item_limit_models.dart';
 import '../social/shared/data/social_me_api.dart';
 import '../social/shared/social_me_controller.dart';
+import 'nearby_rails.dart';
 
 enum HappeningLoad { idle, loading, ready, failed, offline, locationRequired, unsupported }
 
@@ -25,16 +29,18 @@ enum HappeningView { locationOff, unsupported, loading, noArea, failed, offline,
 /// What's Happening home: own district (the district of the device point, answered by the server) or a teleported
 /// city (Plus, session only).
 class HappeningController extends GetxController {
-  HappeningController({OutingRepository? repository, this.meApi = const SocialMeApi(), DateTime Function()? clock})
+  HappeningController({OutingRepository? repository, NearbyRailsRepository? rails, this.meApi = const SocialMeApi(), DateTime Function()? clock})
       : _repo = repository ?? OutingRepository.instance,
+        _rails = rails ?? NearbyRailsRepository.instance,
         _clock = clock ?? DateTime.now;
 
   static HappeningController? get maybe => Get.isRegistered<HappeningController>() ? Get.find<HappeningController>() : null;
 
-  static const int pageSize = 20;
+  static const int maxEvents = 10;
   static const Duration refreshGap = Duration(seconds: 60);
 
   final OutingRepository _repo;
+  final NearbyRailsRepository _rails;
   final SocialMeApi meApi;
   final DateTime Function() _clock;
 
@@ -43,12 +49,12 @@ class HappeningController extends GetxController {
   final teleportCity = Rxn<EventCityRef>();
   final events = <Outing>[].obs;
   final people = const NearPeople().obs;
+  final taxis = const NearRail().obs;
+  final stays = const NearRail().obs;
   final shown = false.obs;
 
   /// The server answered that the device point lies in no active district.
   final outside = false.obs;
-  String? eventsCursor;
-  bool eventsDone = true;
 
   final scroll = ScrollController();
 
@@ -60,13 +66,14 @@ class HappeningController extends GetxController {
   bool _synced = false;
   final _answered = false.obs;
   bool _resync = false;
-  bool _moreRunning = false;
   bool _reloadQueued = false;
   int _seq = 0;
   int _syncSeq = 0;
   DateTime? _lastGood;
   final _ownName = RxnString();
   (bool, bool)? _flags;
+  (bool, bool)? _railTabs;
+  ({String? districtId, GeoPoint? point})? _railArgs;
 
   bool get opened => _opened;
 
@@ -154,6 +161,10 @@ class HappeningController extends GetxController {
       _flags = (nearMeOn, travelModeOn);
       _workers.add(ever(me.me, (_) => onLimitsChanged()));
     }
+    if (Get.isRegistered<TabConfigController>()) {
+      _railTabs = _railTabsOff;
+      _workers.add(ever<int>(TabConfigController.to.version, (_) => _onTabsChanged()));
+    }
     if (Get.isRegistered<AuthController>()) {
       _workers.add(ever<int>(Get.find<AuthController>().tabIndex, (i) {
         if (i == AppTabs.happening) onTabShown();
@@ -167,6 +178,15 @@ class HappeningController extends GetxController {
     if (now == _flags) return;
     _flags = now;
     if (_opened) unawaited(reload(force: true));
+  }
+
+  (bool, bool) get _railTabsOff => (_tabOff(NearKind.taxi), _tabOff(NearKind.stay));
+
+  void _onTabsChanged() {
+    final now = _railTabsOff;
+    if (now == _railTabs) return;
+    _railTabs = now;
+    unawaited(_loadRails(_seq));
   }
 
   /// Re-entry: refresh when the last good load is older than [refreshGap].
@@ -242,24 +262,67 @@ class HappeningController extends GetxController {
     load.value = HappeningLoad.loading;
     final r = await _repo.happening(cityKey: tele?.key, force: force);
     if (seq != _seq || isClosed) return;
+    HappeningHome? home;
     switch (r) {
       case OutingOk<HappeningHome>(:final value):
         _apply(value);
         _lastGood = _clock();
         load.value = HappeningLoad.ready;
+        home = value;
       case OutingErr<HappeningHome>(:final failure):
         _fail(failure, tele);
     }
     _syncCopy();
+    if (home == null) return;
+    _railArgs = (districtId: home.district?.id, point: tele == null && home.own ? devicePoint : null);
+    await _loadRails(seq);
+  }
+
+  Future<void> _loadRails(int seq) async {
+    final args = _railArgs;
+    if (args == null) return;
+    await Future.wait([
+      _loadRail(NearKind.taxi, taxis, args.districtId, args.point, seq),
+      _loadRail(NearKind.stay, stays, args.districtId, args.point, seq),
+    ]);
+  }
+
+  Future<void> _loadRail(NearKind kind, Rx<NearRail> rail, String? districtId, GeoPoint? point, int seq) async {
+    if (_tabOff(kind)) {
+      rail.value = const NearRail(state: NearRailState.hidden);
+      return;
+    }
+    if (districtId == null) {
+      rail.value = const NearRail(state: NearRailState.ready);
+      return;
+    }
+    final query = '$districtId|${point == null ? 'browse' : 'feed'}';
+    if (rail.value.query != query) rail.value = NearRail(query: query);
+    try {
+      final items = await _rails.load(kind, districtId: districtId, point: point);
+      if (seq != _seq || isClosed || rail.value.query != query) return;
+      rail.value = NearRail(state: NearRailState.ready, items: items, query: query);
+    } catch (e) {
+      if (seq != _seq || isClosed || rail.value.query != query) return;
+      if (DioErrorMapper.errorType(e) == ApiService.tabInactiveType) {
+        rail.value = NearRail(state: NearRailState.hidden, query: query);
+      } else if (rail.value.items.isEmpty) {
+        rail.value = NearRail(state: NearRailState.failed, query: query);
+      }
+    }
+  }
+
+  bool _tabOff(NearKind kind) {
+    if (!Get.isRegistered<TabConfigController>()) return false;
+    final tabs = TabConfigController.to;
+    return !(kind == NearKind.taxi ? tabs.isTaxiActive : tabs.isStaysActive);
   }
 
   void _apply(HappeningHome h) {
     district.value = h.district;
     if (h.own && h.district != null) _ownName.value = h.district!.name;
     people.value = h.people;
-    events.assignAll(h.events.items);
-    eventsCursor = h.events.nextCursor;
-    eventsDone = eventsCursor == null || h.district == null;
+    events.assignAll(h.events.items.take(maxEvents));
     shown.value = true;
   }
 
@@ -289,37 +352,13 @@ class HappeningController extends GetxController {
     district.value = null;
     people.value = const NearPeople();
     events.clear();
-    eventsCursor = null;
-    eventsDone = true;
+    _railArgs = null;
+    taxis.value = const NearRail();
+    stays.value = const NearRail();
     shown.value = false;
   }
 
   void _syncCopy() => OfflineCopy.set(AppTabs.happening, hasCopy);
-
-  /// Next events page of the shown district (`/trips/feed?kind=event&districtId=`).
-  Future<void> loadMoreEvents() async {
-    final d = district.value;
-    final cursor = eventsCursor;
-    if (_moreRunning || eventsDone || d == null || cursor == null || load.value == HappeningLoad.loading) return;
-    _moreRunning = true;
-    final seq = _seq;
-    try {
-      final r = await _repo.feed(kind: OutingKind.event, districtId: d.id, cursor: cursor, limit: pageSize);
-      if (seq != _seq || isClosed) return;
-      switch (r) {
-        case OutingOk<OutingPageOf<Outing>>(:final value):
-          final known = events.map((o) => o.tripId).toSet();
-          events.addAll(value.items.where((o) => known.add(o.tripId)));
-          eventsCursor = value.nextCursor;
-          eventsDone = value.nextCursor == null;
-        case OutingErr<OutingPageOf<Outing>>():
-          eventsDone = true;
-      }
-      _syncCopy();
-    } finally {
-      _moreRunning = false;
-    }
-  }
 
   /// Plus Teleport: another city's district for this session; picking the own city clears it.
   Future<void> teleport(EventCityRef city) async {

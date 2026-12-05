@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:bakhli/controllers/location_controller.dart';
+import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/explore/models/explore_models.dart';
+import 'package:bakhli/features/happening/nearby_rails.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
@@ -160,21 +164,85 @@ void serveHappening(
   });
 }
 
-/// Event pages of a district: page n has [perPage] events and a cursor until [pages].
-void serveEventPages(FakeOutingTransport t, {int perPage = 2, int pages = 3}) {
-  t.when('GET', OutingPaths.feed, (c) {
-    final cursor = c.params?['cursor'] as String?;
-    final n = cursor == null ? 0 : int.parse(cursor);
-    return envelope({
-      'items': [for (var i = 0; i < perPage; i++) eventJson('pg$n-$i', title: 'Paged $n $i')],
-      'nextCursor': n + 1 < pages ? '${n + 1}' : null,
-    });
-  });
-}
-
 int happeningCalls(FakeOutingTransport t) => t.calls.where((c) => c.path == OutingPaths.happening).length;
 
-void useRepo(FakeOutingTransport t) => OutingRepository.instance = repoWith(t);
+void useRepo(FakeOutingTransport t) {
+  OutingRepository.instance = repoWith(t);
+  NearbyRailsRepository.instance = HapRails();
+}
+
+HapRails get hapRails => NearbyRailsRepository.instance as HapRails;
+
+Map<String, dynamic> taxiJson(String id, {String name = 'Rakesh Singh', bool featured = false, int? rate = 3000}) => {
+      'id': id,
+      'driverName': name,
+      'vehicleTypeName': 'Innova',
+      'seats': 7,
+      'cityName': 'Nainital',
+      'isFeatured': featured,
+      'localDayRate': rate,
+      'localDayKm': rate == null ? null : 80,
+      'distanceKm': 5,
+    };
+
+Map<String, dynamic> stayJson(String id, {String name = 'Deodar Cottage', bool featured = false, int? price = 1500}) => {
+      'id': id,
+      'name': name,
+      'cityName': 'Nainital',
+      'districtName': 'Nainital District',
+      'stayTypeName': 'Homestay',
+      'roomNameChip': 'Deluxe',
+      'minPricePerNight': price,
+      'isFeatured': featured,
+      'distanceKm': 2.4,
+    };
+
+class HapRails extends NearbyRailsRepository {
+  HapRails();
+
+  final List<(String, Map<String, dynamic>)> calls = [];
+  List<Map<String, dynamic>> taxis = [for (var i = 0; i < 3; i++) taxiJson('t$i')];
+  List<Map<String, dynamic>> stays = [for (var i = 0; i < 3; i++) stayJson('s$i')];
+  List<Map<String, dynamic>> featuredTaxis = [];
+  List<Map<String, dynamic>> featuredStays = [];
+  final Set<String> off = {};
+  final Set<String> broken = {};
+  Completer<void>? gate;
+
+  @override
+  Future<Map<String, dynamic>> get(String path, Map<String, dynamic> params) async {
+    calls.add((path, params));
+    final taxi = path.startsWith('/taxis');
+    final key = taxi ? 'taxis' : 'stays';
+    final items = taxi ? taxis : stays;
+    final featured = taxi ? featuredTaxis : featuredStays;
+    await gate?.future;
+    if (off.contains(key)) throw refusal(path, 403, 'TabInactive');
+    if (broken.contains(key)) throw refusal(path, 500, 'ServerError');
+    return envelope({if (path.endsWith('/feed')) 'featured': featured, 'items': items, 'hasMore': false});
+  }
+}
+
+class HapTabs extends TabConfigController {
+  final Set<String> off = {};
+
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+
+  @override
+  bool isActive(String tabKey) {
+    version.value;
+    return !off.contains(tabKey);
+  }
+
+  void turn(String tabKey, {required bool on}) {
+    on ? off.remove(tabKey) : off.add(tabKey);
+    version.value++;
+  }
+}
+
+HapTabs installTabs() => Get.put<TabConfigController>(HapTabs()) as HapTabs;
 
 HapMe installMe({bool nearMe = false, bool travelMode = false, EventCityRef? city = nainital}) =>
     Get.put<SocialMeController>(HapMe(nearMe: nearMe, travelMode: travelMode, city: city)) as HapMe;

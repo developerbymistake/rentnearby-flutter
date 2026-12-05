@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/config/offline_copy.dart';
+import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/explore/models/explore_models.dart';
 import 'package:bakhli/features/happening/happening_controller.dart';
+import 'package:bakhli/features/happening/nearby_rails.dart';
 import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
@@ -461,47 +463,174 @@ void main() {
     expect(c.events.first.tripId, startsWith('c5'));
   });
 
-  testWidgets('paging: next event pages of the shown district, dedup, stop at the end, dropped after a reload', (tester) async {
+  testWidgets('events are cut to 10 and never paged', (tester) async {
     installLoc();
     installMe();
-    serveHappening(t, own: happeningJson(events: 2, next: '1'));
-    serveEventPages(t, perPage: 2, pages: 3);
+    serveHappening(t, own: happeningJson(events: 14, next: '1'));
     final c = _make();
     await c.open();
-    await c.loadMoreEvents();
-    final call = t.calls.last;
-    expect(call.path, OutingPaths.feed);
-    expect(call.params?['kind'], 'event');
-    expect(call.params?['districtId'], 'd-own');
-    expect(call.params?['cursor'], '1');
-    expect(call.params?['cityKey'], isNull);
-    expect(c.events.length, 4);
-    await c.loadMoreEvents();
-    expect(c.events.length, 6);
-    expect(c.eventsDone, isTrue);
-    final before = t.calls.length;
-    await c.loadMoreEvents();
-    expect(t.calls.length, before);
+    expect(c.events.length, HappeningController.maxEvents);
+    expect(t.calls.where((x) => x.path == OutingPaths.feed), isEmpty);
   });
 
-  testWidgets('paging seq guard: a page that lands after a teleport is dropped', (tester) async {
+  testWidgets('rails with a device point: the feeds with district, point and page size 5', (tester) async {
     installLoc();
-    installMe(travelMode: true);
-    serveHappening(t, own: happeningJson(events: 2, next: '1'));
-    serveEventPages(t);
+    installMe();
+    serveHappening(t);
     final c = _make();
     await c.open();
+    expect(hapRails.calls.map((x) => x.$1), ['/taxis/feed', '/stays/feed']);
+    for (final (_, params) in hapRails.calls) {
+      expect(params.keys, unorderedEquals(['districtId', 'lat', 'lng', 'pageSize']));
+      expect(params['districtId'], 'd-own');
+      expect(params['pageSize'], 5);
+      expect(params['lat'], closeTo(29.38, 1e-6));
+      expect(params['lng'], closeTo(79.45, 1e-6));
+    }
+    expect(c.taxis.value.state, NearRailState.ready);
+    expect(c.stays.value.items.map((e) => e.id), ['s0', 's1', 's2']);
+    expect(c.stays.value.items.first.place, 'Nainital');
+    expect(c.stays.value.items.first.tag, 'Homestay');
+    expect(c.stays.value.items.first.facts.map((f) => f.label), ['Deluxe']);
+  });
+
+  testWidgets('rails under teleport: browse without any point; back home uses the feeds again', (tester) async {
+    installLoc();
+    installMe(travelMode: true);
+    serveHappening(t);
+    final c = _make();
+    await c.open();
+    hapRails.calls.clear();
+    await c.teleport(goa);
+    expect(hapRails.calls.map((x) => x.$1), ['/taxis/browse', '/stays/browse']);
+    for (final (_, params) in hapRails.calls) {
+      expect(params, {'districtId': 'd-5', 'pageSize': 5});
+    }
+    hapRails.calls.clear();
+    await c.backToMyCity();
+    expect(hapRails.calls.map((x) => x.$1), ['/taxis/feed', '/stays/feed']);
+  });
+
+  testWidgets('rail order: featured first, no repeats, at most 5', (tester) async {
+    installLoc();
+    installMe();
+    serveHappening(t);
+    hapRails.featuredStays = [stayJson('s3', featured: true)];
+    hapRails.stays = [for (var i = 0; i < 7; i++) stayJson('s$i')];
+    final c = _make();
+    await c.open();
+    expect(c.stays.value.items.map((e) => e.id), ['s3', 's0', 's1', 's2', 's4']);
+  });
+
+  testWidgets('tab off hides that rail; a failed rail is failed, not empty; pull to refresh recovers', (tester) async {
+    installLoc();
+    installMe();
+    serveHappening(t);
+    hapRails.off.add('taxis');
+    hapRails.broken.add('stays');
+    final c = _make();
+    await c.open();
+    expect(c.taxis.value.state, NearRailState.hidden);
+    expect(c.stays.value.state, NearRailState.failed);
+    hapRails.off.clear();
+    hapRails.broken.clear();
+    await c.pullRefresh();
+    expect(c.taxis.value.state, NearRailState.ready);
+    expect(c.stays.value.state, NearRailState.ready);
+    hapRails.broken.add('stays');
+    await c.pullRefresh();
+    expect(c.stays.value.state, NearRailState.ready);
+    expect(c.stays.value.items, isNotEmpty);
+  });
+
+  testWidgets('a tab that is off is hidden without a request; on and off follow the tab state without a reload', (tester) async {
+    installLoc();
+    installMe();
+    final tabs = installTabs()..off.add(AppTabKeys.taxi);
+    serveHappening(t);
+    final c = _make();
+    await c.open();
+    expect(hapRails.calls.map((x) => x.$1), ['/stays/feed']);
+    expect(c.taxis.value.state, NearRailState.hidden);
+
+    tabs.turn(AppTabKeys.taxi, on: true);
+    await tester.pump();
+    expect(c.taxis.value.state, NearRailState.ready);
+    expect(c.taxis.value.items, isNotEmpty);
+
+    hapRails.calls.clear();
+    tabs.turn(AppTabKeys.stays, on: false);
+    await tester.pump();
+    expect(c.stays.value.state, NearRailState.hidden);
+    expect(hapRails.calls.map((x) => x.$1), ['/taxis/feed']);
+
+    hapRails.calls.clear();
+    tabs.turn(AppTabKeys.jobs, on: false);
+    await tester.pump();
+    expect(hapRails.calls, isEmpty);
+    expect(happeningCalls(t), 1);
+  });
+
+  testWidgets('an answer that lands after its tab went off is dropped', (tester) async {
+    installLoc();
+    installMe();
+    final tabs = installTabs();
+    serveHappening(t);
     final gate = Completer<void>();
-    t.gate = gate;
-    unawaited(c.loadMoreEvents());
+    hapRails.gate = gate;
+    final c = _make();
+    unawaited(c.open());
     await tester.pump();
-    unawaited(c.teleport(goa));
-    await tester.pump();
-    t.gate = null;
+    hapRails.gate = null;
+    tabs.turn(AppTabKeys.taxi, on: false);
     gate.complete();
     await tester.pump();
+    expect(c.taxis.value.state, NearRailState.hidden);
+    expect(c.stays.value.state, NearRailState.ready);
+  });
+
+  testWidgets('no district: no rail call, both rails empty', (tester) async {
+    installLoc();
+    installMe();
+    serveHappening(t, own: happeningJson(districtId: null, events: 0));
+    final c = _make();
+    await c.open();
+    expect(hapRails.calls, isEmpty);
+    expect(c.taxis.value.state, NearRailState.ready);
+    expect(c.stays.value.items, isEmpty);
+  });
+
+  testWidgets('a district change reloads the rails for the new district', (tester) async {
+    final loc = installLoc();
+    installMe();
+    var id = 'd-own';
+    t.when('GET', OutingPaths.happening, (_) => envelope(happeningJson(districtId: id)));
+    final c = _make();
+    await c.open();
+    hapRails.calls.clear();
+    id = 'd-Almora';
+    loc.selectedDistrict.value = DistrictModel(id: 'd-Almora', name: 'Almora', isActive: true);
     await tester.pump();
-    expect(c.events.every((e) => e.tripId.startsWith('c5')), isTrue);
+    await tester.pump();
+    expect(hapRails.calls.map((x) => x.$2['districtId']), ['d-Almora', 'd-Almora']);
+  });
+
+  testWidgets('rail seq guard: an own answer that lands after a teleport is dropped', (tester) async {
+    installLoc();
+    installMe(travelMode: true);
+    serveHappening(t);
+    final rails = hapRails;
+    final gate = Completer<void>();
+    rails.gate = gate;
+    final c = _make();
+    unawaited(c.open());
+    await tester.pump();
+    rails.gate = null;
+    rails.taxis = [taxiJson('goa-taxi')];
+    await c.teleport(goa);
+    gate.complete();
+    await tester.pump();
+    expect(c.taxis.value.items.map((e) => e.id), ['goa-taxi']);
   });
 
   testWidgets('re-entry: reload only when the last good load is older than 60 s', (tester) async {
