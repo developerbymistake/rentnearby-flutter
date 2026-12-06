@@ -527,7 +527,7 @@ void main() {
     expect(draw, contains('await TaxiRingAckClient.within(result.ack);'));
   });
 
-  test('chat_pushes_are_untouched', () async {
+  test('a leftover conversation_id push is not a ring', () async {
     final chat = <String, dynamic>{'conversation_id': 'c1', 'title': 'Asha', 'body': 'Hi'};
     expect(TaxiRingPush.tryParse(chat), isNull);
     expect(TaxiRingPush.isUnreadableRing(chat), isFalse);
@@ -535,17 +535,6 @@ void main() {
     final result = await h.service.handle(chat);
     expect(result.outcome, TaxiRingOutcome.ignored);
     expect(h.events, isEmpty);
-
-    // Ring first, chat only with a conversation id, in the background draw and in the foreground path.
-    final draw = File('lib/services/push_draw.dart').readAsStringSync();
-    final conversation = draw.indexOf('final conversationId = conversationOf(data);');
-    expect(draw.indexOf('TaxiRingPush.tryParse(data)'), greaterThan(-1));
-    expect(draw.indexOf('TaxiRingPush.tryParse(data)'), lessThan(conversation));
-    expect(draw.indexOf('if (conversationId != null) {'), greaterThan(conversation));
-    final source = File('lib/services/notification_service.dart').readAsStringSync();
-    final ring = source.indexOf('await _handleForegroundRing(data)');
-    expect(ring, greaterThan(-1));
-    expect(ring, lessThan(source.indexOf('final conversationId = PushDraw.conversationOf(data);')));
   });
 
   test('unknown_kind_is_ignored', () async {

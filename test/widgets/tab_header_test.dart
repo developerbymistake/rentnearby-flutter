@@ -1,7 +1,8 @@
 import 'package:bakhli/config/app_routes.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/social/c/chat/rooms_controller.dart';
+import 'package:bakhli/features/social/shared/social_models.dart';
 import 'package:bakhli/widgets/tab_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,11 +14,7 @@ class _Notif extends NotificationController {
   void onInit() {}
 }
 
-class _Chat extends ChatController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
+ChatUnread _unread(int total) => ChatUnread(people: total, trips: 0, requests: 0, total: total);
 
 const _sizes = [Size(320, 568), Size(360, 640), Size(360, 800), Size(411, 891), Size(600, 960)];
 
@@ -102,17 +99,17 @@ void main() {
 
   testWidgets('badges follow the unread counts', (t) async {
     final n = Get.put<NotificationController>(_Notif());
-    final c = Get.put<ChatController>(_Chat());
+    final c = Get.put(RoomsController(myId: () => 'me'));
     await _pump(t, _frame());
     expect(find.byType(Text), findsWidgets);
     expect(_badge('0'), findsNothing);
     n.unreadCount.value = 5;
-    c.unreadCount.value = 120;
+    c.unread.value = _unread(120);
     await t.pump();
     expect(_badge('5'), findsOneWidget);
     expect(_badge('99+'), findsOneWidget);
     n.unreadCount.value = 0;
-    c.unreadCount.value = 3;
+    c.unread.value = _unread(3);
     await t.pump();
     expect(_badge('5'), findsNothing);
     expect(_badge('99+'), findsNothing);

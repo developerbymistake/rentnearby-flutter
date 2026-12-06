@@ -1,7 +1,6 @@
 import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/home_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
@@ -32,12 +31,6 @@ class _Home extends HomeController {
 }
 
 class _Notif extends NotificationController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
-
-class _Chat extends ChatController {
   @override
   // ignore: must_call_super
   void onInit() {}
@@ -85,7 +78,6 @@ Future<void> _openHome(WidgetTester t, {required double w, double s = 1}) async 
   Get.put<LocationController>(JLoc());
   Get.put<HomeController>(_Home());
   Get.put<NotificationController>(_Notif());
-  Get.put<ChatController>(_Chat());
   Get.put<PlanController>(_Plan());
   setGoldenView(t, Size(w, 2600));
   await t.pumpWidget(GetMaterialApp(

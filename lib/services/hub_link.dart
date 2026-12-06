@@ -58,7 +58,7 @@ class HubLink with SingleFlightHubConnect {
 
   static const String path = '/hubs/chat';
   static const String evictedEvent = 'ConnectionEvicted';
-  static const String probeMethod = 'LeaveConversation';
+  static const String probeMethod = 'UnwatchOuting';
   static const String probeArg = 'probe';
   static const int unauthorizedLimit = 2;
   static const Duration oldStopTimeout = Duration(seconds: 1);

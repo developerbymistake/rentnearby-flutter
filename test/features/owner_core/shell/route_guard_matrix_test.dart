@@ -83,7 +83,8 @@ void main() {
     for (final r in [AppRoutes.tripReplies, OutingRouteNames.page]) {
       expectOpen(r, {_Who.seeker: true, _Who.stay: false, _Who.taxi: false});
     }
-    expectOpen(AppRoutes.chatConversation, {_Who.seeker: true, _Who.stay: true, _Who.taxi: true});
+    expectOpen(AppRoutes.chatsList, {_Who.seeker: true, _Who.stay: true, _Who.taxi: true});
+    expectOpen(AppRoutes.chatConversation, {_Who.seeker: false, _Who.stay: false, _Who.taxi: false});
     expectOpen('/my-listings', {_Who.seeker: false, _Who.stay: false, _Who.taxi: false});
   });
 

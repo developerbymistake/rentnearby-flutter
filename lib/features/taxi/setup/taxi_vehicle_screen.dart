@@ -24,7 +24,6 @@ import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../../widgets/photo_permission_dialog.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
 import '../../owner_core/onboarding/owner_city_search.dart';
-import '../../stay/setup/stay_onboarding_strings.dart';
 import '../../taxi_driver/strings/taxi_gate_strings.dart';
 import '../models/taxi_owner_model.dart';
 import '../taxi_option_sets.dart';
@@ -2027,8 +2026,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
 
   Widget _citySearch() => StayCitySearchBar(
         label: _pickedPlace?.name,
-        hint: StayOnboardingStrings.searchLocation,
-        clearLabel: StayOnboardingStrings.clearSearch,
+        hint: TaxiSetupStrings.searchLocation,
+        clearLabel: TaxiSetupStrings.clearSearch,
         onTap: _searchPlace,
         onClear: _pickedPlace == null ? null : () => setState(() => _pickedPlace = null),
       );

@@ -367,26 +367,7 @@ class StorageService {
 
   static void clearSoftUpdateSnooze() => _box.remove(AppConstants.softUpdateSnoozeKey);
 
-  // ── Chat notification stacking ──────────────────────────────────────────
-  // See AppConstants.chatStackedLinesKeyPrefix — persists recent messages (text + the time
-  // each one arrived) per conversation across separate background-isolate invocations of the
-  // FCM handler. Each entry is stored as a {'text': String, 'timestamp': int (epoch ms)} map
-  // so MessagingStyleInformation can render every stacked line with its own real timestamp
-  // instead of stamping all of them with the notification's current display time.
-
-  static Future<void> saveChatStackedLines(
-    String conversationId,
-    List<Map<String, dynamic>> messages,
-  ) async =>
-      _box.write('${AppConstants.chatStackedLinesKeyPrefix}$conversationId', messages);
-
-  static List<Map<String, dynamic>> getChatStackedLines(String conversationId) =>
-      _box.read<List>('${AppConstants.chatStackedLinesKeyPrefix}$conversationId')
-          ?.map((e) => Map<String, dynamic>.from(e as Map))
-          .toList() ?? <Map<String, dynamic>>[];
-
-  static void clearChatStackedLines(String conversationId) =>
-      _box.remove('${AppConstants.chatStackedLinesKeyPrefix}$conversationId');
+  // ── Leftover chat notification buffers (no longer written; cleared so old ones do not stay on the device) ──
 
   /// Removes every per-conversation stacked-lines buffer, not just one — called on logout so
   /// these don't accumulate indefinitely across the account's lifetime (they're otherwise only

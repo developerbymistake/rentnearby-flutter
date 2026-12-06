@@ -11,7 +11,6 @@ import '../config/app_tabs.dart';
 import '../config/notification_types.dart';
 import '../config/tab_shell.dart';
 import '../controllers/auth_controller.dart';
-import '../controllers/chat_controller.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/plan_controller.dart';
 import '../controllers/tab_config_controller.dart';
@@ -25,7 +24,6 @@ import '../features/taxi/taxi_status_sync.dart';
 import '../features/outings/outing_route_names.dart';
 import '../features/plan_limits/item_limit_models.dart';
 import '../features/outings/social_routes.dart';
-import '../models/conversation_model.dart';
 import '../models/notification_model.dart';
 import '../services/api_service.dart';
 import 'stay_ring_decline_bridge.dart';
@@ -67,8 +65,6 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       } else {
         await android?.createNotificationChannel(TaxiRingNotification.ringChannelFor(ring.role));
       }
-    } else if (PushDraw.conversationOf(message.data) != null) {
-      await android?.createNotificationChannel(PushDraw.chatChannel);
     } else {
       await android?.createNotificationChannel(PushDraw.generalChannel);
       await android?.createNotificationChannel(EnquiryNudgePush.channel);
@@ -186,16 +182,6 @@ class NotificationService extends GetxService {
       if (!_targetAlreadyOpen(data)) await PushDraw.nudge(_notifier, nudge);
       return;
     }
-    final conversationId = PushDraw.conversationOf(data);
-    if (conversationId != null) {
-      if (Get.currentRoute == AppRoutes.chatConversation &&
-          (Get.arguments as Map?)?['conversationId'] == conversationId) {
-        return;
-      }
-      await PushDraw.chat(_notifier, conversationId, data);
-      return;
-    }
-
     final notificationType = data['notification_type'];
     if (notificationType is String &&
         (notificationType.startsWith('plan_') || NotificationTypeKeys.invalidatesPlan.contains(notificationType))) {
@@ -323,7 +309,6 @@ class NotificationService extends GetxService {
 
     final androidPlugin = _localNotifications
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await androidPlugin?.createNotificationChannel(PushDraw.chatChannel);
     await androidPlugin?.createNotificationChannel(PushDraw.generalChannel);
     await androidPlugin?.createNotificationChannel(EnquiryNudgePush.channel);
     await androidPlugin?.createNotificationChannel(TaxiRingNotification.ringChannel);
@@ -355,7 +340,7 @@ class NotificationService extends GetxService {
         if (decoded != null) {
           _dispatchNotificationRoute(_ringTapData(decoded, actionId));
         } else {
-          _navigateToChatConversation(payload);
+          _openChatsList();
         }
       });
     }
@@ -381,7 +366,7 @@ class NotificationService extends GetxService {
       if (!PushGate.tapAllowed(decoded, StorageService.getToken())) return;
       _dispatchNotificationRoute(_ringTapData(decoded, response.actionId));
     } else {
-      _navigateToChatConversation(payload);
+      _openChatsList();
     }
   }
 
@@ -398,13 +383,9 @@ class NotificationService extends GetxService {
     AppRoutes.myFiledReports,
     AppRoutes.notifications,
     AppRoutes.roleChange,
-    // Chat moved off the tab bar onto pushed routes — both need to be here so a second
-    // notification arriving while the user is on Chats List or mid-conversation pops back to
-    // main via the lightweight Get.until path below, not the full Get.offAllNamed teardown/
-    // rebuild in the else branch (which was only ever meant for "app was terminated/on
-    // login/splash" — main not in the stack at all).
+    // Chats is a pushed route: it must be here so a second notification arriving while the user is on it pops back to
+    // main via the lightweight Get.until path, not the full Get.offAllNamed rebuild meant for "main not in the stack".
     AppRoutes.chatsList,
-    AppRoutes.chatConversation,
     AppRoutes.myEnquiries,
     AppRoutes.myStays,
     AppRoutes.stayDetail,
@@ -580,7 +561,6 @@ class NotificationService extends GetxService {
 
   // Broadcast lands on the Home tab.
   void _routeForNotificationData(Map<String, dynamic> data) {
-    final isChatMessage = data['conversation_id'] != null;
     final notificationType = data['notification_type'];
     final reportListingId = data['listing_id'];
     final reportListingType = data['listing_type'];
@@ -602,9 +582,7 @@ class NotificationService extends GetxService {
       return;
     }
 
-    if (isChatMessage) {
-      _navigateToChatConversation(data['conversation_id'] as String);
-    } else if (isReportMessage) {
+    if (isReportMessage) {
       final tabKey = _reportTabKeys[reportListingType];
       if (tabKey == null || !TabConfigController.to.isActive(tabKey)) {
         Get.toNamed(AppRoutes.notifications);
@@ -639,11 +617,12 @@ class NotificationService extends GetxService {
     var route = live.route;
     var args = live.args;
     final enquiryId = args?['enquiryId']?.toString();
-    if (route == AppRoutes.chatConversation && enquiryId != null && enquiryId.isNotEmpty) {
+    if (pushRoute == AppRoutes.chatConversation && enquiryId != null && enquiryId.isNotEmpty) {
       if (!ShellState.isOwner) {
-        if (!Get.isRegistered<AuthController>() || Get.find<AuthController>().canOpenRoute(AppRoutes.myEnquiries)) {
-          route = AppRoutes.myEnquiries;
-          args = {'enquiryId': enquiryId};
+        final allowed = !Get.isRegistered<AuthController>() || Get.find<AuthController>().canOpenRoute(AppRoutes.myEnquiries);
+        if (!allowed) {
+          route = AppRoutes.chatsList;
+          args = null;
         }
       } else if (Get.isRegistered<AuthController>() && Get.find<AuthController>().canListStays.value) {
         Get.find<AuthController>().openTab(AppTabs.centre, intent: {'enquiryId': enquiryId});
@@ -656,15 +635,6 @@ class NotificationService extends GetxService {
         Get.find<AuthController>().openTab(tab, intent: {...?args, 'route': route});
         return;
       }
-    }
-    if (route == AppRoutes.chatConversation && args?['listingType'] == null) {
-      final conversationId = args?['conversationId']?.toString();
-      if (conversationId == null || conversationId.isEmpty) {
-        Get.toNamed(AppRoutes.chatsList);
-      } else {
-        _openChatConversation(conversationId);
-      }
-      return;
     }
     // My Trips and My Events share one route name: preventDuplicates would swallow the other page.
     final otherOutingsPage = route == OutingRouteNames.myOutings && !_isOpenScreen(route, args);
@@ -685,13 +655,7 @@ class NotificationService extends GetxService {
     }
   }
 
-  bool _isOpenChat(String route, Map<String, dynamic>? args) {
-    if (OpenRoomTracker.isOpen(route, args)) return true;
-    if (route != AppRoutes.chatConversation || Get.currentRoute != route) return false;
-    final id = args?['conversationId']?.toString();
-    final current = Get.arguments;
-    return id != null && current is Map && current['conversationId']?.toString() == id;
-  }
+  bool _isOpenChat(String route, Map<String, dynamic>? args) => OpenRoomTracker.isOpen(route, args);
 
   bool _targetAlreadyOpen(Map<String, dynamic> pushData) {
     final data = liveRouteData(pushData);
@@ -721,102 +685,23 @@ class NotificationService extends GetxService {
     return true;
   }
 
-  void _navigateToChatConversation(String conversationId) {
+  // A tray line or inbox row from before the chat removal opens the Chats list.
+  void _openChatsList() {
     final currentRoute = Get.currentRoute;
     if (currentRoute == AppRoutes.main) {
-      _openChatConversation(conversationId);
+      Get.toNamed(AppRoutes.chatsList);
     } else if (_mainInStack(currentRoute)) {
       Get.until((route) => route.settings.name == AppRoutes.main);
-      _openChatConversation(conversationId);
+      Get.toNamed(AppRoutes.chatsList);
     } else {
       if (Get.find<AuthController>().postLoginRoute != AppRoutes.main) return;
       Get.offAllNamed(AppRoutes.main);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (Get.isRegistered<AuthController>()) _openChatConversation(conversationId);
+          if (Get.isRegistered<AuthController>()) Get.toNamed(AppRoutes.chatsList);
         });
       });
     }
-  }
-
-  // Chat pushes only carry `conversation_id` — ChatConversationScreen needs more
-  // (listingType, otherPartyId, title, isOwner, status) to render, which already lives
-  // in ChatController.conversations (populated by loadConversations(), same fields
-  // chats_list_screen.dart's _openConversation already maps into nav arguments). Push
-  // the Chats list immediately as a safe fallback view (Chat is a pushed screen, not a
-  // tab, since the Explore-tab rework), then open the specific conversation once its
-  // data is available.
-  Future<void> _openChatConversation(String conversationId) async {
-    Get.toNamed(AppRoutes.chatsList);
-
-    if (!Get.isRegistered<ChatController>()) return;
-    final chatCtrl = Get.find<ChatController>();
-
-    ConversationModel? find() =>
-        chatCtrl.conversations.firstWhereOrNull((c) => c.id == conversationId);
-
-    var conv = find();
-    if (conv == null) {
-      // MainScreen.initState() already kicks off its own loadConversations() before this
-      // ever runs (and ChatsListScreen's own call no-ops against the same in-flight guard) —
-      // calling loadConversations() again here would no-op instantly too. Wait out the
-      // existing load instead of firing a redundant one.
-      if (chatCtrl.conversationsLoading.value) {
-        final done = Completer<void>();
-        late final Worker worker;
-        worker = ever<bool>(chatCtrl.conversationsLoading, (loading) {
-          if (!loading && !done.isCompleted) done.complete();
-        });
-        await done.future.timeout(const Duration(seconds: 10), onTimeout: () {});
-        worker.dispose();
-      } else {
-        await chatCtrl.loadConversations();
-      }
-      conv = find();
-    }
-
-    if (conv == null) return; // not on page 1 / not found — stays on Chats list, not a dead end
-
-    // Stacked-notification cleanup lives in ChatConversationScreen.initState() instead of
-    // here — that runs regardless of HOW the screen was reached (this notification-tap path,
-    // or a plain manual tap from chats_list_screen.dart's own conversation list), so it's the
-    // one place that reliably fires every time the conversation is actually opened.
-
-    // Already looking at this exact conversation.
-    if (Get.currentRoute == AppRoutes.chatConversation &&
-        (Get.arguments as Map?)?['conversationId'] == conv.id) {
-      return;
-    }
-    // A DIFFERENT conversation screen is already open — GetX's default preventDuplicates
-    // compares by route name only (every conversation uses the same route name), so pushing
-    // on top of it would otherwise be silently dropped. Replace it instead of stacking an
-    // unbounded number of chat screens from repeated notification taps.
-    if (Get.currentRoute == AppRoutes.chatConversation) {
-      Get.back();
-    }
-
-    Get.toNamed(AppRoutes.chatConversation, arguments: {
-      'conversationId': conv.id,
-      'listingType': conv.listingType,
-      'listingId': conv.listingId,
-      'stayTypeId': conv.stayTypeId,
-      'otherPartyId': conv.otherPartyId,
-      'otherPartyName': conv.otherPartyName,
-      'listingTitle': conv.listingTitle,
-      'area': conv.area,
-      'isOwner': conv.isOwner,
-      'status': conv.status,
-      'isBlockedByMe': conv.isBlockedByMe,
-    });
-  }
-
-  /// Clears a conversation's stacked-notification state (recent lines cache + the tray
-  /// notification itself, if still showing). Call this whenever the conversation screen is
-  /// actually opened — regardless of navigation source — so a message the user has already
-  /// read in-app never resurfaces stacked under a future notification for the same thread.
-  void dismissChatNotification(String conversationId) {
-    StorageService.clearChatStackedLines(conversationId);
-    unawaited(_localNotifications.cancel(id: conversationId.hashCode));
   }
 
   /// Cancels every currently-shown local notification (all are chat notifications — this is

@@ -18,6 +18,9 @@ import 'sync/chat_sync_bus.dart';
 
 enum RoomsLoad { idle, loading, ready, failed, offline }
 
+// The static parts of a row a local event can change; `all` is a whole-row refetch.
+enum RoomField { status, lock, all }
+
 /// Removes the tray notifications of a room once it is read on another device.
 abstract class TrayCleaner {
   void cancelRoom(String roomId);
@@ -46,6 +49,8 @@ class RoomsList {
   final removed = <String, int>{};
   // Rooms whose row was changed by an event other than a message (lock, status, refetch), with the events value: the snapshot of an older load must not undo it.
   final touched = <String, int>{};
+  // Which static fields of a touched room changed locally, with the events value of that change.
+  final touchedFields = <String, Map<RoomField, int>>{};
 
   void syncRevalidating() => revalidating.value = fromCache && plainLoads > 0;
 
@@ -196,6 +201,7 @@ class RoomsController extends GetxController {
     list.events = 0;
     list.removed.clear();
     list.touched.clear();
+    list.touchedFields.clear();
     list.nextCursor = null;
     list.state.value = RoomsLoad.idle;
     list.loadingMore.value = false;
@@ -369,6 +375,10 @@ class RoomsController extends GetxController {
     final events = list.events;
     list.removed.removeWhere((_, at) => at <= events);
     list.touched.removeWhere((_, at) => at <= events);
+    list.touchedFields.removeWhere((_, f) {
+      f.removeWhere((_, at) => at <= events);
+      return f.isEmpty;
+    });
     final uid = _myId();
     list.loadingMore.value = false;
     list.startedAt = DateTime.now();
@@ -404,7 +414,10 @@ class RoomsController extends GetxController {
           if (!changed) _persist(list, value, uid);
         }
         if (!changed && unreadGen == _unreadGen) _setUnread(value.unread, bump: false);
-        if (changed) _scheduleLoad(list.bucket);
+        if (changed) {
+          _syncHeader(list);
+          _scheduleLoad(list.bucket);
+        }
       case BuddyOffline():
         if (list.items.isEmpty) list.state.value = RoomsLoad.offline;
         list.refreshFailed = !query.isNone || list.items.isNotEmpty;
@@ -415,32 +428,41 @@ class RoomsController extends GetxController {
     _syncFailed();
   }
 
-  // Local rows newer than the snapshot (by lastSeq) win, rooms removed during the load stay removed.
+  // The snapshot brings every static field of a kept room, except those a local event changed after the load began; local counters win when newer.
   ({List<ChatRoomModel> rows, Set<String> kept}) _merge(RoomsList list, List<ChatRoomModel> server, int since) {
     final local = {for (final x in list.items) x.roomId: x};
     final kept = <String>{};
     final ahead = <ChatRoomModel>[];
     final rest = <ChatRoomModel>[];
-    final serverIds = <String>{};
     for (final s in server) {
       if ((list.removed[s.roomId] ?? 0) > since) continue;
-      serverIds.add(s.roomId);
       final l = local[s.roomId];
       if (l == null || l.lastSeq < s.lastSeq) {
         rest.add(s);
+        continue;
+      }
+      kept.add(s.roomId);
+      final fields = {
+        for (final e in (list.touchedFields[s.roomId] ?? const <RoomField, int>{}).entries)
+          if (e.value > since) e.key,
+      };
+      if (fields.contains(RoomField.all)) {
+        (l.lastSeq > s.lastSeq ? ahead : rest).add(l);
+      } else if (l.lastSeq > s.lastSeq) {
+        ahead.add(_overlay(s.copyWith(status: l.status, lastSeq: l.lastSeq, lastReadSeq: l.lastReadSeq, unread: l.unread, lastMessageAt: l.lastMessageAt, preview: l.preview, peerLastReadSeq: l.peerLastReadSeq), l, fields));
       } else {
-        kept.add(s.roomId);
-        if (l.lastSeq > s.lastSeq) {
-          ahead.add(l);
-        } else if ((list.touched[s.roomId] ?? 0) > since) {
-          rest.add(l);
-        } else {
-          rest.add(s.copyWith(unread: l.unread, lastReadSeq: max(l.lastReadSeq, s.lastReadSeq)));
-        }
+        rest.add(_overlay(s.copyWith(unread: l.unread, lastReadSeq: max(l.lastReadSeq, s.lastReadSeq)), l, fields));
       }
     }
-    ahead.sort((a, b) => list.items.indexOf(a).compareTo(list.items.indexOf(b)));
+    ahead.sort((a, b) => list.items.indexWhere((x) => x.roomId == a.roomId).compareTo(list.items.indexWhere((x) => x.roomId == b.roomId)));
     return (rows: [...ahead, ...rest], kept: kept);
+  }
+
+  static ChatRoomModel _overlay(ChatRoomModel base, ChatRoomModel l, Set<RoomField> fields) {
+    var r = base;
+    if (fields.contains(RoomField.status)) r = r.copyWith(status: l.status);
+    if (fields.contains(RoomField.lock)) r = r.withLockOf(l);
+    return r;
   }
 
   Future<void> loadMore(String bucket) => _more(listOf(bucket), ChatCriteria.none);
@@ -462,6 +484,7 @@ class RoomsController extends GetxController {
       list.nextCursor = value.nextCursor == cursor ? null : value.nextCursor;
       list.items.addAll(value.items.where((x) => !known.contains(x.roomId)));
       if (unreadGen == _unreadGen) _setUnread(value.unread, bump: false);
+      _syncHeader(list);
     } else {
       list.moreFailed.value = true;
     }
@@ -532,10 +555,17 @@ class RoomsController extends GetxController {
     }
   }
 
-  void _setRow(RoomsList list, int i, ChatRoomModel row, {bool touch = false}) {
+  void _setRow(RoomsList list, int i, ChatRoomModel row, {Set<RoomField>? touch}) {
     list.events++;
-    if (touch) list.touched[row.roomId] = list.events;
+    if (touch != null) {
+      list.touched[row.roomId] = list.events;
+      final f = list.touchedFields[row.roomId] ??= {};
+      for (final x in touch) {
+        f[x] = list.events;
+      }
+    }
     list.items[i] = row;
+    _syncHeader(list);
   }
 
   void _promote(RoomsList list, int i, ChatRoomModel row) {
@@ -543,6 +573,7 @@ class RoomsController extends GetxController {
     list.items
       ..removeAt(i)
       ..insert(0, row);
+    _syncHeader(list);
   }
 
   // Also marks a room that is not in the list yet: a load already in flight must not bring it back.
@@ -550,7 +581,64 @@ class RoomsController extends GetxController {
     list.events++;
     list.removed[roomId] = list.events;
     _untrack(list, roomId);
-    list.items.removeWhere((x) => x.roomId == roomId);
+    final i = list.items.indexWhere((x) => x.roomId == roomId);
+    if (i < 0) return;
+    final gone = list.items.removeAt(i);
+    _syncHeader(list);
+    _nudge(list, -gone.unread);
+  }
+
+  static int _of(ChatUnread u, String bucket) => switch (bucket) {
+        RoomBucket.trips => u.trips,
+        RoomBucket.requests => u.requests,
+        _ => u.people,
+      };
+
+  static ChatUnread _with(ChatUnread u, String bucket, int v) {
+    final d = v - _of(u, bucket);
+    final total = u.total + d;
+    return ChatUnread(
+      people: bucket == RoomBucket.people ? v : u.people,
+      trips: bucket == RoomBucket.trips ? v : u.trips,
+      requests: bucket == RoomBucket.requests ? v : u.requests,
+      total: total < 0 ? 0 : total,
+    );
+  }
+
+  // The rows are the whole bucket only when nothing is left on the server and the list is not a stale cache paint.
+  bool _provable(RoomsList list) => !_closed && all.contains(list) && list.state.value == RoomsLoad.ready && !list.hasMore && !list.fromCache;
+
+  int _rowSum(RoomsList list) => list.items.fold(0, (a, r) => a + r.unread);
+
+  // A fully loaded bucket's badge is the sum of its rows.
+  void _syncHeader(RoomsList list) {
+    if (!_provable(list)) return;
+    final sum = _rowSum(list);
+    if (_of(unread.value, list.bucket) != sum) _setUnread(_with(unread.value, list.bucket, sum));
+  }
+
+  // A bucket the rows do not cover keeps the server value plus the local change.
+  void _nudge(RoomsList list, int d) {
+    if (d == 0 || !all.contains(list) || _provable(list)) return;
+    _nudgeBucket(list.bucket, d);
+  }
+
+  void _nudgeBucket(String bucket, int d) {
+    final v = _of(unread.value, bucket) + d;
+    _setUnread(_with(unread.value, bucket, v < 0 ? 0 : v));
+  }
+
+  // A server badge never overwrites the rows of a fully loaded bucket; any difference is settled by one reload.
+  void _onServerUnread(ChatUnread server) {
+    var u = server;
+    for (final l in all) {
+      if (!_provable(l)) continue;
+      final sum = _rowSum(l);
+      if (_of(u, l.bucket) == sum) continue;
+      u = _with(u, l.bucket, sum);
+      _scheduleLoad(l.bucket);
+    }
+    _setUnread(u);
   }
 
   Future<bool> deleteRoom(String roomId) async {
@@ -578,7 +666,7 @@ class RoomsController extends GetxController {
       case final DmMessageEvent m:
         _onMessage(m);
       case DmUnreadEvent(:final unread):
-        _setUnread(unread);
+        _onServerUnread(unread);
       case DmRoomChangedEvent(:final roomId, :final status, :final lock):
         _onRoomChanged(roomId, status, lock);
       case DmReadEvent():
@@ -622,8 +710,7 @@ class RoomsController extends GetxController {
       inAll = hit.found || inAll;
       allCounted = hit.counted || allCounted;
     }
-    // Trip unread is a stopgap +1 for a new seq only, counted once per message; the server's DmUnread overwrites it.
-    if (e.kind == RoomKind.trip && (inAll ? allCounted : foundCounted)) _bumpTripUnread();
+    if (!inAll && foundCounted) _nudgeBucket(bucket, 1);
     if (!inAll) _scheduleLoad(bucket);
   }
 
@@ -643,6 +730,7 @@ class RoomsController extends GetxController {
       if (!track.add(m.seq)) return (found: true, counted: false);
       if (track.takeEvicted()) _scheduleLoad(list.bucket);
       _setRow(list, i, r.copyWith(unread: r.unread + 1));
+      _nudge(list, 1);
       return (found: true, counted: true);
     }
     final counts = countable && m.seq > r.lastReadSeq;
@@ -655,6 +743,7 @@ class RoomsController extends GetxController {
       unread: counts ? r.unread + 1 : r.unread,
     );
     _promote(list, i, next);
+    if (counts) _nudge(list, 1);
     return (found: true, counted: counts);
   }
 
@@ -671,11 +760,6 @@ class RoomsController extends GetxController {
     }
   }
 
-  void _bumpTripUnread() {
-    final u = unread.value;
-    _setUnread(ChatUnread(people: u.people, trips: u.trips + 1, requests: u.requests, total: u.total + 1));
-  }
-
   static String _tripPreview(ChatMessageModel m) => m.isSystem || m.senderName == null ? m.text : '${m.senderName}: ${m.text}';
 
   void _onRoomChanged(String roomId, String status, String? lock) {
@@ -688,7 +772,7 @@ class RoomsController extends GetxController {
         _dropRow(list, roomId);
         moved = true;
       } else {
-        _setRow(list, i, lock == null ? r.copyWith(status: status) : r.copyWith(status: status, lock: lock, canSend: lock == RoomLock.none), touch: true);
+        _setRow(list, i, lock == null ? r.copyWith(status: status) : r.copyWith(status: status, lock: lock, canSend: lock == RoomLock.none), touch: lock == null ? const {RoomField.status} : const {RoomField.status, RoomField.lock});
       }
     }
     if (moved) unawaited(load(RoomBucket.people));
@@ -717,7 +801,9 @@ class RoomsController extends GetxController {
           _scheduleLoad(RoomBucket.people);
         } else {
           _untrack(list, roomId);
-          _setRow(list, i, value, touch: true);
+          final d = value.unread - list.items[i].unread;
+          _setRow(list, i, value, touch: const {RoomField.all});
+          _nudge(list, d);
         }
       }
       if (!present) _scheduleLoad(_bucketOf(value));

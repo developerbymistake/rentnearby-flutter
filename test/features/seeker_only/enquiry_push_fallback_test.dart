@@ -52,11 +52,19 @@ void main() {
     expect(Get.arguments, {'enquiryId': 'e1'});
   });
 
-  testWidgets('stay owner in the seeker shell: an enquiry chat push opens the chat, never the gated My Enquiries', (t) async {
+  test('an old chat route target is mapped: enquiry rows to My Enquiries, the rest to the Chats list', () {
+    final withEnquiry = AppRoutes.liveTarget(AppRoutes.chatConversation, {..._enquiryChat})!;
+    expect(withEnquiry.route, AppRoutes.myEnquiries);
+    expect(withEnquiry.args, {'enquiryId': 'e1'});
+    final plain = AppRoutes.liveTarget(AppRoutes.chatConversation, {'conversationId': 'c1'})!;
+    expect(plain.route, AppRoutes.chatsList);
+  });
+
+  testWidgets('stay owner in the seeker shell: an enquiry chat push opens the Chats list, never the gated My Enquiries', (t) async {
     auth.signIn(role: UserRoleKeys.stayOwner, stayStatus: 'Draft');
     expect(ShellState.isOwner, isFalse);
     expect(auth.canOpenRoute(AppRoutes.myEnquiries), isFalse);
-    expect(auth.canOpenRoute(AppRoutes.chatConversation), isTrue);
+    expect(auth.canOpenRoute(AppRoutes.chatsList), isTrue);
     await _pumpApp(t);
     _Svc().openActionRoute(AppRoutes.chatConversation, {..._enquiryChat});
     await t.pump(const Duration(milliseconds: 500));

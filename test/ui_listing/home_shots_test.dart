@@ -6,7 +6,6 @@ import 'package:bakhli/features/plan_limits/item_limit_gate.dart';
 import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/config/app_tabs.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/home_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
@@ -71,12 +70,6 @@ class _Notif extends NotificationController {
   void onInit() {}
 }
 
-class _Chat extends ChatController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
-
 class _Plan extends PlanController {
   @override
   // ignore: must_call_super
@@ -127,7 +120,6 @@ void _register({bool owner = false, bool long = false}) {
   Get.put<LocationController>(_Loc());
   Get.put<HomeController>(_Home());
   Get.put<NotificationController>(_Notif()).unreadCount.value = 2;
-  Get.put<ChatController>(_Chat()).unreadCount.value = 1;
   final plan = Get.put<PlanController>(_Plan());
   putExplore(home: fullHome());
   if (owner) {

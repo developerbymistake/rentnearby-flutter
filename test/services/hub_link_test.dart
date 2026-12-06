@@ -18,7 +18,7 @@ void main() {
     Get.put(BannerHubService(link: link));
     Get.put(NotificationHubService(link: link));
     final events = link.debugEvents.toSet();
-    expect(events, containsAll(ChatHubService.events));
+    expect(events, isNot(contains('MessageReceived')), reason: 'the old stay chat events are no longer listened to');
     expect(events, containsAll(['BannerActivated', 'BannerDeactivated']));
     expect(events, containsAll(['NotificationReceived', 'TaxiRequestChanged', SocialLive.hubEvent, SocialLive.planEvent]));
     expect(events.contains('BuddiesChanged'), isFalse, reason: 'BuddiesChanged is deleted (RR-9)');
@@ -29,7 +29,6 @@ void main() {
     Get.put(ChatHubService(link: link));
     Get.put(BannerHubService(link: link));
     Get.delete<ChatHubService>(force: true);
-    expect(link.debugEvents.toSet().intersection(ChatHubService.events.toSet()), isEmpty);
     expect(link.debugEvents, contains('BannerActivated'));
   });
 

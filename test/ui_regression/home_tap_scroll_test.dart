@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/home_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
@@ -40,12 +39,6 @@ class _Notif extends NotificationController {
   void onInit() {}
 }
 
-class _Chat extends ChatController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
-
 class _Plan extends PlanController {
   @override
   // ignore: must_call_super
@@ -66,7 +59,6 @@ void main() {
     Get.put<LocationController>(_Loc());
     Get.put<HomeController>(_Home());
     Get.put<NotificationController>(_Notif());
-    Get.put<ChatController>(_Chat());
     Get.put<PlanController>(_Plan());
     putExplore(home: fullHome());
   });

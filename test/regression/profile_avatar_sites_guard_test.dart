@@ -80,14 +80,4 @@ void main() {
     }
     expect(hits, isEmpty);
   });
-
-  test('chat list passes the photo to the card and to the conversation route; the screen reads it into the header', () {
-    final list = File('lib/screens/chats_list_screen.dart').readAsStringSync();
-    expect(list, contains("'otherPartyPhotoUrl': c.otherPartyPhotoUrl"));
-    expect(list, contains('photoUrl: c.otherPartyPhotoUrl'));
-    final conv = File('lib/screens/chat_conversation_screen.dart').readAsStringSync();
-    expect(conv, contains("text('otherPartyPhotoUrl')"));
-    expect(conv, contains('known?.otherPartyPhotoUrl'));
-    expect(conv, contains('photoUrl: _otherPartyPhotoUrl'));
-  });
 }

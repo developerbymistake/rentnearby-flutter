@@ -9,14 +9,11 @@ import '../config/app_routes.dart';
 import '../config/paging_strings.dart';
 import '../config/shell_kind.dart';
 import '../controllers/auth_controller.dart';
-import '../controllers/chat_controller.dart';
-import '../features/buddy/shared/widgets/buddy_avatar.dart';
 import '../features/social/c/chat/chat_criteria.dart';
 import '../features/social/c/chat/chat_local_filter.dart';
 import '../features/social/c/chat/chats_inbox_widgets.dart';
 import '../features/social/c/chat/chats_strings.dart';
 import '../features/social/c/chat/dm_room_screen.dart' show ChatConnectionStrip;
-import '../features/social/c/chat/chat_strings_outing.dart';
 import '../features/social/c/chat/models/chat_models.dart';
 import '../features/social/c/chat/rooms_controller.dart';
 import '../features/social/c/chat/social_room_rows.dart';
@@ -24,9 +21,7 @@ import '../features/social/c/social_bindings_c.dart';
 import '../features/social/c/widgets/icon_title_header.dart';
 import '../features/friends/screens/new_chat_screen.dart';
 import '../features/social/shared/social_strings.dart';
-import '../models/conversation_model.dart';
 import '../utils/input_formatters.dart';
-import '../utils/listing_kind_visuals.dart';
 import '../widgets/empty_section_line.dart';
 
 class ChatsListScreen extends StatefulWidget {
@@ -37,7 +32,6 @@ class ChatsListScreen extends StatefulWidget {
 
 class _ChatsListScreenState extends State<ChatsListScreen>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  final _ctrl = Get.find<ChatController>();
   final _searchCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   late final AnimationController _searchAnim =
@@ -68,7 +62,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _ctrl.dropCriteria();
     _rooms?.dropCriteria();
     _openLists();
     _bindStale();
@@ -80,22 +73,18 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   // The saved first pages paint at once; the network refreshes them behind the list.
   void _openLists() {
     final rooms = _rooms;
-    unawaited(_ctrl.hydrateConversations());
     unawaited(rooms?.hydrate());
-    _ctrl.loadConversationsIfStale();
     rooms?.reloadForOpen();
   }
 
   void _bindStale() {
     final rooms = _rooms;
-    void sync() => _stale.value = _ctrl.refreshFailed.value || (rooms?.refreshFailed.value ?? false);
-    _workers.add(ever<bool>(_ctrl.refreshFailed, (_) => sync()));
+    void sync() => _stale.value = rooms?.refreshFailed.value ?? false;
     if (rooms != null) _workers.add(ever<bool>(rooms.refreshFailed, (_) => sync()));
     sync();
   }
 
   void _retryStale() {
-    _ctrl.loadConversations(forceRefresh: true);
     _rooms?.reloadAll();
   }
 
@@ -104,8 +93,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         friends: _filter == ChatFilter.friends,
         q: _query.trim(),
       );
-
-  bool get _withConversations => _filter != ChatFilter.groups && _filter != ChatFilter.friends;
 
   bool get _withPeople => _filter != ChatFilter.groups;
 
@@ -124,7 +111,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   void _pushCriteria(ChatCriteria next) {
     final rooms = _rooms;
     final chipOnly = next.q.isEmpty;
-    _ctrl.setCriteria(_withConversations && (!chipOnly || _ctrl.hasMoreConversations.value) ? next : ChatCriteria.none);
     rooms?.setCriteria(next, {
       if (_withPeople && (!chipOnly || rooms.people.hasMore)) RoomBucket.people,
       if (_withTrips && (!chipOnly || rooms.trips.hasMore)) RoomBucket.trips,
@@ -134,7 +120,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   // A chip is on, rows were loaded after it was tapped and a source turned out to have more pages.
   bool _serverGap() {
     if (_applied.isNone || _applied.q.isNotEmpty) return false;
-    if (_withConversations && _ctrl.hasMoreConversations.value && _ctrl.criteria.isNone) return true;
     final rooms = _rooms;
     if (rooms == null) return false;
     return (_withPeople && rooms.people.hasMore && !rooms.asks(RoomBucket.people)) ||
@@ -158,9 +143,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     return rooms.listOf(bucket);
   }
 
-  bool get _convFromServer =>
-      _applied.q.isNotEmpty || (!_applied.isNone && !_ctrl.criteria.isNone && !_ctrl.foundLoading.value && !_ctrl.foundFailed.value);
-
   void _onQuery(String value) {
     setState(() => _query = value);
     _debounce?.cancel();
@@ -180,13 +162,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
 
   // The next 20 of every source the chip shows; a failed page waits for its retry tap.
   void _loadNext() {
-    if (_withConversations) {
-      if (_convFromServer) {
-        if (!_ctrl.foundMoreFailed.value) _ctrl.loadMoreFound();
-      } else if (!_ctrl.moreConversationsFailed.value) {
-        _ctrl.loadMoreConversations();
-      }
-    }
     final rooms = _rooms;
     if (rooms == null) return;
     for (final bucket in [if (_withPeople) RoomBucket.people, if (_withTrips) RoomBucket.trips]) {
@@ -199,7 +174,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _ctrl.loadConversationsIfStale();
       _rooms?.reloadForOpen();
     }
   }
@@ -211,34 +185,11 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     for (final w in _workers) {
       w.dispose();
     }
-    _ctrl.dropCriteria();
     _rooms?.dropCriteria();
     _searchCtrl.dispose();
     _scrollCtrl.dispose();
     _searchAnim.dispose();
     super.dispose();
-  }
-
-  Future<void> _refresh() => _ctrl.loadConversations(forceRefresh: true);
-
-  void _openConversation(ConversationModel c) {
-    Get.toNamed(
-      AppRoutes.chatConversation,
-      arguments: {
-        'conversationId': c.id,
-        'listingType': c.listingType,
-        'listingId': c.listingId,
-        'stayTypeId': c.stayTypeId,
-        'otherPartyId': c.otherPartyId,
-        'otherPartyName': c.otherPartyName,
-        'otherPartyPhotoUrl': c.otherPartyPhotoUrl,
-        'listingTitle': c.listingTitle,
-        'area': c.area,
-        'isOwner': c.isOwner,
-        'status': c.status,
-        'isBlockedByMe': c.isBlockedByMe,
-      },
-    );
   }
 
   static final ListingTone _tone = ListingTone.indigo;
@@ -354,7 +305,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   void _openNewChat() => Get.to<void>(() => const NewChatScreen(), routeName: NewChatScreen.routeName);
 
   bool _listReady(RoomsController rooms) =>
-      !_waiting(rooms.people.state.value) && !_waiting(rooms.trips.state.value) && !(_ctrl.conversationsLoading.value && _ctrl.visibleConversations.isEmpty);
+      !_waiting(rooms.people.state.value) && !_waiting(rooms.trips.state.value);
 
   Widget _fab(RoomsController rooms) => Obx(() {
         final ready = _listReady(rooms);
@@ -370,82 +321,70 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         final u = rooms.unread.value;
         return ChatFilterChips(
           selected: _filter,
-          unread: u.people + u.trips + _ctrl.unreadCount.value,
+          unread: u.people + u.trips,
           onTap: _onFilter,
         );
       });
 
-  Widget _body() => _inbox(_rooms);
+  Widget _body() {
+    final rooms = _rooms;
+    return rooms == null ? _buildEmpty(ChatsStrings.noChats, () async {}) : _inbox(rooms);
+  }
 
   static bool _waiting(RoomsLoad s) => s == RoomsLoad.loading || s == RoomsLoad.idle;
 
   static bool _down(RoomsLoad s) => s == RoomsLoad.failed || s == RoomsLoad.offline;
 
-  // One list for every shell: the seeker merges rooms and stay conversations, an owner (no rooms) has conversations only.
+  // Plan and people rooms. A shell without rooms has nothing to list (see _body).
   // A chip is answered from the loaded rows at once and the server answer replaces them; the list is never blanked.
-  Widget _inbox(RoomsController? rooms) => Obx(() {
+  Widget _inbox(RoomsController rooms) => Obx(() {
         final filter = _filter;
         final groupsOnly = filter == ChatFilter.groups;
         final searching = !_applied.isNone;
         final pending = _wanted != _applied;
-        final withConvs = _withConversations;
-        final convFound = _convFromServer;
-        final peopleList = rooms == null || !_withPeople ? null : _source(rooms, RoomBucket.people);
-        final tripList = rooms == null || !_withTrips ? null : _source(rooms, RoomBucket.trips);
+        final peopleList = !_withPeople ? null : _source(rooms, RoomBucket.people);
+        final tripList = !_withTrips ? null : _source(rooms, RoomBucket.trips);
         List<ChatRoomModel> rowsOf(RoomsList? l, String bucket) {
           if (l == null) return const [];
-          final plain = identical(l, rooms!.listOf(bucket));
+          final plain = identical(l, rooms.listOf(bucket));
           return plain && searching ? ChatLocalFilter.rooms(l.items, _applied) : l.items.toList();
         }
 
-        final convSource = !withConvs ? const <ConversationModel>[] : (convFound ? _ctrl.visibleFound : _ctrl.visibleConversations);
-        final convs = searching && !convFound ? ChatLocalFilter.conversations(convSource, _applied) : convSource;
         final people = rowsOf(peopleList, RoomBucket.people);
         final trips = rowsOf(tripList, RoomBucket.trips);
         final lists = [?peopleList, ?tripList];
 
-        final convLoading = withConvs && (convFound ? _ctrl.foundLoading.value : _ctrl.conversationsLoading.value);
-        final convMore = withConvs && (convFound ? _ctrl.foundHasMore.value : _ctrl.hasMoreConversations.value);
-        final convBusy = withConvs && (convFound ? _ctrl.foundLoadingMore.value : _ctrl.loadingMoreConversations.value);
-        final convFailed = convMore && (convFound ? _ctrl.foundMoreFailed.value : _ctrl.moreConversationsFailed.value);
-        final convDown = withConvs && (convFound ? _ctrl.foundFailed.value : _ctrl.conversationsFailed.value);
 
         final states = [for (final l in lists) l.state.value];
-        final hasMore = convMore || lists.any((l) => l.hasMore);
+        final hasMore = lists.any((l) => l.hasMore);
         final failedPages = [for (final l in lists) if (l.hasMore && l.moreFailed.value) l];
         // A filtered source whose first page failed while others answered is a failed page too.
         final downLists = [for (final l in lists) if (searching && _down(l.state.value)) l];
-        final convMissing = searching && convDown;
-        final moreFailed = convFailed || failedPages.isNotEmpty || convMissing || downLists.isNotEmpty;
-        final loadingMore = convBusy || [for (final l in lists) l.loadingMore.value].contains(true);
-        bool isPlain(RoomsList l) => identical(l, rooms!.listOf(l.bucket));
+        final moreFailed = failedPages.isNotEmpty || downLists.isNotEmpty;
+        final loadingMore = [for (final l in lists) l.loadingMore.value].contains(true);
+        bool isPlain(RoomsList l) => identical(l, rooms.listOf(l.bucket));
         void retry() {
-          if (convFailed) convFound ? _ctrl.loadMoreFound() : _ctrl.loadMoreConversations();
-          if (convMissing) convFound ? _ctrl.loadFound() : _ctrl.loadConversations();
           for (final l in downLists) {
-            rooms!.load(l.bucket);
+            rooms.load(l.bucket);
           }
           for (final l in failedPages) {
-            isPlain(l) ? rooms!.loadMore(l.bucket) : rooms!.loadMoreFound(l.bucket);
+            isPlain(l) ? rooms.loadMore(l.bucket) : rooms.loadMoreFound(l.bucket);
           }
         }
 
-        Future<void> refresh() => Future.wait([
-              _refresh(),
-              if (rooms != null) ...[rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)],
-            ]);
+        Future<void> refresh() => Future.wait([rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)]);
 
         if (_serverGap()) _queueServerSync();
         // Unread only in Requests: say so, so a badge never meets a list with nothing unread.
-        final shownUnread = people.any((r) => r.unread > 0) || trips.any((r) => r.unread > 0) || convs.any((c) => c.unreadCount > 0);
-        final requestsUnread = rooms == null || shownUnread || _applied.q.isNotEmpty || !(filter == ChatFilter.all || filter == ChatFilter.unread) ? 0 : rooms.unread.value.requests;
+        final shownUnread = people.any((r) => r.unread > 0) || trips.any((r) => r.unread > 0);
+        final requestsUnread = shownUnread || _applied.q.isNotEmpty || !(filter == ChatFilter.all || filter == ChatFilter.unread) ? 0 : rooms.unread.value.requests;
         final banner = requestsUnread > 0 ? ChatUnreadBanner(label: ChatsStrings.unreadInRequests(requestsUnread), onTap: () => Get.toNamed(AppRoutes.chatRequests)) : null;
 
-        if (convs.isEmpty && people.isEmpty && trips.isEmpty) {
-          if (pending || states.any(_waiting) || convLoading || lists.any((l) => l.revalidating.value)) return _buildShimmer();
+        if (people.isEmpty && trips.isEmpty) {
+          if (pending || states.any(_waiting) || lists.any((l) => l.revalidating.value)) return _buildShimmer();
           // Never say "no chats" while a list that feeds this filter did not load.
           final down = states.where(_down).toList();
-          if (down.isNotEmpty || convDown) return _buildRoomsError(rooms, offline: down.isNotEmpty && down.first == RoomsLoad.offline);
+          if (down.isNotEmpty) return _buildRoomsError(rooms, offline: down.isNotEmpty && down.first == RoomsLoad.offline);
           // The server still holds more: never an empty line yet.
           if (hasMore) return moreFailed ? _buildMoreRow(retry) : _buildShimmer();
           if (_applied.q.isNotEmpty) return _buildNoMatches();
@@ -462,10 +401,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         final entries = <(DateTime, Widget)>[
           for (var i = 0; i < people.length; i++) (people[i].lastMessageAt ?? epoch, KeyedSubtree(key: ValueKey('room_${people[i].roomId}'), child: SocialPersonRoomRow(room: people[i], index: i))),
           for (var i = 0; i < trips.length; i++) (trips[i].lastMessageAt ?? epoch, KeyedSubtree(key: ValueKey('trip_${trips[i].roomId}'), child: SocialTripRoomRow(room: trips[i], index: i, showTag: !groupsOnly))),
-          for (final c in convs) (c.lastMessageAt, KeyedSubtree(key: ValueKey('conv_${c.id}'), child: _conversationCard(c))),
         ]..sort((a, b) => b.$1.compareTo(a.$1));
         final tail = loadingMore || moreFailed;
-        final fab = rooms == null ? 0.0 : DS.s(NewChatFab.height + 22);
+        final fab = DS.s(NewChatFab.height + 22);
         final head = banner == null ? 0 : 1;
         return RefreshIndicator(
           color: _tone.g2,
@@ -493,7 +431,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
             title: offline ? SocialStrings.offline : SocialStrings.failed,
             actionLabel: SocialStrings.retry,
             onAction: () {
-              _refresh();
               rooms?.reloadAll();
             },
           ),
@@ -536,32 +473,6 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           focusedBorder: InputBorder.none,
         ),
       ),
-    );
-  }
-
-  Widget _conversationCard(ConversationModel c) {
-    final statusLabel = c.isActive
-        ? null
-        : switch (c.status) {
-            'ListingInactive' => 'Listing inactive',
-            'ListingRemoved' => 'Listing removed',
-            'Blocked' => 'Blocked',
-            _ => 'Unavailable',
-          };
-    final kindLabel = ListingKindVisuals.labelOf(c.listingType);
-    final place = '${c.listingTitle}${c.area != null && c.area!.isNotEmpty ? ' · ${c.area}' : ''}';
-    final tone = ChatLook3D.toneFor(c.listingType);
-    return SocialChatCard(
-      leading: BuddyAvatar(initial: ChatLook3D.initialOf(c.otherPartyName), seed: c.otherPartyId, photoUrl: c.otherPartyPhotoUrl),
-      title: c.otherPartyName,
-      tag: statusLabel == null ? kindLabel : '$kindLabel · ${statusLabel.toUpperCase()}',
-      tagColor: tone.g2,
-      meta: place,
-      preview: c.lastMessagePreview ?? ChatStrings.sayHi,
-      at: c.lastMessageAt,
-      unread: c.unreadCount,
-      dimmed: !c.isActive,
-      onTap: () => _openConversation(c),
     );
   }
 

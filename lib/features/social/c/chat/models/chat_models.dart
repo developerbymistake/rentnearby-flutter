@@ -195,6 +195,28 @@ class ChatRoomModel {
         lockReason: lockReason ?? this.lockReason,
       );
 
+  ChatRoomModel withLockOf(ChatRoomModel o) => ChatRoomModel(
+        roomId: roomId,
+        kind: kind,
+        status: status,
+        iStarted: iStarted,
+        peer: peer,
+        trip: trip,
+        subtitle: subtitle,
+        peerIsFriend: peerIsFriend,
+        muted: muted,
+        lastSeq: lastSeq,
+        lastReadSeq: lastReadSeq,
+        peerLastReadSeq: peerLastReadSeq,
+        unread: unread,
+        lastMessageAt: lastMessageAt,
+        preview: preview,
+        canSend: o.canSend,
+        lock: o.lock,
+        freeText: freeText,
+        lockReason: o.lockReason,
+      );
+
   factory ChatRoomModel.fromJson(Map<String, dynamic> j) {
     final peer = BuddyJson.mapOrNull(j['peer']);
     final trip = BuddyJson.mapOrNull(j['trip']);

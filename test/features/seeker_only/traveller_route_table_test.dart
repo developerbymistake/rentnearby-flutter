@@ -86,7 +86,6 @@ void main() {
     for (final who in [_Who.seeker, _Who.stay, _Who.taxi]) {
       as(who);
       for (final r in [
-        AppRoutes.chatConversation,
         AppRoutes.chatsList,
         AppRoutes.notifications,
         AppRoutes.stayDetail,

@@ -65,6 +65,7 @@ class DmRoomScreen extends StatefulWidget {
 }
 
 class _DmRoomScreenState extends State<DmRoomScreen> {
+  static const double _newPillFont = 13;
   static int _seq = 0;
   late final String _tag = 'dm_room_${_seq++}';
   late final RoomController _c;
@@ -414,7 +415,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
                     label: ChatStrings.newMessages,
                     expand: false,
                     height: 36,
-                    fontSize: 13,
+                    fontSize: _newPillFont,
                     onTap: () {
                       _newBelow.value = 0;
                       _toBottom();

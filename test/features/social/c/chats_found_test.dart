@@ -1,16 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/c/chat/chat_criteria.dart';
 import 'package:bakhli/features/social/c/chat/dm_hub_bridge.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/open_room_tracker.dart';
 import 'package:bakhli/features/social/c/chat/rooms_controller.dart';
-import 'package:bakhli/services/api_service.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
@@ -38,48 +33,6 @@ class _Api extends FakeChatApi {
     final i = int.parse(cursor ?? '0');
     return BuddyOk(RoomsPage(items: found[i], nextCursor: i + 1 < found.length ? '${i + 1}' : null));
   }
-}
-
-class _Chat extends ChatController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
-
-/// GET /chat/conversations of a filtered list: two pages of one row.
-class _Http implements HttpClientAdapter {
-  final List<Map<String, dynamic>> queries = [];
-  bool failing = false;
-  Completer<void>? gate;
-
-  @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
-    final query = Map.of(options.queryParameters);
-    queries.add(query);
-    final headers = {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    };
-    if (query['q'] == 'old') await gate?.future;
-    if (failing) return ResponseBody.fromString('{}', 500, headers: headers);
-    final id = query['q'] == null ? 'u${query['cursor'] ?? 0}' : '${query['q']}';
-    final next = query['q'] == null && query['cursor'] == null ? '1' : null;
-    return ResponseBody.fromString(
-      jsonEncode({
-        'data': {
-          'items': [
-            {'id': id, 'listingType': 'Stay', 'listingId': 'l', 'listingTitle': 'Deodar', 'otherPartyId': 'o', 'otherPartyName': 'Meera', 'isOwner': true, 'status': 'Active', 'lastMessageAt': '2026-11-26T08:00:00Z', 'unreadCount': 1},
-          ],
-          'hasMore': next != null,
-          'nextCursor': next,
-        },
-      }),
-      200,
-      headers: headers,
-    );
-  }
-
-  @override
-  void close({bool force = false}) {}
 }
 
 Future<void> _drain() async {
@@ -152,45 +105,5 @@ void main() {
     await _drain();
     c.applyRead('a', 3);
     expect(c.foundPeople.items, isEmpty);
-  });
-
-  group('stay conversations', () {
-    late _Http http;
-    ChatController chat() {
-      Get.testMode = true;
-      ApiService.init();
-      http = _Http();
-      ApiService.dio.httpClientAdapter = http;
-      return Get.put<ChatController>(_Chat());
-    }
-
-    test('send the chip, follow the cursor and stop at the end; a failed page waits for a retry', () async {
-      final c = chat()..setCriteria(_unread);
-      await _drain();
-      expect(http.queries.single['unread'], isTrue);
-      expect(http.queries.single['chatsOnly'], isTrue);
-      expect(http.queries.single['limit'], 20);
-      http.failing = true;
-      await c.loadMoreFound();
-      expect(c.foundMoreFailed.value, isTrue);
-      http.failing = false;
-      await c.loadMoreFound();
-      await c.loadMoreFound();
-      expect(http.queries.map((q) => q['cursor']), [null, '1', '1']);
-      expect(c.found.map((x) => x.id), ['u0', 'u1']);
-      expect(c.foundHasMore.value, isFalse);
-      expect(c.conversations, isEmpty);
-    });
-
-    test('an answer from before the search changed is discarded', () async {
-      final c = chat();
-      http.gate = Completer<void>();
-      c.setCriteria(const ChatCriteria(q: 'old'));
-      c.setCriteria(const ChatCriteria(q: 'new'));
-      await _drain();
-      http.gate!.complete();
-      await _drain();
-      expect(c.found.map((x) => x.id), ['new']);
-    });
   });
 }

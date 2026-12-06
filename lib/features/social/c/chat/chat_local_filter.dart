@@ -1,4 +1,3 @@
-import '../../../../models/conversation_model.dart';
 import 'chat_criteria.dart';
 import 'models/chat_models.dart';
 
@@ -7,10 +6,5 @@ abstract final class ChatLocalFilter {
   static List<ChatRoomModel> rooms(Iterable<ChatRoomModel> rows, ChatCriteria c) => [
         for (final r in rows)
           if ((!c.unread || r.unread > 0) && (!c.friends || r.peerIsFriend)) r,
-      ];
-
-  static List<ConversationModel> conversations(Iterable<ConversationModel> rows, ChatCriteria c) => [
-        for (final r in rows)
-          if (!c.unread || r.unreadCount > 0) r,
       ];
 }

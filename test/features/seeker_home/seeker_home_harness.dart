@@ -1,7 +1,6 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/home_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
@@ -45,12 +44,6 @@ class HHome extends HomeController {
 }
 
 class HNotif extends NotificationController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
-
-class HChat extends ChatController {
   @override
   // ignore: must_call_super
   void onInit() {}
@@ -126,7 +119,6 @@ HHome registerHome({
   Get.put<LocationController>(HLoc());
   final home = Get.put<HomeController>(HHome()) as HHome;
   Get.put<NotificationController>(HNotif());
-  Get.put<ChatController>(HChat());
   Get.put<PlanController>(HPlan());
   TripCityCatalog.to.seedForTest(cities && !railsFailed && !railsLoading ? fixtureCities : const []);
   home.popularFailed.value = railsFailed;

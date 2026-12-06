@@ -1,13 +1,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/notification_controller.dart';
-import 'package:bakhli/models/conversation_model.dart';
 import 'package:bakhli/models/notification_model.dart';
 import 'package:bakhli/repositories/notification_repository.dart';
-import 'package:bakhli/screens/chats_list_screen.dart';
 import 'package:bakhli/screens/notifications_screen.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
@@ -40,19 +37,6 @@ class _Loc extends LocationController {
   @override
   // ignore: must_call_super
   void onInit() {}
-}
-
-class _FakeChat extends ChatController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-  @override
-  Future<void> loadConversations({bool forceRefresh = false}) async {
-    conversations.value = [
-      for (var i = 0; i < 4; i++)
-        ConversationModel(id: '$i', listingType: i.isEven ? 'Stay' : 'Taxi', listingId: 'l$i', listingTitle: 'Hillview Homestay $i', otherPartyId: 'o', otherPartyName: 'Ramesh Kumar $i', isOwner: i == 1, status: 'Active', lastMessageAt: DateTime.now(), lastMessagePreview: 'Is the room available this weekend?', unreadCount: i),
-    ];
-  }
 }
 
 class _NRepo extends NotificationRepository {
@@ -120,13 +104,6 @@ void main() {
         'createdAt': DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
         'distanceKm': km, 'labelKey': label, 'cityName': city, 'stateName': 'Uttarakhand',
       };
-  testWidgets('shot chats_list', (t) async {
-    Get.put<ChatController>(_FakeChat());
-    setGoldenView(t, const Size(360, 760));
-    await t.pumpWidget(_host(const ChatsListScreen(), 1.3));
-    await settleGolden(t);
-    await _shot(t, 'chats_list');
-  });
   testWidgets('shot notifications', (t) async {
     final kit = RequestsKit();
     kit.t.when('GET', OutingPaths.notices, (_) => envelope({'items': const [], 'nextCursor': null}));

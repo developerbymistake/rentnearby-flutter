@@ -9,7 +9,6 @@ import '../screens/profile_photo_screen.dart';
 import '../screens/app_intro_screen.dart';
 import '../screens/phone_verify_screen.dart';
 import '../screens/main_screen.dart';
-import '../screens/chat_conversation_screen.dart';
 import '../screens/chats_list_screen.dart';
 import '../screens/listing_reports_screen.dart';
 import '../screens/report_detail_screen.dart';
@@ -51,6 +50,7 @@ class AppRoutes {
   // keep /otp as alias for phone-verify (backward compat for any deep links)
   static const String otp = '/otp';
   static const String main = '/main';
+  // No page: only a push or inbox row from before the removal still names it.
   static const String chatConversation = '/chat-conversation';
   static const String chatsList = '/chats-list';
   static const String listingReports = '/listing-reports';
@@ -266,6 +266,11 @@ class AppRoutes {
 
   static ({String route, Map<String, dynamic>? args})? liveTarget(String? route, [Map<String, dynamic>? args]) {
     if (route == null) return null;
+    if (route == chatConversation) {
+      final enquiryId = args?['enquiryId']?.toString();
+      if (enquiryId == null || enquiryId.isEmpty) return (route: chatsList, args: null);
+      return (route: myEnquiries, args: {'enquiryId': enquiryId});
+    }
     if ((route == '/trip-plan' || route == '/my-trips') && args?['open'] == 'myEnquiries') {
       return (
         route: myEnquiries,
@@ -367,12 +372,6 @@ class AppRoutes {
     GetPage(
       name: planHistory,
       page: () => const PlanHistoryScreen(),
-      customTransition: TemplateTransition(),
-      transitionDuration: templateTransitionDuration,
-    ),
-    GetPage(
-      name: chatConversation,
-      page: () => const ChatConversationScreen(),
       customTransition: TemplateTransition(),
       transitionDuration: templateTransitionDuration,
     ),

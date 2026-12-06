@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import '../config/app_routes.dart';
 import '../config/shell_kind.dart';
 import '../controllers/auth_controller.dart';
-import '../controllers/chat_controller.dart';
 import '../controllers/notification_controller.dart';
 import '../design/design.dart';
 import '../features/social/c/chat/rooms_controller.dart';
@@ -33,11 +32,10 @@ class TabHeaderIcons extends StatelessWidget {
 
   static int Function()? _read(RxInt? rx) => rx == null ? null : () => rx.value;
 
-  // One Obx reads both sources on every build; a controller that registers later still counts (missing = 0).
+  // A controller that registers later still counts (missing = 0).
   static int Function() _chatCount() => () {
         RoomsController.registration.value;
-        final listing = Get.isRegistered<ChatController>() ? Get.find<ChatController>().unreadCount.value : 0;
-        return listing + (RoomsController.maybe?.unread.value.total ?? 0);
+        return RoomsController.maybe?.unread.value.total ?? 0;
       };
 
   @override

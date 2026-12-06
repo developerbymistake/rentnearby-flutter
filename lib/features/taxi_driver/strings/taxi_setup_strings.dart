@@ -67,6 +67,8 @@ abstract final class TaxiSetupStrings {
   static const keptShort = 'Kept for checks only.';
   static const contactNote = 'Travellers contact you here.';
   static const gettingLocation = 'Getting your location...';
+  static const searchLocation = 'Search location';
+  static const clearSearch = 'Clear search';
   static const waitingGps = 'Waiting for your GPS location...';
   static const pinnedHint = 'Pinned — tap inside your district to adjust';
   static const pinHint = 'Tap inside your district to pin your taxi';

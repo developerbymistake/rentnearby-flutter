@@ -30,7 +30,6 @@ import '../controllers/tab_config_controller.dart';
 import '../controllers/plan_controller.dart';
 import '../features/owner_core/plan/plan_bindings.dart';
 import '../controllers/banner_controller.dart';
-import '../controllers/chat_controller.dart';
 import '../services/banner_hub_service.dart';
 import '../features/social/c/chat/sync/chat_sync_coordinator.dart';
 import '../features/social/c/chat/sync/room_send_queues.dart';
@@ -62,7 +61,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   final _auth = Get.find<AuthController>();
   late final LocationController _locationCtrl;
   late final BannerController _bannerCtrl;
-  late final ChatController _chatCtrl;
   late final TabConfigController _tabConfigCtrl;
   Worker? _bannerDistrictWorker;
   Worker? _digestTopicWorker;
@@ -110,14 +108,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     SocialBindings.ensure(traveller: traveller);
     OwnerShellBindings.ensure(_shellKind);
     if (_auth.tabIndex.value == AppTabs.home) _auth.switchToTab(_auth.landingTab);
-    _chatCtrl = Get.put(ChatController());
     ChatSyncCoordinator.instance.start();
     RoomSendQueues.installDefault();
     Get.put(ChatHubService());
-    // Persistent for the whole session (like BannerHubService below) — not scoped to any one
-    // conversation screen. This is what makes ChatHub's own "always joins user_{id}" comment
-    // actually true: without this, nothing joins that group until a chat screen has been
-    // opened at least once, so the unread badge/new-message live updates were aspirational.
+    // Persistent for the whole session (like BannerHubService below), not scoped to any screen.
     ChatHubService.to.connect();
     Get.put(NotificationHubService());
     Get.put(ReportController());
@@ -125,7 +119,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Session-wide like Chat — delivers the generic NotificationReceived push that
     // updates the Home bell live, regardless of which tab is open.
     NotificationHubService.to.connect();
-    _chatCtrl.loadConversations();
     _bannerCtrl = Get.put(BannerController());
     Get.put(BannerHubService());
     if (_auth.taxisEnabled) DriverReadyController.to;
@@ -254,9 +247,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       BuddyLive.onResume();
       SocialMeController.maybe?.refreshQuiet();
       if (SocialMeController.maybe != null) SocialAreaSync.sync(_locationCtrl.selectedDistrict.value?.id);
-      // Chat badge's app-resume anchor — pushes may have been missed while backgrounded
-      // (the hub reconnect above isn't guaranteed to fire if the connection quietly died).
-      _chatCtrl.fetchUnreadCount();
       // Tour re-attempt anchor for app resume — Future.delayed timers inside
       // TourController's bounded retry (_searchForReadyStep) keep firing even
       // while the app is backgrounded (e.g. during a native location-permission

@@ -2,7 +2,6 @@ import 'package:bakhli/features/buddy/buddies/models/buddy_models.dart';
 import 'package:bakhli/features/buddy/shared/buddy_json.dart';
 import 'package:bakhli/features/buddy/shared/models/person_models.dart';
 import 'package:bakhli/features/buddy/sharing/models/sharing_models.dart';
-import 'package:bakhli/models/conversation_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _url = 'https://res.cloudinary.com/x/image/upload/c_thumb,g_face,w_160/u/1.jpg';
@@ -67,15 +66,5 @@ void main() {
     final back = TripSharingBlock.fromJson(s.toJson());
     expect(back.firstTravellers.map((t) => t.photoUrl), [_url, null]);
     expect(TripSharingBlock.ownerAlone(userId: 'u', ownerName: 'Me').firstTravellers.single.photoUrl, isNull);
-  });
-
-  group('ConversationModel.otherPartyPhotoUrl', () {
-    const base = {'id': 'c', 'listingType': 'Stay', 'listingId': 'l', 'otherPartyId': 'o', 'lastMessageAt': '2026-11-22T10:00:00Z'};
-    for (final e in _cases.entries) {
-      test(e.key, () {
-        final j = {...base, if (e.value.$1) 'otherPartyPhotoUrl': e.value.$2};
-        expect(ConversationModel.fromJson(j).otherPartyPhotoUrl, e.value.$3);
-      });
-    }
   });
 }

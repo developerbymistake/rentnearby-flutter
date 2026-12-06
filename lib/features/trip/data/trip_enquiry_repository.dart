@@ -131,15 +131,6 @@ class TripEnquiryRepository {
   Future<TripEnquiryModel> get(String enquiryId) async =>
       _one(await withRetry(() => ApiService.get('/trips/enquiries/$enquiryId')));
 
-  Future<TripEnquiryModel?> byConversation(String conversationId) async {
-    try {
-      return _one(await withRetry(() => ApiService.get('/trips/enquiries/by-conversation/$conversationId')));
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404) return null;
-      rethrow;
-    }
-  }
-
   Future<TripOwnerEnquiryPage> ownerList({required String status, int page = 1, int pageSize = 20, String? cursor, bool counts = true}) async =>
       TripOwnerEnquiryPage.fromJson(_data(await withRetry(() => ApiService.get('/trips/enquiries/owner', params: {
             'status': status,

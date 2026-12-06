@@ -1,14 +1,9 @@
-import 'package:bakhli/config/shell_kind.dart';
-import 'package:bakhli/config/user_roles.dart';
-import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/controllers/report_controller.dart';
 import 'package:bakhli/features/buddy/ledger/controllers/trip_balances_controller.dart';
 import 'package:bakhli/features/buddy/ledger/data/ledger_api.dart';
 import 'package:bakhli/features/buddy/ledger/models/ledger_models.dart';
 import 'package:bakhli/features/buddy/ledger/widgets/earlier_payments.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
-import 'package:bakhli/screens/chats_list_screen.dart';
 import 'package:bakhli/screens/my_filed_reports_screen.dart';
 import 'package:bakhli/utils/keyset_page.dart';
 import 'package:bakhli/utils/paged_list_controller.dart';
@@ -45,31 +40,6 @@ class _Reports extends ReportController {
   @override
   // ignore: must_call_super
   void onInit() {}
-}
-
-class _Auth extends AuthController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-}
-
-class _Chat extends ChatController {
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-
-  @override
-  Future<void> loadConversations({bool forceRefresh = false}) async {
-    hasMoreConversations.value = true;
-    moreConversationsFailed.value = true;
-  }
-
-  @override
-  Future<void> loadMoreConversations() async {
-    loadingMoreConversations.value = true;
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    loadingMoreConversations.value = false;
-  }
 }
 
 // The 3D art is decoded before a shot, whatever ran before.
@@ -136,21 +106,6 @@ void main() {
       }
       expect(c.earlier.value!.items, hasLength(3));
       await frameShot(t, 'rows_earlier_payments', s);
-    });
-
-    testWidgets('chats failed next page at $s', (t) async {
-      Get.testMode = true;
-      final auth = Get.put<AuthController>(_Auth());
-      auth.shellKind.value = ShellKind.stayOwner;
-      auth.roleKey.value = UserRoleKeys.stayOwner;
-      Get.put<ChatController>(_Chat());
-      await pumpPhone(t, const ChatsListScreen(), size: s.size, textScale: s.text);
-      for (var i = 0; i < 40; i++) {
-        await t.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.text("Couldn't load more. Tap to retry"), findsOneWidget);
-      await _art(t);
-      await frameShot(t, 'rows_chats_more', s);
     });
   }
 }

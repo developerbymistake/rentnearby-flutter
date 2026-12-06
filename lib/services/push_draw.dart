@@ -1,15 +1,9 @@
 import 'dart:convert';
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:get_storage/get_storage.dart';
 
-import '../design/design.dart';
 import '../features/buddy/buddy_live.dart';
 import 'enquiry_nudge_push.dart';
-import 'storage_service.dart';
 import 'taxi_ring_service.dart';
 
 abstract class PushNotifier implements TaxiRingNotifier {
@@ -40,19 +34,9 @@ abstract final class RoomTray {
 
 /// Everything the app draws itself apart from the ringing ring. Used by the foreground and the background isolate.
 abstract final class PushDraw {
-  static const String chatChannelId = 'chat_messages';
-  static const String chatChannelName = 'Chat messages';
   static const String generalChannelId = 'general_notifications';
   static const String generalChannelName = 'General notifications';
   static const String icon = '@mipmap/ic_launcher';
-  static const int _maxStackedLines = 8;
-
-  static const AndroidNotificationChannel chatChannel = AndroidNotificationChannel(
-    chatChannelId,
-    chatChannelName,
-    description: 'Notifications for new chat messages',
-    importance: Importance.high,
-  );
 
   static const AndroidNotificationChannel generalChannel = AndroidNotificationChannel(
     generalChannelId,
@@ -60,11 +44,6 @@ abstract final class PushDraw {
     description: 'Status updates and other alerts',
     importance: Importance.high,
   );
-
-  static String? conversationOf(Map<String, dynamic> data) => switch (data['conversation_id']) {
-        final String id when id.isNotEmpty => id,
-        _ => null,
-      };
 
   /// The background and killed-app path. The caller has already passed the gate.
   static Future<void> background(
@@ -85,13 +64,6 @@ abstract final class PushDraw {
     if (TaxiRingPush.isUnreadableRing(data)) return;
     final hostNudge = EnquiryNudgePush.tryParse(data);
     if (hostNudge != null) return nudge(notifier, hostNudge);
-    final conversationId = conversationOf(data);
-    if (conversationId != null) {
-      try {
-        await GetStorage.init();
-      } catch (_) {}
-      return chat(notifier, conversationId, data);
-    }
     await generic(notifier, data);
   }
 
@@ -167,80 +139,5 @@ abstract final class PushDraw {
         payload,
       );
     }
-  }
-
-  // Stacks the lines of one conversation into one notification; the payload stays the bare conversation id.
-  static Future<void> chat(PushNotifier notifier, String conversationId, Map<String, dynamic> data) async {
-    final title = data['title']?.toString() ?? 'New message';
-    final body = data['body']?.toString() ?? '';
-    final messageId = data['message_id']?.toString() ?? '';
-
-    var stored = <Map<String, dynamic>>[];
-    try {
-      stored = StorageService.getChatStackedLines(conversationId);
-    } catch (_) {}
-    if (messageId.isNotEmpty && stored.any((m) => m['id'] == messageId)) return;
-    stored.add({'text': body, 'timestamp': DateTime.now().millisecondsSinceEpoch, if (messageId.isNotEmpty) 'id': messageId});
-    final stacked = stored.length > _maxStackedLines ? stored.sublist(stored.length - _maxStackedLines) : stored;
-    try {
-      await StorageService.saveChatStackedLines(conversationId, stacked);
-    } catch (_) {}
-
-    Uint8List? avatar;
-    try {
-      avatar = await _initialAvatar(title);
-    } catch (_) {}
-    final sender = Person(key: conversationId, name: title, icon: avatar == null ? null : ByteArrayAndroidIcon(avatar));
-    final messages = [
-      for (final m in stacked)
-        Message(m['text'] as String, DateTime.fromMillisecondsSinceEpoch(m['timestamp'] as int), sender),
-    ];
-
-    await notifier.show(
-      conversationId.hashCode,
-      title,
-      body,
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          chatChannelId,
-          chatChannelName,
-          importance: Importance.high,
-          priority: Priority.high,
-          styleInformation: MessagingStyleInformation(
-            const Person(name: 'You'),
-            groupConversation: false,
-            messages: messages,
-          ),
-          largeIcon: avatar == null ? null : ByteArrayAndroidBitmap(avatar),
-          autoCancel: true,
-        ),
-      ),
-      conversationId,
-    );
-  }
-
-  // The same fixed circle and white initial as the chat list.
-  static Future<Uint8List> _initialAvatar(String senderName) async {
-    const size = 128.0;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, size, size));
-    canvas.drawCircle(const Offset(size / 2, size / 2), size / 2, Paint()..color = DesignColors.primary);
-    final initial = senderName.trim().isNotEmpty ? senderName.trim()[0].toUpperCase() : '?';
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: initial,
-        style: const TextStyle(
-          fontFamily: FitnessAppTheme.fontName,
-          color: DesignColors.onPrimary,
-          fontSize: size * 0.45,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    textPainter.paint(canvas, Offset((size - textPainter.width) / 2, (size - textPainter.height) / 2));
-    final image = await recorder.endRecording().toImage(size.toInt(), size.toInt());
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData!.buffer.asUint8List();
   }
 }

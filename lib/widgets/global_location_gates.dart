@@ -58,7 +58,6 @@ class GlobalLocationGates extends StatelessWidget {
   static const Set<String> _tripChildRoutes = {
     AppRoutes.stayDetail,
     AppRoutes.taxiDetail,
-    AppRoutes.chatConversation,
   };
 
   static const Set<int> _locationExemptTabs = {AppTabs.trips, AppTabs.happening};

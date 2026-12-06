@@ -7,7 +7,6 @@ import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/report_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/models/home_feed_model.dart';
-import 'package:bakhli/models/question_template_model.dart';
 import 'package:bakhli/utils/listing_kind_visuals.dart';
 import 'package:bakhli/utils/notification_visuals.dart';
 import 'package:bakhli/widgets/role_option_card.dart';
@@ -21,17 +20,6 @@ const _removedRoutes = [
   '/add-listing',
   '/add-plot',
 ];
-
-QuestionTemplateModel _template({String listingType = 'Stay', String? stayTypeId}) => QuestionTemplateModel(
-      id: 't1',
-      key: 'is_available',
-      listingType: listingType,
-      stayTypeId: stayTypeId,
-      questionText: 'Is it available?',
-      answerOptions: const [],
-      sortOrder: 1,
-      isActive: true,
-    );
 
 void main() {
   group('G18 tab alignment', () {
@@ -86,7 +74,7 @@ void main() {
         AppRoutes.tripLeads,
         OutingRouteNames.myOutings,
         AppRoutes.plansBilling,
-        AppRoutes.chatConversation,
+        AppRoutes.chatsList,
         AppRoutes.taxiRequestRing,
         AppRoutes.taxiRequests,
         AppRoutes.taxiRequestDetail,
@@ -97,6 +85,11 @@ void main() {
         expect(AppRoutes.isRegistered(route), isTrue, reason: route);
       }
       expect(AppRoutes.listingReports, '/listing-reports');
+    });
+
+    test('the old stay chat conversation page is gone (the Chats list stays)', () {
+      expect(AppRoutes.isRegistered(AppRoutes.chatConversation), isFalse);
+      expect(AppRoutes.isRegistered(AppRoutes.chatsList), isTrue);
     });
 
     test('route tab keys stay on stays, jobs and taxi', () {
@@ -242,30 +235,6 @@ void main() {
       expect(feed.taxis, isNull);
       expect(feed.recentStays, isNull);
       expect(feed.isSectionTabOff('taxis'), isFalse);
-    });
-  });
-
-  group('G9 question templates', () {
-    test('Stay template without a type applies to every stay', () {
-      expect(_template().appliesTo('Stay'), isTrue);
-      expect(_template().appliesTo('Stay', targetStayTypeId: 'x'), isTrue);
-    });
-
-    test('Stay template with a type applies only to that type', () {
-      final t = _template(stayTypeId: 'type-1');
-      expect(t.appliesTo('Stay', targetStayTypeId: 'type-1'), isTrue);
-      expect(t.appliesTo('Stay', targetStayTypeId: 'type-2'), isFalse);
-      expect(t.appliesTo('Stay'), isFalse);
-    });
-
-    test('Stay template never applies to other kinds', () {
-      expect(_template().appliesTo('Room'), isFalse);
-      expect(_template().appliesTo('Plot'), isFalse);
-    });
-
-    test('listingType defaults to Stay when missing', () {
-      final t = QuestionTemplateModel.fromJson({'id': 't1', 'key': 'k'});
-      expect(t.listingType, 'Stay');
     });
   });
 

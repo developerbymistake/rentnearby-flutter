@@ -173,7 +173,6 @@ void main() {
 
   test('7. chat and enquiry routes stay registered', () {
     const kept = [
-      AppRoutes.chatConversation,
       AppRoutes.chatsList,
       AppRoutes.stayEnquiries,
       AppRoutes.tripReplies,

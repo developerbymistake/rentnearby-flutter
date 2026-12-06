@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/chat_controller.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/social/c/chat/chat_criteria.dart';
@@ -15,7 +14,6 @@ import 'package:bakhli/features/social/c/chat/sync/chat_list_cache.dart';
 import 'package:bakhli/features/social/c/widgets/icon_title_header.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
-import 'package:bakhli/models/conversation_model.dart';
 import 'package:bakhli/screens/chats_list_screen.dart';
 import 'package:bakhli/services/hub_link.dart';
 import 'package:bakhli/utils/quick_get.dart';
@@ -32,26 +30,6 @@ class _Auth extends AuthController {
   @override
   // ignore: must_call_super
   void onInit() {}
-}
-
-class _Chat extends ChatController {
-  _Chat(this.rows);
-
-  final List<ConversationModel> rows;
-  int loads = 0;
-
-  @override
-  // ignore: must_call_super
-  void onInit() {}
-
-  @override
-  Future<void> loadConversations({bool forceRefresh = false}) async {
-    loads++;
-    conversations.value = rows;
-  }
-
-  @override
-  Future<void> loadFound() async {}
 }
 
 class _GatedApi extends FakeChatApi {
@@ -94,12 +72,10 @@ void main() {
 
   ChatListCache cache0() => ChatListCache(box: MemoryOutingBox(), currentUser: () => 'u1');
 
-  void seeker({List<ConversationModel> convs = const []}) {
+  void seeker() {
     final auth = Get.put<AuthController>(_Auth());
     auth.shellKind.value = ShellKind.seeker;
     auth.roleKey.value = UserRoleKeys.seeker;
-    final chat = _Chat(convs)..cacheOverride = cache0();
-    Get.put<ChatController>(chat);
   }
 
   Future<void> settle(WidgetTester t) async {
@@ -152,9 +128,7 @@ void main() {
     final cache = ChatListCache(box: box, currentUser: () => uid);
     uid = 'u2';
     await cache.saveRooms(RoomBucket.people, [roomJson()], null, ChatUnread.zero, uid: 'u1');
-    await cache.saveConversations({'items': []}, uid: 'u1');
     expect(await cache.loadRooms(RoomBucket.people), isNull);
-    expect(await cache.loadConversations(), isNull);
     uid = 'u1';
     expect(await cache.loadRooms(RoomBucket.people), isNull);
   });
@@ -335,27 +309,5 @@ void main() {
       );
       expect(n, 1);
     });
-  });
-
-  test('conversations: the saved page paints before the network', () async {
-    Get.put<AuthController>(_Auth());
-    final chat = ChatController()..cacheOverride = cache0();
-    await chat.cacheOverride!.saveConversations({
-      'items': [
-        {
-          'id': 'c1',
-          'listingType': 'Stay',
-          'listingId': 'l1',
-          'listingTitle': 'Cottage',
-          'otherPartyId': 'o1',
-          'otherPartyName': 'Meera',
-          'lastMessageAt': '2026-11-26T08:00:00Z',
-          'unreadCount': 1,
-        }
-      ],
-      'nextCursor': null,
-    });
-    await chat.hydrateConversations();
-    expect(chat.conversations.single.id, 'c1');
   });
 }

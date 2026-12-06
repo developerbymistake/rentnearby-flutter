@@ -355,14 +355,4 @@ class TripEnquiryController extends GetxController {
       return null;
     }
   }
-
-  Future<TripEnquiryModel?> forConversation(String conversationId) async {
-    try {
-      final e = await _repo.byConversation(conversationId);
-      if (e != null) _applyToPlan([e]);
-      return e;
-    } catch (_) {
-      return null;
-    }
-  }
 }

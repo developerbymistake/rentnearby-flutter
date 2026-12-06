@@ -72,24 +72,6 @@ class ChatListCache {
     );
   }
 
-  Future<void> saveConversations(Map<String, dynamic> data, {String? uid}) async {
-    final u = _uid;
-    if (u == null || uid != null && uid != u) return;
-    await _box.init();
-    await _box.write('$u:convs', jsonEncode({'at': _clock().toUtc().toIso8601String(), 'data': data}));
-  }
-
-  Future<Map<String, dynamic>?> loadConversations() async {
-    final u = _uid;
-    if (u == null) return null;
-    await _box.init();
-    final j = _read('$u:convs');
-    final at = j == null ? null : DateTime.tryParse('${j['at']}');
-    final data = j?['data'];
-    if (at == null || data is! Map || _expired(at)) return null;
-    return Map<String, dynamic>.from(data);
-  }
-
   Future<void> wipeFor(String userId) async {
     await _box.init();
     for (final k in _box.keys().where((k) => k.startsWith('$userId:')).toList()) {

@@ -75,8 +75,6 @@ const _baselineBeforeTaxiRequest = <String, int>{
   'lib/screens/home_screen.dart': 5,
   'lib/screens/notifications_screen.dart': 1,
   'lib/screens/plan_history_screen.dart': 1,
-  'lib/widgets/chat_message_bubble.dart': 1,
-  'lib/widgets/chat_schedule_picker_sheet.dart': 1,
   'lib/widgets/detail_header.dart': 3,
   'lib/widgets/home_card_surface.dart': 1,
   'lib/widgets/listing_grid_card.dart': 2,

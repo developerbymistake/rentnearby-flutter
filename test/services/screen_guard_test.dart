@@ -30,7 +30,6 @@ const Map<String, Type> _protected = {
 
 const List<String> _open = [
   AppRoutes.main,
-  AppRoutes.chatConversation,
   AppRoutes.chatsList,
   OutingRouteNames.page,
   AppRoutes.tripExpenses,
@@ -171,7 +170,7 @@ void main() {
   testWidgets('19-d: a normal page over a protected one turns it off, back turns it on', (tester) async {
     await _app(tester);
     await _push(tester, AppRoutes.traveller);
-    await _push(tester, AppRoutes.chatConversation);
+    await _push(tester, AppRoutes.chatsList);
     expect(_flags, [true, false]);
     await _back(tester);
     expect(_flags, [true, false, true]);
