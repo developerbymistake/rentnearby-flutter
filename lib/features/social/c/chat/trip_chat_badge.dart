@@ -28,7 +28,7 @@ class _TripChatBadgeState extends State<TripChatBadge> {
   void initState() {
     super.initState();
     final rooms = RoomsController.maybe;
-    if (rooms != null && rooms.trips.state.value == RoomsLoad.idle) rooms.load(RoomBucket.trips);
+    rooms?.ensureFresh(RoomBucket.trips);
   }
 
   @override

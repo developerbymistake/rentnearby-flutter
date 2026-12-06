@@ -24,6 +24,13 @@ abstract final class RoomLock {
   static const String readOnly = 'readOnly';
 }
 
+/// Why a Left room is locked for me (ChatRoomDto.lockReason); null or unknown reads as left.
+abstract final class RoomLockReason {
+  static const String left = 'left';
+  static const String removed = 'removed';
+  static const String closed = 'closed';
+}
+
 abstract final class RoomBucket {
   static const String people = 'people';
   static const String trips = 'trips';
@@ -124,6 +131,7 @@ class ChatRoomModel {
     this.canSend = true,
     this.lock = RoomLock.none,
     this.freeText,
+    this.lockReason,
   });
 
   final String roomId;
@@ -144,6 +152,7 @@ class ChatRoomModel {
   final bool canSend;
   final String lock;
   final FreeDirectText? freeText;
+  final String? lockReason;
 
   bool get isTrip => kind == RoomKind.trip;
   bool get isRequest => status == RoomStatus.request;
@@ -154,6 +163,7 @@ class ChatRoomModel {
     RoomTrip? trip,
     String? status,
     String? lock,
+    String? lockReason,
     bool? canSend,
     int? lastSeq,
     int? lastReadSeq,
@@ -182,6 +192,7 @@ class ChatRoomModel {
         canSend: canSend ?? this.canSend,
         lock: lock ?? this.lock,
         freeText: freeText,
+        lockReason: lockReason ?? this.lockReason,
       );
 
   factory ChatRoomModel.fromJson(Map<String, dynamic> j) {
@@ -206,6 +217,7 @@ class ChatRoomModel {
       canSend: BuddyJson.boolean(j['canSend'], true),
       lock: BuddyJson.str(j['lock'], RoomLock.none),
       freeText: FreeDirectText.fromJson(BuddyJson.mapOrNull(j['freeText'])),
+      lockReason: BuddyJson.strOrNull(j['lockReason']),
     );
   }
 }
@@ -275,9 +287,10 @@ class ChatMessageModel {
 }
 
 class RoomsPage {
-  const RoomsPage({required this.items, this.nextCursor, this.unread = ChatUnread.zero});
+  const RoomsPage({required this.items, this.nextCursor, this.unread = ChatUnread.zero, this.raw});
 
   final List<ChatRoomModel> items;
+  final List<Map<String, dynamic>>? raw;
   final String? nextCursor;
   final ChatUnread unread;
 
@@ -285,6 +298,7 @@ class RoomsPage {
         items: BuddyJson.list(j['items'], ChatRoomModel.fromJson),
         nextCursor: BuddyJson.strOrNull(j['nextCursor']),
         unread: ChatUnread.fromJson(BuddyJson.mapOrNull(j['unread'])),
+        raw: j['items'] is List ? [for (final m in j['items'] as List) if (m is Map<String, dynamic>) m] : null,
       );
 }
 
@@ -326,15 +340,17 @@ class StartedChat {
 }
 
 class MessagesPage {
-  const MessagesPage({required this.items, this.lastSeq = 0, this.peerLastReadSeq});
+  const MessagesPage({required this.items, this.lastSeq = 0, this.peerLastReadSeq, this.serverNow});
 
   final List<ChatMessageModel> items;
   final int lastSeq;
   final int? peerLastReadSeq;
+  final DateTime? serverNow;
 
   factory MessagesPage.fromJson(Map<String, dynamic> j) => MessagesPage(
         items: BuddyJson.list(j['items'], ChatMessageModel.fromJson),
         lastSeq: BuddyJson.integer(j['lastSeq']),
         peerLastReadSeq: BuddyJson.intOrNull(j['peerLastReadSeq']),
+        serverNow: BuddyJson.time(j['serverNow']),
       );
 }

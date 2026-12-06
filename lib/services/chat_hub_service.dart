@@ -3,18 +3,24 @@ import 'package:signalr_netcore/signalr_client.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/chat_controller.dart';
 import '../features/social/c/chat/dm_hub_bridge.dart';
+import '../features/social/c/chat/sync/chat_telemetry.dart';
 import 'hub_link.dart';
 
 /// Chat facade over the one socket (`HubLink`); public API unchanged. Conversation membership moves by
 /// JoinConversation / LeaveConversation on the same connection and is re-joined after every reconnect.
 class ChatHubService extends GetxService {
-  ChatHubService({HubLink? link}) : _link = link ?? HubLink.instance;
+  ChatHubService({HubLink? link, this.joinRetryDelays = const [Duration(milliseconds: 300), Duration(milliseconds: 900)]})
+      : _link = link ?? HubLink.instance;
 
   static ChatHubService get to => Get.find();
 
   static const List<String> events = ['MessageReceived', 'MessageUpdated', 'UnreadCountChanged', 'MessagesRead', 'ConversationStatusChanged'];
 
   final HubLink _link;
+  final List<Duration> joinRetryDelays;
+
+  /// True when joining the open conversation failed after every retry; cleared by the next successful join.
+  final RxBool joinFailed = false.obs;
   String? _activeConversationId;
 
   HubConnection? get currentConnection => _link.currentConnection;
@@ -105,8 +111,22 @@ class ChatHubService extends GetxService {
   // A reconnect gets a new ConnectionId: every group is gone and is joined again here (hub call only, no REST).
   Future<void> _reconcileGroupMembership() async {
     final active = _activeConversationId;
-    if (active == null || !_link.isConnected) return;
-    await _link.invoke('JoinConversation', [active]);
+    if (active == null) return;
+    for (var i = 0; i <= joinRetryDelays.length; i++) {
+      if (_activeConversationId != active || !_link.isConnected) return;
+      try {
+        await _link.invokeOrThrow('JoinConversation', [active]);
+        joinFailed.value = false;
+        return;
+      } catch (e) {
+        if (i == joinRetryDelays.length) {
+          joinFailed.value = true;
+          ChatTelemetry.instance.error(ChatTelemetryNames.hubState, e);
+          return;
+        }
+        await Future<void>.delayed(joinRetryDelays[i]);
+      }
+    }
   }
 
   // After the random 0-10 s jitter: refetch what was missed while the socket was down.
@@ -138,6 +158,7 @@ class ChatHubService extends GetxService {
   Future<void> disconnect() async {
     DmHubBridge.detach();
     _activeConversationId = null;
+    joinFailed.value = false;
     await _link.disconnect();
   }
 }

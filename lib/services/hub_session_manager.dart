@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import '../controllers/auth_controller.dart';
 import '../features/social/c/chat/dm_hub_bridge.dart';
 import 'banner_hub_service.dart';
 import 'chat_hub_service.dart';
@@ -40,4 +41,10 @@ Future<void> _safeDisconnect(Future<void> Function() disconnect) async {
   try {
     await disconnect();
   } catch (_) {}
+}
+
+/// Two handshake 401s in a row: the session is gone, same exit as a REST 401.
+Future<void> expireHubSession() async {
+  if (!Get.isRegistered<AuthController>()) return;
+  await Get.find<AuthController>().forceLogout(reason: LogoutReason.sessionExpired);
 }

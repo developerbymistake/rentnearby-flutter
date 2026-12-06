@@ -33,12 +33,12 @@ class TabHeaderIcons extends StatelessWidget {
 
   static int Function()? _read(RxInt? rx) => rx == null ? null : () => rx.value;
 
-  static int Function()? _chatCount() {
-    final listing = _count<ChatController>((c) => c.unreadCount);
-    final rooms = RoomsController.maybe;
-    if (rooms == null) return _read(listing);
-    return () => (listing?.value ?? 0) + rooms.unread.value.total;
-  }
+  // One Obx reads both sources on every build; a controller that registers later still counts (missing = 0).
+  static int Function() _chatCount() => () {
+        RoomsController.registration.value;
+        final listing = Get.isRegistered<ChatController>() ? Get.find<ChatController>().unreadCount.value : 0;
+        return listing + (RoomsController.maybe?.unread.value.total ?? 0);
+      };
 
   @override
   Widget build(BuildContext context) {

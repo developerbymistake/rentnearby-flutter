@@ -17,6 +17,7 @@ import '../controllers/plan_controller.dart';
 import '../controllers/tab_config_controller.dart';
 import '../features/friends/screens/friends_screen.dart';
 import '../features/social/c/chat/open_room_tracker.dart';
+import '../features/social/c/chat/sync/chat_sync_coordinator.dart';
 import '../features/social/shared/social_live.dart';
 import '../features/owner_core/session/owner_push_sync.dart';
 import '../features/stay/stay_status_sync.dart';
@@ -111,6 +112,7 @@ class NotificationService extends GetxService {
   @override
   Future<void> onInit() async {
     super.onInit();
+    RoomTray.notifier = _notifier;
     _registrar.start();
     await _initFirebase();
   }
@@ -176,6 +178,7 @@ class NotificationService extends GetxService {
   Future<void> _onForegroundData(Map<String, dynamic> data) async {
     if (!await PushGate.check(data)) return;
     if (await _handleForegroundRing(data)) return;
+    _syncOnChatPush(data);
     final nudge = EnquiryNudgePush.tryParse(data);
     if (nudge != null) {
       final type = data['notification_type'];
@@ -223,6 +226,12 @@ class NotificationService extends GetxService {
       return;
     }
     await PushDraw.generic(_notifier, data);
+  }
+
+  void _syncOnChatPush(Map<String, dynamic> data) {
+    if (!ChatSyncCoordinator.chatPushTypes.contains(data['notification_type'])) return;
+    final args = NotificationModel.parseArguments(data['action_args_json']);
+    ChatSyncCoordinator.instance.onChatPush(args?['roomId']?.toString());
   }
 
   // True when the push was a ring or test ring and needs nothing else; a ring end goes on to the visible path.

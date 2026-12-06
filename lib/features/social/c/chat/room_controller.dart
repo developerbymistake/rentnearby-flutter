@@ -6,7 +6,6 @@ import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../controllers/auth_controller.dart';
-import '../../../buddy/shared/buddy_json.dart';
 import '../../../buddy/shared/buddy_result.dart';
 import '../../shared/social_error_types.dart';
 import '../../shared/social_me_controller.dart';
@@ -20,6 +19,15 @@ import 'dm_hub_bridge.dart';
 import 'models/chat_models.dart';
 import 'open_room_tracker.dart';
 import 'rooms_controller.dart';
+import 'sync/chat_sync_bus.dart';
+import 'sync/chat_telemetry.dart';
+import 'sync/gap_filler.dart';
+import 'sync/outbox_store.dart';
+import 'sync/room_send_queue.dart';
+import 'sync/room_send_queues.dart';
+import 'sync/room_cache_store.dart';
+import 'sync/seq_window.dart';
+import 'sync/server_clock.dart';
 
 enum RoomView { loading, ready, failed, offline, gone }
 
@@ -38,13 +46,29 @@ class RoomController extends GetxController {
     String Function()? newId,
     bool Function()? foreground,
     OutingRepository? outings,
+    ServerClock? serverClock,
+    RoomCacheStore? cache,
+    ChatSyncBus? bus,
+    ChatTelemetry? telemetry,
+    RoomSendQueues? queues,
+    Timer Function(Duration, void Function())? schedule,
+    Duration headCheckEvery = const Duration(seconds: 25),
+    Duration saveDebounce = const Duration(seconds: 2),
   })  : _api = api,
         _outings = outings ?? OutingRepository.instance,
         _transport = transport ?? DmHubBridge.instance,
         _myId = myId ?? _authId,
-        _now = now ?? _utcNow,
+        _deviceNow = now ?? _utcNow,
         _newId = newId ?? _uuid,
-        _foreground = foreground ?? _appResumed;
+        _foreground = foreground ?? _appResumed,
+        _serverClock = serverClock ?? ServerClock.instance,
+        _cache = cache ?? RoomCacheStore.instance,
+        _bus = bus ?? ChatSyncBus.instance,
+        _telemetry = telemetry,
+        _queuesArg = queues,
+        _schedule = schedule,
+        _headCheckEvery = headCheckEvery,
+        _saveDebounce = saveDebounce;
 
   static const int maxLength = 500;
   static const int counterFrom = 100;
@@ -58,7 +82,21 @@ class RoomController extends GetxController {
   final SocialChatApi _api;
   final DmTransport _transport;
   final String? Function() _myId;
-  final DateTime Function() _now;
+  final DateTime Function() _deviceNow;
+  final ServerClock _serverClock;
+  final RoomCacheStore _cache;
+  final ChatSyncBus _bus;
+  final ChatTelemetry? _telemetry;
+  final RoomSendQueues? _queuesArg;
+  RoomSendQueues? _ownQueues;
+  final Set<String> _boundRooms = {};
+  final Set<String> _guidelinesRetried = {};
+  final Set<Future<void>> _refusalWork = {};
+  String? _adopted;
+  bool _asking = false;
+  final Timer Function(Duration, void Function())? _schedule;
+  final Duration _headCheckEvery;
+  final Duration _saveDebounce;
   final String Function() _newId;
   final bool Function() _foreground;
   final OutingRepository _outings;
@@ -79,11 +117,27 @@ class RoomController extends GetxController {
   final repliedFree = false.obs;
   final hasOlder = false.obs;
   final loadingOlder = false.obs;
-  int lastSeq = 0;
+  final syncStalled = false.obs;
+  /// The room could not be reached, the screen shows the cached thread read-only until the network is back.
+  final offlineCached = false.obs;
+  SeqWindow _window = SeqWindow();
+  late final GapFiller _filler;
   int _readSent = 0;
   int _gen = 0;
-  bool _filling = false;
-  final List<ChatMessageModel> _pending = [];
+  bool _loaded = false;
+  bool _cacheTried = false;
+  Timer? _headTimer;
+  Timer? _saveTimer;
+  DateTime? _lastActivity;
+  bool _cacheDropped = false;
+  Future<void> _cacheDone = Future<void>.value();
+  final math.Random _jitter = math.Random();
+  StreamSubscription<ChatSyncEvent>? _busSub;
+
+  /// The contiguous watermark: every seq up to here is shown (or invisible to this person).
+  int get lastSeq => _window.contiguousSeq;
+
+  DateTime _now() => _deviceNow().add(_serverClock.offset);
   Timer? _expiry;
   Timer? _dayReset;
   StreamSubscription<DmEvent>? _sub;
@@ -198,10 +252,23 @@ class RoomController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _filler = GapFiller(
+      fetch: (after) => _api.messages(currentRoomId ?? '', afterSeq: after, limit: pageMax),
+      contiguous: () => _window.contiguousSeq,
+      hasHole: () => _window.hasHole,
+      apply: _applyFillPage,
+      isActive: () => !isClosed && currentRoomId != null,
+      foreground: _foreground,
+      onStalled: (v) => syncStalled.value = v,
+      schedule: _schedule,
+      telemetry: _telemetry,
+    );
     _sub = _transport.events.listen(onEvent);
-    _lifecycle = AppLifecycleListener(onResume: markRead);
+    _busSub = _bus.stream.listen(_onSyncSignal);
+    _armHeadTimer();
+    _lifecycle = AppLifecycleListener(onResume: _onResume, onPause: _flushCache);
     _topWorker = ever<String?>(OpenRoomTracker.top, (id) {
-      if (id != null && id == currentRoomId) markRead();
+      if (id != null && id == currentRoomId) markRead(force: true);
     });
     _roomWorker = ever<ChatRoomModel?>(room, _onRoomValue);
     _freeWorker = everAll([room, preflight], (_) => _scheduleDayReset());
@@ -217,10 +284,27 @@ class RoomController extends GetxController {
     open();
   }
 
+  /// Polls the head only when the room has been silent for a full interval; a live socket keeps it quiet. Jittered.
+  void _armHeadTimer() {
+    final wait = _headCheckEvery * (0.8 + _jitter.nextDouble() * 0.4);
+    _headTimer = Timer(wait, () {
+      final seen = _lastActivity;
+      final quiet = seen == null || _deviceNow().difference(seen) >= _headCheckEvery;
+      if (quiet && _loaded && _foreground() && currentRoomId != null) unawaited(fillGap());
+      if (!isClosed) _armHeadTimer();
+    });
+  }
+
+  void _touch() => _lastActivity = _deviceNow();
+
   @override
   void onClose() {
+    _flushCache();
     _gen++;
     _sub?.cancel();
+    _busSub?.cancel();
+    _headTimer?.cancel();
+    _filler.dispose();
     _expiry?.cancel();
     _dayReset?.cancel();
     _freeWorker?.dispose();
@@ -229,12 +313,15 @@ class RoomController extends GetxController {
     _topWorker?.dispose();
     _roomWorker?.dispose();
     guidelinesPrompt = null;
+    _unbindQueues();
     super.onClose();
   }
 
   void _onRoomValue(ChatRoomModel? r) {
     if (r == null) return;
     if (r.isTrip) ChatMute.remember(r.roomId, r.muted);
+    if (r.lock == RoomLock.left) _dropCache(r.roomId);
+    unawaited(_adoptPending(r.roomId));
     if (readOnlyShown) {
       unawaited(loadReadOnlyCause());
     } else {
@@ -280,16 +367,19 @@ class RoomController extends GetxController {
     return f;
   }
 
-  Future<void> open() async {
+  Future<void> open({bool quiet = false}) async {
     final gen = ++_gen;
-    view.value = RoomView.loading;
+    if (!quiet) view.value = RoomView.loading;
     cannotMessageNow.value = false;
+    _loaded = false;
     final id = roomId;
+    if (id != null) _cacheDone = _restoreCache(id, gen);
     final trip = tripId;
     final user = userId;
     if (id != null) {
       final r = await _roomOrGuidelines(() => _api.room(id), gen);
       if (r == null) return;
+      if (r is BuddyOffline) await _cacheDone;
       _onRoom(r, gen);
     } else if (trip != null) {
       final r = await _roomOrGuidelines(() => _api.tripRoom(trip), gen);
@@ -338,6 +428,7 @@ class RoomController extends GetxController {
   void _onRoom(BuddyResult<ChatRoomModel> r, int gen) {
     if (gen != _gen) return;
     if (r case BuddyOk(:final value)) {
+      offlineCached.value = false;
       room.value = value;
     } else {
       _fail(r);
@@ -346,9 +437,16 @@ class RoomController extends GetxController {
 
   void _fail(BuddyResult<Object?> r) {
     loadError = r;
+    if (r is BuddyOffline && messages.any((m) => !m.isLocal)) {
+      offlineCached.value = true;
+      view.value = RoomView.ready;
+      return;
+    }
+    final gone = r is BuddyRefused && r.statusCode == 404;
+    if (gone) _dropCache(currentRoomId ?? roomId);
     view.value = switch (r) {
       BuddyOffline() => RoomView.offline,
-      BuddyRefused(:final statusCode) when statusCode == 404 => RoomView.gone,
+      _ when gone => RoomView.gone,
       _ => RoomView.failed,
     };
   }
@@ -357,30 +455,113 @@ class RoomController extends GetxController {
     final id = currentRoomId;
     if (id == null) return;
     final gen = _gen;
+    _cacheDone = _restoreCache(id, gen);
     final r = await _api.messages(id);
     if (gen != _gen) return;
     switch (r) {
       case BuddyOk(:final value):
-        final locals = messages.where((m) => m.isLocal).toList();
+        _learnClock(value.serverNow);
+        offlineCached.value = false;
         final server = value.items.where((m) => m.seq > 0).toList()..sort((a, b) => a.seq.compareTo(b.seq));
-        messages.assignAll([...server, ...locals]);
         hasOlder.value = server.length >= pageSize;
-        lastSeq = _maxSeq(value.lastSeq);
+        if (server.length >= pageSize && _window.contiguousSeq > 0 && server.first.seq > _window.contiguousSeq + 1) _resetThread();
+        final top = server.isEmpty ? 0 : server.last.seq;
+        _release(_window.applyPage(server, upTo: math.max(value.lastSeq, top)));
+        _loaded = true;
+        _saveCache();
         _bumpPeerRead(value.peerLastReadSeq ?? room.value?.peerLastReadSeq ?? 0);
         view.value = RoomView.ready;
         _scheduleExpiry();
         markRead();
+        unawaited(fillGap());
       default:
-        if (messages.isEmpty) _fail(r);
+        if (!_loaded) _fail(r);
     }
   }
 
-  int _maxSeq(int floor) {
-    var top = floor;
-    for (final m in messages) {
-      if (m.seq > top) top = m.seq;
+  void _resetThread() {
+    messages.removeWhere((m) => !m.isLocal);
+    _window = SeqWindow();
+  }
+
+  Future<void> _restoreCache(String id, int gen) async {
+    if (_cacheTried) return;
+    _cacheTried = true;
+    try {
+      final s = await _cache.load(id);
+      if (s == null || gen != _gen || _loaded || _window.contiguousSeq > 0 || _window.hasHole || messages.any((m) => !m.isLocal)) return;
+      final now = _now();
+      final list = [for (final j in s.messages) ChatMessageModel.fromJson(j)]
+          .where((m) => m.seq > 0 && !(m.expiresAt?.isBefore(now) ?? false))
+          .toList()
+        ..sort((a, b) => a.seq.compareTo(b.seq));
+      if (list.isEmpty) return;
+      final top = list.last.seq;
+      _window = SeqWindow(contiguous: math.max(s.lastSeq, top));
+      messages.insertAll(0, list);
+      _scheduleExpiry();
+    } catch (_) {}
+  }
+
+  void _saveCache() {
+    if (_cacheDropped) return;
+    if (_saveDebounce <= Duration.zero) return _flushCache();
+    _saveTimer ??= Timer(_saveDebounce, _flushCache);
+  }
+
+  void _flushCache() {
+    final pending = _saveTimer != null;
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final id = currentRoomId;
+    if (_cacheDropped || id == null || !_loaded || (!pending && _saveDebounce > Duration.zero)) return;
+    final tail = messages.where((m) => !m.isLocal).toList();
+    final keep = tail.length > RoomCacheStore.maxMessages ? tail.sublist(tail.length - RoomCacheStore.maxMessages) : tail;
+    final seq = lastSeq;
+    unawaited(() async {
+      try {
+        await _cache.save(id, [for (final m in keep) _cacheJson(m)], seq);
+      } catch (_) {}
+    }());
+  }
+
+  /// The room is deleted, left or gone: its cached thread must not come back.
+  void _dropCache(String? id) {
+    _cacheDropped = true;
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    if (id == null) return;
+    unawaited(() async {
+      try {
+        await _cache.remove(id);
+      } catch (_) {}
+    }());
+  }
+
+  static Map<String, dynamic> _cacheJson(ChatMessageModel m) => {
+        'seq': m.seq,
+        'senderId': m.senderId,
+        'senderName': m.senderName,
+        'text': m.text,
+        'masked': m.masked,
+        'system': m.system,
+        'createdAt': m.createdAt?.toUtc().toIso8601String(),
+        'expiresAt': m.expiresAt?.toUtc().toIso8601String(),
+        'clientMessageId': m.clientMessageId,
+      };
+
+  /// Puts newly contiguous messages on screen: a matching own bubble is replaced, never doubled.
+  void _release(List<ChatMessageModel> list) {
+    if (list.isEmpty) return;
+    final pendingCids = {for (final x in messages) if (x.isLocal && x.clientMessageId != null) x.clientMessageId};
+    for (final m in list) {
+      final cid = m.clientMessageId;
+      if (cid != null && pendingCids.remove(cid)) messages.removeWhere((x) => x.isLocal && x.clientMessageId == cid);
+      _insertSorted(m);
     }
-    return top;
+    _scheduleExpiry();
+    markRead();
+    _saveCache();
   }
 
   void _bumpPeerRead(int seq) {
@@ -390,7 +571,13 @@ class RoomController extends GetxController {
   Future<bool> send(String raw) async {
     final text = raw.trim();
     if (text.isEmpty || text.length > maxLength || !canSend) return false;
-    if (needsGuidelines && guidelinesPrompt != null && !await askGuidelines()) return false;
+    if (needsGuidelines && guidelinesPrompt != null) {
+      if (_asking) return false;
+      _asking = true;
+      final ok = await askGuidelines();
+      _asking = false;
+      if (!ok) return false;
+    }
     if (!canSend) return false;
     final cid = _newId();
     messages.add(ChatMessageModel(seq: 0, senderId: _myId(), text: text, createdAt: _now(), clientMessageId: cid, sending: true));
@@ -408,19 +595,19 @@ class RoomController extends GetxController {
   }
 
   Future<void> _deliver(String cid, String text, {bool retried = false}) async {
-    final gen = _gen;
     final current = room.value;
-    final user = userId;
     if (current == null) {
+      final user = userId;
       if (user == null) return;
       final r = await _api.start(toUserId: user, clientMessageId: cid, text: text);
-      if (gen != _gen) return;
+      if (isClosed) return;
       switch (r) {
         case BuddyOk(:final value):
           room.value = value.room;
+          _loaded = true;
           _confirm(value.message);
         case BuddyRefused():
-          if (await _askAgain(r, retried) && gen == _gen) {
+          if (await _askAgain(r, retried) && !isClosed) {
             await _deliver(cid, text, retried: true);
             return;
           }
@@ -430,42 +617,97 @@ class RoomController extends GetxController {
       }
       return;
     }
-    final hub = await _transport.send(current.roomId, cid, text);
-    if (gen != _gen) return;
-    if (hub != null) {
-      if (BuddyJson.boolean(hub['ok'])) {
-        _sent(current, ChatMessageModel.fromJson(BuddyJson.map(hub['message'])));
-      } else {
-        final type = BuddyJson.strOrNull(hub['type']);
-        final data = BuddyJson.map(hub['data']);
-        final refused = BuddyRefused<Object?>(
-            type: type,
-            statusCode: _statusOf(type),
-            message: BuddyJson.strOrNull(hub['message']),
-            data: data,
-            shortThrottle: type == SocialErrorTypes.tooManyRequests && BuddyResult.statedWait(data) == null);
-        if (await _askAgain(refused, retried) && gen == _gen) {
-          await _deliver(cid, text, retried: true);
-          return;
-        }
-        _refused(cid, text, refused);
+    final q = _queueFor(current.roomId);
+    if (q.has(cid)) {
+      if (q.retryNow(cid)) _moveToEnd(cid);
+    } else {
+      await q.enqueue(cid, text);
+    }
+    await q.whenAttempted(cid);
+    while (_refusalWork.isNotEmpty) {
+      await Future.wait(_refusalWork.toList());
+    }
+  }
+
+  RoomSendQueue _queueFor(String id) {
+    final qs = _queuesArg ??
+        (RoomSendQueues.installed
+            ? RoomSendQueues.instance
+            : _ownQueues ??= RoomSendQueues(
+                outbox: OutboxStore.instance,
+                factory: (r) => RoomSendQueue(roomId: r, transport: _transport, api: _api, outbox: OutboxStore.instance, bus: _bus, telemetry: _telemetry),
+              ));
+    final q = qs.of(id);
+    q.onAcked = _onQueueAcked;
+    q.onFailed = _onQueueFailed;
+    q.onRefused = _onQueueRefused;
+    _boundRooms.add(id);
+    return q;
+  }
+
+  void _unbindQueues() {
+    final qs = _queuesArg ?? (RoomSendQueues.installed ? RoomSendQueues.instance : _ownQueues);
+    if (qs != null) {
+      for (final id in _boundRooms) {
+        if (!qs.has(id)) continue;
+        final q = qs.of(id);
+        if (q.onAcked == _onQueueAcked) q.onAcked = null;
+        if (q.onFailed == _onQueueFailed) q.onFailed = null;
+        if (q.onRefused == _onQueueRefused) q.onRefused = null;
+      }
+    }
+    _ownQueues?.dispose();
+  }
+
+  /// Rows left in the outbox by an earlier run or another screen come back as bubbles, then the queue sends them.
+  Future<void> _adoptPending(String id) async {
+    if (_adopted == id) return;
+    _adopted = id;
+    final q = _queueFor(id);
+    await q.resume();
+    if (isClosed) return;
+    for (final e in q.pendingFor(id)) {
+      if (messages.any((m) => m.clientMessageId == e.cid)) continue;
+      final failed = e.state == OutboxState.failed;
+      messages.add(ChatMessageModel(seq: 0, senderId: _myId(), text: e.text, createdAt: e.createdAt, clientMessageId: e.cid, sending: !failed, failed: failed));
+    }
+  }
+
+  void _onQueueAcked(String cid, ChatMessageModel m) {
+    if (isClosed) return;
+    final before = room.value;
+    if (before == null) {
+      _confirm(m);
+    } else {
+      _sent(before, m);
+    }
+  }
+
+  void _onQueueFailed(String cid, SendFailReason reason) {
+    if (!isClosed) _markFailed(cid);
+  }
+
+  void _onQueueRefused(String cid, BuddyRefused<Object?> r) {
+    if (isClosed) return;
+    late final Future<void> f;
+    f = _queueRefused(cid, r).whenComplete(() => _refusalWork.remove(f));
+    _refusalWork.add(f);
+  }
+
+  Future<void> _queueRefused(String cid, BuddyRefused<Object?> r) async {
+    final id = currentRoomId;
+    if (id == null) return;
+    final q = _queueFor(id);
+    final text = q.pending.where((e) => e.cid == cid).map((e) => e.text).firstOrNull ?? messages.where((m) => m.clientMessageId == cid).map((m) => m.text).firstOrNull ?? '';
+    if (await _askAgain(r, !_guidelinesRetried.add(cid))) {
+      if (!isClosed) {
+        if (q.retryNow(cid)) _moveToEnd(cid);
+        await q.whenAttempted(cid);
       }
       return;
     }
-    final r = await _api.send(current.roomId, clientMessageId: cid, text: text);
-    if (gen != _gen) return;
-    switch (r) {
-      case BuddyOk(:final value):
-        _sent(current, value);
-      case BuddyRefused():
-        if (await _askAgain(r, retried) && gen == _gen) {
-          await _deliver(cid, text, retried: true);
-          return;
-        }
-        _refused(cid, text, r);
-      default:
-        _markFailed(cid);
-    }
+    if (isClosed) return;
+    if (_refused(cid, text, r)) await q.discard(cid);
   }
 
   /// The server refused because the guidelines are not accepted yet: show the sheet and, once accepted,
@@ -475,14 +717,6 @@ class RoomController extends GetxController {
     SocialMeController.maybe?.applyGuidelinesAccepted(false);
     return askGuidelines();
   }
-
-  static int _statusOf(String? type) => switch (type) {
-        SocialErrorTypes.newChatLimit || SocialErrorTypes.tooManyRequests => 429,
-        SocialErrorTypes.roomNotFound || SocialErrorTypes.personNotFound => 404,
-        SocialErrorTypes.cannotMessage || SocialErrorTypes.seekerOnly || SocialErrorTypes.guidelinesNotAccepted => 403,
-        SocialErrorTypes.textTooLong => 400,
-        _ => 409,
-      };
 
   void _sent(ChatRoomModel before, ChatMessageModel m) {
     _confirm(m);
@@ -534,11 +768,15 @@ class RoomController extends GetxController {
   }
 
   void _confirm(ChatMessageModel m) {
-    final i = messages.indexWhere((x) => x.isLocal && x.clientMessageId != null && x.clientMessageId == m.clientMessageId);
-    if (i >= 0) messages.removeAt(i);
-    if (m.seq > 0 && !messages.any((x) => x.seq == m.seq)) _insertSorted(m);
-    if (m.seq > lastSeq) lastSeq = m.seq;
-    _readSent = lastSeq > _readSent ? lastSeq : _readSent;
+    if (m.seq <= 0) return;
+    if (_window.covers(m.seq)) {
+      final cid = m.clientMessageId;
+      if (cid != null) messages.removeWhere((x) => x.isLocal && x.clientMessageId == cid);
+    } else {
+      _release(_window.apply(m));
+      if (_window.hasHole && _loaded) unawaited(fillGap());
+    }
+    if (m.seq <= lastSeq && m.seq > _readSent) _readSent = m.seq;
     _scheduleExpiry();
   }
 
@@ -554,7 +792,8 @@ class RoomController extends GetxController {
     messages.insert(at, m);
   }
 
-  void _refused(String cid, String text, BuddyRefused<Object?> r) {
+  /// True when the message was bounced back to the composer (no bubble left).
+  bool _refused(String cid, String text, BuddyRefused<Object?> r) {
     final type = r.type;
     final bounce = type == SocialErrorTypes.awaitingReply ||
         type == SocialErrorTypes.newChatLimit ||
@@ -569,7 +808,7 @@ class RoomController extends GetxController {
     if (!bounce) {
       _markFailed(cid);
       refusal.value = r;
-      return;
+      return false;
     }
     messages.removeWhere((m) => m.isLocal && m.clientMessageId == cid);
     bounced.value = text;
@@ -597,9 +836,16 @@ class RoomController extends GetxController {
       view.value = RoomView.gone;
     }
     refusal.value = r;
+    return true;
   }
 
   static const Set<String> _readOnlyTypes = {OutingErrorTypes.outingReadOnly, OutingErrorTypes.outingHidden, OutingErrorTypes.tripCompleted};
+
+  void _moveToEnd(String cid) {
+    final i = messages.indexWhere((m) => m.isLocal && m.clientMessageId == cid);
+    if (i < 0 || i == messages.length - 1) return;
+    messages.add(messages.removeAt(i));
+  }
 
   void _markFailed(String cid) {
     final i = messages.indexWhere((m) => m.isLocal && m.clientMessageId == cid);
@@ -610,22 +856,70 @@ class RoomController extends GetxController {
     final id = currentRoomId;
     switch (e) {
       case final DmMessageEvent m when m.roomId == id:
+        _touch();
         unawaited(applyIncoming(m.message, roomStatus: m.roomStatus));
       case final DmReadEvent r when r.roomId == id && r.userId != _myId():
+        _touch();
         _bumpPeerRead(r.seq);
+      case final DmSelfReadEvent r when r.roomId == id:
+        if (r.seq > _readSent) _readSent = r.seq;
       case final DmRoomChangedEvent c when c.roomId == id:
-        room.value = room.value?.copyWith(status: c.status, lock: c.lock, canSend: c.lock == RoomLock.none);
+        _touch();
+        final lock = c.lock;
+        final current = room.value;
+        room.value = current?.copyWith(status: c.status, lock: lock, canSend: lock == null ? null : lock == RoomLock.none, lockReason: c.lockReason);
+        if (lock != RoomLock.none) unawaited(_refreshRoom());
+      case final DmRoomRefreshEvent r when r.roomId == id:
+        unawaited(_refreshRoom());
+        if (_loaded) unawaited(fillGap(freshStart: true));
       case final DmRoomSettingsEvent s when s.roomId == id:
         final current = room.value;
         final t = current?.trip;
         if (current != null && t != null) room.value = current.copyWith(trip: t.copyWith(onlyOwnerSends: s.onlyOwnerSends, ownerName: s.ownerName.isEmpty ? null : s.ownerName));
         unawaited(_refreshRoom());
+      case DmResyncEvent():
+        if (id != null && _loaded) unawaited(fillGap(freshStart: true));
       case DmReconnectedEvent():
-        if (id != null && view.value == RoomView.ready) unawaited(fillGap());
+        _syncOpenRoom();
         if (id != null && isTrip) unawaited(_refreshRoom());
       default:
         break;
     }
+  }
+
+  void _learnClock(DateTime? serverNow) {
+    if (serverNow == null) return;
+    _serverClock.update(serverNow);
+    _scheduleDayReset();
+  }
+
+  void _onResume() => _syncOpenRoom();
+
+  void _onSyncSignal(ChatSyncEvent e) {
+    final id = currentRoomId;
+    if (id == null && offlineCached.value && (e.reason == ChatSyncReason.resume || e.reason == ChatSyncReason.reconnect || e.reason == ChatSyncReason.connectivity)) {
+      unawaited(open(quiet: true));
+      return;
+    }
+    if (id == null || (e.roomId != null && e.roomId != id)) return;
+    switch (e.reason) {
+      case ChatSyncReason.resume || ChatSyncReason.reconnect:
+        _syncOpenRoom();
+      case ChatSyncReason.timer:
+        if (_loaded) unawaited(fillGap());
+      case ChatSyncReason.push || ChatSyncReason.resyncHint || ChatSyncReason.connectivity || ChatSyncReason.manual:
+        if (_loaded) unawaited(fillGap(freshStart: true));
+    }
+  }
+
+  /// Resume or socket back: read what I missed and re-send my read mark, at once, no jitter.
+  void _syncOpenRoom() {
+    if (offlineCached.value) {
+      unawaited(open(quiet: true));
+      return;
+    }
+    markRead(force: true);
+    if (currentRoomId != null && _loaded) unawaited(fillGap(freshStart: true));
   }
 
   Future<void> applyIncoming(ChatMessageModel m, {String? roomStatus}) async {
@@ -635,76 +929,37 @@ class RoomController extends GetxController {
       return;
     }
     if (roomStatus != null && room.value?.status != roomStatus) room.value = room.value?.copyWith(status: roomStatus);
-    if (m.seq <= lastSeq || messages.any((x) => x.seq == m.seq)) return;
-    if (_filling || lastSeq > 0 && m.seq > lastSeq + 1) {
-      if (!_pending.any((x) => x.seq == m.seq)) _pending.add(m);
-      await fillGap();
-      return;
-    }
-    _accept(m);
+    if (m.seq <= 0 || _window.covers(m.seq)) return;
+    final out = _window.apply(m);
+    _release(out);
+    if (!_loaded) return;
     // A member who left no longer holds back the group ticks: re-read the head.
-    if (isTrip && m.system == ChatMessageModel.left) await fillGap();
+    if (_window.hasHole || (out.isNotEmpty && isTrip && m.system == ChatMessageModel.left)) await fillGap();
   }
 
-  void _accept(ChatMessageModel m) {
-    if (m.seq <= 0 || messages.any((x) => x.seq == m.seq)) return;
-    _insertSorted(m);
-    if (m.seq > lastSeq) lastSeq = m.seq;
-    _scheduleExpiry();
-    markRead();
-  }
-
-  Future<void> fillGap() async {
-    final id = currentRoomId;
-    if (id == null || _filling) return;
-    _filling = true;
+  /// Reads everything after the watermark, page by page, until the head; retried on a backoff when it fails.
+  Future<void> fillGap({bool freshStart = false}) async {
+    if (currentRoomId == null) return;
     final gen = _gen;
-    var filled = false;
-    var cursor = lastSeq;
-    try {
-      while (true) {
-        final r = await _api.messages(id, afterSeq: cursor, limit: pageMax);
-        if (gen != _gen) return;
-        if (r is! BuddyOk<MessagesPage>) break;
-        final page = r.value;
-        var top = cursor;
-        for (final m in page.items) {
-          final cid = m.clientMessageId;
-          if (cid != null && messages.any((x) => x.isLocal && x.clientMessageId == cid)) {
-            _confirm(m);
-          } else if (m.seq > 0 && !messages.any((x) => x.seq == m.seq)) {
-            _insertSorted(m);
-          }
-          if (m.seq > top) top = m.seq;
-        }
-        _bumpPeerRead(page.peerLastReadSeq ?? 0);
-        final advanced = top > cursor;
-        cursor = top;
-        if (page.items.length < pageMax || !advanced || cursor >= page.lastSeq) {
-          filled = true;
-          break;
-        }
-      }
-      lastSeq = math.max(lastSeq, math.max(cursor, _maxSeq(0)));
-    } finally {
-      _filling = false;
-    }
+    await _filler.fill(freshStart: freshStart);
     if (gen != _gen) return;
-    if (filled) _drainPending();
     _scheduleExpiry();
     markRead();
   }
 
-  void _drainPending() {
-    if (_pending.isEmpty) return;
-    final queued = [..._pending]..sort((a, b) => a.seq.compareTo(b.seq));
-    _pending.clear();
-    for (final m in queued) {
-      if (m.seq > lastSeq && !messages.any((x) => x.seq == m.seq)) {
-        _insertSorted(m);
-        lastSeq = m.seq;
-      }
+  Future<void> retrySync() => fillGap(freshStart: true);
+
+  bool _applyFillPage(MessagesPage page, int after) {
+    _learnClock(page.serverNow);
+    _touch();
+    var top = after;
+    for (final m in page.items) {
+      if (m.seq > top) top = m.seq;
     }
+    final more = page.items.length >= pageMax && top < page.lastSeq;
+    _release(_window.applyPage(page.items, upTo: more ? top : math.max(top, page.lastSeq)));
+    _bumpPeerRead(page.peerLastReadSeq ?? 0);
+    return !more;
   }
 
   Future<void> loadOlder() async {
@@ -734,14 +989,17 @@ class RoomController extends GetxController {
     }
   }
 
-  void markRead() {
+  /// [force] re-sends the current position (open, resume, socket back); the bridge coalesces and acks it.
+  void markRead({bool force = false}) {
     final id = currentRoomId;
-    if (id == null || lastSeq <= _readSent || !_foreground()) return;
+    final seq = lastSeq;
+    if (id == null || seq <= 0 || !_foreground()) return;
+    if (!force && seq <= _readSent) return;
     final top = OpenRoomTracker.current;
     if (top != null && top != id) return;
-    _readSent = lastSeq;
-    _transport.read(id, lastSeq);
-    RoomsController.maybe?.applyRead(id, lastSeq);
+    _readSent = seq;
+    _transport.read(id, seq);
+    RoomsController.maybe?.applyRead(id, seq);
   }
 
   void removeExpired() {
@@ -771,7 +1029,10 @@ class RoomController extends GetxController {
     final id = currentRoomId;
     if (id == null) return const BuddyFailed<void>(message: '');
     final r = await _api.deleteRoom(id);
-    if (r.isOk) RoomsController.maybe?.removeRoom(id);
+    if (r.isOk) {
+      _dropCache(id);
+      RoomsController.maybe?.removeRoom(id);
+    }
     return r;
   }
 

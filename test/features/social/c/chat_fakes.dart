@@ -6,6 +6,8 @@ import 'package:bakhli/features/social/c/chat/data/social_chat_api.dart';
 import 'package:bakhli/features/social/c/chat/dm_hub_bridge.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
+import 'package:bakhli/services/hub_link.dart';
+import 'package:get/get.dart';
 
 const String myId = 'u-me';
 const String peerId = 'u-peer';
@@ -127,9 +129,15 @@ class FakeChatApi extends SocialChatApi {
   int roomCalls = 0;
   int withUserCalls = 0;
   Completer<void>? afterGate;
+  Completer<void>? sendGate;
+  Completer<void>? firstPageGate;
 
   @override
   Future<BuddyResult<MessagesPage>> messages(String roomId, {int? beforeSeq, int? afterSeq, int limit = 50}) async {
+    if (afterSeq == null && beforeSeq == null) {
+      final first = firstPageGate;
+      if (first != null) await first.future;
+    }
     if (afterSeq != null) {
       afterCalls.add(afterSeq);
       afterLimits.add(limit);
@@ -148,6 +156,8 @@ class FakeChatApi extends SocialChatApi {
   @override
   Future<BuddyResult<ChatMessageModel>> send(String roomId, {required String clientMessageId, required String text}) async {
     sentIds.add(clientMessageId);
+    final gate = sendGate;
+    if (gate != null) await gate.future;
     return sendResults.isEmpty ? const BuddyOffline() : sendResults.removeAt(0);
   }
 
@@ -202,6 +212,7 @@ class FakeTransport implements DmTransport {
   final List<(String, int)> reads = [];
   final List<Map<String, dynamic>?> hubReplies = [];
   final List<String> hubIds = [];
+  Completer<void>? sendGate;
 
   @override
   Stream<DmEvent> get events => controller.stream;
@@ -209,6 +220,8 @@ class FakeTransport implements DmTransport {
   @override
   Future<Map<String, dynamic>?> send(String roomId, String clientMessageId, String text) async {
     hubIds.add(clientMessageId);
+    final gate = sendGate;
+    if (gate != null) await gate.future;
     return hubReplies.isEmpty ? null : hubReplies.removeAt(0);
   }
 
@@ -220,4 +233,18 @@ Future<void> settle() async {
   for (var i = 0; i < 8; i++) {
     await Future<void>.delayed(Duration.zero);
   }
+}
+
+/// The slice of HubLink the sync code reads: the state Rx and the cheap alive probe.
+class FakeHubLink {
+  final Rx<HubLinkState> stateRx = HubLinkState.connected.obs;
+  bool alive = true;
+  int probes = 0;
+
+  Future<bool> probeAlive({Duration timeout = const Duration(seconds: 2)}) async {
+    probes++;
+    return stateRx.value == HubLinkState.connected && alive;
+  }
+
+  void setState(HubLinkState s) => stateRx.value = s;
 }

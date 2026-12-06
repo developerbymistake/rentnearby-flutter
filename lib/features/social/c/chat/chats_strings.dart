@@ -14,5 +14,6 @@ abstract final class ChatsStrings {
   static const String noUnread = 'No unread chats.';
   static const String noGroups = 'No group chats yet.';
   static const String noFriendChats = 'No chats with friends yet.';
+  static String unreadInRequests(int n) => '$n unread in Requests';
   static const String noRequests = 'No chat requests right now.';
 }

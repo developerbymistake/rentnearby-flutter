@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/open_room_tracker.dart';
 import 'package:bakhli/features/social/c/chat/room_controller.dart';
+import 'package:bakhli/features/social/c/chat/sync/room_cache_store.dart';
 import 'package:bakhli/features/social/shared/data/social_me_api.dart';
 import 'package:bakhli/features/social/shared/social_error_types.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
@@ -81,6 +83,7 @@ void main() {
   var groupFlags = <bool>[];
 
   setUp(() {
+    RoomCacheStore.instance = RoomCacheStore(box: MemoryOutingBox(), currentUser: () => null);
     api = FakeChatApi();
     hub = FakeTransport();
     ids = 0;
@@ -282,7 +285,7 @@ void main() {
     expect(c.guidelinesMissing, isFalse);
   });
 
-  test('the room is reopened while the sheet is up: no retry, the typed text still comes back to the composer', () async {
+  test('the room is reopened while the sheet is up: the same text is still sent again once and never lost', () async {
     late RoomController c;
     c = await open(accepted: null, prompt: (_) async {
       prompts++;
@@ -293,8 +296,7 @@ void main() {
     await c.send('Do not lose me');
     await settle();
     expect(prompts, 1);
-    expect(api.sentIds, ['cid0']);
-    expect(c.messages.where((m) => m.isLocal), isEmpty);
-    expect(c.bounced.value, 'Do not lose me');
+    expect(api.sentIds, ['cid0', 'cid0']);
+    expect(c.messages.where((m) => m.isLocal).map((m) => m.text), ['Do not lose me']);
   });
 }

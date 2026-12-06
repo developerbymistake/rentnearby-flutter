@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
 import 'package:bakhli/features/buddy/shared/buddy_look.dart';
@@ -13,6 +15,7 @@ import 'package:bakhli/features/social/c/widgets/chat_room_header.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
+import 'package:bakhli/services/hub_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -24,6 +27,7 @@ import 'social_c_test_kit.dart';
 
 void main() {
   useBuddyRenderScale();
+  setUp(() => HubLink.instance.stateRx.value = HubLinkState.connected);
   tearDown(Get.reset);
 
   RoomController controller(FakeChatApi api) => RoomController(roomId: 'r1', api: api, transport: FakeTransport(), myId: () => myId);
@@ -336,6 +340,25 @@ void main() {
     await disposeSocial(t);
   });
 
+  testWidgets('D9 a guidelines sheet that throws does not leave Send stuck busy', (t) async {
+    final api = FakeChatApi()..roomResult = BuddyOk(roomOf());
+    final c = _AskingController(api);
+    await pumpSocial(t, DmRoomScreen(controller: c));
+    await t.enterText(find.byKey(const ValueKey('dm_composer')), 'Hello');
+    await t.pump();
+    final errors = <Object>[];
+    await runZonedGuarded(() async {
+      for (var i = 0; i < 2; i++) {
+        await t.tap(find.byKey(const ValueKey('dm_send')));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await t.pump();
+      }
+    }, (e, _) => errors.add(e));
+    expect(c.asks, 2);
+    expect(errors, isNotEmpty);
+    await disposeSocial(t);
+  });
+
   testWidgets('a locked room opens the composer once Plus turns on', (t) async {
     final me = Get.put<SocialMeController>(FakeSocialMeController(freeLimits()));
     final api = FakeChatApi()..roomResult = BuddyOk(roomOf(status: 'Request', iStarted: true, lock: 'limit', canSend: false));
@@ -349,7 +372,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byKey(const ValueKey('dm_lock_limit')), findsNothing);
-    expect(t.widget<TextField>(find.byKey(const ValueKey('dm_composer'))).enabled, isTrue);
+    expect(t.widget<TextField>(find.byKey(const ValueKey('dm_composer'))).enabled, isNot(false));
     await disposeSocial(t);
   });
 
@@ -400,11 +423,18 @@ void main() {
       ..messagesResult = BuddyOk(MessagesPage(items: [for (var i = 51; i <= 100; i++) msgOf(i, text: 'Message $i')], lastSeq: 100))
       ..beforeResult = BuddyOk(MessagesPage(items: [for (var i = 41; i <= 50; i++) msgOf(i, text: 'Message $i')], lastSeq: 100));
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
-    await t.drag(find.byType(ListView).first, const Offset(0, 20000));
+    final list = find.byType(ListView).first;
+    ScrollPosition pos() => t.state<ScrollableState>(find.descendant(of: list, matching: find.byType(Scrollable)).first).position;
+    await t.drag(list, const Offset(0, 20000));
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(api.beforeCalls, [51]);
+    await t.pump(const Duration(seconds: 1));
+    expect(pos().pixels, greaterThan(300));
+    final settled = pos().pixels;
+    await t.pump(const Duration(milliseconds: 300));
+    expect(pos().pixels, settled);
     expect(t.takeException(), isNull);
     await disposeSocial(t);
   });
@@ -538,7 +568,7 @@ void main() {
       final api = FakeChatApi()..roomResult = BuddyOk(tripRoom(isOwner: true, only: true));
       await pumpSocial(t, DmRoomScreen(controller: controller(api)));
       expect(find.byKey(const ValueKey('dm_owner_only')), findsNothing);
-      expect(t.widget<TextField>(find.byKey(const ValueKey('dm_composer'))).enabled, isTrue);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('dm_composer'))).enabled, isNot(false));
       await disposeSocial(t);
     });
 
@@ -552,4 +582,117 @@ void main() {
       await disposeSocial(t);
     });
   });
+  group('thread scroll, composer focus, lock copy', () {
+    Future<void> pumps(WidgetTester t) async {
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    double offset(WidgetTester t) => t.widget<ListView>(find.byType(ListView).first).controller!.position.pixels;
+
+    Future<RoomController> longThread(WidgetTester t) async {
+      final api = FakeChatApi()
+        ..roomResult = BuddyOk(roomOf())
+        ..messagesResult = BuddyOk(MessagesPage(items: [for (var i = 1; i <= 30; i++) msgOf(i, text: 'Message $i')], lastSeq: 30));
+      final c = controller(api);
+      await pumpSocial(t, DmRoomScreen(controller: c));
+      return c;
+    }
+
+    testWidgets('S9 an incoming message while scrolled up keeps the rows on screen where they are and shows New messages, mine goes to the bottom', (t) async {
+      final c = await longThread(t);
+      expect(offset(t), 0);
+      await t.drag(find.byType(ListView).first, const Offset(0, 600));
+      await pumps(t);
+      final up = offset(t);
+      expect(up, greaterThan(300));
+      final read = t.widget<ChatBubble3D>(find.byType(ChatBubble3D).first).text;
+      final before = t.getTopLeft(bubbleText(read)).dy;
+      expect(find.byKey(const ValueKey('dm_new_messages')), findsNothing);
+      await c.applyIncoming(msgOf(31, text: 'Message 31'));
+      await pumps(t);
+      expect(t.getTopLeft(bubbleText(read)).dy, closeTo(before, 0.5));
+      expect(offset(t), greaterThan(up));
+      expect(find.byKey(const ValueKey('dm_new_messages')), findsOneWidget);
+      await c.applyIncoming(msgOf(32, sender: myId, text: 'Message 32'));
+      await pumps(t);
+      expect(offset(t), closeTo(0, 0.5));
+      expect(find.byKey(const ValueKey('dm_new_messages')), findsNothing);
+      await disposeSocial(t);
+    });
+
+    testWidgets('S9 an incoming message near the bottom keeps the thread at the newest message', (t) async {
+      final c = await longThread(t);
+      await t.drag(find.byType(ListView).first, const Offset(0, 60));
+      await pumps(t);
+      await c.applyIncoming(msgOf(31, text: 'Message 31'));
+      await pumps(t);
+      expect(offset(t), closeTo(0, 0.5));
+      expect(bubbleText('Message 31'), findsOneWidget);
+      await disposeSocial(t);
+    });
+
+    testWidgets('S9 the thread is a lazy reversed list', (t) async {
+      await longThread(t);
+      final list = t.widget<ListView>(find.byType(ListView).first);
+      expect(list.reverse, isTrue);
+      expect(find.byType(ChatBubble3D).evaluate().length, lessThan(30));
+      await disposeSocial(t);
+    });
+
+    testWidgets('S16 the composer keeps text and focus when the room locks while typing', (t) async {
+      final api = FakeChatApi()..roomResult = BuddyOk(roomOf());
+      final hub = FakeTransport();
+      final c = RoomController(roomId: 'r1', api: api, transport: hub, myId: () => myId);
+      await pumpSocial(t, DmRoomScreen(controller: c));
+      await t.tap(find.byKey(const ValueKey('dm_composer')));
+      await t.enterText(find.byKey(const ValueKey('dm_composer')), 'See you at six');
+      await pumps(t);
+      api.roomResult = BuddyOk(roomOf(lock: RoomLock.limit, canSend: false));
+      hub.controller.add(const DmRoomChangedEvent(roomId: 'r1', status: 'Active', lock: RoomLock.limit));
+      await pumps(t);
+      expect(find.byKey(const ValueKey('dm_lock_limit')), findsOneWidget);
+      final field = t.widget<TextField>(find.byKey(const ValueKey('dm_composer')));
+      expect(field.enabled, isNot(false));
+      expect(field.controller!.text, 'See you at six');
+      expect(field.focusNode!.hasFocus, isTrue);
+      await disposeSocial(t);
+    });
+
+    for (final (reason, expected) in [
+      ('removed', ChatStrings.removedFromOuting(OutingKind.plan)),
+      ('closed', ChatStrings.closedOuting(OutingKind.plan)),
+      ('left', ChatStrings.leftOuting(OutingKind.plan)),
+      (null, ChatStrings.leftOuting(OutingKind.plan)),
+    ]) {
+      testWidgets('G9 a left lock with reason $reason shows its own copy', (t) async {
+        final json = {...roomJson(kind: 'T', lock: 'left', canSend: false, trip: {'tripId': 't1', 'title': 'Manali'}), 'lockReason': ?reason};
+        final api = FakeChatApi()..roomResult = BuddyOk(ChatRoomModel.fromJson(json));
+        await pumpSocial(t, DmRoomScreen(controller: controller(api)));
+        expect(find.text(expected), findsOneWidget);
+        expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
+        await disposeSocial(t);
+      });
+    }
+
+    test('G9 closed copy is short and plain', () {
+      expect(ChatStrings.closedOuting(OutingKind.plan), 'This plan was closed.');
+    });
+  });
+}
+
+class _AskingController extends RoomController {
+  _AskingController(FakeChatApi api) : super(roomId: 'r1', api: api, transport: FakeTransport(), myId: () => myId);
+
+  int asks = 0;
+
+  @override
+  bool get needsGuidelines => true;
+
+  @override
+  Future<bool> askGuidelines() async {
+    asks++;
+    throw StateError('sheet failed');
+  }
 }

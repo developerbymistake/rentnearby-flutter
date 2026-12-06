@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/services/hub_link.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/user_roles.dart';
@@ -132,7 +133,11 @@ class _LongChat extends _FakeChat {
 
 void main() {
   useBuddyRenderScale();
-  tearDown(Get.reset);
+  setUp(() => HubLink.instance.stateRx.value = HubLinkState.connected);
+  tearDown(() {
+    HubLink.instance.stateRx.value = HubLinkState.reconnecting;
+    Get.reset();
+  });
 
   void seeker(ShellKind shell, String role) {
     final auth = Get.put<AuthController>(_Auth());
@@ -181,14 +186,14 @@ void main() {
     await settle();
     expect(chat.asked, 0);
     expect(chat.filtered, [const ChatCriteria(unread: true)]);
-    expect(api.asked, [(RoomBucket.people, const ChatCriteria(unread: true)), (RoomBucket.trips, const ChatCriteria(unread: true))]);
+    expect(api.asked, isEmpty, reason: 'the rooms loaded are the whole list, the chip filters them here');
     expect(find.text(ChatsStrings.noUnread), findsOneWidget);
     await disposeSocial(t);
   });
 
   testWidgets('the Friends chip asks the server for friend rooms only, and typing is sent once after a pause', (t) async {
     seeker(ShellKind.seeker, UserRoleKeys.seeker);
-    final api = FakeChatApi();
+    final api = FakeChatApi()..pages[RoomBucket.people] = const BuddyOk(RoomsPage(items: [], nextCursor: 'c1'));
     Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
     await pumpSocial(t, const ChatsListScreen());
     await tapChip(t, ChatFilter.friends);

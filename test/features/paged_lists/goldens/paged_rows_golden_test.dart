@@ -19,6 +19,7 @@ import 'package:get/get.dart';
 
 import '../../../journeys/fake_api.dart';
 import '../../../support/buddy_render.dart';
+import 'package:bakhli/services/hub_link.dart';
 import '../../../support/real_phone.dart';
 import '../../buddy/ledger/ledger_fixtures.dart';
 import '../../explore/goldens/explore_golden_kit.dart';
@@ -83,7 +84,11 @@ Future<void> _art(WidgetTester t) async {
 
 void main() {
   useBuddyRenderScale();
-  tearDown(Get.reset);
+  setUp(() => HubLink.instance.stateRx.value = HubLinkState.connected);
+  tearDown(() {
+    HubLink.instance.stateRx.value = HubLinkState.reconnecting;
+    Get.reset();
+  });
 
   for (final s in [small320, text13]) {
     testWidgets('report count with more pages at $s', (t) async {

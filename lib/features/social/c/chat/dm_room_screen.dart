@@ -8,6 +8,7 @@ import '../../../../design/design.dart';
 import '../../../../design/extra/ext_chat.dart';
 import '../../../../config/error_messages.dart';
 import '../../../../utils/app_toast.dart';
+import '../../../../services/hub_link.dart';
 import '../../../../utils/input_formatters.dart';
 import '../../../buddy/buddies/buddy_feedback.dart';
 import '../../../buddy/buddies/models/buddy_models.dart';
@@ -72,6 +73,12 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   final _scroll = ScrollController();
   final List<Worker> _workers = [];
   String? _trackedRoom;
+  String? _lastKey;
+  bool _sendBusy = false;
+  final _newBelow = 0.obs;
+  final _painter = TextPainter(textDirection: TextDirection.ltr, maxLines: 5);
+
+  static const double _stickyBottom = 120;
 
   ListingTone get _tone => ListingTone.indigo;
 
@@ -116,24 +123,47 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   }
 
   void _onScroll() {
+    if (_newBelow.value > 0 && _nearBottom) _newBelow.value = 0;
     if (!_scroll.hasClients || !_c.hasOlder.value || _c.loadingOlder.value) return;
     final p = _scroll.position;
-    if (p.pixels <= p.minScrollExtent + DS.s(200)) unawaited(_loadOlder());
+    if (p.pixels >= p.maxScrollExtent - DS.s(200)) unawaited(_loadOlder());
   }
 
-  Future<void> _loadOlder() async {
-    final fromEnd = _scroll.hasClients ? _scroll.position.maxScrollExtent - _scroll.position.pixels : 0.0;
-    await _c.loadOlder();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final p = _scroll.position;
-      _scroll.jumpTo((p.maxScrollExtent - fromEnd).clamp(p.minScrollExtent, p.maxScrollExtent));
-    });
-  }
+  // The thread is reversed: older rows are added at the far end, so the offset from the bottom never moves.
+  Future<void> _loadOlder() => _c.loadOlder();
+
+  // Short threads shrink-wrap and sit at the top, as before the reversed list.
+  static const _topAnchorRows = 12;
+
+  static String _msgKey(ChatMessageModel m) => m.isLocal ? 'local_${m.clientMessageId}' : 'seq_${m.seq}';
+
+  bool get _nearBottom => !_scroll.hasClients || _scroll.position.pixels <= _stickyBottom;
 
   void _onMessages() {
-    if (_c.loadingOlder.value) return;
-    _toBottom();
+    if (_c.loadingOlder.value || _c.messages.isEmpty) return;
+    final last = _c.messages.last;
+    final key = _msgKey(last);
+    if (key == _lastKey) return;
+    _lastKey = key;
+    if (_c.isMine(last) || last.isLocal || _nearBottom) {
+      _newBelow.value = 0;
+      _toBottom();
+      return;
+    }
+    _newBelow.value++;
+    _holdViewport();
+  }
+
+  // A reversed list grows at the bottom: raise the offset by the growth so the rows being read stay where they are.
+  void _holdViewport() {
+    if (!_scroll.hasClients) return;
+    final pixels = _scroll.position.pixels;
+    final extent = _scroll.position.maxScrollExtent;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final grown = _scroll.position.maxScrollExtent - extent;
+      if (grown > 0) _scroll.jumpTo(pixels + grown);
+    });
   }
 
   void _track(ChatRoomModel? r, {String? id}) {
@@ -152,6 +182,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     }
     final tracked = _trackedRoom;
     if (tracked != null) OpenRoomTracker.close(tracked);
+    _painter.dispose();
     _input.dispose();
     _inputFocus.dispose();
     _scroll
@@ -164,7 +195,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 240), curve: Curves.fastOutSlowIn);
+      _scroll.animateTo(_scroll.position.minScrollExtent, duration: const Duration(milliseconds: 240), curve: Curves.fastOutSlowIn);
     });
   }
 
@@ -186,13 +217,23 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   void _onBounced(String? text) {
     if (text == null) return;
     _c.bounced.value = null;
-    if (_input.text.trim().isEmpty) _input.text = text;
+    _input.text = _input.text.trim().isEmpty ? text : '$text\n${_input.text}';
   }
 
   Future<void> _send() async {
     final text = _input.text;
     if (text.trim().isEmpty) return;
-    if (_c.needsGuidelines && !await _c.askGuidelines()) return;
+    if (_sendBusy) return;
+    if (_c.needsGuidelines) {
+      _sendBusy = true;
+      final bool ok;
+      try {
+        ok = await _c.askGuidelines();
+      } finally {
+        _sendBusy = false;
+      }
+      if (!ok) return;
+    }
     if (!mounted) return;
     _input.clear();
     final ok = await _c.send(text);
@@ -222,6 +263,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
             return Column(
               children: [
                 SafeArea(bottom: false, child: _header()),
+                ChatConnectionStrip(stalled: _c.syncStalled, onRetry: _c.retrySync),
                 if (view == RoomView.ready && _c.isTrip) _tripSafety(),
                 Expanded(
                   child: KeyboardShield(
@@ -303,41 +345,84 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     return (e == null ? null : ErrorMessages.messageFor(e, kind: _c.outingKind, fallback: SocialStrings.failed)) ?? SocialStrings.failed;
   }
 
-  Widget _messages() {
-    final r = _c.room.value;
-    final items = _c.messages.toList();
-    final peerRead = _c.peerLastReadSeq.value;
-    final trip = _c.isTrip;
+  List<_ThreadRow> _rows(List<ChatMessageModel> items, ChatRoomModel? r, int peerRead, bool trip) {
     final firstDay = items.isEmpty ? ChatStrings.today : _dayLabel(items.first.createdAt);
     final merged = firstDay == ChatStrings.today;
-    final children = <Widget>[
-      if (_c.loadingOlder.value) const LoadMoreFooter(loading: true),
-      ChatSystemNote(merged ? ChatStrings.todayDisappear : ChatStrings.disappear),
-      if (r != null && r.isIncomingRequest) _info(ChatStrings.receiverInfo(_peerFirst)),
+    final rows = <_ThreadRow>[
+      if (_c.loadingOlder.value) _ThreadRow('dm_older', () => const LoadMoreFooter(loading: true)),
+      _ThreadRow('dm_disappear', () => ChatSystemNote(merged ? ChatStrings.todayDisappear : ChatStrings.disappear)),
+      if (r != null && r.isIncomingRequest) _ThreadRow('dm_receiver_info', () => _info(ChatStrings.receiverInfo(_peerFirst))),
     ];
     String? lastDay = merged ? firstDay : null;
     for (final m in items) {
       final day = _dayLabel(m.createdAt);
+      final key = _msgKey(m);
       if (day != lastDay) {
-        children.add(ChatSystemNote(day));
+        rows.add(_ThreadRow('day_$key', () => ChatSystemNote(day)));
         lastDay = day;
       }
-      children.add(KeyedSubtree(key: ValueKey(m.isLocal ? 'local_${m.clientMessageId}' : 'seq_${m.seq}'), child: _bubble(m, trip: trip, peerRead: peerRead)));
+      rows.add(_ThreadRow(key, () => _bubble(m, trip: trip, peerRead: peerRead)));
     }
     if (trip && !_c.hasOlder.value && !items.any((m) => !m.isSystem)) {
-      children.add(Padding(
-        key: const ValueKey('dm_trip_empty'),
-        padding: DS.gapInsets(t: 24),
-        child: ChatQuietNote3D(art: ListingArt.speechBalloon, title: OutingStrings.chatQuiet(_c.outingKind), message: OutingStrings.sayHello),
+      rows.add(_ThreadRow(
+        'dm_trip_empty',
+        () => Padding(
+          key: const ValueKey('dm_trip_empty'),
+          padding: DS.gapInsets(t: 24),
+          child: ChatQuietNote3D(art: ListingArt.speechBalloon, title: OutingStrings.chatQuiet(_c.outingKind), message: OutingStrings.sayHello),
+        ),
       ));
     }
-    return ChatThreadFade(
-      child: ListView(
+    return rows;
+  }
+
+  Widget _messages() {
+    final rows = _rows(_c.messages.toList(), _c.room.value, _c.peerLastReadSeq.value, _c.isTrip);
+    final n = rows.length;
+    final at = {for (var i = 0; i < n; i++) rows[i].key: n - 1 - i};
+    final list = ChatThreadFade(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ListView.builder(
         controller: _scroll,
+        reverse: true,
+        shrinkWrap: n <= _topAnchorRows,
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: DS.insets(l: 18, t: 8, r: 18, b: 16) + EdgeInsets.only(bottom: _noticeShown ? DS.s(ChatNoticePanel3D.overhang) + DS.s(8) : 0),
-        children: children,
+        itemCount: n,
+        findChildIndexCallback: (k) => k is ValueKey<String> ? at[k.value] : null,
+        itemBuilder: (_, i) {
+          final row = rows[n - 1 - i];
+          return KeyedSubtree(key: ValueKey(row.key), child: row.build());
+        },
       ),
+      ),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: list),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: DS.s(8),
+          child: Obx(() => _newBelow.value == 0
+              ? const SizedBox.shrink()
+              : Center(
+                  child: GradientPillButton(
+                    key: const ValueKey('dm_new_messages'),
+                    tone: _tone,
+                    label: ChatStrings.newMessages,
+                    expand: false,
+                    height: 36,
+                    fontSize: 13,
+                    onTap: () {
+                      _newBelow.value = 0;
+                      _toBottom();
+                    },
+                  ),
+                )),
+        ),
+      ],
     );
   }
 
@@ -566,7 +651,15 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   String? get _noticeText {
     final p = _c.preflight.value;
     if (_c.cannotMessageNow.value || _c.room.value == null && p != null && !p.canMessage) return ChatStrings.cannotMessage;
-    if (_c.lock == RoomLock.left) return _c.isTrip ? ChatStrings.leftOuting(_c.outingKind) : ChatStrings.cannotMessage;
+    if (_c.lock == RoomLock.left) {
+      if (!_c.isTrip) return ChatStrings.cannotMessage;
+      final k = _c.outingKind;
+      return switch (_c.room.value?.lockReason) {
+        RoomLockReason.removed => ChatStrings.removedFromOuting(k),
+        RoomLockReason.closed => ChatStrings.closedOuting(k),
+        _ => ChatStrings.leftOuting(k),
+      };
+    }
     return null;
   }
 
@@ -575,6 +668,18 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   Widget _bottom() {
     final notice = _noticeText;
     if (notice != null) return ChatNoticePanel3D(key: const ValueKey('dm_notice'), tone: _tone, text: notice);
+    final bar = _lockBottom();
+    final keepComposer = bar == null || _input.text.isNotEmpty || _inputFocus.hasFocus;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (bar != null) KeyedSubtree(key: const ValueKey('dm_bar_slot'), child: bar),
+        if (keepComposer) KeyedSubtree(key: const ValueKey('dm_composer_slot'), child: _composer(hint: ChatStrings.writeMessage)),
+      ],
+    );
+  }
+
+  Widget? _lockBottom() {
     if (_c.isTrip) {
       final bar = _tripBar();
       if (bar != null) return bar;
@@ -590,7 +695,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       final free = _canUpgrade && !(SocialMeController.maybe?.plus.isPlus ?? false);
       return _lockBar(ChatStrings.limitTitle, ChatStrings.limitLine(_newChatsLimit(), free: free), 'dm_lock_limit');
     }
-    return _composer(hint: ChatStrings.writeMessage);
+    return null;
   }
 
   /// Frames C4b, X5, L5: the one-line bar of a plan chat that takes no message from this person now.
@@ -760,7 +865,6 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
                               key: const ValueKey('dm_composer'),
                               controller: _input,
                               focusNode: _inputFocus,
-                              enabled: canSend,
                               minLines: 1,
                               maxLines: 5,
                               textCapitalization: TextCapitalization.sentences,
@@ -810,9 +914,11 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
 
   bool _manyLines(String text, double width) {
     if (text.isEmpty) return false;
-    final p = TextPainter(text: TextSpan(text: text, style: _composerStyle), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 5)
+    _painter
+      ..text = TextSpan(text: text, style: _composerStyle)
+      ..textScaler = MediaQuery.textScalerOf(context)
       ..layout(maxWidth: width > 0 ? width : 1);
-    return p.computeLineMetrics().length > 1;
+    return _painter.computeLineMetrics().length > 1;
   }
 }
 
@@ -823,4 +929,103 @@ abstract final class ChatBarLook {
 
   /// The soft blue shadow of the floating composer capsule.
   static List<BoxShadow> get capsule => DS.shadows(const [BoxShadow(color: Color(0x2E1E3A8A), offset: Offset(1.2, 3.3), blurRadius: 16)]);
+}
+
+class _ThreadRow {
+  const _ThreadRow(this.key, this.build);
+
+  final String key;
+  final Widget Function() build;
+}
+
+/// A slim strip shown while the live chat link is down for more than [delay].
+class ChatConnectionStrip extends StatefulWidget {
+  const ChatConnectionStrip({super.key, this.state, this.delay = const Duration(seconds: 2), this.stalled, this.onRetry, this.topGap = 0});
+
+  final double topGap;
+  final Rx<HubLinkState>? state;
+  final RxBool? stalled;
+  final VoidCallback? onRetry;
+  final Duration delay;
+
+  @override
+  State<ChatConnectionStrip> createState() => _ChatConnectionStripState();
+}
+
+class _ChatConnectionStripState extends State<ChatConnectionStrip> {
+  late final Rx<HubLinkState> _rx = widget.state ?? HubLink.instance.stateRx;
+  Worker? _worker;
+  Worker? _stalledWorker;
+  Timer? _timer;
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _apply(_rx.value);
+    _worker = ever<HubLinkState>(_rx, _apply);
+    _stalledWorker = widget.stalled == null ? null : ever<bool>(widget.stalled!, (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _apply(HubLinkState s) {
+    if (s == HubLinkState.connected) {
+      _timer?.cancel();
+      _timer = null;
+      if (_show && mounted) setState(() => _show = false);
+      return;
+    }
+    if (_show) {
+      if (mounted) setState(() {});
+      return;
+    }
+    _timer ??= Timer(widget.delay, () {
+      _timer = null;
+      if (mounted && _rx.value != HubLinkState.connected) setState(() => _show = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _worker?.dispose();
+    _stalledWorker?.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Widget _gapped(Widget child) => widget.topGap > 0 ? Padding(padding: EdgeInsets.only(top: DS.gv(widget.topGap)), child: child) : child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_show && widget.stalled?.value == true && widget.onRetry != null) {
+      return _gapped(Semantics(
+        liveRegion: true,
+        button: true,
+        child: GestureDetector(
+          key: const ValueKey('chat_sync_stalled_strip'),
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onRetry,
+          child: Container(
+            width: double.infinity,
+            color: ChatBarLook.fill,
+            padding: DS.sym(v: 4),
+            child: Text(ChatStrings.syncStalled, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
+          ),
+        ),
+      ));
+    }
+    if (!_show) return const SizedBox.shrink();
+    final text = _rx.value == HubLinkState.offline ? ChatStrings.waitingForNetwork : ChatStrings.connecting;
+    return _gapped(Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const ValueKey('chat_connection_strip'),
+        width: double.infinity,
+        color: ChatBarLook.fill,
+        padding: DS.sym(v: 4),
+        child: Text(text, textAlign: TextAlign.center, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0)),
+      ),
+    ));
+  }
 }

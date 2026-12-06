@@ -88,6 +88,39 @@ class ChatFilterChip extends StatelessWidget {
   }
 }
 
+/// A tappable line above the rows for unread that lives in another list (Requests).
+class ChatUnreadBanner extends StatelessWidget {
+  const ChatUnreadBanner({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        key: const ValueKey('chat_unread_banner'),
+        padding: EdgeInsets.fromLTRB(DS.s(14), DS.gv(4), DS.s(14), DS.gv(8)),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Tap3D(
+            onTap: onTap,
+            label: label,
+            exclude: true,
+            child: Container(
+              constraints: BoxConstraints(minHeight: DS.s(ControlSizes.chip)),
+              padding: DS.sym(h: 16),
+              decoration: BoxDecoration(
+                color: ChatFilterChip.offFill,
+                borderRadius: DS.circular(20),
+                boxShadow: BuddyLook.cardShadows(DS.size),
+              ),
+              alignment: Alignment.center,
+              child: Text(label, maxLines: 1, softWrap: false, style: Ink3D.text(13, FontWeight.w700, BuddyLook.subText, letterSpacing: 0)),
+            ),
+          ),
+        ),
+      );
+}
+
 class _PinkCount extends StatelessWidget {
   const _PinkCount({super.key, required this.count, this.border});
 

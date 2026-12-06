@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:get/get.dart';
 import '../features/social/c/chat/chat_criteria.dart';
+import '../features/social/c/chat/sync/chat_list_cache.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
 import '../models/question_template_model.dart';
@@ -8,6 +9,7 @@ import '../services/api_service.dart';
 import '../utils/app_toast.dart';
 import '../utils/dio_error_mapper.dart';
 import '../utils/keyset_page.dart';
+import '../utils/quick_get.dart';
 
 class ChatController extends GetxController {
   final conversations = <ConversationModel>[].obs;
@@ -20,6 +22,12 @@ class ChatController extends GetxController {
   final moreConversationsFailed = false.obs;
   // The first page did not load: the list says so instead of "No chats yet.".
   final conversationsFailed = false.obs;
+  // A refresh failed while an older list stays on screen.
+  final refreshFailed = false.obs;
+  bool _convRefreshFailed = false;
+  bool _foundRefreshFailed = false;
+  DateTime? _convStartedAt;
+  ChatListCache? cacheOverride;
 
   // The server's answer to the Chats chip / search; `conversations` stays whole for its other readers.
   final found = <ConversationModel>[].obs;
@@ -31,6 +39,31 @@ class ChatController extends GetxController {
   ChatCriteria criteria = ChatCriteria.none;
   String? _foundCursor;
   int _foundGen = 0;
+
+  ChatListCache get _store => cacheOverride ?? ChatListCache.instance;
+
+  void _syncFailed() => refreshFailed.value = _convRefreshFailed || _foundRefreshFailed;
+
+  /// Paints the last saved first page at once; a list the network already answered is left alone.
+  Future<void> hydrateConversations() async {
+    try {
+      final data = await _store.loadConversations();
+      if (data == null || conversations.isNotEmpty || _convStartedAt != null && !conversationsLoading.value) return;
+      final page = KeysetPage.parse(data, ConversationModel.fromJson);
+      if (conversations.isNotEmpty) return;
+      _noteEnquiryOnly(page.items);
+      conversations.value = page.items;
+      _convCursor = page.nextCursor;
+      hasMoreConversations.value = page.hasMoreAfter(_conversationsPageSize);
+    } catch (_) {}
+  }
+
+  /// Not asked again when it was asked for within [maxAge].
+  Future<void> loadConversationsIfStale({Duration maxAge = const Duration(seconds: 5)}) {
+    final at = _convStartedAt;
+    if (at != null && !conversationsFailed.value && DateTime.now().difference(at) < maxAge) return Future.value();
+    return loadConversations();
+  }
 
   static const _conversationsPageSize = 20;
   String? _convCursor;
@@ -67,6 +100,13 @@ class ChatController extends GetxController {
   // time ChatHubService's connection comes back from a drop — a currently-open conversation
   // screen uses this to fetch anything it missed while offline via getMessages(after: ...).
   final hubReconnected = Rxn<DateTime>();
+
+  @override
+  void onClose() {
+    _convGen++;
+    _foundGen++;
+    super.onClose();
+  }
 
   @override
   void onInit() {
@@ -137,6 +177,8 @@ class ChatController extends GetxController {
     criteria = next;
     _foundGen++;
     _foundCursor = null;
+    _foundRefreshFailed = false;
+    _syncFailed();
     found.clear();
     foundHasMore.value = false;
     foundFailed.value = false;
@@ -165,7 +207,7 @@ class ChatController extends GetxController {
     foundLoadingMore.value = false;
     foundFailed.value = false;
     try {
-      final res = await ApiService.get('/chat/conversations', params: {'offset': 0, 'limit': _conversationsPageSize, ..._foundParams});
+      final res = await quickGet('/chat/conversations', params: {'offset': 0, 'limit': _conversationsPageSize, ..._foundParams});
       final page = KeysetPage.parse(res['data'], ConversationModel.fromJson);
       if (gen != _foundGen) return;
       _noteEnquiryOnly(page.items);
@@ -173,8 +215,14 @@ class ChatController extends GetxController {
       _foundCursor = page.nextCursor;
       foundHasMore.value = page.hasMoreAfter(_conversationsPageSize);
       foundMoreFailed.value = false;
+      _foundRefreshFailed = false;
+      _syncFailed();
     } catch (_) {
       if (gen == _foundGen && found.isEmpty) foundFailed.value = true;
+      if (gen == _foundGen) {
+        _foundRefreshFailed = criteria.q.isEmpty;
+        _syncFailed();
+      }
     } finally {
       if (gen == _foundGen) foundLoading.value = false;
     }
@@ -237,12 +285,13 @@ class ChatController extends GetxController {
     if (!criteria.isNone) unawaited(loadFound());
     if (conversationsLoading.value) return;
     conversationsLoading.value = true;
+    _convStartedAt = DateTime.now();
     final gen = ++_convGen;
+    final uid = _store.currentUid;
     try {
-      final res = await ApiService.get('/chat/conversations',
-          params: {'offset': 0, 'limit': _conversationsPageSize, 'chatsOnly': true});
+      final res = await quickGet('/chat/conversations', params: {'offset': 0, 'limit': _conversationsPageSize, 'chatsOnly': true});
       final page = KeysetPage.parse(res['data'], ConversationModel.fromJson);
-      if (gen != _convGen) return;
+      if (gen != _convGen || uid != _store.currentUid) return;
       final items = page.items;
       _noteEnquiryOnly(items);
       conversations.value = items;
@@ -250,11 +299,19 @@ class ChatController extends GetxController {
       hasMoreConversations.value = page.hasMoreAfter(_conversationsPageSize);
       moreConversationsFailed.value = false;
       conversationsFailed.value = false;
+      _convRefreshFailed = false;
+      _syncFailed();
+      final data = res['data'];
+      if (data is Map<String, dynamic>) unawaited(_store.saveConversations(data, uid: uid).catchError((Object _) {}));
       // Deliberately does NOT touch unreadCount — this page-1 load sees at most 20
       // conversations, and summing a partial list is exactly the under-count
       // fetchUnreadCount() exists to prevent.
     } catch (_) {
       if (gen == _convGen && conversations.isEmpty) conversationsFailed.value = true;
+      if (gen == _convGen) {
+        _convRefreshFailed = conversations.isNotEmpty;
+        _syncFailed();
+      }
     } finally {
       conversationsLoading.value = false;
     }

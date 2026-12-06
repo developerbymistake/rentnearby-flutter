@@ -167,7 +167,7 @@ void main() {
       await t.pump();
       await t.tap(find.byKey(const ValueKey('dm_send')));
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('dm_composer'))).controller!.text, 'Hello', reason: 'the refused text stays above the bar');
       expect(find.byKey(const ValueKey('dm_bar_read_only')), findsOneWidget);
       await disposeSocial(t);
     });

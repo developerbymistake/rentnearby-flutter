@@ -32,6 +32,8 @@ import '../features/owner_core/plan/plan_bindings.dart';
 import '../controllers/banner_controller.dart';
 import '../controllers/chat_controller.dart';
 import '../services/banner_hub_service.dart';
+import '../features/social/c/chat/sync/chat_sync_coordinator.dart';
+import '../features/social/c/chat/sync/room_send_queues.dart';
 import '../services/chat_hub_service.dart';
 import '../services/deep_link_service.dart';
 import '../services/notification_hub_service.dart';
@@ -109,6 +111,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     OwnerShellBindings.ensure(_shellKind);
     if (_auth.tabIndex.value == AppTabs.home) _auth.switchToTab(_auth.landingTab);
     _chatCtrl = Get.put(ChatController());
+    ChatSyncCoordinator.instance.start();
+    RoomSendQueues.installDefault();
     Get.put(ChatHubService());
     // Persistent for the whole session (like BannerHubService below) — not scoped to any one
     // conversation screen. This is what makes ChatHub's own "always joins user_{id}" comment
@@ -239,7 +243,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (district != null) {
         BannerHubService.to.connectForDistrict(district.id.toString());
       }
-      ChatHubService.to.connect();
+      unawaited(ChatSyncCoordinator.instance.onResumed());
       NotificationHubService.to.connect();
       _tabConfigCtrl.load(forceRefresh: true);
       Get.find<ConfigController>().refreshPaymentFeature();
@@ -263,6 +267,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       // unconditionally here, same as every other call in this block.
       Get.find<TourController>().attemptShowTourForCurrentTab();
     } else if (state == AppLifecycleState.paused) {
+      ChatSyncCoordinator.instance.onPaused();
       _locationCtrl.appPaused();
     }
   }

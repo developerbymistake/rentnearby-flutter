@@ -29,10 +29,45 @@ void main() {
     expect(policy.nextRetryDelayInMilliseconds(RetryContext(0, 500, Exception('x'))), isNotNull);
   });
 
+  policyTests();
+
   test('revalidation after a reconnect waits a random 0-10 s', () {
     final r = Random(3);
     for (var i = 0; i < 1000; i++) {
       expect(HubRevalidateJitter.next(r).inMilliseconds, inInclusiveRange(0, 10000));
     }
+  });
+}
+
+void policyTests() {
+  test('foreground first retry is 0.1-1 s, background keeps the wide 2-30 s spread', () {
+    final r = Random(5);
+    for (var i = 0; i < 1000; i++) {
+      expect(HubReconnectPolicy.delayFor(0, r, foreground: true), inInclusiveRange(100, 1000));
+      expect(HubReconnectPolicy.delayFor(0, r), inInclusiveRange(2000, 30000));
+    }
+  });
+
+  test('after 3 consecutive failures the wide spread is kept even in the foreground', () {
+    final r = Random(9);
+    for (var i = 0; i < 500; i++) {
+      expect(HubReconnectPolicy.delayFor(3, r, foreground: true), inInclusiveRange(10000, 30000));
+    }
+  });
+
+  test('a restart hint widens only the first delay', () {
+    final r = Random(2);
+    expect(HubReconnectPolicy.delayFor(0, r, foreground: true, hintMs: 5000), inInclusiveRange(5100, 6000));
+    expect(HubReconnectPolicy.delayFor(1, r, foreground: true, hintMs: 5000), inInclusiveRange(2500, 7500));
+  });
+
+  test('the visible room revalidates at once, a background list stays jittered', () {
+    expect(HubRevalidateJitter.next(Random(1), visibleRoomOpen: true), Duration.zero);
+    expect(HubRevalidateJitter.next(Random(1)).inMilliseconds, inInclusiveRange(0, 10000));
+  });
+
+  test('401 detection', () {
+    expect(isHubUnauthorized('was not upgraded to websocket, HTTP status code: 401'), isTrue);
+    expect(isHubUnauthorized('timeout 4010 ms'), isFalse);
   });
 }

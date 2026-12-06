@@ -5,7 +5,9 @@ import 'package:bakhli/features/social/c/chat/room_controller.dart';
 import 'package:bakhli/features/social/c/chat/chat_strings_outing.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:bakhli/features/social/shared/social_models.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/outings/data/outing_errors.dart';
+import 'package:bakhli/features/social/c/chat/sync/room_cache_store.dart';
 import 'package:bakhli/features/outings/requests/outing_limit_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +31,7 @@ FakeChatApi _tripApi({String lock = 'none', bool canSend = true}) => FakeChatApi
 
 void main() {
   useBuddyRenderScale();
+  setUp(() => RoomCacheStore.instance = RoomCacheStore(box: MemoryOutingBox(), currentUser: () => null));
   tearDown(Get.reset);
 
   RoomController controller(FakeChatApi api, [FakeTransport? hub]) => RoomController(roomId: 'r1', api: api, transport: hub ?? FakeTransport(), myId: () => myId);
@@ -154,9 +157,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       expect(prompted.single, isA<OutingPlusRequired>());
       expect(find.text(ChatStrings.freeMessageUsedTitle), findsWidgets);
-      expect(find.text('Hello group'), findsNothing, reason: 'nothing stored in the chat');
+      expect(bubbleText('Hello group'), findsNothing, reason: 'nothing stored in the chat');
       expect(find.byKey(const ValueKey('dm_lock_plus')), findsOneWidget);
-      expect(find.byKey(const ValueKey('dm_composer')), findsNothing);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('dm_composer'))).controller!.text, 'Hello group', reason: 'the typed text is kept above the bar');
       expect(t.takeException(), isNull);
       await disposeSocial(t);
     });

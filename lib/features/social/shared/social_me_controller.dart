@@ -25,6 +25,8 @@ class SocialMeController extends GetxController {
   final loading = false.obs;
   final failed = false.obs;
   int _gen = 0;
+  int _unreadGen = 0;
+  ChatUnread? _pushedUnread;
   bool _quietRunning = false;
   Worker? _sharedWorker;
   Timer? _sharedTimer;
@@ -71,18 +73,22 @@ class SocialMeController extends GetxController {
 
   Future<void> load() async {
     final gen = ++_gen;
+    final unreadGen = _unreadGen;
     loading.value = me.value == null;
     final result = await _api.me();
     if (gen != _gen) return;
     loading.value = false;
     if (result case BuddyOk<SocialMe>(:final value)) {
-      _set(value);
+      _set(value, unreadGen);
     } else if (me.value == null) {
       failed.value = true;
     }
   }
 
-  void _set(SocialMe value) {
+  // A hub unread that arrived while the request was in flight is newer than its answer.
+  void _set(SocialMe value, int unreadGen) {
+    final pushed = _pushedUnread;
+    if (unreadGen != _unreadGen && pushed != null) value = value.copyWith(chatUnread: pushed);
     final at = value.serverNow;
     if (at != null) serverOffset = at.difference(DateTime.now().toUtc());
     me.value = value;
@@ -94,11 +100,12 @@ class SocialMeController extends GetxController {
     _quietRunning = true;
     try {
       final gen = ++_gen;
+      final unreadGen = _unreadGen;
       final result = await _api.me();
       if (gen != _gen) return;
       loading.value = false;
       if (result case BuddyOk<SocialMe>(:final value)) {
-        _set(value);
+        _set(value, unreadGen);
       } else if (me.value == null) {
         failed.value = true;
       }
@@ -141,6 +148,8 @@ class SocialMeController extends GetxController {
   }
 
   void applyUnread(ChatUnread u) {
+    _unreadGen++;
+    _pushedUnread = u;
     final current = me.value;
     if (current != null) me.value = current.copyWith(chatUnread: u);
   }
@@ -168,6 +177,8 @@ class SocialMeController extends GetxController {
 
   void clear() {
     _gen++;
+    _unreadGen++;
+    _pushedUnread = null;
     me.value = null;
     loading.value = false;
     failed.value = false;

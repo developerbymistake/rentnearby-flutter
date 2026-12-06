@@ -36,6 +36,11 @@ abstract final class ChatStrings {
   static const String cannotMessage = 'You cannot message this person.';
   static String leftOuting(OutingKind k) => 'You left this ${OutingStrings.word(k)}.';
   static String removedFromOuting(OutingKind k) => OutingStrings.removedFrom(k);
+  static String closedOuting(OutingKind k) => 'This ${OutingStrings.word(k)} was closed.';
+  static const String connecting = 'Connecting...';
+  static const String waitingForNetwork = 'Waiting for network';
+  static const String syncStalled = "Couldn't refresh. Tap to retry.";
+  static const String newMessages = 'New messages';
   static const String notAvailable = 'This person is not available';
   static String noTripChat(OutingKind k) => 'This ${OutingStrings.word(k)} chat is not open.';
 

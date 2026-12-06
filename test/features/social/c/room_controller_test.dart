@@ -4,7 +4,9 @@ import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/c/chat/dm_hub_bridge.dart';
 import 'package:bakhli/features/social/c/chat/models/chat_models.dart';
 import 'package:bakhli/features/social/c/chat/open_room_tracker.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/social/c/chat/room_controller.dart';
+import 'package:bakhli/features/social/c/chat/sync/room_cache_store.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -20,6 +22,7 @@ void main() {
   var ids = 0;
 
   setUp(() {
+    RoomCacheStore.instance = RoomCacheStore(box: MemoryOutingBox(), currentUser: () => null);
     api = FakeChatApi();
     hub = FakeTransport();
     clock = DateTime.utc(2026, 11, 26, 10);
@@ -67,6 +70,7 @@ void main() {
   test('a gap in seq is filled with afterSeq', () async {
     api.messagesResult = BuddyOk(MessagesPage(items: [msgOf(1), msgOf(2)], lastSeq: 2));
     final c = await open();
+    api.afterCalls.clear();
     api.afterResult = BuddyOk(MessagesPage(items: [msgOf(3), msgOf(4), msgOf(5)], lastSeq: 5));
     hub.controller.add(DmMessageEvent(roomId: 'r1', kind: 'D', roomStatus: 'Active', message: msgOf(5)));
     await settle();
@@ -117,9 +121,10 @@ void main() {
   test('a left line in a group re-reads the head so the leaver stops holding back the ticks', () async {
     api.roomResult = BuddyOk(roomOf(kind: 'T', trip: tripJson()));
     api.messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, sender: myId)], lastSeq: 1, peerLastReadSeq: 0));
-    api.afterResult = const BuddyOk(MessagesPage(items: [], lastSeq: 2, peerLastReadSeq: 2));
     final c = await open();
     expect(c.peerLastReadSeq.value, 0);
+    api.afterCalls.clear();
+    api.afterResult = const BuddyOk(MessagesPage(items: [], lastSeq: 2, peerLastReadSeq: 2));
     hub.controller.add(DmMessageEvent(roomId: 'r1', kind: 'T', roomStatus: 'Active', message: msgOf(2, system: 'left')));
     await settle();
     expect(api.afterCalls, [2]);
@@ -243,6 +248,8 @@ void main() {
   test('a gap longer than one page is read page by page up to the head', () async {
     api.messagesResult = BuddyOk(MessagesPage(items: [msgOf(1)], lastSeq: 1));
     final c = await open();
+    api.afterCalls.clear();
+    api.afterLimits.clear();
     api.afterQueue
       ..add(BuddyOk(MessagesPage(items: run(2, 101), lastSeq: 160)))
       ..add(BuddyOk(MessagesPage(items: run(102, 160), lastSeq: 160)));
@@ -442,12 +449,14 @@ void main() {
       expect(api.roomCalls, before + 1);
     });
 
-    test('a reconnect does not re-read a direct room', () async {
+    test('a reconnect re-reads the messages of a direct room but not the room head', () async {
       await open();
       final before = api.roomCalls;
+      api.afterCalls.clear();
       hub.controller.add(const DmReconnectedEvent());
       await settle();
       expect(api.roomCalls, before);
+      expect(api.afterCalls, hasLength(1));
     });
 
     test('setSendMode sends the pick and takes the returned room', () async {

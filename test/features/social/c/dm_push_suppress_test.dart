@@ -1,9 +1,15 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/social/c/chat/open_room_tracker.dart';
+import 'package:bakhli/services/push_draw.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../notify/notify_fakes.dart';
+
 void main() {
-  tearDown(OpenRoomTracker.clear);
+  tearDown(() {
+    OpenRoomTracker.clear();
+    RoomTray.notifier = null;
+  });
 
   test('a push for the open room is suppressed', () {
     OpenRoomTracker.open('r1');
@@ -33,5 +39,15 @@ void main() {
     OpenRoomTracker.close('b');
     expect(OpenRoomTracker.current, 'a');
     expect(OpenRoomTracker.isOpen(AppRoutes.dmRoom, {'roomId': 'a'}), isTrue);
+  });
+
+  test('a suppressed push still clears the tray line of the room that opens, not another', () async {
+    final n = FakeNotifier();
+    RoomTray.notifier = n;
+    OpenRoomTracker.open('a-b');
+    OpenRoomTracker.open('c');
+    OpenRoomTracker.close('c');
+    await Future<void>.delayed(Duration.zero);
+    expect(n.cancelled, ['dm:ab', 'dm:c', 'dm:ab']);
   });
 }

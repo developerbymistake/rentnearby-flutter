@@ -1,4 +1,5 @@
 import '../../../../../services/api_service.dart';
+import '../../../../../utils/quick_get.dart';
 import '../../../../buddy/shared/buddy_api_base.dart';
 import '../../../../buddy/shared/buddy_json.dart';
 import '../../../../buddy/shared/buddy_result.dart';
@@ -12,14 +13,14 @@ class SocialChatApi {
   static const String _base = '/social/chat';
 
   Future<BuddyResult<RoomsPage>> rooms(String bucket, {String? cursor, ChatCriteria query = ChatCriteria.none}) =>
-      BuddyApiBase.run(() async => RoomsPage.fromJson(BuddyApiBase.dataOf(await BuddyApiBase.read(() => ApiService.get('$_base/rooms',
+      BuddyApiBase.run(() async => RoomsPage.fromJson(BuddyApiBase.dataOf(await quickGet('$_base/rooms',
           params: BuddyApiBase.query({
             'bucket': bucket,
             'cursor': cursor,
             'unread': query.unread ? true : null,
             'friends': query.friends && bucket == RoomBucket.people ? true : null,
             'q': query.q.isEmpty ? null : query.q,
-          }))))));
+          })))));
 
   Future<BuddyResult<ChatPreflight>> withUser(String userId) => BuddyApiBase.run(
       () async => ChatPreflight.fromJson(BuddyApiBase.dataOf(await BuddyApiBase.read(() => ApiService.get('$_base/with/$userId')))));

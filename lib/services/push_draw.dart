@@ -23,6 +23,21 @@ class PluginPushNotifier extends PluginTaxiRingNotifier implements PushNotifier 
   Future<List<ActiveNotification>> active() => plugin.getActiveNotifications();
 }
 
+/// Clears the tray line of a chat room (tag dm:<room id without hyphens>, id 0) once the room is seen or read elsewhere.
+abstract final class RoomTray {
+  static PushNotifier? notifier;
+
+  static String tagFor(String roomId) => 'dm:${roomId.replaceAll('-', '').toLowerCase()}';
+
+  static Future<void> cancelRoom(String roomId, {PushNotifier? via}) async {
+    final n = via ?? notifier;
+    if (n == null || roomId.isEmpty) return;
+    try {
+      await n.cancel(0, tagFor(roomId));
+    } catch (_) {}
+  }
+}
+
 /// Everything the app draws itself apart from the ringing ring. Used by the foreground and the background isolate.
 abstract final class PushDraw {
   static const String chatChannelId = 'chat_messages';
