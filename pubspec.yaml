@@ -1,7 +1,7 @@
 name: bakhli
 description: "Bakhli — Plan your trip."
 publish_to: 'none'
-version: 1.15.0+90
+version: 1.16.0+91
 
 environment:
   sdk: ^3.12.0
