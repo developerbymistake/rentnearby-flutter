@@ -56,6 +56,9 @@ class PeopleGoingTab extends StatefulWidget {
   static double get pad => DS.gh(16);
   static double get gap => DS.gh(12);
 
+  /// Row gap of the card grids: the gap plus the card's 5 dp slab.
+  static double get rowGap => gap + DS.s(5);
+
   /// Grid card width for the content width [w].
   static double cardWidthOf(double w) => (w - pad * 2 - gap) / 2;
 
@@ -142,7 +145,7 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,
           crossAxisSpacing: PeopleGoingTab.gap,
-          mainAxisSpacing: PeopleGoingTab.gap,
+          mainAxisSpacing: PeopleGoingTab.rowGap,
           mainAxisExtent: extent,
         ),
         itemCount: people.length + locked,
@@ -176,7 +179,7 @@ class _PeopleGoingTabState extends State<PeopleGoingTab> {
       padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(6), PeopleGoingTab.pad, 0),
       child: Column(children: [
         for (var r = 0; r < 2; r++) ...[
-          if (r > 0) SizedBox(height: PeopleGoingTab.gap),
+          if (r > 0) SizedBox(height: PeopleGoingTab.rowGap),
           Row(children: [
             SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
             SizedBox(width: PeopleGoingTab.gap),

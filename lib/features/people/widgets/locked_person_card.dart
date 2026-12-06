@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../design/design.dart';
 import '../../social/a/profile/profile_look.dart';
 import '../people_strings.dart';
+import 'person_portrait_card.dart';
 
 /// A locked person: a drawn blurred shape, never a photo (no identity reaches the phone). Null [onTap] = caller taps.
 class LockedPersonCard extends StatelessWidget {
@@ -11,7 +12,7 @@ class LockedPersonCard extends StatelessWidget {
     required this.seed,
     this.width,
     this.height,
-    this.radius = 26,
+    this.radius = 22,
     this.lockSize = 58,
     this.bottomLine,
     this.label,
@@ -41,12 +42,14 @@ class LockedPersonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final line = bottomLine;
     final semantics = label ?? PeopleStrings.lockedCardLabel;
-    Widget card = ClipRRect(
-      borderRadius: DS.circular(radius),
+    final tint = PersonTint.of(seed);
+    final bar = tint.ink.withValues(alpha: Alpha.v30);
+    Widget card = PersonCardFrame(
+      radius: radius,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          DecoratedBox(decoration: BoxDecoration(gradient: BrightCard.of(seed).gradient)),
+          PersonTintFill(seed: seed),
           const BlurredPersonFigure(),
           Center(
             child: Container(
@@ -65,9 +68,9 @@ class LockedPersonCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(children: [
-                  Container(width: DS.s(70), height: DS.s(11), decoration: BoxDecoration(color: ProfileLook.nameBar, borderRadius: DS.circular(6))),
+                  Container(width: DS.s(70), height: DS.s(11), decoration: BoxDecoration(color: bar, borderRadius: DS.circular(6))),
                   Gap.h(6),
-                  Container(width: DS.s(28), height: DS.s(11), decoration: BoxDecoration(color: ProfileLook.nameBar, borderRadius: DS.circular(6))),
+                  Container(width: DS.s(28), height: DS.s(11), decoration: BoxDecoration(color: bar, borderRadius: DS.circular(6))),
                 ]),
                 if (line != null) ...[
                   Gap.v(10),
@@ -75,7 +78,7 @@ class LockedPersonCard extends StatelessWidget {
                     line,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Ink3D.text(14, FontWeight.w400, DesignColors.onPrimary, letterSpacing: 0).copyWith(shadows: BrightCard.nameShadow),
+                    style: Ink3D.text(14, FontWeight.w400, tint.ink, letterSpacing: 0),
                   ),
                 ],
               ],

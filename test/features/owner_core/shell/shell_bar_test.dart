@@ -56,7 +56,7 @@ void main() {
         for (final l in ['Home', 'My Stay', 'Enquiries', 'Jobs', 'Profile']) {
           expect(find.text(l), findsOneWidget);
         }
-        expect(find.text('Explore'), findsNothing);
+        expect(find.text('Nearby'), findsNothing);
         expect(find.byKey(const ValueKey('nav_badge')), badge == 0 ? findsNothing : findsOneWidget);
         if (badge > 0) expect(find.text('$badge'), findsOneWidget);
       },
@@ -81,7 +81,7 @@ void main() {
       for (final l in ['Home', 'My Taxi', 'Requests', 'Bookings', 'Profile']) {
         expect(find.text(l), findsOneWidget);
       }
-      expect(find.text('Explore'), findsNothing);
+      expect(find.text('Nearby'), findsNothing);
     },
   );
 
@@ -90,7 +90,7 @@ void main() {
     () => _bar(ShellKind.seeker),
     setUpEach: () => setUpShell(role: UserRoleKeys.seeker),
     check: (tester, size, scale) async {
-      for (final l in ['Home', 'Explore', 'Trips', 'Profile']) {
+      for (final l in ['Home', 'Nearby', 'Trips', 'Profile']) {
         expect(find.text(l), findsOneWidget);
       }
       for (final l in ['Stays', 'Taxi']) {
@@ -103,7 +103,7 @@ void main() {
       expect(items[2].image, 'assets/images/design/travel3d/luggage.png');
       expect(items.map((i) => i.badge), everyElement(isNull));
       final home = tester.getCenter(find.text('Home')).dx;
-      final happening = tester.getCenter(find.text('Explore')).dx;
+      final happening = tester.getCenter(find.text('Nearby')).dx;
       final profile = tester.getCenter(find.text('Profile')).dx;
       expect(home, lessThan(happening));
       expect(happening, lessThan(size.width / 2));
@@ -116,7 +116,7 @@ void main() {
     () => _bar(ShellKind.seeker),
     setUpEach: () => setUpShell(role: UserRoleKeys.seeker, off: {AppTabKeys.happening}),
     check: (tester, size, scale) async {
-      expect(find.text('Explore'), findsNothing);
+      expect(find.text('Nearby'), findsNothing);
       final items = tester.widget<TemplateBottomBar>(find.byType(TemplateBottomBar)).items;
       expect(items.map((i) => i.index), [AppTabs.home, AppTabs.trips, AppTabs.profile]);
     },

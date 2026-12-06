@@ -5,6 +5,7 @@ import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/trip/widgets/trip_plan_header.dart';
 import 'package:bakhli/features/outings/models/outing_inbox_models.dart';
 import 'package:bakhli/features/people/widgets/locked_person_card.dart';
+import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/profile_views/profile_views_screen.dart';
 import 'package:bakhli/features/profile_views/profile_views_strings.dart';
 import 'package:bakhli/widgets/empty_section_line.dart';
@@ -62,7 +63,8 @@ void main() {
     await _open(t, {...sample('profile_views_plus.json'), 'nextCursor': null});
     expect(find.text('Aman'), findsOneWidget, reason: 'G10: name only');
     expect(find.text('Aman, 27'), findsNothing);
-    expect(find.byType(ImageFiltered), findsNothing);
+    expect(find.byType(PersonPortraitCard), findsOneWidget, reason: 'the shared traveller card');
+    expect(find.byType(BlurredPersonFigure), findsNothing, reason: 'blur is the locked card only (the crown has its own small shadow)');
     expect(find.byType(LockedPersonCard), findsNothing);
     expect(find.byKey(ProfileViewsScreen.unlockKey), findsNothing);
     expect(find.text(ProfileViewsStrings.plus), findsOneWidget);

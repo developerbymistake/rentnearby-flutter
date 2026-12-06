@@ -12,7 +12,10 @@ import '../features/trip/enquiries/my_enquiry_count_controller.dart';
 double _u(double v) => DS.s(v, scaled: false);
 
 class TabHeaderIcons extends StatelessWidget {
-  const TabHeaderIcons({super.key, this.onSettings, this.settingsOnly = false, this.eyePill, this.onDark = false, this.bellOnly = false});
+  const TabHeaderIcons({super.key, this.onSettings, this.settingsOnly = false, this.eyePill, this.onDark = false, this.bellOnly = false, this.hideEnquiries = false});
+
+  /// Keeps Chats, drops only the Enquiries button (Home).
+  final bool hideEnquiries;
 
   /// No Chats and no Enquiries button (the second traveller tab).
   final bool bellOnly;
@@ -70,7 +73,7 @@ class TabHeaderIcons extends StatelessWidget {
             unread: _chatCount(),
             onTap: () => Get.toNamed(AppRoutes.chatsList),
           ),
-          if (!bellOnly && Get.isRegistered<AuthController>())
+          if (!bellOnly && !hideEnquiries && Get.isRegistered<AuthController>())
             Obx(() {
               final auth = Get.find<AuthController>();
               if (auth.shellKind.value != ShellKind.seeker || !auth.canUseTravellerFeatures) return const SizedBox.shrink();
@@ -139,6 +142,7 @@ class TabHeader extends StatelessWidget {
     this.settingsOnly = false,
     this.eyePill,
     this.bellOnly = false,
+    this.hideEnquiries = false,
     this.subtitleChild,
     this.onDark = false,
   }) : assert(subtitle == null || subtitleChild == null);
@@ -155,6 +159,7 @@ class TabHeader extends StatelessWidget {
   final bool settingsOnly;
   final Widget? eyePill;
   final bool bellOnly;
+  final bool hideEnquiries;
 
   static TextStyle get subtitleStyle => Ink3D.text(14, FontWeight.w400, Ink3D.sub, letterSpacing: 0, scaled: false);
 
@@ -197,7 +202,7 @@ class TabHeader extends StatelessWidget {
                 ),
               ),
               SizedBox(width: _u(10)),
-              TabHeaderIcons(onSettings: onSettings, settingsOnly: settingsOnly, eyePill: eyePill, onDark: onDark, bellOnly: bellOnly),
+              TabHeaderIcons(onSettings: onSettings, settingsOnly: settingsOnly, eyePill: eyePill, onDark: onDark, bellOnly: bellOnly, hideEnquiries: hideEnquiries),
             ],
           ),
         ),
@@ -253,7 +258,7 @@ class TabHeaderFrame extends StatelessWidget {
 /// Home and the 2nd tab ONLY: pinned deep blue header, page as a rounded sheet on the Trips-tab gradient.
 class BlueTabFrame extends StatelessWidget {
   const BlueTabFrame(
-      {super.key, required this.title, required this.child, this.subtitle, this.subtitleChild, this.headerBottom, this.onSettings, this.bellOnly = false})
+      {super.key, required this.title, required this.child, this.subtitle, this.subtitleChild, this.headerBottom, this.onSettings, this.bellOnly = false, this.hideEnquiries = false})
       : assert(subtitle == null || subtitleChild == null);
 
   static const Key headerKey = ValueKey('blue_header');
@@ -266,6 +271,7 @@ class BlueTabFrame extends StatelessWidget {
   final Widget? headerBottom;
   final VoidCallback? onSettings;
   final bool bellOnly;
+  final bool hideEnquiries;
   final Widget child;
 
   @override
@@ -296,7 +302,7 @@ class BlueTabFrame extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TabHeader(
-                      title: title, subtitle: subtitle, subtitleChild: subtitleChild, color: Colors.transparent, onSettings: onSettings, onDark: true, bellOnly: bellOnly),
+                      title: title, subtitle: subtitle, subtitleChild: subtitleChild, color: Colors.transparent, onSettings: onSettings, onDark: true, bellOnly: bellOnly, hideEnquiries: hideEnquiries),
                   ?headerBottom,
                 ],
               ),

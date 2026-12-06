@@ -103,7 +103,7 @@ void main() {
     test('traveller bar: Home, Explore, Trips (centre), Profile', () {
       final bar = TabSlots.bar(TabShell.slots(ShellKind.seeker));
       expect(bar.map((s) => s.index), [AppTabs.home, AppTabs.happening, AppTabs.trips, AppTabs.profile]);
-      expect(bar.map((s) => s.label), ['Home', 'Explore', 'Trips', 'Profile']);
+      expect(bar.map((s) => s.label), ['Home', 'Nearby', 'Trips', 'Profile']);
       expect(bar.where((s) => s.center).single.index, AppTabs.trips);
       final happening = TabShell.slots(ShellKind.seeker)[AppTabs.happening];
       expect(happening.image, 'assets/images/design/travel3d/round_pushpin.png');
@@ -154,7 +154,7 @@ void main() {
     expect(auth.shellKind.value, ShellKind.seeker);
     expect(auth.canUseTravellerFeatures, isFalse);
     expect(TabShell.isActive(ShellKind.seeker, AppTabs.happening), isFalse);
-    expect(TabSlots.bar(TabShell.slots(ShellKind.seeker)).map((s) => s.label), isNot(contains('Explore')));
+    expect(TabSlots.bar(TabShell.slots(ShellKind.seeker)).map((s) => s.label), isNot(contains('Nearby')));
   });
 
   test('the admin turns HAPPENING off while the user is on it: the tab leaves for home', () {
@@ -310,8 +310,8 @@ void main() {
     setUpEach: setUpShell,
     check: (t, size, scale) async {
       final items = t.widget<TemplateBottomBar>(find.byType(TemplateBottomBar)).items;
-      expect(items.map((i) => i.label), ['Home', 'Explore', 'Trips', 'Profile']);
-      expect(t.getCenter(find.text('Explore')).dx, lessThan(size.width / 2));
+      expect(items.map((i) => i.label), ['Home', 'Nearby', 'Trips', 'Profile']);
+      expect(t.getCenter(find.text('Nearby')).dx, lessThan(size.width / 2));
       expect(t.getCenter(find.text('Profile')).dx, greaterThan(size.width / 2));
     },
   );

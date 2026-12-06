@@ -133,7 +133,7 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: PeopleGoingTab.gap,
-            mainAxisSpacing: PeopleGoingTab.gap,
+            mainAxisSpacing: PeopleGoingTab.rowGap,
             mainAxisExtent: PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid),
           ),
           itemCount: people.length,
@@ -162,7 +162,7 @@ class _PeopleNearScreenState extends State<PeopleNearScreen> {
           padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(12), PeopleGoingTab.pad, 0),
           child: Column(children: [
             for (var r = 0; r < 2; r++) ...[
-              if (r > 0) SizedBox(height: PeopleGoingTab.gap),
+              if (r > 0) SizedBox(height: PeopleGoingTab.rowGap),
               Row(children: [
                 SkeletonBox(width: cardW, height: extent, borderRadius: DS.circular(17)),
                 SizedBox(width: PeopleGoingTab.gap),

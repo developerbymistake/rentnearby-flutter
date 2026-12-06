@@ -110,7 +110,7 @@ class _FriendsExploreTabState extends State<FriendsExploreTab> {
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: PeopleGoingTab.gap,
-            mainAxisSpacing: PeopleGoingTab.gap,
+            mainAxisSpacing: PeopleGoingTab.rowGap,
             mainAxisExtent: PersonPortraitCard.heightOf(context, cardW, size: PortraitSize.grid),
           ),
           itemCount: people.length + locked,
@@ -127,10 +127,7 @@ class _FriendsExploreTabState extends State<FriendsExploreTab> {
             }
             final k = i - people.length;
             final seed = 'friends_explore_$k';
-            return DecoratedBox(
-              decoration: BoxDecoration(borderRadius: DS.circular(PortraitSize.grid.radius), boxShadow: BrightCard.of(seed).shadow),
-              child: LockedPersonCard(key: FriendsExploreTab.lockedKey(k), seed: seed, radius: PortraitSize.grid.radius, lockSize: 52, onTap: _openPlus),
-            );
+            return LockedPersonCard(key: FriendsExploreTab.lockedKey(k), seed: seed, radius: PortraitSize.grid.radius, lockSize: 52, onTap: _openPlus);
           },
         ),
       );
@@ -180,7 +177,7 @@ class _FriendsExploreTabState extends State<FriendsExploreTab> {
           padding: EdgeInsets.fromLTRB(PeopleGoingTab.pad, DS.gv(12), PeopleGoingTab.pad, 0),
           child: Column(children: [
             for (var r = 0; r < 2; r++) ...[
-              if (r > 0) SizedBox(height: PeopleGoingTab.gap),
+              if (r > 0) SizedBox(height: PeopleGoingTab.rowGap),
               Row(children: [
                 SkeletonBox(width: cardW, height: extent, borderRadius: radius),
                 SizedBox(width: PeopleGoingTab.gap),

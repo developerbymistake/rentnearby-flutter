@@ -41,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return BlueTabFrame(
               title: title,
               subtitle: SeekerHomeStrings.whereToNext,
+              hideEnquiries: true,
               headerBottom: const ExploreSearchPill(),
               child: home == null ? const SizedBox.shrink() : ExploreHomeBody(key: ValueKey((userId, home)), controller: home),
             );

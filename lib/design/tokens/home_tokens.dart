@@ -59,6 +59,36 @@ abstract final class BrightCard {
   static const Color shoulders = Color(0xCCFFFFFF);
 }
 
+class PersonTint {
+  const PersonTint(this.start, this.end, this.ink);
+
+  final Color start;
+  final Color end;
+  final Color ink;
+
+  LinearGradient get gradient => LinearGradient(colors: [start, end], begin: Alignment.topLeft, end: Alignment.bottomRight);
+
+  static const List<PersonTint> all = [
+    PersonTint(DesignColors.brandTint, DesignColors.brandLine, DesignColors.brandNavy),
+    PersonTint(Color(0xFFFFF0E6), Color(0xFFFFD3B8), Color(0xFF8A3B12)),
+    PersonTint(Color(0xFFE6F6E8), Color(0xFFBFE5C6), Color(0xFF1B5E20)),
+    PersonTint(Color(0xFFFFF4DD), Color(0xFFFFDDA0), Color(0xFF6B3A00)),
+  ];
+
+  static const Color pillFill = Color(0xF0FFFFFF);
+  static const Color pillInk = Color(0xFF17262A);
+  static const Color slab = Color(0x61374196);
+  static const Color soft = Color(0x4D1E286E);
+
+  static PersonTint of(String seed) {
+    var h = 0;
+    for (final c in seed.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return all[h % all.length];
+  }
+}
+
 class MountainPalette {
   const MountainPalette({
     required this.skyTop,

@@ -24,6 +24,14 @@ void main() {
     expect(find.bySemanticsLabel('Chats'), findsOneWidget);
   });
 
+  testWidgets('hideEnquiries drops only Enquiries (Home)', (t) async {
+    Get.put<AuthController>(_Auth()).shellKind.value = ShellKind.seeker;
+    await t.pumpWidget(const GetMaterialApp(home: Scaffold(body: Center(child: TabHeaderIcons(hideEnquiries: true)))));
+    expect(find.bySemanticsLabel('Enquiries'), findsNothing);
+    expect(find.bySemanticsLabel('Chats'), findsOneWidget);
+    expect(find.bySemanticsLabel('Notifications'), findsOneWidget);
+  });
+
   testWidgets('owner shell keeps two icons', (t) async {
     Get.put<AuthController>(_Auth()).shellKind.value = ShellKind.stayOwner;
     await _pump(t);

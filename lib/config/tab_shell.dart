@@ -120,7 +120,7 @@ abstract final class TabShell {
         TabSlot(
           index: AppTabs.happening,
           navOrder: 1,
-          label: _tabs.displayNameForIndex(AppTabs.happening, 'Explore'),
+          label: _tabs.displayNameForIndex(AppTabs.happening, 'Nearby'),
           image: '${_t3d}round_pushpin.png',
           rootTag: 'happening',
           root: () => const HappeningScreen(),

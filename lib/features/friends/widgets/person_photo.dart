@@ -4,18 +4,21 @@ import 'package:flutter/material.dart';
 import '../../../design/design.dart';
 import '../../../widgets/profile_avatar.dart';
 
-/// A person's photo filling a box (P4 hero, PV2 cards); no photo = the person's avatar gradient with a large soft initial.
+/// A person's photo filling a box (P4 hero, people cards); no photo = the person's avatar gradient with a large soft initial.
 class PersonPhoto extends StatelessWidget {
-  const PersonPhoto({super.key, required this.seed, required this.initial, this.photoUrl, this.initialSize = 150});
+  const PersonPhoto({super.key, required this.seed, required this.initial, this.photoUrl, this.initialSize = 150, this.fallbackBuilder});
 
   final String seed;
   final String initial;
   final String? photoUrl;
   final double initialSize;
 
+  /// Replaces the avatar-gradient fallback (no photo, loading, failed).
+  final WidgetBuilder? fallbackBuilder;
+
   @override
   Widget build(BuildContext context) {
-    final fallback = DecoratedBox(
+    final fallback = fallbackBuilder?.call(context) ?? DecoratedBox(
       decoration: BoxDecoration(gradient: BrightCard.of(seed).gradient),
       child: Center(
         child: ExcludeSemantics(

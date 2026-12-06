@@ -63,7 +63,7 @@ void main() {
     test('labels follow the frames', () {
       expect(TabShell.slots(ShellKind.stayOwner).map((s) => s.label), ['Home', 'My Stay', 'Enquiries', 'Jobs', 'Profile', '']);
       expect(TabShell.slots(ShellKind.taxiDriver).map((s) => s.label), ['Home', 'My Taxi', 'Requests', 'Bookings', 'Profile', '']);
-      expect(TabShell.slots(ShellKind.seeker).map((s) => s.label), ['Home', 'Stays', 'Trips', 'Taxi', 'Profile', 'Explore']);
+      expect(TabShell.slots(ShellKind.seeker).map((s) => s.label), ['Home', 'Stays', 'Trips', 'Taxi', 'Profile', 'Nearby']);
     });
 
     test('seeker Taxi tab uses the yellow taxi icon', () {

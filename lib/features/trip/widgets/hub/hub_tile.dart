@@ -195,7 +195,7 @@ class HubTileShapePainter extends CustomPainter {
     ..quadraticBezierTo(352, 24, 322, 22)
     ..close();
 
-  static Path _hexTile() => Path()
+  static Path hexTile() => Path()
     ..moveTo(13, 0)
     ..lineTo(26, 7.5)
     ..lineTo(26, 22.5)
@@ -209,18 +209,18 @@ class HubTileShapePainter extends CustomPainter {
     ..moveTo(26, 30)
     ..lineTo(13, 37.5);
 
-  static Path _hexPattern() {
-    final tile = _hexTile();
+  static Path hexPattern(double w, double h) {
+    final tile = hexTile();
     final p = Path();
-    for (double x = -26; x <= boxW; x += 26) {
-      for (double y = -45; y <= boxH; y += 45) {
+    for (double x = -26; x <= w; x += 26) {
+      for (double y = -45; y <= h; y += 45) {
         p.addPath(tile, Offset(x, y));
       }
     }
     return p;
   }
 
-  static final Path _pattern = _hexPattern();
+  static final Path _pattern = hexPattern(boxW, boxH);
 
   @override
   void paint(Canvas canvas, Size size) {

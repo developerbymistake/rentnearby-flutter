@@ -28,6 +28,7 @@ abstract final class PeopleRail {
         child: ListView.builder(
           key: key,
           scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
           padding: EdgeInsets.fromLTRB(side, top, math.max(0, side - gap), bottom),
           itemExtent: cardWidth + gap,
           itemCount: count,

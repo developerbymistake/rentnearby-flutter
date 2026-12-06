@@ -84,11 +84,27 @@ void main() {
     expect(find.text('TRAVELLER 11111111-1111-4111-8111-111111111111'), findsOneWidget);
   });
 
-  testWidgets('no photo = bright colour and initial', (t) async {
+  testWidgets('no photo = tint, hex pattern and initial', (t) async {
     await pumpPhone(t, _rail(_card({'photoUrl': null, 'cardPhotoUrl': null})), pages: _pages);
-    expect(find.byType(BrightPersonFill), findsOneWidget);
-    expect(find.text('A'), findsOneWidget);
+    final fill = find.byType(PersonTintFill);
+    expect(fill, findsOneWidget);
+    expect(find.descendant(of: fill, matching: find.byType(CustomPaint)), findsWidgets);
+    expect(find.descendant(of: fill, matching: find.text('A')), findsOneWidget);
+    final bg = t.widget<DecoratedBox>(find.descendant(of: fill, matching: find.byType(DecoratedBox)).first);
+    expect((bg.decoration as BoxDecoration).gradient, PersonTint.of('11111111-1111-4111-8111-111111111111').gradient);
     expect(find.text('Aman'), findsOneWidget);
+  });
+
+  testWidgets('a photo that is loading or failed shows the tint card, not the old bright gradient', (t) async {
+    await pumpPhone(t, _rail(_card()), pages: _pages);
+    expect(find.byType(PersonTintFill), findsOneWidget);
+  });
+
+  testWidgets('bottomLine is part of the semantics label', (t) async {
+    final h = t.ensureSemantics();
+    await pumpPhone(t, SizedBox(width: 200, child: PersonPortraitCard(person: _card(), width: 200, bottomLine: '2 days ago')), pages: _pages);
+    expect(find.bySemanticsLabel('Aman Rawat, 2 days ago'), findsOneWidget);
+    h.dispose();
   });
 
   testWidgets('grid card keeps the 1.40 ratio and shows no dates', (t) async {

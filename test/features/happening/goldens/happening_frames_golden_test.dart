@@ -287,8 +287,8 @@ void main() {
         ),
       ),
     );
-    expect(slots.map((s) => s.label), ['Home', 'Explore', 'Trips', 'Profile']);
-    final xs = [for (final l in const ['Home', 'Explore', 'Trips', 'Profile']) tester.getCenter(find.text(l).last).dx];
+    expect(slots.map((s) => s.label), ['Home', 'Nearby', 'Trips', 'Profile']);
+    final xs = [for (final l in const ['Home', 'Nearby', 'Trips', 'Profile']) tester.getCenter(find.text(l).last).dx];
     for (var i = 1; i < xs.length; i++) {
       expect(xs[i], greaterThan(xs[i - 1]));
     }
