@@ -37,6 +37,11 @@ void main() {
       testSevenSizes('frame ${f.id}', () => f.screen(), check: (tester, size, scale) async {
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.byType(CreateFlowScaffold), findsOneWidget);
+        if (f.id == 'E2') {
+          expect(find.byKey(FlowCta.nextKey), findsNothing, reason: 'a city tap goes next, no Next button');
+          expect(find.byKey(frameFields['E2']!), findsOneWidget);
+          return;
+        }
         expect(find.byKey(FlowCta.nextKey), findsOneWidget);
         final cta = tester.getRect(find.byKey(FlowCta.nextKey));
         expect(cta.bottom, lessThanOrEqualTo(size.height), reason: 'the CTA is on screen');

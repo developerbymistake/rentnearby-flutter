@@ -17,6 +17,8 @@ class _Ticks extends StatelessWidget {
   final ChatTicks ticks;
   final Color color;
 
+  static double get size => DS.s(15);
+
   @override
   Widget build(BuildContext context) {
     if (ticks == ChatTicks.none) return SizedBox(height: DS.s(14));
@@ -25,7 +27,7 @@ class _Ticks extends StatelessWidget {
       label: label,
       child: Icon(
         ticks == ChatTicks.sent ? Icons.done_rounded : Icons.done_all_rounded,
-        size: DS.s(15),
+        size: size,
         color: ticks == ChatTicks.read ? color : color.withValues(alpha: 0.65),
       ),
     );
@@ -60,9 +62,11 @@ class ChatBubble3D extends StatelessWidget {
   final String? maskToken;
   final VoidCallback? onSenderTap;
 
-  Widget _body(TextStyle style) {
+  Widget _body(TextStyle style, [InlineSpan? tail]) {
     final token = maskToken;
-    if (token == null || token.isEmpty || !text.contains(token)) return Text(text, style: style);
+    if (token == null || token.isEmpty || !text.contains(token)) {
+      return tail == null ? Text(text, style: style) : Text.rich(TextSpan(style: style, text: text, children: [tail]));
+    }
     final parts = text.split(token);
     final spans = <InlineSpan>[];
     for (var i = 0; i < parts.length; i++) {
@@ -78,23 +82,49 @@ class ChatBubble3D extends StatelessWidget {
         ));
       }
     }
+    if (tail != null) spans.add(tail);
     return Text.rich(TextSpan(style: style, children: spans));
   }
 
-  Widget _content() {
+  bool get _hasMeta => time != null || (mine && ticks != ChatTicks.none);
+
+  Widget _meta() => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (time != null) Text(time!, style: Ink3D.text(12, FontWeight.w400, mine ? Colors.white.withValues(alpha: Alpha.high) : Ink3D.grey)),
+          if (mine && ticks != ChatTicks.none) ...[if (time != null) SizedBox(width: DS.s(4)), _Ticks(ticks, Colors.white)],
+        ],
+      );
+
+  /// Size the time (and ticks) need at the end of the last text line, measured with the same styles and sizes _meta draws.
+  Size _metaSize(BuildContext context) {
+    var w = 0.0;
+    var h = 0.0;
+    if (time != null) {
+      final p = TextPainter(text: TextSpan(text: time, style: Ink3D.text(12, FontWeight.w400, Ink3D.grey)), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context))..layout();
+      w += p.width;
+      h = p.height;
+    }
+    if (mine && ticks != ChatTicks.none) {
+      w += (time != null ? DS.s(4) : 0) + _Ticks.size;
+      if (_Ticks.size > h) h = _Ticks.size;
+    }
+    return Size(w + DS.s(8), h);
+  }
+
+  Widget _content(BuildContext context) {
     final named = sender != null;
-    final meta = time != null
-        ? Padding(
-            padding: EdgeInsets.only(top: DS.s(2)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(time!, style: Ink3D.text(12, FontWeight.w400, mine ? Colors.white.withValues(alpha: Alpha.high) : Ink3D.grey)),
-                if (mine && ticks != ChatTicks.none) ...[SizedBox(width: DS.s(4)), _Ticks(ticks, Colors.white)],
-              ],
-            ),
+    final style = Ink3D.text(14, FontWeight.w400, mine ? Colors.white : Ink3D.body, height: 1.4);
+    // The time sits in the last text line when it fits, else the spacer pushes it to its own line at the bottom right.
+    final meta = _hasMeta ? _metaSize(context) : Size.zero;
+    final body = _hasMeta
+        ? Stack(
+            children: [
+              _body(style, WidgetSpan(alignment: PlaceholderAlignment.bottom, child: SizedBox(width: meta.width, height: meta.height))),
+              Positioned(right: 0, bottom: 0, child: _meta()),
+            ],
           )
-        : (mine && ticks != ChatTicks.none ? Padding(padding: EdgeInsets.only(top: DS.s(2)), child: _Ticks(ticks, Colors.white)) : null);
+        : _body(style);
     return Column(
       crossAxisAlignment: named ? CrossAxisAlignment.stretch : CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
@@ -107,12 +137,7 @@ class ChatBubble3D extends StatelessWidget {
           ),
           SizedBox(height: DS.s(2)),
         ],
-        Align(
-          alignment: Alignment.centerLeft,
-          widthFactor: 1,
-          child: _body(Ink3D.text(14, FontWeight.w400, mine ? Colors.white : Ink3D.body, height: 1.4)),
-        ),
-        if (meta != null) named ? Align(alignment: Alignment.centerRight, child: meta) : meta,
+        Align(alignment: Alignment.centerLeft, widthFactor: 1, child: body),
       ],
     );
   }
@@ -135,7 +160,7 @@ class ChatBubble3D extends StatelessWidget {
             ? [BoxShadow(color: tone.shadow.withValues(alpha: 0.45), offset: DS.shadowOffset(const Offset(1.1, 4)), blurRadius: DS.shadowBlur(10))]
             : [BoxShadow(color: Color(0x4D9E9E9E), offset: DS.shadowOffset(const Offset(1.1, 3)), blurRadius: DS.shadowBlur(8))],
       ),
-      child: sender == null ? _content() : IntrinsicWidth(child: _content()),
+      child: sender == null ? _content(context) : IntrinsicWidth(child: _content(context)),
     );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,

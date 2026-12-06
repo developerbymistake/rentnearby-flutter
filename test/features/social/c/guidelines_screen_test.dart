@@ -48,7 +48,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     expect(me.accepts, 1);
     expect(hub.hubIds, ['cid0']);
-    expect(find.text('Hello Kavya'), findsOneWidget);
+    expect(bubbleText('Hello Kavya'), findsOneWidget);
     expect(find.byKey(SafetyGuidelinesSheet.understoodKey), findsNothing);
     await disposeSocial(t);
   });

@@ -187,6 +187,22 @@ void main() {
       expect(ArrangeRules.shown(OutingPage.fromJson(_owner(top: {'status': 'completed'}))), isFalse);
     });
 
+    testWidgets('no flag and a rough plan: the owner sees the card only within 15 days of the window', (tester) async {
+      Map<String, dynamic> rough(DateTime until) {
+        final j = _old('outing_page_owner.json');
+        final d = '${until.year}-${until.month.toString().padLeft(2, '0')}-${until.day.toString().padLeft(2, '0')}';
+        return {...j, 'when': {'mode': 'rough', 'months': 2, 'windowUntil': d}};
+      }
+
+      final now = DateTime(2026, 12, 6);
+      final far = OutingPage.fromJson(rough(now.add(const Duration(days: 60))));
+      final edge = OutingPage.fromJson(rough(now.add(const Duration(days: 15))));
+      final sixteen = OutingPage.fromJson(rough(now.add(const Duration(days: 16))));
+      expect(ArrangeRules.shown(far, now: now), isFalse);
+      expect(ArrangeRules.shown(sixteen, now: now), isFalse);
+      expect(ArrangeRules.shown(edge, now: now), isTrue);
+    });
+
     testWidgets('a locked page: the member rows are off', (tester) async {
       _serve(_member(top: {'locked': true, 'readOnly': true, 'lockReason': 'plan'}));
       await _pump(tester);

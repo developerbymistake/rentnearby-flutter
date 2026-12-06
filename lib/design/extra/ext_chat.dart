@@ -349,6 +349,33 @@ class ChatThreadCard extends StatelessWidget {
   }
 }
 
+/// Frame CH6a: the quiet state straight on the page, no card and no halo.
+class ChatQuietNote3D extends StatelessWidget {
+  const ChatQuietNote3D({super.key, required this.art, required this.title, this.message});
+
+  final String art;
+  final String title;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: DS.s(24)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: Art3D(asset: art, size: 96)),
+            Gap.v(8),
+            Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: Ink3D.text(21, FontWeight.w700, Ink3D.title, height: 1.3))),
+            if (message != null)
+              Padding(
+                padding: EdgeInsets.only(top: DS.s(6)),
+                child: Text(message!, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w400, Ink3D.copy, height: 1.45)),
+              ),
+          ],
+        ),
+      );
+}
+
 class ChatStateCard3D extends StatelessWidget {
   const ChatStateCard3D({
     super.key,
@@ -659,13 +686,24 @@ class ChatStripCard3D extends StatelessWidget {
 }
 
 class ChatSafetyNote3D extends StatelessWidget {
-  const ChatSafetyNote3D({super.key, required this.text, this.margin});
+  const ChatSafetyNote3D({super.key, required this.text, this.margin, this.slim = false});
 
   final String text;
   final EdgeInsets? margin;
 
+  /// One slim line, no clipboard art.
+  final bool slim;
+
   @override
   Widget build(BuildContext context) {
+    if (slim) {
+      return Container(
+        margin: (margin ?? EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), 0)),
+        padding: EdgeInsets.symmetric(horizontal: DS.s(14), vertical: DS.s(7)),
+        decoration: BoxDecoration(color: ChatLook3D.bannerFill, borderRadius: _kChip),
+        child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, ChatLook3D.bannerText, letterSpacing: 0, height: 1.4)),
+      );
+    }
     return Container(
       margin: (margin ?? EdgeInsets.fromLTRB(DS.s(18), DS.gv(14), DS.s(18), 0)),
       padding: EdgeInsets.symmetric(horizontal: DS.s(14), vertical: DS.s(10)),

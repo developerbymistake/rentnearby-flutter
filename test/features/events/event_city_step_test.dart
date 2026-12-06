@@ -15,6 +15,8 @@ import '../../support/five_sizes.dart';
 import '../outings/create/create_test_kit.dart';
 import '../outings/data/fake_outing_transport.dart';
 
+const bhimtal = TripCityModel(cityKey: 210000020, name: 'Bhimtal', districtName: 'Nainital', stateName: 'Uttarakhand', latitude: 29.34, longitude: 79.55);
+
 Future<void> _search(WidgetTester tester, String q) async {
   await tester.enterText(find.byKey(EventCityStep.searchKey), q);
   await tester.pump(const Duration(milliseconds: 450));
@@ -51,18 +53,43 @@ void main() {
       expect(r.server.calls.length, sent);
     });
 
-    testWidgets('a district with no popular city keeps the Popular heading with one line', (tester) async {
+    testWidgets('a typing slip still finds the city under Did you mean', (tester) async {
       final server = fakeServer()
         ..when('POST', OutingPaths.districtCities, (_) => envelope({
               'district': 'Nainital',
-              'items': [haldwani.toJson()],
+              'items': [nainital.toJson(), bhimtal.toJson()],
             }));
       final r = CreateRig(OutingKind.event, server: server);
       await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
-      expect(find.text(OutingStrings.popular), findsOneWidget);
-      expect(find.text(OutingStrings.noPopularPlaces), findsOneWidget);
-      expect(find.text(OutingStrings.moreCities), findsOneWidget);
-      expect(find.byKey(EventCityStep.rowKey(haldwani.cityKey)), findsOneWidget);
+      await _search(tester, 'bheem');
+      expect(find.text(OutingStrings.didYouMean), findsOneWidget);
+      expect(find.byKey(EventCityStep.rowKey(bhimtal.cityKey)), findsOneWidget);
+      expect(find.byKey(EventCityStep.rowKey(nainital.cityKey)), findsNothing);
+      expect(find.text(OutingStrings.noCityTitle), findsNothing);
+    });
+
+    testWidgets('the letter strip shows with two or more letters and is gone while typing', (tester) async {
+      final server = fakeServer()
+        ..when('POST', OutingPaths.districtCities, (_) => envelope({
+              'district': 'Nainital',
+              'items': [nainital.toJson(), bhimtal.toJson()],
+            }));
+      final r = CreateRig(OutingKind.event, server: server);
+      await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
+      expect(find.byKey(EventCityStep.stripKey), findsOneWidget);
+      await tester.tap(find.byKey(EventCityStep.letterKey('N')));
+      await tester.pumpAndSettle();
+      await _search(tester, 'nain');
+      expect(find.byKey(EventCityStep.stripKey), findsNothing);
+    });
+
+    test('a city outside the own district is cleared from the draft by the gate', () async {
+      final r = CreateRig(OutingKind.event);
+      final c = await r.ready();
+      c.pickVenue(jaipur);
+      expect(c.draft.value.city?.key, jaipur.cityKey);
+      await c.runGate(ask: false);
+      expect(c.draft.value.city, isNull);
     });
   });
 

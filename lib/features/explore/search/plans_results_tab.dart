@@ -59,7 +59,7 @@ class _PlansResultsTabState extends State<PlansResultsTab> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                Obx(() => _list(hasNear: _c.near.value != null)),
+                Obx(() => _list(near: _c.near.value)),
                 SliverToBoxAdapter(child: Obx(_tail)),
                 if (near != null) ...[
                   SliverToBoxAdapter(child: _nearHeading()),
@@ -73,7 +73,7 @@ class _PlansResultsTabState extends State<PlansResultsTab> {
         );
       });
 
-  Widget _list({required bool hasNear}) {
+  Widget _list({PagedListController<Outing>? near}) {
     final items = _c.items.toList();
     if (items.isEmpty) {
       final st = _c.state.value;
@@ -82,7 +82,12 @@ class _PlansResultsTabState extends State<PlansResultsTab> {
       // More pages to come: never the empty card. A failed one leaves only the retry row under this.
       if (more) return SliverToBoxAdapter(child: _c.moreFailed.value ? const SizedBox.shrink() : _skeleton());
       // With "Near <City>" below, the empty card is not stretched to the middle of the screen.
-      if (hasNear) return SliverToBoxAdapter(child: Padding(padding: DS.gapInsets(l: 16, t: 12, r: 16, b: 14), child: _state(st)));
+      if (near != null) {
+        // Plans near the city, or "Near" still loading: no "No plans found" box over data (or one that flashes and vanishes).
+        final ns = near.state.value;
+        if (st == FeedLoad.ready && (near.items.isNotEmpty || ns == PagedState.idle || ns == PagedState.loading)) return const SliverToBoxAdapter(child: SizedBox.shrink());
+        return SliverToBoxAdapter(child: Padding(padding: DS.gapInsets(l: 16, t: 12, r: 16, b: 14), child: _state(st)));
+      }
       return SearchMidSliver(child: _state(st));
     }
     return _cards(items);

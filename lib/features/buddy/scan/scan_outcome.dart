@@ -13,13 +13,3 @@ final class ScanFound extends ScanOutcome {
   @override
   int get hashCode => username.hashCode;
 }
-
-final class ScanTypeInstead extends ScanOutcome {
-  const ScanTypeInstead();
-
-  @override
-  bool operator ==(Object other) => other is ScanTypeInstead;
-
-  @override
-  int get hashCode => (ScanTypeInstead).hashCode;
-}

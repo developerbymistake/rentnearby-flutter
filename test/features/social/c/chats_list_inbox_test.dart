@@ -594,6 +594,38 @@ void main() {
     await disposeSocial(t);
   });
 
+  testWidgets('issue 10: search open with no chats keeps No chats yet. on one full-width line', (t) async {
+    final auth = Get.put<AuthController>(_Auth());
+    auth.shellKind.value = ShellKind.seeker;
+    auth.roleKey.value = UserRoleKeys.seeker;
+    Get.put<ChatController>(_EmptyChat());
+    final api = FakeChatApi()
+      ..pages[RoomBucket.people] = const BuddyOk(RoomsPage(items: []))
+      ..pages[RoomBucket.trips] = const BuddyOk(RoomsPage(items: []))
+      ..pages[RoomBucket.requests] = const BuddyOk(RoomsPage(items: []));
+    Get.put(RoomsController(api: api, transport: FakeTransport(), myId: () => myId), permanent: true);
+    await pumpSocial(t, const ChatsListScreen());
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pump();
+    final line = find.text(ChatsStrings.noChats);
+    void check(String when) {
+      expect(line, findsOneWidget, reason: when);
+      final box = t.getRect(line);
+      expect(box.width, greaterThan(DS.s(100)), reason: '$when: one letter per line would be a column a few dp wide');
+      expect(box.height, lessThan(DS.s(40)), reason: '$when: one line');
+      expect(box.left, closeTo(DS.gapInsets(l: 18).left, 1), reason: when);
+    }
+
+    check('closed');
+    await t.tap(find.byTooltip('Search'));
+    for (final ms in [0, 50, 100, 500]) {
+      await t.pump(Duration(milliseconds: ms));
+      check('search animating at +${ms}ms');
+    }
+    await disposeSocial(t);
+  });
+
   testWidgets('CH1h owner with no enquiry chats sees one short line', (t) async {
     final auth = Get.put<AuthController>(_Auth());
     auth.shellKind.value = ShellKind.stayOwner;

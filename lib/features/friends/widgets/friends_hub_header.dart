@@ -1,20 +1,16 @@
 import 'package:bakhli/design/extra/ext_chat.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../../controllers/auth_controller.dart';
 import '../../../design/design.dart';
-import '../../buddy/buddy_strings.dart';
-import '../../buddy/widgets/username_qr_sheet.dart';
-import '../../social/shared/social_me_controller.dart';
 import '../find/scan_to_add.dart';
 import '../friends_strings.dart';
 
-/// Plain header of the Friends page: back, title and subtitle, then Search (find by username) and My QR.
+/// Plain header of the Friends page: back, title and subtitle, then Search (find by username) and Scan QR.
 class FriendsHubHeader extends StatelessWidget {
-  const FriendsHubHeader({super.key, required this.onBack});
+  const FriendsHubHeader({super.key, required this.onBack, this.scanner = const ScanToAdd()});
 
   final VoidCallback onBack;
+  final ScanToAdd scanner;
 
   static const Key searchKey = ValueKey('friends_header_search');
   static const Key qrKey = ValueKey('friends_header_qr');
@@ -25,29 +21,15 @@ class FriendsHubHeader extends StatelessWidget {
         child: Text(text, maxLines: 1, softWrap: false, style: style),
       );
 
-  Widget _qrButton(BuildContext context, String? username, String? name) {
-    final has = username != null && username.isNotEmpty;
-    final button = ChatRoundButton3D(
-      key: qrKey,
-      icon: Icons.qr_code_2_rounded,
-      tooltip: BuddyStrings.showQr,
-      tone: ListingTone.indigo,
-      size: HeaderButton3D.size,
-      scaled: false,
-      onTap: has ? () => UsernameQrSheet.show(context, username: username, name: name ?? '') : null,
-    );
-    return has ? button : Opacity(opacity: Alpha.v45, child: button);
-  }
-
-  Widget _qr(BuildContext context) {
-    final me = SocialMeController.maybe;
-    final user = Get.isRegistered<AuthController>() ? Get.find<AuthController>().user : null;
-    if (me == null && user == null) return _qrButton(context, null, null);
-    return Obx(() {
-      final profile = me?.me.value?.profile;
-      return _qrButton(context, profile?.username ?? user?.value?.username, profile?.name ?? user?.value?.name);
-    });
-  }
+  Widget _qrButton(BuildContext context) => ChatRoundButton3D(
+        key: qrKey,
+        icon: Icons.qr_code_2_rounded,
+        tooltip: FriendsStrings.scanQr,
+        tone: ListingTone.indigo,
+        size: HeaderButton3D.size,
+        scaled: false,
+        onTap: () => scanner.start(context),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -77,10 +59,10 @@ class FriendsHubHeader extends StatelessWidget {
               size: HeaderButton3D.size,
               scaled: false,
               semanticsLabel: FriendsStrings.findByUsername,
-              onTap: () => const ScanToAdd().findByUsername(context),
+              onTap: () => scanner.findByUsername(context),
             ),
             Gap.h(10),
-            _qr(context),
+            _qrButton(context),
           ],
         ),
       ),

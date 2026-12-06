@@ -179,13 +179,18 @@ class _CityStepState extends State<CityStep> {
 
 /// One city card of a city step: cover or art, name, state, chevron.
 class CityRow extends StatelessWidget {
-  const CityRow({super.key, required this.rowKey, required this.city, required this.tone, required this.selected, required this.onTap});
+  const CityRow({super.key, required this.rowKey, required this.city, required this.tone, required this.selected, required this.onTap, this.km, this.mark, this.sub});
 
   final Key rowKey;
   final TripCityModel city;
   final ListingTone tone;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Event list: distance text in place of the chevron, letters of the name to colour, own sub line.
+  final String? km;
+  final (int, int)? mark;
+  final String? sub;
 
   Widget _thumb() {
     final cover = city.cover;
@@ -209,10 +214,13 @@ class CityRow extends StatelessWidget {
           key: rowKey,
           tone: tone,
           title: city.name,
-          sub: city.stateName.isEmpty ? city.placeLine : city.stateName,
+          titleMark: mark,
+          sub: sub ?? (city.stateName.isEmpty ? city.placeLine : city.stateName),
           selected: selected,
           leading: _thumb(),
-          trailing: Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint),
+          trailing: km != null
+              ? Text(km!, style: Ink3D.text(13, FontWeight.w400, Ink3D.sub, letterSpacing: 0))
+              : Icon(Icons.chevron_right_rounded, size: DS.s(24), color: Ink3D.hint),
           semanticsLabel: city.name,
           onTap: onTap,
         ),

@@ -20,8 +20,8 @@ import 'profile_sections.dart';
 import 'profile_strings.dart';
 import 'traveller_profile_controller.dart';
 
-/// P4a-P4d, another person's profile (Hopsiko layout only): full photo with name and age, About / Interests / Skills cards,
-/// ONE floating button. A friends-only profile seen by a non-friend shows only the photo, name and age and the private note.
+/// P4a-P4d, another person's profile (Hopsiko layout only): full photo with the name, About / Interests / Skills cards,
+/// ONE floating button. A friends-only profile seen by a non-friend shows only the photo, the name and the private note.
 class TravellerProfileScreen extends StatefulWidget {
   const TravellerProfileScreen({super.key, required this.userId});
 
@@ -109,7 +109,7 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
                   child: Semantics(
                     header: true,
                     child: Text(
-                      ProfileStrings.nameAge(p.person.name, p.age),
+                      p.person.name,
                       key: TravellerProfileScreen.nameKey,
                       textAlign: TextAlign.center,
                       maxLines: 2,

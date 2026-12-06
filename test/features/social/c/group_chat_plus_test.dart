@@ -114,7 +114,7 @@ void main() {
       Get.put<SocialMeController>(FakeSocialMeController(_limits(groupChat: false)), permanent: true);
       await pumpSocial(t, DmRoomScreen(controller: controller(_tripApi())));
       expect(find.text('Meera joined the trip'), findsOneWidget);
-      expect(find.text('Booked the cab for 6 AM.'), findsOneWidget);
+      expect(bubbleText('Booked the cab for 6 AM.'), findsOneWidget);
       expect(find.byKey(const ValueKey('dm_composer')), findsOneWidget);
       expect(find.byKey(const ValueKey('dm_lock_plus')), findsNothing);
       expect(t.takeException(), isNull);

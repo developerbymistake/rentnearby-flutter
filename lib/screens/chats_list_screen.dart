@@ -285,7 +285,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
 
   Widget _fab(RoomsController rooms) => Obx(() {
         final ready = _listReady(rooms);
-        if (_searchOpen || !ready) return const SizedBox.shrink();
+        if (_searchOpen || !ready) return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
         return Positioned(
           right: DS.s(20),
           bottom: DS.s(22) + AppInsets.bottomViewPadding(context),
@@ -414,7 +414,11 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         color: _tone.g2,
         backgroundColor: DesignColors.surface,
         onRefresh: onRefresh,
-        child: ListView(key: const ValueKey('chats_empty'), physics: const AlwaysScrollableScrollPhysics(), children: [EmptySectionLine(line)]),
+        child: ListView(
+          key: const ValueKey('chats_empty'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [EmptySectionLine(line)],
+        ),
       );
 
   Widget _buildSearchBox() {

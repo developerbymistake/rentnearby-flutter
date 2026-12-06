@@ -3,23 +3,25 @@ import 'package:get/get.dart';
 
 import '../../design/design.dart';
 import '../../utils/search_fold.dart';
-import '../../widgets/empty_section_line.dart';
 import '../outings/controllers/outing_create_controller.dart';
 import '../outings/create/steps/city_step.dart';
 import '../outings/outing_look.dart';
 import '../outings/outing_strings.dart';
 import '../trip/models/trip_city_model.dart';
+import 'event_city_logic.dart';
 
-/// Event step "Where is it happening?": the catalog cities of the device district (Popular, then More cities). Typing
-/// searches their names on the phone; the picked city is the venue.
+/// Event step "Where is it happening?": the cities of the district the phone is in. Empty search: Near you, then A to Z with
+/// a letter strip; typing finds names even with a spelling slip. A tap on a city is the venue and goes to the next step.
 class EventCityStep extends StatefulWidget {
   const EventCityStep({super.key, required this.c});
 
   final OutingCreateController c;
 
   static const Key searchKey = ValueKey('place_search');
-  static const Key noPopularKey = ValueKey('event_no_popular');
+  static const Key stripKey = ValueKey('event_letter_strip');
   static Key rowKey(int cityKey) => ValueKey('event_city_$cityKey');
+  static Key nearKey(int cityKey) => ValueKey('event_near_$cityKey');
+  static Key letterKey(String letter) => ValueKey('event_letter_$letter');
 
   /// The city search of the plan step, on city names only.
   static List<TripCityModel> matches(List<TripCityModel> cities, String query) {
@@ -33,9 +35,13 @@ class EventCityStep extends StatefulWidget {
 
 class _EventCityStepState extends State<EventCityStep> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   final FlowDebounce _debounce = FlowDebounce();
+  final Map<String, GlobalKey> _letterAnchors = {};
   String _typed = '';
   String _query = '';
+  List<TripCityModel>? _source;
+  late EventCityLogic _logic;
 
   OutingCreateController get c => widget.c;
   ListingTone get tone => OutingLook.event;
@@ -61,62 +67,130 @@ class _EventCityStepState extends State<EventCityStep> {
     _search.removeListener(_onText);
     _debounce.dispose();
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  Widget _row(TripCityModel city) => Obx(() => CityRow(
-        rowKey: EventCityStep.rowKey(city.cityKey),
-        city: city,
+  EventCityLogic get _prepared {
+    final items = c.area.items;
+    if (!identical(items, _source)) {
+      _source = items;
+      _logic = EventCityLogic(items, from: c.devicePoint);
+    }
+    return _logic;
+  }
+
+  void _pick(TripCityModel city) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    c.pickVenue(city);
+    c.next();
+  }
+
+  Widget _row(CityHit h, {required Key key, String? sub}) => Obx(() => CityRow(
+        rowKey: key,
+        city: h.city,
         tone: tone,
-        selected: c.draft.value.city?.key == city.cityKey,
-        onTap: () {
-          FocusManager.instance.primaryFocus?.unfocus();
-          c.pickVenue(city);
-        },
+        selected: c.draft.value.city?.key == h.city.cityKey,
+        km: h.km == null ? null : EventCityLogic.kmText(h.km!),
+        mark: h.hasMark ? (h.markStart, h.markEnd) : null,
+        sub: sub,
+        onTap: () => _pick(h.city),
       ));
 
-  List<Widget> _list() {
-    final all = c.area.items;
-    if (_query.trim().isNotEmpty) {
-      final hits = EventCityStep.matches(all, _query);
-      if (hits.isEmpty) {
-        return [
-          Gap.v(16),
-          StateCard3D(tone: tone, art: ListingArt.compass, layout: StateLayout.plain, title: OutingStrings.noCityTitle, message: OutingStrings.noCityLine),
-        ];
-      }
-      return [const TipsTitle(OutingStrings.cities), for (final city in hits) _row(city)];
-    }
-    final popular = [for (final city in all) if (city.isPopularDestination) city];
+  String get _district => c.area.district ?? '';
+
+  List<Widget> _browse() {
+    final b = _prepared.browse();
     return [
-      const TipsTitle(OutingStrings.popular),
-      if (popular.isEmpty)
+      if (b.near.isNotEmpty) ...[
+        const TipsTitle(OutingStrings.nearYou),
+        for (final h in b.near) _row(h, key: EventCityStep.nearKey(h.city.cityKey), sub: OutingStrings.districtLine(_district)),
+      ],
+      TipsTitle(OutingStrings.allCitiesIn(_district)),
+      for (final g in b.groups) ...[
         Padding(
-          key: EventCityStep.noPopularKey,
-          padding: DS.gapInsets(t: 8, b: 8),
-          child: DefaultTextStyle.merge(textAlign: TextAlign.center, child: EmptySectionLine(OutingStrings.noPopularPlaces, padding: DS.sym(h: 22))),
+          key: _anchor(g.letter),
+          padding: DS.gapInsets(l: 2, b: 8),
+          child: Text(g.letter, style: Ink3D.text(13, FontWeight.w700, ListingTone.indigo.text, letterSpacing: 0)),
         ),
-      for (final city in popular) _row(city),
-      const TipsTitle(OutingStrings.moreCities),
-      for (final city in all)
-        if (!city.isPopularDestination) _row(city),
+        for (final h in g.hits) _row(h, key: EventCityStep.rowKey(h.city.cityKey), sub: OutingStrings.districtLine(_district)),
+      ],
     ];
   }
 
-  @override
-  Widget build(BuildContext context) => FlowBody(
-        children: [
-          BigInputField(
-            fieldKey: EventCityStep.searchKey,
-            controller: _search,
-            tone: tone,
-            hint: OutingStrings.searchCity,
-            leadingIcon: Icons.search_rounded,
-            maxLength: 80,
-            action: TextInputAction.search,
-            onSubmitted: _apply,
+  GlobalKey _anchor(String letter) => _letterAnchors.putIfAbsent(letter, GlobalKey.new);
+
+  List<Widget> _results() {
+    final r = _prepared.search(_query);
+    if (r.isEmpty) {
+      return [
+        Gap.v(16),
+        StateCard3D(tone: tone, art: ListingArt.compass, layout: StateLayout.plain, title: OutingStrings.noCityTitle, message: OutingStrings.noCityLine),
+      ];
+    }
+    String sub(CityHit h) => [OutingStrings.districtLine(_district), if (h.city.stateName.isNotEmpty) h.city.stateName].join(' · ');
+    Widget row(CityHit h) => _row(h, key: EventCityStep.rowKey(h.city.cityKey), sub: sub(h));
+    final did = r.didYouMean;
+    return [
+      if (r.matches.isNotEmpty) ...[const TipsTitle(OutingStrings.cities), for (final h in r.matches) row(h)],
+      if (did != null) ...[const TipsTitle(OutingStrings.didYouMean), row(did)],
+      if (r.others.isNotEmpty) ...[const TipsTitle(OutingStrings.otherMatches), for (final h in r.others) row(h)],
+    ];
+  }
+
+  void _jump(String letter) {
+    final ctx = _letterAnchors[letter]?.currentContext;
+    if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 180), alignment: 0.02);
+  }
+
+  Widget _strip(List<String> letters) => Positioned(
+        right: DS.s(4),
+        top: DS.s(24),
+        bottom: DS.s(16),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              key: EventCityStep.stripKey,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final l in letters)
+                  GestureDetector(
+                    key: EventCityStep.letterKey(l),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _jump(l),
+                    child: Padding(
+                      padding: DS.gapInsets(l: 4, r: 2, t: 1, b: 1),
+                      child: Text(l, style: Ink3D.text(10, FontWeight.w700, ListingTone.indigo.text, letterSpacing: 0)),
+                    ),
+                  ),
+              ],
+            ),
           ),
-          ..._list(),
-        ],
+        ),
       );
+
+  @override
+  Widget build(BuildContext context) {
+    final typing = _query.trim().isNotEmpty;
+    final browse = typing ? null : _prepared.browse();
+    final body = FlowBody(
+      controller: _scroll,
+      children: [
+        BigInputField(
+          fieldKey: EventCityStep.searchKey,
+          controller: _search,
+          tone: tone,
+          hint: OutingStrings.searchCity,
+          leadingIcon: Icons.search_rounded,
+          maxLength: 80,
+          action: TextInputAction.search,
+          onSubmitted: _apply,
+        ),
+        ...(typing ? _results() : _browse()),
+      ],
+    );
+    final letters = browse == null ? const <String>[] : [for (final g in browse.groups) g.letter];
+    return Stack(children: [Positioned.fill(child: body), if (letters.length > 1) _strip(letters)]);
+  }
 }

@@ -195,7 +195,7 @@ class _ProfileContent extends StatelessWidget {
               key: SeekerProfileScreen.myQrKey,
               icon: Icons.qr_code_2_rounded,
               label: BuddyStrings.showQr,
-              onTap: has ? () => UsernameQrSheet.show(context, username: username, name: profile.name, links: false) : null,
+              onTap: has ? () => UsernameQrSheet.show(context, username: username, name: profile.name) : null,
             ),
             Gap.h(6),
             BuddyRoundButton(

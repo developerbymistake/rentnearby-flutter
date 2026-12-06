@@ -11,8 +11,6 @@ class BuddyStrings {
   static const String copied = 'Username copied';
   static const String qrTitle = 'My QR';
   static const String qrSubtitle = 'Show it to a friend. They scan it on Bakhli to add you.';
-  static const String scanQr = 'Scan a QR';
-  static const String findByUsername = 'Find by username';
   static const String qrLabel = 'QR code of your username';
   static const String close = 'Close';
 

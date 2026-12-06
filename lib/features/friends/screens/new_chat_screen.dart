@@ -112,7 +112,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
         bottom: false,
         child: Padding(
           padding: DS.gapInsets(b: 4),
-          child: PageHeader3D(tone: ListingTone.indigo, title: ChatsStrings.newChat, onBack: () => Navigator.of(context).maybePop()),
+          child: PageHeader3D(tone: ListingTone.indigo, title: ChatsStrings.newChat, inlineTitle: true, onBack: () => Navigator.of(context).maybePop()),
         ),
       ),
       scroll: false,

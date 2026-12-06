@@ -39,9 +39,13 @@ abstract final class OutingStrings {
   static const String eventWhereTitle = 'Where is it happening?';
   static String eventWhereSub(String district) => 'Pick a city in $district district';
   static const String pickDistrictCity = 'Pick a city in your district.';
-  static const String moreCities = 'More cities';
+  static const String nearYou = 'Near you';
+  static String allCitiesIn(String district) => 'All cities in $district district';
+  static const String didYouMean = 'Did you mean';
+  static const String otherMatches = 'Other matches';
+  static String districtLine(String district) => '$district district';
+  static const String eventNameSubLead = 'Choose a name people will recognise in ';
   static const String cities = 'Cities';
-  static const String noPopularPlaces = 'No popular places yet';
   static String nameTitle(OutingKind k) => k == OutingKind.event ? 'Name your event' : 'Name your plan';
   static String nameSub(OutingKind k) =>
       k == OutingKind.event ? 'Choose a name people will recognise' : 'Choose a name your friends will recognise';

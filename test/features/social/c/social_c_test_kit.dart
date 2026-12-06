@@ -18,3 +18,8 @@ Future<void> disposeSocial(WidgetTester t) async {
   await t.pumpWidget(const SizedBox.shrink());
   await t.pump(const Duration(seconds: 5));
 }
+
+/// Bubble body text: a Text whose plain text, without the U+FFFC time spacer, equals [text].
+Finder bubbleText(String text) => find.byWidgetPredicate(
+      (w) => w is Text && (w.data ?? w.textSpan?.toPlainText() ?? '').replaceAll('\uFFFC', '') == text,
+    );

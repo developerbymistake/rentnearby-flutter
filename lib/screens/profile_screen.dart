@@ -562,7 +562,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             BuddyRoundButton(
               icon: Icons.qr_code_2_rounded,
               label: BuddyStrings.showQr,
-              onTap: username == null ? null : () => UsernameQrSheet.show(context, username: username, name: _auth.profileName.value, links: false),
+              onTap: username == null ? null : () => UsernameQrSheet.show(context, username: username, name: _auth.profileName.value),
             ),
             Gap.h(6),
             BuddyRoundButton(

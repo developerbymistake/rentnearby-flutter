@@ -119,10 +119,10 @@ void main() {
         expect(find.text(ChatStrings.members(4)), findsOneWidget);
         expect(find.text('Meera joined the trip'), findsOneWidget);
         expect(find.descendant(of: find.byType(ChatBubble3D), matching: find.text('Rohan M.')), findsOneWidget);
-        expect(t.getTopLeft(find.text('Rohan M.')).dx, closeTo(t.getTopLeft(find.text('Booked the cab for 6 AM from Delhi.')).dx, 0.5));
+        expect(t.getTopLeft(find.text('Rohan M.')).dx, closeTo(t.getTopLeft(bubbleText('Booked the cab for 6 AM from Delhi.')).dx, 0.5));
         expect(t.widget<ChatSystemNote>(find.ancestor(of: find.text('Meera joined the trip'), matching: find.byType(ChatSystemNote))).colors, BuddyLook.note[NoteToneColor.teal]);
         expect(find.byKey(const ValueKey('dm_trip_art')), findsOneWidget);
-        expect(find.text('Booked the cab for 6 AM from Delhi.'), findsOneWidget);
+        expect(bubbleText('Booked the cab for 6 AM from Delhi.'), findsOneWidget);
         expect(find.byKey(const ValueKey('dm_trip_safety')), findsOneWidget);
         expect(find.byKey(const ValueKey('dm_pinned_safety')), findsNothing);
         expect(find.byKey(const ValueKey('dm_composer')), findsOneWidget);
@@ -209,17 +209,13 @@ void main() {
     await disposeSocial(t);
   });
 
-  testWidgets('direct chat header shows a visible coloured gender badge next to the name', (t) async {
+  testWidgets('direct chat header has no gender badge next to the name', (t) async {
     final api = FakeChatApi()
       ..roomResult = BuddyOk(roomOf(peerGender: 'Female'))
       ..messagesResult = BuddyOk(MessagesPage(items: [msgOf(1, text: 'Hi')], lastSeq: 1));
     await pumpSocial(t, DmRoomScreen(controller: controller(api)));
-    final glyph = find.descendant(of: find.byKey(const ValueKey('dm_room_header')), matching: find.byType(GenderGlyph));
-    expect(glyph, findsOneWidget);
-    final g = t.widget<GenderGlyph>(glyph);
-    expect(g.badge, isTrue);
-    expect(g.color, GenderGlyph.inkOf('Female'));
-    expect(t.widget<Icon>(find.descendant(of: glyph, matching: find.byType(Icon))).color, GenderGlyph.inkOf('Female'));
+    expect(find.descendant(of: find.byKey(const ValueKey('dm_room_header')), matching: find.byType(GenderGlyph)), findsNothing);
+    expect(find.descendant(of: find.byKey(const ValueKey('dm_room_header')), matching: find.text('Kavya S.')), findsOneWidget);
     expect(t.takeException(), isNull);
     await disposeSocial(t);
   });
@@ -436,11 +432,11 @@ void main() {
         await pumpSocial(t, DmRoomScreen(controller: controller(api)));
         final note = find.byKey(const ValueKey('dm_trip_safety'));
         expect(note, findsOneWidget);
-        expect(find.descendant(of: note, matching: find.text(ChatStrings.groupSafety(OutingKind.plan))), findsOneWidget);
+        expect(find.descendant(of: note, matching: find.text(ChatStrings.groupSafetyLine)), findsOneWidget);
         expect(find.descendant(of: find.byType(ListView), matching: note), findsNothing);
         final headerBottom = t.getBottomLeft(find.byKey(const ValueKey('dm_room_header'))).dy;
         expect(t.getTopLeft(note).dy, greaterThanOrEqualTo(headerBottom - 0.5));
-        expect(t.getTopLeft(note).dy, lessThan(t.getTopLeft(find.text('See you at 6')).dy));
+        expect(t.getTopLeft(note).dy, lessThan(t.getTopLeft(bubbleText('See you at 6')).dy));
         expect(find.byKey(const ValueKey('dm_pinned_safety')), findsNothing);
         expect(t.takeException(), isNull);
         await disposeSocial(t);

@@ -12,6 +12,7 @@ abstract final class ChatStrings {
 
   static const String disappear = 'Messages disappear after 24 hours';
   static const String today = 'Today';
+  static const String todayDisappear = 'Today · Messages disappear after 24 hours';
   static const String yesterday = 'Yesterday';
   static const String writeMessage = 'Message';
   static const String send = 'Send';
@@ -19,6 +20,7 @@ abstract final class ChatStrings {
   static const String maskToken = '•••• hidden';
   static const String notSent = 'Not sent. Tap to retry';
   static const String safety = 'Never send money to someone you have not met.';
+  static const String groupSafetyLine = 'Never send money to anyone.';
   static String groupSafety(OutingKind k) => OutingStrings.chatBanner(k);
   static const String chatMorePlus = 'Plus to send';
   static const String freeMessageUsedTitle = 'You sent your free message';

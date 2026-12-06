@@ -1,9 +1,7 @@
-import 'package:bakhli/design/extra/ext_buddy.dart';
-import 'package:bakhli/design/extra/ext_chat.dart';
 import 'package:bakhli/features/buddy/widgets/username_qr_sheet.dart';
-import 'package:bakhli/features/buddy/buddy_strings.dart';
 import 'package:bakhli/features/friends/controllers/friend_quota_controller.dart';
 import 'package:bakhli/features/friends/explore/friends_explore_tab.dart';
+import 'package:bakhli/features/friends/find/scan_to_add.dart';
 import 'package:bakhli/features/friends/friends_pages.dart';
 import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/friends/models/friend_models.dart';
@@ -113,12 +111,11 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('no counts held = no badge; no username = My QR disabled', (t) async {
+  testWidgets('no counts held = no badge', (t) async {
     stub(installFriends());
     await pumpSocial(t, const FriendsScreen());
     expect(find.byKey(FriendsHubTabs.badgeKey(FriendsTab.requests)), findsNothing);
     expect(find.byKey(FriendsHubTabs.badgeKey(FriendsTab.sent)), findsNothing);
-    expect(t.widget<ChatRoundButton3D>(find.byKey(FriendsHubHeader.qrKey)).onTap, isNull);
   });
 
   testWidgets('Search opens Find by username', (t) async {
@@ -131,19 +128,17 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('QR opens My QR', (t) async {
-    putSeeker();
-    stub(installFriends());
-    await pumpSocial(t, const FriendsScreen());
+  testWidgets('QR opens the scanner directly, with no My QR sheet', (t) async {
+    var scans = 0;
+    final scanner = ScanToAdd(scan: () async {
+      scans++;
+      return null;
+    });
+    await pumpSocial(t, Scaffold(body: FriendsHubHeader(onBack: () {}, scanner: scanner)));
     await t.tap(find.byKey(FriendsHubHeader.qrKey));
     await settle(t);
-    final sheet = find.byType(UsernameQrSheet);
-    expect(sheet, findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.byType(UsernameQrCard)), findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.text(BuddyStrings.qrSubtitle)), findsOneWidget);
-    expect(find.byKey(UsernameQrSheet.scanKey), findsOneWidget);
-    expect(find.byKey(UsernameQrSheet.findKey), findsOneWidget);
-    await drain(t);
+    expect(scans, 1);
+    expect(find.byType(UsernameQrSheet), findsNothing);
   });
 
   for (final (name, route, args, tab) in <(String, String, Object?, FriendsTab)>[

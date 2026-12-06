@@ -106,12 +106,6 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
             bottom: DS.s(150) + bottomInset,
             child: Text(ScanStrings.hint, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w400, Colors.white.withValues(alpha: Alpha.v90), letterSpacing: 0)),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: DS.s(70) + bottomInset,
-            child: Center(child: SizedBox(width: DS.s(220), child: ScanButton(label: ScanStrings.typeUsername, onTap: () => _pop(const ScanTypeInstead()), shadow: true))),
-          ),
         ];
       case ScanState.notBakhli:
         return [
@@ -122,9 +116,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
               art: BuddyArt.warning,
               title: ScanStrings.notBakhliTitle,
               body: ScanStrings.notBakhliBody,
-              typeLabel: ScanStrings.typeUsername,
               actionLabel: ScanStrings.scanAgain,
-              onType: () => _pop(const ScanTypeInstead()),
               onAction: _ctrl.scanAgain,
             ),
           ),
@@ -138,9 +130,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
               art: BuddyArt.key,
               title: ScanStrings.ownTitle,
               body: ScanStrings.ownBody,
-              typeLabel: ScanStrings.typeUsername,
               actionLabel: ScanStrings.scanAgain,
-              onType: () => _pop(const ScanTypeInstead()),
               onAction: _ctrl.scanAgain,
             ),
           ),
@@ -166,9 +156,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> with WidgetsBindingObserver
                 art: BuddyArt.camera,
                 title: ScanStrings.cameraOffTitle,
                 body: ScanStrings.cameraOffBody,
-                typeLabel: ScanStrings.typeUsername,
-                actionLabel: _ctrl.settingsNeeded.value ? ScanStrings.openSettings : ScanStrings.allowCamera,
-                onType: () => _pop(const ScanTypeInstead()),
+                  actionLabel: _ctrl.settingsNeeded.value ? ScanStrings.openSettings : ScanStrings.allowCamera,
                 onAction: _ctrl.allow,
               ),
             ),

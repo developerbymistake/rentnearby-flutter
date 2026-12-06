@@ -360,10 +360,13 @@ class FlowStepBar extends StatelessWidget {
 
 /// Question with art on the right (mock `.q`): heading in the wizard heading style, grey sub-line, 3D art 88 + halo 86.
 class QuestionBlock extends StatelessWidget {
-  const QuestionBlock({super.key, required this.title, required this.sub, this.art, required this.tone});
+  const QuestionBlock({super.key, required this.title, required this.sub, this.art, required this.tone, this.subSpans});
 
   final String title;
   final String sub;
+
+  /// Replaces [sub] when set: same style, spans may colour a part.
+  final List<InlineSpan>? subSpans;
   final String? art;
   final ListingTone tone;
 
@@ -389,7 +392,11 @@ class QuestionBlock extends StatelessWidget {
                 Semantics(header: true, child: Text(title, style: Ink3D.text(26, FontWeight.w700, Ink3D.title, height: 1.25, letterSpacing: 0))),
                 if (!compact) ...[
                   Gap.v(6),
-                  Text(sub, key: subKey, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                  () {
+                    final style = Ink3D.text(14.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0);
+                    final spans = subSpans;
+                    return spans == null ? Text(sub, key: subKey, style: style) : Text.rich(TextSpan(children: spans), key: subKey, style: style);
+                  }(),
                 ],
               ],
             ),
@@ -644,6 +651,7 @@ class TallRow extends StatelessWidget {
     required this.tone,
     this.onTap,
     this.semanticsLabel,
+    this.titleMark,
   });
 
   final String title;
@@ -655,6 +663,20 @@ class TallRow extends StatelessWidget {
   final ListingTone tone;
   final VoidCallback? onTap;
   final String? semanticsLabel;
+
+  /// Letters of [title] (start, end) drawn in the app blue, same weight and size.
+  final (int, int)? titleMark;
+
+  Widget _title() {
+    final style = Ink3D.text(16, FontWeight.w700, enabled ? Ink3D.title : Ink3D.hint, letterSpacing: 0);
+    final m = titleMark;
+    if (m == null || m.$2 <= m.$1 || m.$2 > title.length) return Text(title, style: style);
+    return Text.rich(TextSpan(style: style, children: [
+      TextSpan(text: title.substring(0, m.$1)),
+      TextSpan(text: title.substring(m.$1, m.$2), style: TextStyle(color: ListingTone.indigo.text)),
+      TextSpan(text: title.substring(m.$2)),
+    ]));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -676,7 +698,7 @@ class TallRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: Ink3D.text(16, FontWeight.w700, enabled ? Ink3D.title : Ink3D.hint, letterSpacing: 0)),
+                _title(),
                 if (s != null && s.isNotEmpty) ...[
                   Gap.v(2),
                   Text(s, style: Ink3D.text(13, FontWeight.w400, enabled ? Ink3D.sub : Ink3D.hint, height: 1.35, letterSpacing: 0)),

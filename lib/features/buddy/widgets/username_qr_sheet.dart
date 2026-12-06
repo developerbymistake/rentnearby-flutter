@@ -2,32 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
 import '../../../design/extra/ext_buddy.dart';
-import '../../friends/find/scan_to_add.dart';
 import '../buddy_strings.dart';
 
 class UsernameQrSheet extends StatelessWidget {
-  const UsernameQrSheet({super.key, required this.username, required this.name, this.links = true});
-
-  /// "Scan a QR" and "Find by username" under the QR (the Friends page only).
-  final bool links;
+  const UsernameQrSheet({super.key, required this.username, required this.name});
 
   final String username;
   final String name;
 
   static const double _closeFont = 17;
-  static const Key scanKey = ValueKey('username_qr_scan');
-  static const Key findKey = ValueKey('username_qr_find');
 
-  static Future<void> show(BuildContext context, {required String username, required String name, bool links = true}) =>
+  static Future<void> show(BuildContext context, {required String username, required String name}) =>
       // Above the tab bar, not inside the tab.
-      SheetFrame.show<void>(context, useRootNavigator: true, builder: (_) => UsernameQrSheet(username: username, name: name, links: links));
-
-  // The sheet closes first; the scan or the username sheet then opens from the page below.
-  static void _then(BuildContext context, Future<void> Function(BuildContext c) run) {
-    final host = Navigator.of(context).context;
-    Navigator.of(context).pop();
-    run(host);
-  }
+      SheetFrame.show<void>(context, useRootNavigator: true, builder: (_) => UsernameQrSheet(username: username, name: name));
 
   @override
   Widget build(BuildContext context) {
@@ -37,16 +24,6 @@ class UsernameQrSheet extends StatelessWidget {
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (links)
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: DS.gh(18),
-            children: [
-              TextLink(key: scanKey, label: BuddyStrings.scanQr, onTap: () => _then(context, (c) => const ScanToAdd().start(c))),
-              TextLink(key: findKey, label: BuddyStrings.findByUsername, onTap: () => _then(context, (c) => const ScanToAdd().findByUsername(c))),
-            ],
-          ),
-          if (links) Gap.v(8),
           Center(
             child: SizedBox(
               width: DS.s(160),

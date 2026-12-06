@@ -15,13 +15,23 @@ class ArrangeRow {
 }
 
 abstract final class ArrangeRules {
-  static bool shown(OutingPage p) {
+  static const showDays = 15;
+
+  static bool shown(OutingPage p, {DateTime? now}) {
     if (p.card.isCompleted) return false;
     final member = p.viewer.role == OutingViewerRole.member;
     if (!p.isOwner && !member) return false;
     final a = p.member?.arrange;
     // An older server or a saved copy has no flag: the owner keeps the card, a member never had it.
-    return a?.show ?? p.isOwner;
+    final shown = a?.show;
+    if (shown != null) return shown;
+    final when = p.card.when;
+    if (!p.card.isEvent && when is OutingRough && when.windowUntil != null) {
+      final today = now ?? DateTime.now();
+      final from = when.windowUntil!.subtract(const Duration(days: showDays));
+      return p.isOwner && !DateTime(today.year, today.month, today.day).isBefore(DateTime(from.year, from.month, from.day));
+    }
+    return p.isOwner;
   }
 
   static List<ArrangeRow> rows(OutingPage p, {required bool staysOn, required bool taxiOn}) {

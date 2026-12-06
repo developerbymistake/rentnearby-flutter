@@ -176,6 +176,21 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     return switch (id) {
       OutingStepId.city => q(OutingStrings.whereTitle, OutingStrings.whereSub),
       OutingStepId.place => q(OutingStrings.eventWhereTitle, OutingStrings.eventWhereSub(c.area.district ?? '')),
+      OutingStepId.name when kind == OutingKind.event => Obx(() {
+          final city = c.city?.name;
+          return QuestionBlock(
+            title: OutingStrings.nameTitle(kind),
+            sub: OutingStrings.nameSub(kind),
+            subSpans: city == null
+                ? null
+                : [
+                    const TextSpan(text: OutingStrings.eventNameSubLead),
+                    TextSpan(text: '\u{1F4CD} $city', style: TextStyle(fontWeight: FontWeight.w700, color: ListingTone.indigo.text)),
+                  ],
+            art: art,
+            tone: tone,
+          );
+        }),
       OutingStepId.name => q(OutingStrings.nameTitle(kind), OutingStrings.nameSub(kind)),
       OutingStepId.when => Obx(() => q(OutingStrings.whenTitle(c.city?.name ?? ''), OutingStrings.whenSub)),
       OutingStepId.dateTime => q(OutingStrings.eventWhenTitle, OutingStrings.eventWhenSub),
@@ -200,6 +215,8 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
 
   Widget _footer(OutingStepId id) {
     switch (id) {
+      case OutingStepId.place:
+        return const SizedBox.shrink();
       case OutingStepId.name:
         return ValueListenableBuilder<TextEditingValue>(
           valueListenable: c.nameText,

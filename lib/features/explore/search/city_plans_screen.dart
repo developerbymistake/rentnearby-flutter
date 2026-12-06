@@ -65,7 +65,7 @@ class _CityPlansScreenState extends State<CityPlansScreen> {
                     children: [
                       SafeArea(
                         bottom: false,
-                        child: SearchHeader(key: CityPlansScreen.headerKey, title: SearchStrings.cityPlans(city.name)),
+                        child: SearchHeader(key: CityPlansScreen.headerKey, title: SearchStrings.cityPlans(city.name), inline: true),
                       ),
                       Expanded(child: PlansResultsTab(controller: c, cityName: city.name)),
                     ],

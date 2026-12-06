@@ -9,18 +9,14 @@ class ScanResultCard extends StatelessWidget {
     required this.art,
     required this.title,
     required this.body,
-    required this.typeLabel,
     required this.actionLabel,
-    required this.onType,
     required this.onAction,
   });
 
   final String art;
   final String title;
   final String body;
-  final String typeLabel;
   final String actionLabel;
-  final VoidCallback onType;
   final VoidCallback onAction;
 
   static BorderRadius get _radius => DS.br(CardRadius.hero);
@@ -48,13 +44,7 @@ class ScanResultCard extends StatelessWidget {
               Gap.v(8),
               Text(body, textAlign: TextAlign.center, style: Ink3D.text(13.5, FontWeight.w400, Ink3D.sub, height: 1.5, letterSpacing: 0)),
               Gap.v(20),
-              Row(
-                children: [
-                  Expanded(child: ScanButton(label: typeLabel, onTap: onType)),
-                  Gap.h(12),
-                  Expanded(child: ScanButton(label: actionLabel, onTap: onAction, teal: true)),
-                ],
-              ),
+              ScanButton(label: actionLabel, onTap: onAction, teal: true),
             ],
           ),
         ),

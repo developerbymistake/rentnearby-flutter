@@ -5,15 +5,27 @@ import 'package:flutter/material.dart';
 import '../../../design/design.dart';
 
 class SearchHeader extends StatelessWidget {
-  const SearchHeader({super.key, required this.title, this.subtitle, this.trailing});
+  const SearchHeader({super.key, required this.title, this.subtitle, this.trailing, this.inline = false});
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
 
+  /// The title sits beside the back button in one row (the destination page); false = under it.
+  final bool inline;
+
   @override
   Widget build(BuildContext context) {
     final sub = subtitle;
+    final titleText = Semantics(
+      header: true,
+      child: Text(
+        title,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: Ink3D.text(MediaQuery.sizeOf(context).width < 340 ? 24 : 28, FontWeight.w700, Ink3D.title, height: 1.18),
+      ),
+    );
     return KitStatusBar(
       lightIcons: false,
       child: Padding(
@@ -22,17 +34,13 @@ class SearchHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(children: [const SearchBackButton(), const Spacer(), ?trailing]),
-            Gap.v(16),
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: Ink3D.text(MediaQuery.sizeOf(context).width < 340 ? 24 : 28, FontWeight.w700, Ink3D.title, height: 1.18),
-              ),
-            ),
+            if (inline)
+              Row(children: [const SearchBackButton(), Gap.h(12), Expanded(child: titleText), ?trailing])
+            else ...[
+              Row(children: [const SearchBackButton(), const Spacer(), ?trailing]),
+              Gap.v(16),
+              titleText,
+            ],
             if (sub != null) ...[
               Gap.v(6),
               Text(sub, style: Ink3D.text(14, FontWeight.w400, Ink3D.sub, height: 1.35, letterSpacing: 0)),

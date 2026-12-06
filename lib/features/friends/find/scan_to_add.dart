@@ -36,21 +36,7 @@ class ScanToAdd {
 
   Future<void> start(BuildContext context) async {
     final outcome = await scan();
-    final String? username;
-    final FriendRequestSource source;
-    switch (outcome) {
-      case null:
-        return;
-      case ScanFound(username: final u):
-        username = u;
-        source = FriendRequestSource.qr;
-      case ScanTypeInstead():
-        if (!context.mounted) return;
-        username = await typeUsername(context);
-        source = FriendRequestSource.search;
-    }
-    if (username == null) return;
-    await _finish(username, source);
+    if (outcome case ScanFound(:final username)) await _finish(username, FriendRequestSource.qr);
   }
 
   Future<void> findByUsername(BuildContext context) async {

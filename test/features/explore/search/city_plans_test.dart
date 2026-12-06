@@ -312,15 +312,52 @@ void main() {
       expect(find.text(SearchStrings.placeNearCity('Nainital', 'Rishikesh')), findsOneWidget);
     });
 
-    testWidgets('an empty city list still shows near, right under the empty card', (tester) async {
+    testWidgets('issue 14b: an empty city list with plans near hides the empty card, near stays', (tester) async {
       t.when('GET', OutingPaths.feed, (call) => page(call.params!['around'] == true ? ['n'] : []));
       await pump(tester);
       await tester.pump();
       await tester.pump();
-      final empty = tester.getRect(find.byKey(PlansResultsTab.emptyKey));
-      final heading = tester.getRect(find.byKey(PlansResultsTab.nearHeadingKey));
-      expect(heading.top - empty.bottom, lessThan(60), reason: 'the empty card is not stretched to the middle');
+      expect(find.byKey(PlansResultsTab.emptyKey), findsNothing);
+      expect(find.text(SearchStrings.noPlans), findsNothing);
+      expect(find.byKey(PlansResultsTab.nearHeadingKey), findsOneWidget);
       expect(find.byKey(PlansResultsTab.cardKey('n')), findsOneWidget);
+    });
+
+    testWidgets('issue 14b: while near still loads the empty card does not flash', (tester) async {
+      final gate = Completer<void>();
+      t.when('GET', OutingPaths.feed, (call) async {
+        if (call.params!['around'] != true) return page([]);
+        await gate.future;
+        return page(['n']);
+      });
+      await pump(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(PlansResultsTab.emptyKey), findsNothing);
+      expect(find.byKey(PlansResultsTab.nearLoadingKey), findsOneWidget);
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(PlansResultsTab.emptyKey), findsNothing);
+      expect(find.byKey(PlansResultsTab.cardKey('n')), findsOneWidget);
+    });
+
+    testWidgets('issue 14b: both lists empty keeps the empty card above the near line', (tester) async {
+      t.when('GET', OutingPaths.feed, (_) => page([]));
+      await pump(tester);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(PlansResultsTab.emptyKey), findsOneWidget);
+      expect(find.text(SearchStrings.noPlansNear('Rishikesh')), findsOneWidget);
+    });
+
+    testWidgets('issue 14a: the title is in the same row as the back button', (tester) async {
+      t.when('GET', OutingPaths.feed, (_) => page(['a']));
+      await pump(tester);
+      final back = tester.getRect(find.byKey(FlowHeader.backKey));
+      final title = tester.getRect(find.text(SearchStrings.cityPlans('Rishikesh')));
+      expect(title.left, greaterThan(back.right));
+      expect(title.center.dy, closeTo(back.center.dy, back.height / 2));
     });
 
     testWidgets('nothing near: the heading stays with one line', (tester) async {

@@ -31,10 +31,9 @@ Map<String, dynamic> _found(String userId) => envelope({
       'person': {'person': person(userId, 'Vikram Negi'), 'friend': sample('friend_state_requested.json')},
     });
 
-ScanToAdd _flow({ScanOutcome? outcome, String? typed}) => ScanToAdd(
+ScanToAdd _flow({ScanOutcome? outcome}) => ScanToAdd(
       api: FriendsApi.instance,
       scan: () async => outcome,
-      typeUsername: (_) async => typed,
       openTraveller: opened.add,
     );
 
@@ -67,24 +66,15 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('Type username: normalised and looked up with source search', (t) async {
-    tr.when('POST', OutingPaths.findFriend, (_) => _found('vikram'));
-    await _start(t, _flow(outcome: const ScanTypeInstead(), typed: ' bakhli#29583047 '));
-    expect(_finds().single.body, {'query': _friend, 'source': 'search'});
-    expect(opened, ['vikram']);
-    await drain(t);
-  });
-
-  testWidgets('back from the scanner or the sheet does nothing', (t) async {
+  testWidgets('back from the scanner does nothing', (t) async {
     await _start(t, _flow());
-    await _start(t, _flow(outcome: const ScanTypeInstead()));
     expect(_finds(), isEmpty);
     expect(opened, isEmpty);
     await drain(t);
   });
 
-  testWidgets('my own username opens my own profile without a lookup', (t) async {
-    await _start(t, _flow(outcome: const ScanTypeInstead(), typed: _mine));
+  testWidgets('my own QR opens my own profile without a lookup', (t) async {
+    await _start(t, _flow(outcome: const ScanFound(_mine)));
     expect(_finds(), isEmpty);
     expect(opened, ['me']);
     await drain(t);

@@ -63,6 +63,16 @@ void main() {
     expect(find.text(FriendsStrings.findByUsername), findsNothing);
   });
 
+  testWidgets('issue 9: back button and title New chat share one row, search sits right under', (t) async {
+    withFriends([friend('m1', 'Meera Joshi')]);
+    await pumpSocial(t, const NewChatScreen());
+    final back = t.getRect(find.byIcon(Icons.chevron_left_rounded));
+    final title = t.getRect(find.text(ChatsStrings.newChat));
+    expect(title.left, greaterThan(back.right));
+    expect(title.center.dy, closeTo(back.center.dy, back.height / 2));
+    expect(t.getRect(find.byKey(NewChatScreen.searchKey)).top, lessThan(back.bottom + 40));
+  });
+
   testWidgets('NC1: tapping anywhere on the card opens the direct chat with that friend', (t) async {
     withFriends([friend('k1', 'Karan Mehta')]);
     Map<String, dynamic>? args;

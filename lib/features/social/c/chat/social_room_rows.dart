@@ -5,6 +5,9 @@ import '../../../../design/extra/ext_chat.dart';
 import '../../../buddy/shared/buddy_look.dart';
 import '../../../buddy/shared/widgets/buddy_avatar.dart';
 import '../../shared/social_nav.dart';
+import '../../../outings/models/outing_models.dart';
+import '../../../trip/widgets/hub/hub_art.dart';
+import '../../../outings/outing_look.dart';
 import '../../../outings/outing_strings.dart';
 import '../../../buddy/notices/widgets/inbox_flat_row.dart';
 import '../../shared/widgets/social_avatar_stack.dart';
@@ -192,33 +195,16 @@ class SocialTripRoomRow extends StatelessWidget {
   final int index;
   final bool showTag;
 
-  static final List<(String, ListingTone)> _looks = [
-    (ListingArt.mountain, ListingTone.indigo),
-    (ListingArt.canoe, ListingTone.cA),
-    (ListingArt.camping, ListingTone.teal),
-    (ListingArt.beach, ListingTone.cF),
-  ];
-
-  // Same art and tone per city as the plan cards (copied from SocialLookB, which goes with social/b).
-  static const List<String> _cityArts = [ListingArt.mountain, ListingArt.canoe, ListingArt.camping, ListingArt.sunriseMountains];
-  static final List<ListingTone> _cityTones = [ListingTone.indigo, ListingTone.coral, ListingTone.teal, ListingTone.cB];
-
-  static (String, ListingTone) lookOf(String tripId, {int cityKey = 0}) {
-    if (cityKey != 0) {
-      final seed = cityKey.abs();
-      return (_cityArts[seed % _cityArts.length], _cityTones[seed % _cityTones.length]);
-    }
-    var h = 0;
-    for (final c in tripId.codeUnits) {
-      h = (h * 31 + c) & 0x7fffffff;
-    }
-    return _looks[h % _looks.length];
+  /// The Trips-tab tile of the group: Plans art for a plan chat, Events art for an event chat.
+  static (String, ListingTone) lookOf(RoomTrip? trip) {
+    final kind = trip?.outingKind ?? OutingKind.plan;
+    return (kind == OutingKind.event ? ListingArt.ferrisWheel : HubArt.travelingCouple, OutingLook.tone(kind));
   }
 
   @override
   Widget build(BuildContext context) {
     final trip = room.trip;
-    final (art, tone) = lookOf(trip?.tripId ?? room.roomId, cityKey: trip?.cityKey ?? 0);
+    final (art, tone) = lookOf(trip);
     final stackHasFaces = (trip?.photoUrls.isNotEmpty ?? false) || (trip?.initials.isNotEmpty ?? false);
     return Padding(
       padding: DS.gapInsets(l: 14, r: 14, b: 12),

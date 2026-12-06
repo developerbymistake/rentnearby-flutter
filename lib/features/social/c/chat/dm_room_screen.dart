@@ -37,7 +37,6 @@ import '../../shared/social_models.dart';
 import '../../shared/social_nav.dart';
 import '../../shared/social_strings.dart';
 import '../../../friends/widgets/friend_list_parts.dart';
-import '../../a/widgets/social_chips_a.dart';
 import '../../shared/widgets/safety_guidelines_sheet.dart';
 import '../../shared/widgets/social_avatar_stack.dart';
 import 'chat_strings_outing.dart';
@@ -245,7 +244,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     if (r != null && r.isTrip || r == null && widget.tripId != null) {
       final trip = r?.trip;
       final title = trip?.title ?? '';
-      final (art, tone) = SocialTripRoomRow.lookOf(trip?.tripId ?? widget.tripId ?? '', cityKey: trip?.cityKey ?? 0);
+      final (art, tone) = SocialTripRoomRow.lookOf(trip);
       return ChatRoomHeader(
         key: const ValueKey('dm_room_header'),
         tone: _tone,
@@ -266,7 +265,6 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       tone: _tone,
       initial: _peer?.initial.isNotEmpty == true ? _peer!.initial : ChatLook3D.initialOf(_peerName),
       name: SocialFormats.shortName(_peerName),
-      nameTrailing: GenderGlyph(gender: _peer?.gender ?? '', color: GenderGlyph.inkOf(_peer?.gender ?? ''), size: 14, badge: true),
       avatarGradient: BuddyLook.avatarGradient(_peer?.userId ?? widget.userId ?? _peerName),
       subtitle: subtitle,
       onBack: () => Get.back(),
@@ -310,19 +308,14 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     final items = _c.messages.toList();
     final peerRead = _c.peerLastReadSeq.value;
     final trip = _c.isTrip;
+    final firstDay = items.isEmpty ? ChatStrings.today : _dayLabel(items.first.createdAt);
+    final merged = firstDay == ChatStrings.today;
     final children = <Widget>[
       if (_c.loadingOlder.value) const LoadMoreFooter(loading: true),
-      const ChatSystemNote(ChatStrings.disappear),
+      ChatSystemNote(merged ? ChatStrings.todayDisappear : ChatStrings.disappear),
       if (r != null && r.isIncomingRequest) _info(ChatStrings.receiverInfo(_peerFirst)),
     ];
-    if (trip && !_c.hasOlder.value && !items.any((m) => !m.isSystem)) {
-      children.add(Padding(
-        key: const ValueKey('dm_trip_empty'),
-        padding: DS.gapInsets(t: 60),
-        child: ChatStateCard3D(tone: _tone, art: ListingArt.speechBalloon, title: OutingStrings.chatQuiet(_c.outingKind), message: OutingStrings.sayHello),
-      ));
-    }
-    String? lastDay;
+    String? lastDay = merged ? firstDay : null;
     for (final m in items) {
       final day = _dayLabel(m.createdAt);
       if (day != lastDay) {
@@ -330,6 +323,13 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
         lastDay = day;
       }
       children.add(KeyedSubtree(key: ValueKey(m.isLocal ? 'local_${m.clientMessageId}' : 'seq_${m.seq}'), child: _bubble(m, trip: trip, peerRead: peerRead)));
+    }
+    if (trip && !_c.hasOlder.value && !items.any((m) => !m.isSystem)) {
+      children.add(Padding(
+        key: const ValueKey('dm_trip_empty'),
+        padding: DS.gapInsets(t: 24),
+        child: ChatQuietNote3D(art: ListingArt.speechBalloon, title: OutingStrings.chatQuiet(_c.outingKind), message: OutingStrings.sayHello),
+      ));
     }
     return ChatThreadFade(
       child: ListView(
@@ -344,7 +344,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
   Widget _tripSafety() => Padding(
         key: const ValueKey('dm_trip_safety'),
         padding: DS.gapInsets(l: 18, t: 8, r: 18, b: 4),
-        child: ChatSafetyNote3D(text: ChatStrings.groupSafety(_c.outingKind), margin: EdgeInsets.zero),
+        child: const ChatSafetyNote3D(text: ChatStrings.groupSafetyLine, margin: EdgeInsets.zero, slim: true),
       );
 
   Widget _pinnedSafety() {
@@ -710,6 +710,8 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     if (mounted) await _c.refreshLock();
   }
 
+  static TextStyle get _composerStyle => Ink3D.text(14.5, FontWeight.w400, Ink3D.title, letterSpacing: 0);
+
   Widget _composer({required String hint}) {
     final canSend = _c.canSend;
     return Padding(
@@ -734,6 +736,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
               Container(
                 key: const ValueKey('dm_capsule'),
                 constraints: BoxConstraints(minHeight: DS.s(64)),
+                alignment: Alignment.center,
                 padding: DS.insets(l: 22, t: 6, r: 6, b: 6),
                 decoration: BoxDecoration(
                   color: DesignColors.surface,
@@ -741,8 +744,9 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
                   border: Border.all(color: outlined ? _tone.g2 : _tone.g2.withValues(alpha: Alpha.none), width: 1.5),
                   boxShadow: ChatBarLook.capsule,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                child: LayoutBuilder(builder: (_, box) => Row(
+                  // One line: the button is centred. Several lines: it stays at the bottom.
+                  crossAxisAlignment: _manyLines(text, box.maxWidth - DS.s(49) - DS.s(10)) ? CrossAxisAlignment.end : CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: ConstrainedBox(
@@ -761,7 +765,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
                               maxLines: 5,
                               textCapitalization: TextCapitalization.sentences,
                               inputFormatters: [...noEmojiInputFormatters, LengthLimitingTextInputFormatter(RoomController.maxLength)],
-                              style: Ink3D.text(14.5, FontWeight.w400, Ink3D.title, letterSpacing: 0),
+                              style: _composerStyle,
                               decoration: InputDecoration(
                                 isCollapsed: true,
                                 filled: false,
@@ -795,13 +799,20 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
                       ),
                     ),
                   ],
-                ),
+                )),
               ),
             ],
           );
         },
       ),
     );
+  }
+
+  bool _manyLines(String text, double width) {
+    if (text.isEmpty) return false;
+    final p = TextPainter(text: TextSpan(text: text, style: _composerStyle), textDirection: TextDirection.ltr, textScaler: MediaQuery.textScalerOf(context), maxLines: 5)
+      ..layout(maxWidth: width > 0 ? width : 1);
+    return p.computeLineMetrics().length > 1;
   }
 }
 

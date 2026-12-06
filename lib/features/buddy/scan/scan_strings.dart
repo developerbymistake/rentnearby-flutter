@@ -2,7 +2,6 @@ abstract final class ScanStrings {
   static const String title = 'Scan QR';
   static const String subtitle = 'Point at your friend’s My QR';
   static const String hint = 'Hold steady. It scans by itself.';
-  static const String typeUsername = 'Type username';
   static const String scanAgain = 'Scan again';
   static const String allowCamera = 'Allow camera';
   static const String openSettings = 'Open settings';

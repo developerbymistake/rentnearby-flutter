@@ -7,6 +7,7 @@ import 'package:bakhli/features/events/event_location_gate.dart';
 import 'package:bakhli/features/events/event_location_step.dart';
 import 'package:bakhli/features/outings/create/outing_create_screen.dart';
 import 'package:bakhli/features/outings/create/steps/about_step.dart';
+import 'package:bakhli/features/outings/create/steps/name_step.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 import '../../support/five_sizes.dart';
+import '../../support/keyboard_probe.dart';
 import '../outings/create/create_frames.dart';
 import '../outings/create/create_test_kit.dart';
 
@@ -160,16 +162,18 @@ void main() {
   });
 
   group('E2 city step', () {
-    testWidgets('Popular and More cities of the district; a city without spots is picked and enables Continue', (tester) async {
+    testWidgets('Near you then A to Z, no Popular and no Next; a tap picks the city and opens the name step', (tester) async {
       final r = CreateRig(OutingKind.event);
       await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
-      expect(find.text(OutingStrings.popular), findsOneWidget);
-      expect(find.text(OutingStrings.moreCities), findsOneWidget);
-      expect(find.byKey(EventCityStep.noPopularKey), findsNothing);
-      expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isFalse);
+      expect(find.text(OutingStrings.nearYou), findsOneWidget);
+      expect(find.text(OutingStrings.allCitiesIn('Nainital')), findsOneWidget);
+      expect(find.text(OutingStrings.popular), findsNothing);
+      expect(find.byKey(FlowCta.nextKey), findsNothing);
       await tester.tap(find.byKey(EventCityStep.rowKey(haldwani.cityKey)));
-      await tester.pump();
-      expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.byKey(NameStep.fieldKey), findsOneWidget);
+      final sub = tester.widget<Text>(find.byKey(QuestionBlock.subKey));
+      expect(sub.textSpan!.toPlainText(), '${OutingStrings.eventNameSubLead}\u{1F4CD} Haldwani');
     });
   });
 
@@ -199,8 +203,25 @@ void main() {
     }
   });
 
-  group('event keyboard probes (E2, E3, E8): header and step bar fixed, at 320x568, 320x640 and 360x800 @1.3', () {
-    for (final id in ['E2', 'E3', 'E8']) {
+  group('E2 keyboard: header and step bar stay (no CTA on this step)', () {
+    for (final (size, scale) in createProbeSizes) {
+      testWidgets('at ${sizeLabel(size)} @$scale', (tester) async {
+        await pumpAtSize(tester, frame('E2').screen(), size, textScale: scale);
+        await tester.pump(const Duration(milliseconds: 50));
+        final header = tester.getRect(find.byKey(FlowHeader.backKey));
+        final bar = tester.getRect(find.byType(FlowStepBar));
+        await tester.showKeyboard(find.byKey(frameFields['E2']!));
+        await setKeyboardInset(tester, probeInset);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.getRect(find.byKey(FlowHeader.backKey)), header);
+        expect(tester.getRect(find.byType(FlowStepBar)), bar);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('event keyboard probes (E3, E8): header and step bar fixed, at 320x568, 320x640 and 360x800 @1.3', () {
+    for (final id in ['E3', 'E8']) {
       for (final (size, scale) in createProbeSizes) {
         testWidgets('frame $id at ${sizeLabel(size)} @$scale', (tester) async {
           await pumpAtSize(tester, frame(id).screen(), size, textScale: scale);

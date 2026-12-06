@@ -42,17 +42,11 @@ void main() {
     expect(find.text(ScanStrings.title), findsOneWidget);
     expect(find.text(ScanStrings.subtitle), findsOneWidget);
     expect(find.text(ScanStrings.hint), findsOneWidget);
-    expect(find.text(ScanStrings.typeUsername), findsOneWidget);
+    expect(find.text(ScanStrings.hint), findsOneWidget);
+    expect(find.textContaining('Type username'), findsNothing);
     expect(find.byKey(_cameraKey), findsOneWidget);
     await t.tap(find.bySemanticsLabel(ScanStrings.back));
     expect(pops, [null]);
-  });
-
-  testWidgets('scanning: Type username pops the type-instead outcome', (t) async {
-    final pops = <ScanOutcome?>[];
-    await _open(t, granted(), pops);
-    await t.tap(find.text(ScanStrings.typeUsername));
-    expect(pops, [const ScanTypeInstead()]);
   });
 
   testWidgets('good read pops the username once', (t) async {
@@ -71,6 +65,7 @@ void main() {
     await t.pump();
     expect(find.text(ScanStrings.notBakhliTitle), findsOneWidget);
     expect(find.text(ScanStrings.notBakhliBody), findsOneWidget);
+    expect(find.textContaining('Type username'), findsNothing);
     expect(find.textContaining('secret'), findsNothing);
     expect(find.byKey(_cameraKey), findsNothing);
     await t.tap(find.text(ScanStrings.scanAgain));
@@ -80,15 +75,6 @@ void main() {
     expect(pops, isEmpty);
   });
 
-  testWidgets('not a Bakhli QR: Type username pops the type-instead outcome', (t) async {
-    final pops = <ScanOutcome?>[];
-    await _open(t, granted(), pops);
-    _read!('hello');
-    await t.pump();
-    await t.tap(find.text(ScanStrings.typeUsername));
-    expect(pops, [const ScanTypeInstead()]);
-  });
-
   testWidgets('own QR card and scan again', (t) async {
     final pops = <ScanOutcome?>[];
     await _open(t, granted(), pops);
@@ -96,6 +82,7 @@ void main() {
     await t.pump();
     expect(find.text(ScanStrings.ownTitle), findsOneWidget);
     expect(find.text(ScanStrings.ownBody), findsOneWidget);
+    expect(find.textContaining('Type username'), findsNothing);
     expect(pops, isEmpty);
     await t.tap(find.text(ScanStrings.scanAgain));
     await t.pump();
@@ -117,8 +104,8 @@ void main() {
     await t.tap(find.text(ScanStrings.openSettings));
     await t.pump();
     expect(gate.settings, 1);
-    await t.tap(find.text(ScanStrings.typeUsername));
-    expect(pops, [const ScanTypeInstead()]);
+    expect(find.textContaining('Type username'), findsNothing);
+    expect(pops, isEmpty);
   });
 
   testWidgets('camera off then allowed starts scanning', (t) async {

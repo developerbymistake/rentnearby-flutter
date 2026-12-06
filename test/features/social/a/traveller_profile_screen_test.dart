@@ -53,10 +53,11 @@ void main() {
   });
   tearDown(Get.reset);
 
-  testWidgets('P4a: photo, name and age, About / Interests / Skills cards and ONE floating Add friend', (t) async {
+  testWidgets('P4a: photo, name only (no age), About / Interests / Skills cards and ONE floating Add friend', (t) async {
     await _open(t, traveller());
     expect(find.byKey(TravellerProfileScreen.photoKey), findsOneWidget);
-    expect(find.text('Riya Sen, 24'), findsOneWidget);
+    expect(find.text('Riya Sen'), findsOneWidget);
+    expect(find.textContaining('24'), findsNothing);
     expect(find.byKey(ProfileChipsSection.aboutKey), findsOneWidget);
     expect(find.text(ProfileStrings.from('Noida')), findsOneWidget);
     expect(find.byKey(ProfileChipsSection.interestsKey), findsOneWidget);
@@ -93,7 +94,7 @@ void main() {
     expect(find.text('DM $_id'), findsOneWidget);
   });
 
-  testWidgets('P4d: friends-only profile seen by a non-friend: photo, name and age, the private note and Add friend only', (t) async {
+  testWidgets('P4d: friends-only profile seen by a non-friend: photo, name only, the private note and Add friend only', (t) async {
     await _open(t, traveller(private: true));
     expect(find.byKey(TravellerProfileScreen.privateKey), findsOneWidget);
     expect(find.text(ProfileStrings.privateTitle), findsOneWidget);
