@@ -49,7 +49,8 @@ class _MyFiledReportsScreenState extends State<MyFiledReportsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageHeader3D(tone: tone, title: 'My Reports', subtitle: 'Listings you have reported', onBack: () => Get.back()),
+              PageHeader3D(tone: tone, title: 'My Reports', subtitle: 'Listings you have reported', inlineTitle: true, onBack: () => Get.back()),
+              Gap.v(8),
               ToastSlot(margin: EdgeInsets.fromLTRB(DS.s(16), DS.gv(10), DS.s(16), 0)),
               Expanded(
                 child: Obx(() {

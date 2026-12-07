@@ -78,7 +78,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   ShellKind get _shellKind => _shown.value;
 
   late final List<Widget> _screens = [
-    for (final id in const [AppTabs.home, AppTabs.stays, AppTabs.trips, AppTabs.taxi, AppTabs.profile, AppTabs.happening]) TabNavigator(tabId: id, shell: _shown),
+    for (final id in const [AppTabs.home, AppTabs.stays, AppTabs.trips, AppTabs.taxi, AppTabs.profile, AppTabs.happening, AppTabs.chats]) TabNavigator(tabId: id, shell: _shown),
   ];
 
   @override

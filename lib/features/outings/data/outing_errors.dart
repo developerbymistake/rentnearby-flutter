@@ -67,8 +67,9 @@ abstract final class OutingErrorTypes {
   static const String tooManyRequests = 'TooManyRequests';
   static const String cityCatalogUnavailable = 'CityCatalogUnavailable';
   static const String payloadTooLarge = 'PayloadTooLarge';
+  static const String feedbackTooSoon = 'FeedbackTooSoon';
 
-  /// Every type of LANES 2.2 (61), in table order.
+  /// Every type of LANES 2.2 (61), in table order, plus the weekly feedback refusal.
   static const List<String> contract = [
     invalidPlan, textNotAllowed, textTooLong, selfRequest, tripDatesInvalid, tripTooLong, peopleInvalid,
     sightseeingDatesInvalid, eventTaxiShape, stayDatesOutsideTrip,
@@ -82,6 +83,7 @@ abstract final class OutingErrorTypes {
     placeOutsideCity,
     createLimit, joinRequestLimit, friendDailyLimit, newChatLimit, tooManyRequests,
     cityCatalogUnavailable,
+    feedbackTooSoon,
   ];
 }
 
@@ -177,6 +179,7 @@ sealed class OutingFailure {
         return OutingOnHold(t!, status, BuddyJson.time(data['until']));
       case OutingErrorTypes.createLimit:
       case OutingErrorTypes.tooManyRequests:
+      case OutingErrorTypes.feedbackTooSoon:
         return OutingRateLimited(t!, status,
             retryAfter: Duration(seconds: retryAfterSeconds ?? 1), nextAllowedAt: BuddyJson.time(data['nextAllowedAt']));
       case OutingErrorTypes.cityCatalogUnavailable:

@@ -42,9 +42,8 @@ abstract final class ProfileLook {
   // White cards, progress bar, Plus banner and the two tiles of Option A.
   static List<BoxShadow> get statsShadow => DS.shadows(const [BoxShadow(color: Color(0x2E1E3A8A), offset: Offset(1.1, 6), blurRadius: 18)]);
   static const Color divider = Color(0xFFEEF0F6);
-  static const Color dot = Color(0xFFE0525C);
   static const Color progressTrack = Color(0xFFE6EEFD);
-  static const LinearGradient progressFill = LinearGradient(colors: [DesignColors.brandNavy, Color(0xFF2F6FE0)]);
+  static const LinearGradient progressFill = LinearGradient(colors: [Color(0xFFFF5C8A), Color(0xFFFF9F43), Color(0xFFFFD23F), Color(0xFF2DBE74)]);
   static const LinearGradient plusCardGradient = LinearGradient(colors: [Color(0xFF17213F), Color(0xFF2A3A72)], begin: Alignment.topLeft, end: Alignment.bottomRight);
   static const LinearGradient tripsTile = LinearGradient(colors: [Color(0xFFEEF4FF), Color(0xFFD9E6FF)], begin: Alignment.topLeft, end: Alignment.bottomRight);
   static const LinearGradient eventsTile = LinearGradient(colors: [Color(0xFFFFF6EA), Color(0xFFFFE0B8)], begin: Alignment.topLeft, end: Alignment.bottomRight);

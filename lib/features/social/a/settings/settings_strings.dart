@@ -1,4 +1,6 @@
 // Copy of Settings P8-P11 and the pages G3, G5, G6 (COPY_FOR_OWNER.md sections 8 and 14). Legal text is a DRAFT.
+import '../../../buddy/shared/buddy_format.dart';
+
 abstract final class SettingsStrings {
   static const String title = 'Settings';
 
@@ -76,6 +78,8 @@ abstract final class SettingsStrings {
   static const String submit = 'Submit';
   static const String feedbackSent = 'Thanks. We read every message.';
   static const String feedbackFailed = 'Could not send. Try again.';
-  static const String feedbackTooMany = 'You have sent a lot of feedback today. Try again tomorrow.';
+  static String feedbackTooSoon(DateTime? next) =>
+      'You can send feedback once a week. Try again ${next == null ? 'later' : 'on ${BuddyFormat.dayMonth(next.toLocal())}'}.';
+  static const String feedbackSymbols = 'Remove emoji and special symbols.';
   static String feedbackTooShort(int min) => 'Write at least $min characters.';
 }

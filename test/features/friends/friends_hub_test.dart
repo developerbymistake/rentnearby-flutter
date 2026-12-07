@@ -187,6 +187,79 @@ void main() {
     await drain(t);
   });
 
+  Finder art(FriendsTab tab, {bool on = false}) => find.byKey(FriendsHubTabs.artKey(tab, on: on));
+  double opacity(WidgetTester t, FriendsTab tab, {bool on = false}) => t.widget<AnimatedOpacity>(art(tab, on: on)).opacity;
+  double tabX(WidgetTester t, FriendsTab tab) => t.getCenter(find.byKey(FriendsHubTabs.tabKey(tab))).dx;
+  double slideX(WidgetTester t) => t.getCenter(find.byKey(FriendsHubTabs.slideKey)).dx;
+  double lineX(WidgetTester t) => t.getCenter(find.byKey(FriendsHubTabs.lineKey)).dx;
+
+  testWidgets('each tab shows its own art; only the selected one shows the white art; only Requests has the + mark', (t) async {
+    stub(installFriends());
+    await pumpSocial(t, const FriendsScreen());
+    for (final tab in FriendsTab.values) {
+      expect(find.descendant(of: art(tab), matching: find.byWidgetPredicate((w) => w is Image && (w.image as AssetImage).assetName == tab.art)), findsOneWidget);
+      expect(find.descendant(of: art(tab, on: true), matching: find.byWidgetPredicate((w) => w is Image && (w.image as AssetImage).assetName == tab.artOn)), findsOneWidget);
+      expect(opacity(t, tab), tab == FriendsTab.friends ? 0 : 1);
+      expect(opacity(t, tab, on: true), tab == FriendsTab.friends ? 1 : 0);
+    }
+    expect(find.byKey(FriendsHubTabs.plusKey), findsOneWidget);
+    expect(find.descendant(of: find.byKey(FriendsHubTabs.tabKey(FriendsTab.requests)), matching: find.byKey(FriendsHubTabs.plusKey)), findsOneWidget);
+  });
+
+  testWidgets('the blue tile and the underline slide to the tapped tab', (t) async {
+    stub(installFriends());
+    // The phone harness turns animations off; this one needs them.
+    await pumpSocial(
+        t,
+        Builder(builder: (context) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: false), child: const FriendsScreen())));
+    final from = tabX(t, FriendsTab.friends);
+    final to = tabX(t, FriendsTab.explore);
+    expect(slideX(t), closeTo(from, 0.5));
+    expect(lineX(t), closeTo(from, 0.5));
+    await t.tap(find.byKey(FriendsHubTabs.tabKey(FriendsTab.explore)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 80));
+    expect(slideX(t), greaterThan(from));
+    expect(slideX(t), lessThan(to));
+    await settle(t);
+    await t.pump(FriendsHubTabs.slideTime);
+    expect(slideX(t), closeTo(to, 0.5));
+    expect(lineX(t), closeTo(to, 0.5));
+    await drain(t);
+  });
+
+  testWidgets('the tile follows a tab change made by code', (t) async {
+    stub(installFriends());
+    await pumpSocial(t, const FriendsScreen());
+    await t.tap(find.byKey(FriendsHubEmpty.actionKey));
+    await settle(t);
+    await t.pump(FriendsHubTabs.slideTime);
+    expect(slideX(t), closeTo(tabX(t, FriendsTab.explore), 0.5));
+    await drain(t);
+  });
+
+  testWidgets('reduced motion: the tile jumps and the art swaps at once', (t) async {
+    stub(installFriends());
+    var tab = FriendsTab.friends;
+    await pumpSocial(
+      t,
+      Scaffold(
+        body: StatefulBuilder(
+          builder: (context, set) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: FriendsHubTabs(selected: tab, onSelect: (v) => set(() => tab = v)),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.byKey(FriendsHubTabs.tabKey(FriendsTab.sent)));
+    await t.pump();
+    await t.pump();
+    expect(slideX(t), closeTo(tabX(t, FriendsTab.sent), 0.5));
+    expect(t.widget<AnimatedOpacity>(art(FriendsTab.sent, on: true)).duration, Duration.zero);
+    await drain(t);
+  });
+
   for (final size in sevenSizes) {
     for (final scale in textScales) {
       testWidgets('header and tabs fit at ${sizeLabel(size)} @$scale', (t) async {

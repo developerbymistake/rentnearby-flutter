@@ -209,8 +209,6 @@ class _HappeningScreenState extends State<HappeningScreen> {
               key: HappeningScreen.taxiRailKey,
               title: HappeningStrings.taxis,
               rail: _c.taxis.value,
-              emptyLine: HappeningStrings.noTaxis,
-              failedLine: HappeningStrings.taxisFailed,
             ),
           ),
           SliverToBoxAdapter(
@@ -218,8 +216,6 @@ class _HappeningScreenState extends State<HappeningScreen> {
               key: HappeningScreen.stayRailKey,
               title: HappeningStrings.stays,
               rail: _c.stays.value,
-              emptyLine: HappeningStrings.noStays,
-              failedLine: HappeningStrings.staysFailed,
             ),
           ),
         ]);

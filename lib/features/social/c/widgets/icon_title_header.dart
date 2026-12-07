@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
 
-/// Back button, then the title with an optional small 3D icon in one row; optional trailing.
+/// Back button (none on a tab root), then the title with an optional small 3D icon in one row; optional trailing.
 class IconTitleHeader extends StatelessWidget {
   const IconTitleHeader({super.key, required this.tone, required this.title, this.art, required this.onBack, this.trailing});
 
@@ -12,7 +12,7 @@ class IconTitleHeader extends StatelessWidget {
   final ListingTone tone;
   final String title;
   final String? art;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
   final Widget? trailing;
 
   static double heightFor(BuildContext context) => DS.s(10) + button;
@@ -26,8 +26,10 @@ class IconTitleHeader extends StatelessWidget {
         height: button,
         child: Row(
           children: [
-            ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: onBack, tooltip: 'Back', tone: tone, size: button, scaled: false),
-            Gap.h(12),
+            if (onBack case final back?) ...[
+              ChatRoundButton3D(icon: Icons.chevron_left_rounded, onTap: back, tooltip: 'Back', tone: tone, size: button, scaled: false),
+              Gap.h(12),
+            ],
             Expanded(
               child: Row(
                 children: [

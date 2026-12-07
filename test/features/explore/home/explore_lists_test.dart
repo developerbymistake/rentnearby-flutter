@@ -183,6 +183,18 @@ void main() {
       await drain(t);
     });
 
+    for (final mode in ExplorePlansMode.values) {
+      testWidgets('${mode.name}: an event in the answer gets no card', (t) async {
+        final page = feedPageJson(['a1', 'e1']);
+        (page['items'] as List)[1] = latestEventsJson(const [('e1', 'Ridge night walk', 'Shimla')]).single;
+        kit.transport.when('GET', OutingPaths.feed, (_) => envelope(page));
+        await pumpList(t, mode);
+        expect(find.byKey(ExplorePlansListScreen.cardKey('a1')), findsOneWidget);
+        expect(find.byKey(ExplorePlansListScreen.cardKey('e1')), findsNothing);
+        await drain(t);
+      });
+    }
+
     testWidgets('loading: 3 skeleton boxes', (t) async {
       final gate = Completer<void>();
       kit.transport.gate = gate;

@@ -143,7 +143,7 @@ class NavBadge extends StatelessWidget {
       decoration: BoxDecoration(color: color ?? DesignColors.error, borderRadius: BorderRadius.circular(11)),
       alignment: Alignment.center,
       child: Text(
-        '$count',
+        count > 99 ? '99+' : '$count',
         maxLines: 1,
         textScaler: TextScaler.noScaling,
         style: const TextStyle(fontFamily: FitnessAppTheme.fontName, fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white, height: 1.1),
@@ -429,7 +429,13 @@ class _NavTabState extends State<_NavTab>
                 Positioned(top: 0, left: 8, bottom: 8, child: _dot(4, 0.5, 0.8)),
                 Positioned(top: 6, right: 8, bottom: 0, child: _dot(6, 0.5, 0.6)),
                 if ((widget.item.badge ?? 0) > 0)
-                  Positioned(top: -4, right: -6, child: NavBadge(count: widget.item.badge!, color: widget.item.badgeColor)),
+                  Positioned(
+                    top: -4,
+                    // "99+" is wide: it starts where a one-digit badge starts and grows away from the icon.
+                    left: widget.item.badge! > 99 ? 28 : null,
+                    right: widget.item.badge! > 99 ? null : -6,
+                    child: NavBadge(count: widget.item.badge!, color: widget.item.badgeColor),
+                  ),
               ],
             ),
           ),

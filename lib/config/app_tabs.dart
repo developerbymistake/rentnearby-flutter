@@ -8,7 +8,9 @@ class AppTabs {
   static const int profile = 4;
   // Index 1 is never reused: switchToTab(1) opens /stay-browse for hub users.
   static const int happening = 5;
-  static const int count = 6;
+  // Traveller only (seeker shell); owners keep the Chats header icon.
+  static const int chats = 6;
+  static const int count = 7;
 
   // Owner shells name the slots by place, never by the Seeker meaning.
   static const int hub = 1;
@@ -17,7 +19,7 @@ class AppTabs {
 
   // String keys matching the backend's master table (RentNearBy.Core.Models.AppTabKeys) —
   // TabConfigController reads active/rename state keyed by these, not by int index.
-  // Trips is not in the master table, so it is always active (like Home).
+  // Trips and Chats are not in the master table, so they are always active (like Home).
   static const Map<int, String> tabKeys = {
     home: 'HOME',
     stays: 'STAYS',
@@ -25,5 +27,6 @@ class AppTabs {
     taxi: 'TAXI',
     profile: 'PROFILE',
     happening: 'HAPPENING',
+    chats: 'CHATS',
   };
 }

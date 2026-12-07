@@ -40,7 +40,7 @@ Map<String, dynamic> exploreHomeJson() {
 
 /// `latestEvents` as served (newest first): copies of the sample event in different cities.
 List<Map<String, dynamic>> latestEventsJson([List<(String, String, String)>? events]) {
-  final event = (exploreSample('explore_home.json')['upcoming'] as List).first as Map<String, dynamic>;
+  final event = (exploreSample('explore_home.json')['latestEvents'] as List).first as Map<String, dynamic>;
   return [
     for (final (id, title, city) in events ?? const [('latest-1', 'Ridge night walk', 'Shimla'), ('latest-2', 'Lake clean-up', 'Nainital')])
       {
@@ -79,7 +79,7 @@ Map<String, dynamic> destinationsJson() {
 
 /// Feed page JSON with [ids] as trip ids (copies of the first sample card) and [next] as cursor.
 Map<String, dynamic> feedPageJson(List<String> ids, {String? next}) {
-  final first = (exploreSample('feed_all_page.json')['items'] as List).first as Map<String, dynamic>;
+  final first = (exploreSample('feed_all_page.json')['items'] as List).cast<Map<String, dynamic>>().firstWhere((o) => o['kind'] == 'plan');
   return {
     'items': [for (final id in ids) {...first, 'tripId': id, 'title': 'Plan $id'}],
     'nextCursor': next,

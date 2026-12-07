@@ -10,7 +10,7 @@ abstract final class ExploreRouteNames {
 
   static const List<String> all = [search, place, results, cityPlans, plans, destinations, peopleNear];
 
-  /// Seeker-only pages (`AppRoutes.travellerOnly`); none is an offline or a location-exempt route.
+  /// Seeker-only pages (`AppRoutes.travellerOnly`); none is an offline route (location exemptions are in `GlobalLocationGates`).
   static const Set<String> travellerOnly = {search, place, results, cityPlans, plans, destinations, peopleNear};
 }
 

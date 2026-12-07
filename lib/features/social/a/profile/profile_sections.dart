@@ -199,16 +199,13 @@ class ProfileHeroCard extends StatelessWidget {
   }
 }
 
-/// One cell of the stats card: the number (red dot when [dot]) above the label.
+/// One cell of the stats card: the number above the label.
 class ProfileTile extends StatelessWidget {
-  const ProfileTile({super.key, required this.count, required this.label, required this.onTap, this.dot = false});
+  const ProfileTile({super.key, required this.count, required this.label, required this.onTap});
 
   final int count;
   final String label;
   final VoidCallback onTap;
-  final bool dot;
-
-  static const Key dotKey = ValueKey('profile_requests_dot');
 
   @override
   Widget build(BuildContext context) {
@@ -226,17 +223,7 @@ class ProfileTile extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(child: Text('$count', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0))),
-                    if (dot) ...[
-                      Gap.h(2),
-                      Container(key: dotKey, width: DS.s(8), height: DS.s(8), decoration: const BoxDecoration(shape: BoxShape.circle, color: ProfileLook.dot)),
-                    ],
-                  ],
-                ),
+                Text('$count', maxLines: 1, style: Ink3D.text(18, FontWeight.w700, Ink3D.title, height: 1.2, letterSpacing: 0)),
                 FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: Ink3D.text(12, FontWeight.w400, Ink3D.sub, letterSpacing: 0))),
               ],
             ),
@@ -247,21 +234,21 @@ class ProfileTile extends StatelessWidget {
   }
 }
 
-/// The white stats card that overlaps the cover: Trips, Friends, Requests.
+/// The white stats card that overlaps the cover: Trips, Events, Friends.
 class ProfileTiles extends StatelessWidget {
-  const ProfileTiles({super.key, required this.trips, required this.friends, required this.requests, required this.onTrips, required this.onFriends, required this.onRequests});
+  const ProfileTiles({super.key, required this.trips, required this.events, required this.friends, required this.onTrips, required this.onEvents, required this.onFriends});
 
   final int trips;
+  final int events;
   final int friends;
-  final int requests;
   final VoidCallback onTrips;
+  final VoidCallback onEvents;
   final VoidCallback onFriends;
-  final VoidCallback onRequests;
 
   static const Key tilesKey = ValueKey('profile_tiles');
   static const Key tripsKey = ValueKey('profile_tile_trips');
+  static const Key eventsKey = ValueKey('profile_tile_events');
   static const Key friendsKey = ValueKey('profile_tile_friends');
-  static const Key requestsKey = ValueKey('profile_tile_requests');
 
   static Widget _split(Widget child) => DecoratedBox(
         decoration: const BoxDecoration(border: Border(left: BorderSide(color: ProfileLook.divider))),
@@ -277,8 +264,8 @@ class ProfileTiles extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: ProfileTile(key: tripsKey, count: trips, label: ProfileStrings.trips, onTap: onTrips)),
+          Expanded(child: _split(ProfileTile(key: eventsKey, count: events, label: ProfileStrings.eventsStat, onTap: onEvents))),
           Expanded(child: _split(ProfileTile(key: friendsKey, count: friends, label: ProfileStrings.friends, onTap: onFriends))),
-          Expanded(child: _split(ProfileTile(key: requestsKey, count: requests, label: ProfileStrings.requests, dot: requests > 0, onTap: onRequests))),
         ],
       ),
     );
@@ -333,12 +320,12 @@ class ProfileProgressCard extends StatelessWidget {
             child: Container(
               key: barKey,
               height: DS.s(8),
-              color: ProfileLook.progressTrack,
-              alignment: Alignment.centerLeft,
+              decoration: const BoxDecoration(gradient: ProfileLook.progressFill),
+              alignment: Alignment.centerRight,
               child: FractionallySizedBox(
-                widthFactor: (percent / 100).clamp(0.0, 1.0),
+                widthFactor: 1 - (percent / 100).clamp(0.0, 1.0),
                 heightFactor: 1,
-                child: const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.progressFill)),
+                child: const ColoredBox(color: ProfileLook.progressTrack),
               ),
             ),
           ),

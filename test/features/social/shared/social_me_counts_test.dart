@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bakhli/features/buddy/buddy_live.dart';
 import 'package:bakhli/features/buddy/shared/buddy_result.dart';
 import 'package:bakhli/features/social/shared/data/social_me_api.dart';
@@ -27,6 +29,21 @@ class _CountingApi extends SocialMeApi {
   }
 }
 
+class _HeldApi extends SocialMeApi {
+  int calls = 0;
+  final waiting = <Completer<BuddyResult<SocialMe>>>[];
+
+  @override
+  Future<BuddyResult<SocialMe>> me() {
+    calls++;
+    final c = Completer<BuddyResult<SocialMe>>();
+    waiting.add(c);
+    return c.future;
+  }
+
+  void answer(Map<String, dynamic> counts) => waiting.removeAt(0).complete(BuddyOk(SocialMe.fromJson(_json(counts))));
+}
+
 void main() {
   tearDown(Get.reset);
 
@@ -51,6 +68,51 @@ void main() {
     final next = me.copyWith(chatUnread: ChatUnread.zero, guidelinesAccepted: true);
     expect(next.counts.invites, 4);
     expect(next.counts.joinRequests, 5);
+  });
+
+  group('refreshOnShow', () {
+    var now = DateTime(2026, 12, 7, 10);
+
+    test('calls made while one is running make one request, and none again within the gap', () async {
+      final api = _HeldApi();
+      final c = SocialMeController(api: api, clock: () => now);
+      final first = c.load();
+      await c.refreshOnShow();
+      expect(api.waiting.length, 1, reason: 'nothing loaded yet: the running load owns it');
+      api.answer({'profileViews': 1});
+      await first;
+      await c.refreshOnShow();
+      expect(api.calls, 1);
+
+      now = now.add(SocialMeController.showRefreshGap);
+      final a = c.refreshOnShow();
+      final b = c.refreshOnShow();
+      final d = c.refreshOnShow();
+      expect(api.calls, 2);
+      api.answer({'profileViews': 4});
+      await Future.wait([a, b, d]);
+      expect(c.counts.profileViews, 4);
+    });
+
+    test('the views page count wins over an answer that was already on its way', () async {
+      final api = _HeldApi();
+      final c = SocialMeController(api: api, clock: () => now);
+      final first = c.load();
+      api.answer({'profileViews': 2, 'friends': 3, 'joinedEvents': 5});
+      await first;
+
+      final stale = c.refreshQuiet();
+      c.applyProfileViews(9);
+      expect((c.counts.profileViews, c.counts.friends, c.counts.joinedEvents), (9, 3, 5));
+      api.answer({'profileViews': 2, 'friends': 4});
+      await stale;
+      expect((c.counts.profileViews, c.counts.friends), (9, 4));
+
+      final next = c.refreshQuiet();
+      api.answer({'profileViews': 11});
+      await next;
+      expect(c.counts.profileViews, 11, reason: 'a later answer is newer than the page');
+    });
   });
 
   test('a tripInvites hub scope reloads the shared trips list', () {

@@ -108,7 +108,7 @@ class _ExplorePlansListScreenState extends State<ExplorePlansListScreen> {
   }
 
   Widget _list() {
-    final items = _c.items.toList();
+    final items = [for (final o in _c.items) if (!o.isEvent) o];
     final st = _c.state.value;
     if (items.isEmpty) return SliverToBoxAdapter(child: _state(st));
     return SliverPadding(

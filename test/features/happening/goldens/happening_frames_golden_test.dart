@@ -261,7 +261,7 @@ void main() {
     }
   });
 
-  testWidgets('H3 bottom bar inside the shell: Home | Explore | Trips | Profile, Explore selected, no badge', (tester) async {
+  testWidgets('H3 bottom bar inside the shell: Home | Nearby | Trips | Chats | Profile, Nearby selected, no badge', (tester) async {
     Get.testMode = true;
     Get.put<TabConfigController>(shell.FakeTabs());
     final auth = shell.FakeAuth();
@@ -287,8 +287,8 @@ void main() {
         ),
       ),
     );
-    expect(slots.map((s) => s.label), ['Home', 'Nearby', 'Trips', 'Profile']);
-    final xs = [for (final l in const ['Home', 'Nearby', 'Trips', 'Profile']) tester.getCenter(find.text(l).last).dx];
+    expect(slots.map((s) => s.label), ['Home', 'Nearby', 'Trips', 'Chats', 'Profile']);
+    final xs = [for (final l in const ['Home', 'Nearby', 'Trips', 'Chats', 'Profile']) tester.getCenter(find.text(l).last).dx];
     for (var i = 1; i < xs.length; i++) {
       expect(xs[i], greaterThan(xs[i - 1]));
     }
@@ -411,7 +411,7 @@ void main() {
     }
   });
 
-  testWidgets('N2 nothing at all: every heading with its line', (tester) async {
+  testWidgets('N2 nothing at all: events heading with its line, no taxi or stay section', (tester) async {
     installLoc();
     installMe();
     _serve(_bannerOnly());
@@ -424,6 +424,8 @@ void main() {
     expect(find.text(HappeningStrings.noEvents), findsOneWidget);
     expect(find.byType(EventPosterTile), findsNothing);
     expect(find.byType(StateCard), findsNothing);
+    expect(find.text(HappeningStrings.taxis), findsNothing);
+    expect(find.text(HappeningStrings.stays), findsNothing);
     await _shot(tester, 'N2', _phone, 1.0);
     await _end(tester);
   });

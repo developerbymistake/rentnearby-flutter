@@ -7,6 +7,7 @@ import '../features/outings/data/outing_errors.dart';
 import '../features/outings/dates/travel_strings.dart';
 import '../features/outings/models/outing_models.dart';
 import '../features/outings/outing_strings.dart';
+import '../features/social/a/settings/settings_strings.dart';
 import '../features/trip/utils/taxi_result.dart';
 import '../utils/app_toast.dart';
 
@@ -227,6 +228,7 @@ abstract final class ErrorMessages {
     'CreateLimit': _limit,
     'NewChatLimit': _limit,
     'FriendDailyLimit': _limit,
+    'FeedbackTooSoon': (e, a, k) => SettingsStrings.feedbackTooSoon(BuddyJson.time(e.data['nextAllowedAt'])),
     'FriendResendCooldown': _limit,
     'RateLimited': _limit,
     'TaxiRequestLimitReached': _limit,

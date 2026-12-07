@@ -1,6 +1,6 @@
 // People copy of Explore and What's Happening (A3-people.md 5.7, mocks E-B1, S9, S10, H1, H1b, G1). English, short, heading first.
 abstract final class PeopleStrings {
-  static const String recommendedTitle = 'Recommended Travellers';
+  static const String recommendedTitle = 'Travellers You May Know';
   static const String nearTitle = 'People Near You';
   static const String nearLockedLine = 'Find people around you with Bakhli Plus.';
   static const String noneNear = 'No travellers near you yet.';

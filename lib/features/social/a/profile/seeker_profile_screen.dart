@@ -62,7 +62,7 @@ class SeekerProfileScreen extends StatelessWidget {
   /// Trips stat and My Trips tile: plans I created plus the ones I joined.
   static int tripsCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.plans.used) + counts.joinedPlans;
 
-  /// My Events tile: events I created plus the ones I joined.
+  /// Events stat and My Events tile: events I created plus the ones I joined.
   static int eventsCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.events.used) + counts.joinedEvents;
 
   /// Age from birth month and year (the profile has no day).
@@ -103,11 +103,25 @@ class _ProfileBody extends StatefulWidget {
 
 class _ProfileBodyState extends State<_ProfileBody> {
   bool _pastCover = false;
+  Worker? _tabWorker;
 
   @override
   void initState() {
     super.initState();
     FriendQuotaController.to.load();
+    // Built on the first visit only, so this call is that visit and the worker covers the later ones.
+    SocialMeController.maybe?.refreshOnShow();
+    if (Get.isRegistered<AuthController>()) {
+      _tabWorker = ever<int>(Get.find<AuthController>().tabIndex, (i) {
+        if (i == AppTabs.profile) SocialMeController.maybe?.refreshOnShow();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabWorker?.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() => Future.wait([SocialMeController.to.refreshQuiet(), FriendQuotaController.to.load()]);
@@ -262,7 +276,6 @@ class _ProfileContent extends StatelessWidget {
         ),
         if (auth.jobsBrowseEnabled && ProfileRows.showsJobsFeed(shell))
           IconRow3D(art: ListingArt.briefcase, tile: 40, title: SocialStringsA.jobs, divider: true, trailing: _chevron(), onTap: () => Get.toNamed(AppRoutes.jobs)),
-        IconRow3D(art: ListingArt.warning, tile: 40, title: ProfileStrings.myReports, divider: true, trailing: _chevron(), onTap: () => Get.toNamed(AppRoutes.myFiledReports)),
       ]);
     });
   }
@@ -284,7 +297,7 @@ class _ProfileContent extends StatelessWidget {
             level: profile.level,
             crown: me.plus.isPlus && me.plus.showBadge,
             photo: _CoverPhoto(key: SeekerProfileScreen.coverKey, initial: profile.initial),
-            actions: const TabHeaderIcons(onSettings: SocialNav.openSettings, settingsOnly: true, onDark: true, eyePill: ProfileViewsPill(light: true)),
+            actions: const TabHeaderIcons(onSettings: SocialNav.openSettings, settingsOnly: true, onDark: true, eyePill: ProfileViewsPill(onDark: true)),
           ),
         ),
         Column(
@@ -293,11 +306,11 @@ class _ProfileContent extends StatelessWidget {
             SizedBox(height: cover - DS.s(ProfileLook.statsOverlap)),
             ProfileTiles(
               trips: SeekerProfileScreen.tripsCount(me.itemLimits, me.counts),
+              events: SeekerProfileScreen.eventsCount(me.itemLimits, me.counts),
               friends: me.counts.friends,
-              requests: me.counts.friendRequests,
               onTrips: () => OutingNav.openMyOutings(kind: OutingKind.plan),
+              onEvents: () => OutingNav.openMyOutings(kind: OutingKind.event),
               onFriends: () => OutingNav.openFriends(),
-              onRequests: () => OutingNav.openFriendRequests(),
             ),
             Obx(() {
               final hasPhoto = auth.user.value?.profilePhotoUrl != null;

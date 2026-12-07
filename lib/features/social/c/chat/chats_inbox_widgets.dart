@@ -151,17 +151,37 @@ class ChatRequestsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = count > 0 ? '${ChatsStrings.requestsTitle}, $count' : ChatsStrings.requestsTitle;
+    final unit = size / 46;
     return Tooltip(
       key: const ValueKey('chat_requests_button'),
       message: label,
       excludeFromSemantics: true,
-      child: RoundIconButton3D(
-        asset: ListingArt.memo,
-        onTap: onTap,
-        semanticsLabel: label,
-        size: size,
-        scaled: false,
-        badge: count > 0 ? IgnorePointer(child: ExcludeSemantics(child: _PinkCount(key: const ValueKey('chat_requests_count'), count: count, border: DesignColors.surface))) : null,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          RoundIconButton3D(
+            asset: ListingArt.chatRequest,
+            onTap: onTap,
+            semanticsLabel: label,
+            size: size,
+            scaled: false,
+            badge: count > 0 ? IgnorePointer(child: ExcludeSemantics(child: _PinkCount(key: const ValueKey('chat_requests_count'), count: count, border: DesignColors.surface))) : null,
+          ),
+          Positioned(
+            right: 8 * unit,
+            bottom: 9 * unit,
+            child: IgnorePointer(
+              child: Container(
+                key: const ValueKey('chat_requests_plus'),
+                width: 13 * unit,
+                height: 13 * unit,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: DesignColors.brandNavy, shape: BoxShape.circle, border: Border.all(color: DesignColors.surface, width: unit)),
+                child: Icon(Icons.add, size: DS.s(10, scaled: false), color: DesignColors.onPrimary),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

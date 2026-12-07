@@ -7,6 +7,9 @@ import '../features/stay/guest/stay_landing_controller.dart';
 import '../features/stay/guest/v2/stay_landing_screen_v2.dart';
 import '../features/happening/happening_controller.dart';
 import '../features/happening/happening_screen.dart';
+import '../features/social/c/chat/rooms_controller.dart';
+import '../design/tokens/listing_palette.dart';
+import '../screens/chats_list_screen.dart';
 import '../features/seeker_home/seeker_home_bindings.dart';
 import '../features/stay_owner/stay_owner_bindings.dart';
 import '../features/stay_owner/stay_owner_tabs.dart';
@@ -64,7 +67,7 @@ abstract final class TabShell {
   static void _seekerCommonTap() => _stays?.filterResetTrigger.value++;
 
   // A traveller finds Stays and Taxi on the Trips page; only a seeker-shell owner keeps those tabs.
-  // Bar order of a traveller: Home, Explore, [Trips], Profile.
+  // Bar order of a traveller: Home, Nearby, [Trips], Chats, Profile.
   static List<TabSlot> seekerSlots() => [
         TabSlot(
           index: AppTabs.home,
@@ -130,7 +133,27 @@ abstract final class TabShell {
             _seekerCommonTap();
           },
         ),
+        TabSlot(
+          index: AppTabs.chats,
+          navOrder: 3,
+          label: _tabs.displayNameForIndex(AppTabs.chats, 'Chats'),
+          image: ListingArt.speechBalloon,
+          rootTag: 'chats',
+          root: () => const ChatsListScreen(asTab: true),
+          active: () => chatsTabShown,
+          badge: chatUnread,
+          onTap: (_) => _seekerCommonTap(),
+        ),
       ];
+
+  /// A traveller reads chats on the Chats tab; every other shell keeps the header icon.
+  static bool get chatsTabShown => SeekerPlaces.hubActive;
+
+  // A controller that registers later still counts (missing = 0).
+  static int chatUnread() {
+    RoomsController.registration.value;
+    return RoomsController.maybe?.unread.value.total ?? 0;
+  }
 }
 
 abstract final class OwnerShellBindings {

@@ -124,7 +124,7 @@ void main() {
     expect(find.byKey(LockedPeopleBlock.getPlusKey), findsNothing);
   });
 
-  testWidgets('N2 nothing at all: banner, both headings, one line each, no art or state card', (tester) async {
+  testWidgets('N2 nothing at all: banner, people and events headings with one line each, no taxi or stay section', (tester) async {
     installLoc();
     installMe();
     serveHappening(t, own: happeningJson(people: 0, events: 0));
@@ -135,7 +135,9 @@ void main() {
     expect(find.text(PeopleStrings.nearTitle), findsOneWidget);
     expect(find.text(HappeningStrings.events), findsOneWidget);
     expect(find.text(HappeningStrings.noEvents), findsOneWidget);
-    expect(find.byType(EmptySectionLine, skipOffstage: false), findsNWidgets(4));
+    expect(find.byType(EmptySectionLine, skipOffstage: false), findsNWidgets(2));
+    expect(find.text(HappeningStrings.taxis, skipOffstage: false), findsNothing);
+    expect(find.text(HappeningStrings.stays, skipOffstage: false), findsNothing);
     expect(find.byType(EventPosterTile), findsNothing);
     expect(find.byType(StateCard), findsNothing);
     expect(find.byType(HappeningSkeleton), findsNothing);
@@ -374,24 +376,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('empty rails keep the heading and one line; tab off hides; a failed load never says empty', (tester) async {
+  testWidgets('taxi and stay sections need a listing: empty, failed and tab off show nothing, not even the heading', (tester) async {
     installLoc();
     installMe();
     serveHappening(t);
     hapRails.taxis = [];
     hapRails.stays = [];
     final c = await _pump(tester, size: const Size(392, 1600));
-    expect(find.text(HappeningStrings.noTaxis), findsOneWidget);
-    expect(find.text(HappeningStrings.noStays), findsOneWidget);
+    void gone(String heading, String kind) {
+      for (final text in [heading, 'No $kind near you yet.', 'Could not load $kind. Pull down to try again.']) {
+        expect(find.text(text, skipOffstage: false), findsNothing, reason: text);
+      }
+    }
+
+    gone(HappeningStrings.taxis, 'taxis');
+    gone(HappeningStrings.stays, 'stays');
     hapRails.off.add('taxis');
     hapRails.broken.add('stays');
     await c.pullRefresh();
     await tester.pump();
-    expect(find.text(HappeningStrings.taxis), findsNothing);
-    expect(find.text(HappeningStrings.noTaxis), findsNothing);
-    expect(find.text(HappeningStrings.stays), findsOneWidget);
-    expect(find.text(HappeningStrings.staysFailed), findsOneWidget);
-    expect(find.text(HappeningStrings.noStays), findsNothing);
+    gone(HappeningStrings.taxis, 'taxis');
+    gone(HappeningStrings.stays, 'stays');
+  });
+
+  testWidgets('one listing brings its section back, the empty one stays away', (tester) async {
+    installLoc();
+    installMe();
+    serveHappening(t);
+    hapRails.taxis = [taxiJson('t0')];
+    hapRails.stays = [];
+    await _pump(tester, size: const Size(392, 1600));
+    expect(find.text(HappeningStrings.taxis), findsOneWidget);
+    expect(find.byKey(NearListingRail.cardKey('t0')), findsOneWidget);
+    expect(find.text(HappeningStrings.stays, skipOffstage: false), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a card without the km chip has no blank row: taller picture, same card height and price line', (tester) async {

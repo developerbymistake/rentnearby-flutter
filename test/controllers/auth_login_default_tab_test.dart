@@ -48,13 +48,13 @@ void main() {
     return auth.createOnboardingAccount(phone: '9000000000', name: 'Asha');
   }
 
-  test('a login after a logout starts on the default tab (Trips for a traveller); a refresh of the same session keeps the tab', () async {
+  test('a login after a logout starts on the default tab (Home for a traveller too); a refresh of the same session keeps the tab', () async {
     final auth = Get.put<AuthController>(FakeAuth());
     // What a logout leaves behind: no user, the tab the person was on.
     auth.tabIndex.value = AppTabs.profile;
     expect(await login(auth, 'user-b'), isTrue);
     expect(auth.tabIndex.value, AppTabs.home);
-    expect(auth.landingTab, AppTabs.trips);
+    expect(auth.landingTab, AppTabs.home);
 
     auth.tabIndex.value = AppTabs.profile;
     expect(await login(auth, 'user-b'), isTrue);

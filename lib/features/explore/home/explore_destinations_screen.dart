@@ -105,7 +105,7 @@ class _ExploreDestinationsScreenState extends State<ExploreDestinationsScreen> {
               constraints: const BoxConstraints(maxWidth: AppFrame.tabletMaxWidth),
               child: Column(
                 children: [
-                  PageHeader3D(tone: ListingTone.indigo, title: ExploreStrings.destinationsTitle, onBack: () => Navigator.of(context).maybePop()),
+                  PageHeader3D(tone: ListingTone.indigo, title: ExploreStrings.destinationsTitle, inlineTitle: true, onBack: () => Navigator.of(context).maybePop()),
                   Gap.v(10),
                   SheetSearchField(
                     key: ExploreDestinationsScreen.searchKey,

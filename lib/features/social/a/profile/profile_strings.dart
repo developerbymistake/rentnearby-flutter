@@ -1,8 +1,8 @@
 // Copy of the own and other profile frames P1-P4d and the Edit profile rows P3 (COPY_FOR_OWNER.md section 8).
 abstract final class ProfileStrings {
   static const String trips = 'Trips';
+  static const String eventsStat = 'Events';
   static const String friends = 'Friends';
-  static const String requests = 'Requests';
   static const String editProfile = 'Edit profile';
   static String level(int n) => 'Level $n';
   static String nameAge(String name, int? age) => age == null || age <= 0 ? name : '$name, $age';

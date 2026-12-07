@@ -39,7 +39,7 @@ void main() {
       'pageMax': OutingRules.pageMax,
       'feedbackMin': OutingRules.feedbackMin,
       'feedbackMax': OutingRules.feedbackMax,
-      'feedbackPerDay': OutingRules.feedbackPerDay,
+      'feedbackEveryDays': OutingRules.feedbackEveryDays,
       'maxFriends': OutingRules.maxFriends,
       'maxWaitingSent': OutingRules.maxWaitingSent,
       'maxPendingReceived': OutingRules.maxPendingReceived,

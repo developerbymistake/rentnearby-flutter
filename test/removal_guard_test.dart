@@ -23,18 +23,19 @@ const _removedRoutes = [
 
 void main() {
   group('G18 tab alignment', () {
-    test('six tab indexes, Happening is the added slot 5', () {
+    test('seven tab indexes, Happening is slot 5, Chats is slot 6', () {
       expect(AppTabs.home, 0);
       expect(AppTabs.stays, 1);
       expect(AppTabs.trips, 2);
       expect(AppTabs.taxi, 3);
       expect(AppTabs.profile, 4);
       expect(AppTabs.happening, 5);
-      expect(AppTabs.count, 6);
+      expect(AppTabs.chats, 6);
+      expect(AppTabs.count, 7);
     });
 
     test('tabKeys map every index to the backend key', () {
-      expect(AppTabs.tabKeys, {0: 'HOME', 1: 'STAYS', 2: 'TRIPS', 3: 'TAXI', 4: 'PROFILE', 5: 'HAPPENING'});
+      expect(AppTabs.tabKeys, {0: 'HOME', 1: 'STAYS', 2: 'TRIPS', 3: 'TAXI', 4: 'PROFILE', 5: 'HAPPENING', 6: 'CHATS'});
       expect(AppTabs.tabKeys.keys.toList()..sort(), List.generate(AppTabs.count, (i) => i));
     });
 

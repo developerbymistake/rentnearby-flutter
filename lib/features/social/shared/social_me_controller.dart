@@ -12,7 +12,9 @@ import 'social_models.dart';
 import 'social_strings.dart';
 
 class SocialMeController extends GetxController {
-  SocialMeController({SocialMeApi api = const SocialMeApi()}) : _api = api;
+  SocialMeController({SocialMeApi api = const SocialMeApi(), DateTime Function() clock = DateTime.now})
+      : _api = api,
+        _clock = clock;
 
   static SocialMeController get to => Get.find<SocialMeController>();
 
@@ -20,7 +22,13 @@ class SocialMeController extends GetxController {
 
   static const sharedTripsDebounce = Duration(milliseconds: 600);
 
+  static const showRefreshGap = Duration(seconds: 5);
+
   final SocialMeApi _api;
+  final DateTime Function() _clock;
+  DateTime? _answeredAt;
+  int _viewsGen = 0;
+  int _pushedViews = 0;
   final me = Rxn<SocialMe>();
   final loading = false.obs;
   final failed = false.obs;
@@ -74,21 +82,24 @@ class SocialMeController extends GetxController {
   Future<void> load() async {
     final gen = ++_gen;
     final unreadGen = _unreadGen;
+    final viewsGen = _viewsGen;
     loading.value = me.value == null;
     final result = await _api.me();
     if (gen != _gen) return;
     loading.value = false;
     if (result case BuddyOk<SocialMe>(:final value)) {
-      _set(value, unreadGen);
+      _set(value, unreadGen, viewsGen);
     } else if (me.value == null) {
       failed.value = true;
     }
   }
 
-  // A hub unread that arrived while the request was in flight is newer than its answer.
-  void _set(SocialMe value, int unreadGen) {
+  // A hub unread or a views page count that arrived while the request was in flight is newer than its answer.
+  void _set(SocialMe value, int unreadGen, int viewsGen) {
     final pushed = _pushedUnread;
     if (unreadGen != _unreadGen && pushed != null) value = value.copyWith(chatUnread: pushed);
+    if (viewsGen != _viewsGen) value = value.copyWith(counts: value.counts._withProfileViews(_pushedViews));
+    _answeredAt = _clock();
     final at = value.serverNow;
     if (at != null) serverOffset = at.difference(DateTime.now().toUtc());
     me.value = value;
@@ -101,17 +112,32 @@ class SocialMeController extends GetxController {
     try {
       final gen = ++_gen;
       final unreadGen = _unreadGen;
+      final viewsGen = _viewsGen;
       final result = await _api.me();
       if (gen != _gen) return;
       loading.value = false;
       if (result case BuddyOk<SocialMe>(:final value)) {
-        _set(value, unreadGen);
+        _set(value, unreadGen, viewsGen);
       } else if (me.value == null) {
         failed.value = true;
       }
     } finally {
       _quietRunning = false;
     }
+  }
+
+  Future<void> refreshOnShow() async {
+    if (me.value == null) return;
+    final at = _answeredAt;
+    if (at != null && _clock().difference(at) < showRefreshGap) return;
+    await refreshQuiet();
+  }
+
+  void applyProfileViews(int n) {
+    _viewsGen++;
+    _pushedViews = n;
+    final current = me.value;
+    if (current != null && current.counts.profileViews != n) me.value = current.copyWith(counts: current.counts._withProfileViews(n));
   }
 
   /// false only when the server said so; unknown (not loaded, older answer) never blocks, the server enforces.
@@ -179,8 +205,22 @@ class SocialMeController extends GetxController {
     _gen++;
     _unreadGen++;
     _pushedUnread = null;
+    _answeredAt = null;
     me.value = null;
     loading.value = false;
     failed.value = false;
   }
+}
+
+extension on MeCounts {
+  MeCounts _withProfileViews(int n) => MeCounts(
+        friends: friends,
+        friendRequests: friendRequests,
+        joinRequests: joinRequests,
+        invites: invites,
+        chatUnread: chatUnread,
+        profileViews: n,
+        joinedPlans: joinedPlans,
+        joinedEvents: joinedEvents,
+      );
 }

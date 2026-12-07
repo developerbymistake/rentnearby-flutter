@@ -26,6 +26,7 @@ import '../../shared/social_test_support.dart';
 
 final _pages = [
   GetPage(name: AppRoutes.plansBilling, page: () => const Scaffold(body: Text('PLANS'))),
+  GetPage(name: AppRoutes.myFiledReports, page: () => const Scaffold(body: Text('REPORTS'))),
   GetPage(name: AppRoutes.buddiesBlocked, page: () => const Scaffold(body: Text('BLOCKED'))),
   GetPage(name: AppRoutes.notificationSettings, page: () => const Scaffold(body: Text('NOTIFY'))),
   GetPage(name: OutingRouteNames.feed, page: () => const Scaffold(body: Text('FEED'))),
@@ -41,6 +42,7 @@ const _rows = [
   SettingsStrings.safetyTips,
   SettingsStrings.notifications,
   SettingsStrings.contactSupport,
+  SocialStringsA.myReports,
   SettingsStrings.sendFeedback,
   SettingsStrings.rateApp,
   SettingsStrings.shareApp,
@@ -67,6 +69,14 @@ void main() {
     await pumpSocial(t, const SettingsScreen(), size: size, textScale: scale, pages: _pages);
     return server;
   }
+
+  testWidgets('My Reports sits in Settings and opens the reports page', (t) async {
+    await open(t);
+    await t.tap(find.byKey(SettingsScreen.reportsKey));
+    await settle(t);
+    expect(find.text('REPORTS'), findsOneWidget);
+    await drain(t);
+  });
 
   testWidgets('P8 / P8b: every row of the mock, in its group, and no follow word', (t) async {
     await open(t);

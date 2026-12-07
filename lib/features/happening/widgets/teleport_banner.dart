@@ -6,8 +6,9 @@ import '../happening_strings.dart';
 
 // Colours of the Happening tab (whats_happening_mock.html `.tele`, `.evt`, `.emptyc`, `.gp`) on existing palette tokens.
 abstract final class HappeningLook {
-  static LinearGradient get teleport =>
-      LinearGradient(colors: [ListingPalette.teal.g1, ListingPalette.teal.g2], begin: Alignment.topLeft, end: Alignment.bottomRight);
+  static const Color teleportFrom = Color(0xFFE255C9);
+  static const Color teleportTo = Color(0xFF7A3FE0);
+  static const LinearGradient teleport = LinearGradient(colors: [teleportFrom, teleportTo], begin: Alignment.topLeft, end: Alignment.bottomRight);
   static const Color scrimTop = Color(0x000A0E28);
   static const Color scrimBottom = Color(0x730A0E28);
   static const Color dateChip = Color(0x6B141932);
@@ -24,7 +25,7 @@ abstract final class HappeningLook {
   static Color get pinFill => ListingPalette.forest.tint;
 }
 
-/// The green "Teleport Anywhere" card (mock `tele()`): the only way to look at another district.
+/// The "Teleport Anywhere" card (mock `tele()`): the only way to look at another district.
 class TeleportBanner extends StatelessWidget {
   const TeleportBanner({super.key, required this.onTap});
 
@@ -44,7 +45,7 @@ class TeleportBanner extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: HappeningLook.teleport,
           borderRadius: DS.circular(20),
-          boxShadow: ApprovedShadows.coloured(ListingPalette.teal.g2),
+          boxShadow: ApprovedShadows.coloured(HappeningLook.teleportTo),
         ),
         child: Stack(
           children: [

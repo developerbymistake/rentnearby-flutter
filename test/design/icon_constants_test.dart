@@ -21,6 +21,8 @@ void main() {
       ListingArt.tent, ListingArt.beach, ListingArt.worldMap, ListingArt.roundPushpin,
       ListingArt.trophyLevel0, ListingArt.trophyLevel1, ListingArt.trophyLevel2, ListingArt.trophyLevel3,
       ListingArt.trophyLevel4, ListingArt.trophyLevel5, ListingArt.trophyLevel6,
+      ListingArt.friendsTabRequests, ListingArt.friendsTabRequestsOn, ListingArt.friendsTabFriends, ListingArt.friendsTabFriendsOn,
+      ListingArt.friendsTabSent, ListingArt.friendsTabSentOn, ListingArt.friendsTabExplore, ListingArt.friendsTabExploreOn,
       TravelIcon.stay, TravelIcon.profile, TravelIcon.fox, TravelIcon.hinduTemple, TravelIcon.tulip,
     ];
     for (final a in all) {

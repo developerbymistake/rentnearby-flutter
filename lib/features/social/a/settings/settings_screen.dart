@@ -48,6 +48,7 @@ class SettingsScreen extends StatefulWidget {
   static const Key blockedKey = ValueKey('settings_blocked');
   static const Key safetyKey = ValueKey('settings_safety_tips');
   static const Key notificationsKey = ValueKey('settings_notifications');
+  static const Key reportsKey = ValueKey('settings_my_reports');
   static const Key supportKey = ValueKey('settings_support');
   static const Key feedbackKey = ValueKey('settings_feedback');
   static const Key aboutKey = ValueKey('settings_about');
@@ -358,6 +359,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
             LabeledRowsSection(label: SettingsStrings.supportLabel, children: [
               IconRow3D(plain: true, key: SettingsScreen.supportKey, art: ListingArt.speechBalloon, title: SettingsStrings.contactSupport, trailing: _chevron, onTap: SettingsPages.openHelp),
+              IconRow3D(plain: true, key: SettingsScreen.reportsKey, art: ListingArt.warning, title: SocialStringsA.myReports, divider: true, trailing: _chevron, onTap: () => Get.toNamed(AppRoutes.myFiledReports)),
               IconRow3D(
                 plain: true,
                 key: SettingsScreen.feedbackKey,

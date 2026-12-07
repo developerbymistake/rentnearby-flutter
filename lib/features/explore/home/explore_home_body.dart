@@ -19,12 +19,13 @@ import '../next_up/next_up_rail.dart';
 import '../widgets/rail_chevron.dart';
 import 'destinations_store.dart';
 import 'explore_home_controller.dart';
+import '../../trip/enquiries/my_enquiry_count_controller.dart';
 import 'explore_strings.dart';
 import 'latest_events_rail.dart';
 import 'plans_rail.dart';
 import 'recommended_rail.dart';
 
-/// E-B1 body under the pinned search pill: the next trip's card when one needs something, then Recommended, Popular
+/// E-B1 body under the pinned search pill: the Requests / Enquiries / Jobs card, the next trip's card when one needs something, then Recommended, Popular
 /// Destinations, Trending, Latest Events, Upcoming, Follow us.
 /// A section without data keeps its heading; Follow us is always there.
 class ExploreHomeBody extends StatefulWidget {
@@ -66,7 +67,7 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
   }
 
   Future<void> _refresh() async {
-    await Future.wait<void>([_c.reload(), ?_next?.load()]);
+    await Future.wait<void>([_c.reload(), ?_next?.load(), ?MyEnquiryCountController.maybe?.refresh()]);
     if (!mounted) return;
     setState(() => _revision++);
     _replay.value++;
@@ -95,10 +96,9 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
 
   Widget _body() {
     final next = _next;
-    if (next == null) return Obx(_content);
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [NextUpRail(controller: next), Obx(_content)],
+      children: [if (next != null) NextUpRail(controller: next), Obx(_content)],
     );
   }
 

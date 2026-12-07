@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../features/explore/home/home_stats_card.dart';
 import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/home_controller.dart';
@@ -43,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: SeekerHomeStrings.whereToNext,
               hideEnquiries: true,
               headerBottom: const ExploreSearchPill(),
+              overlap: const HomeStatsCard(),
               child: home == null ? const SizedBox.shrink() : ExploreHomeBody(key: ValueKey((userId, home)), controller: home),
             );
           }

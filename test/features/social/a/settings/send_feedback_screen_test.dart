@@ -1,4 +1,6 @@
+import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/buddy/shared/buddy_format.dart';
 import 'package:bakhli/features/outings/outing_rules.dart';
 import 'package:bakhli/features/social/a/settings/pages/send_feedback_screen.dart';
 import 'package:bakhli/features/social/a/settings/settings_strings.dart';
@@ -55,17 +57,71 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('a 429 keeps the text and shows the daily line', (t) async {
+  const typed = 'The plan page is clear and easy to use.';
+
+  Future<SocialFakeServer> send(WidgetTester t, {required int status, required String type, Map<String, dynamic>? data, String text = typed}) async {
     final server = installServer();
-    server.refuse('POST', '/social/feedback', status: 429, type: 'TooManyRequests');
+    server.refuse('POST', '/social/feedback', status: status, type: type, data: data);
     await pumpSocial(t, const SendFeedbackScreen());
-    await t.enterText(find.byKey(SendFeedbackScreen.fieldKey), 'The plan page is clear and easy to use.');
+    await t.enterText(find.byKey(SendFeedbackScreen.fieldKey), text);
     await t.pump();
     await t.tap(find.byKey(SendFeedbackScreen.submitKey));
     await settle(t);
-    expect(find.text(SettingsStrings.feedbackTooMany), findsOneWidget);
-    expect(find.text('The plan page is clear and easy to use.'), findsOneWidget);
+    return server;
+  }
+
+  String? inline(WidgetTester t) => t.widget<BigInputField>(find.byType(BigInputField)).errorText;
+
+  testWidgets('a second send in a week shows the local date under the box and keeps the text', (t) async {
+    const next = '2026-12-14T09:30:00.123456Z';
+    final server = await send(t, status: 429, type: 'FeedbackTooSoon', data: {'nextAllowedAt': next, 'retryAfterSeconds': 604800});
+    final line = 'You can send feedback once a week. Try again on ${BuddyFormat.dayMonth(DateTime.parse(next).toLocal())}.';
+    expect(inline(t), line);
+    expect(find.text(line), findsOneWidget);
+    expect(find.text(typed), findsOneWidget);
+    expect(server.calls('POST', '/social/feedback'), hasLength(1), reason: 'one request per tap');
     await drain(t);
+  });
+
+  testWidgets('the weekly line without a date says later', (t) async {
+    await send(t, status: 429, type: 'FeedbackTooSoon');
+    expect(inline(t), 'You can send feedback once a week. Try again later.');
+    await drain(t);
+  });
+
+  testWidgets('the shared attempt limit is not shown as the weekly rule', (t) async {
+    await send(t, status: 429, type: 'TooManyRequests');
+    expect(inline(t), isNull);
+    expect(find.text(ErrorMessages.limitLine(null)), findsOneWidget);
+    expect(find.text(typed), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('refused text says why under the box', (t) async {
+    await send(t, status: 400, type: 'TextNotAllowed', data: {'field': 'text', 'reason': 'emoji'});
+    expect(inline(t), SettingsStrings.feedbackSymbols);
+    await drain(t);
+  });
+
+  testWidgets('a server side short text shows the short line', (t) async {
+    await send(t, status: 400, type: 'TextNotAllowed', data: {'field': 'text', 'reason': 'short'});
+    expect(inline(t), SettingsStrings.feedbackTooShort(OutingRules.feedbackMin));
+    await drain(t);
+  });
+
+  testWidgets('a missing profile is named, not a plain could not send', (t) async {
+    await send(t, status: 403, type: 'ProfileRequired');
+    expect(find.text(ErrorMessages.completeProfile), findsOneWidget);
+    expect(find.text(SettingsStrings.feedbackFailed), findsNothing);
+    await drain(t);
+  });
+
+  testWidgets('symbols the server refuses cannot be typed', (t) async {
+    installServer();
+    await pumpSocial(t, const SendFeedbackScreen());
+    await t.enterText(find.byKey(SendFeedbackScreen.fieldKey), 'a${String.fromCharCode(0x231A)}b${String.fromCharCode(0x23F0)}c${String.fromCharCode(0x1F7E0)}d');
+    await t.pump();
+    expect(t.widget<TextField>(find.byKey(SendFeedbackScreen.fieldKey)).controller!.text, 'abcd');
   });
 
   for (final size in const [Size(320, 568), Size(360, 640), Size(411, 891), Size(800, 1280)]) {

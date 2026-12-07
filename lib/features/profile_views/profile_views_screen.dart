@@ -13,6 +13,7 @@ import '../people/going/people_going_tab.dart';
 import '../people/widgets/person_portrait_card.dart';
 import '../plan_limits/plus_gate.dart';
 import '../social/a/profile/profile_look.dart';
+import '../social/c/widgets/icon_title_header.dart';
 import '../social/shared/social_strings.dart';
 import 'profile_views_controller.dart';
 import 'profile_views_strings.dart';
@@ -25,6 +26,7 @@ class ProfileViewsScreen extends StatefulWidget {
   static const Key unlockKey = ValueKey('profile_views_unlock');
   static const Key barKey = ValueKey('profile_views_bar');
   static const Key countKey = ValueKey('profile_views_count');
+  static const Key lineKey = ValueKey('profile_views_line');
   static Key cardKey(int i) => ValueKey('profile_view_$i');
 
   @override
@@ -46,19 +48,23 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
     return false;
   }
 
+  Widget _line() => Padding(
+        padding: DS.gapInsets(l: 20, t: 14, r: 20),
+        child: Text(ProfileViewsStrings.line, key: ProfileViewsScreen.lineKey, style: Ink3D.text(14, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+      );
+
   Widget _count(int n) => Padding(
-        padding: DS.gapInsets(l: 20, t: 14, r: 20, b: 14),
+        padding: DS.gapInsets(l: 20, t: 10, r: 20, b: 14),
         child: Semantics(
           key: ProfileViewsScreen.countKey,
-          header: true,
-          label: '$n ${ProfileViewsStrings.title}',
+          label: '$n ${ProfileViewsStrings.window}',
           excludeSemantics: true,
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.end,
             spacing: DS.gh(10),
             children: [
               Text('$n', style: Ink3D.text(46, FontWeight.w700, Ink3D.title, height: 1, letterSpacing: 0)),
-              Text(ProfileViewsStrings.title, style: Ink3D.text(20, FontWeight.w400, Ink3D.grey, height: 1.4, letterSpacing: 0)),
+              Text(ProfileViewsStrings.window, style: Ink3D.text(20, FontWeight.w400, Ink3D.grey, height: 1.4, letterSpacing: 0)),
             ],
           ),
         ),
@@ -150,6 +156,7 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
       final ready = s == ViewsLoad.ready;
       final empty = ready && rows.isEmpty;
       final slivers = <Widget>[
+        SliverToBoxAdapter(child: _line()),
         if (ready) SliverToBoxAdapter(child: _count(n)),
         if (!ready)
           SliverToBoxAdapter(child: _states(s))
@@ -161,8 +168,11 @@ class _ProfileViewsScreenState extends State<ProfileViewsScreen> {
         ],
       ];
       return BuddyPage(
-        title: '',
-        header: SafeArea(bottom: false, child: FlowHeader(tone: ProfileLook.tone, title: '')),
+        title: ProfileViewsStrings.title,
+        header: SafeArea(
+          bottom: false,
+          child: IconTitleHeader(tone: ProfileLook.tone, title: ProfileViewsStrings.title, onBack: () => Navigator.of(context).maybePop()),
+        ),
         scroll: false,
         bottomBar: ready && !empty ? _bar(n, plus) : null,
         body: NotificationListener<ScrollNotification>(

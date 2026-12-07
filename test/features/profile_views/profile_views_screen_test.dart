@@ -8,6 +8,8 @@ import 'package:bakhli/features/people/widgets/locked_person_card.dart';
 import 'package:bakhli/features/people/widgets/person_portrait_card.dart';
 import 'package:bakhli/features/profile_views/profile_views_screen.dart';
 import 'package:bakhli/features/profile_views/profile_views_strings.dart';
+import 'package:bakhli/features/social/c/widgets/icon_title_header.dart';
+import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:bakhli/widgets/empty_section_line.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,16 +75,37 @@ void main() {
     expect(find.text('TRAVELLER 11111111-1111-4111-8111-111111111111'), findsOneWidget);
   });
 
-  testWidgets('PV1 / PV2 (UIC-8): the header has no title; the count row alone carries the words', (t) async {
+  testWidgets('F-8: big left heading, the line under it, and the count "in the last 30 days"', (t) async {
     await _open(t, sample('profile_views_free.json'));
-    expect(find.text(ProfileViewsStrings.title), findsOneWidget);
-    expect(find.descendant(of: find.byKey(ProfileViewsScreen.countKey), matching: find.text(ProfileViewsStrings.title)), findsOneWidget);
+    final header = find.byType(IconTitleHeader);
+    expect(find.descendant(of: header, matching: find.text('Profile Views')), findsOneWidget);
+    expect(find.text('People who opened your profile'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(ProfileViewsScreen.countKey), matching: find.text('in the last 30 days')), findsOneWidget);
+    expect(t.getTopLeft(find.byKey(ProfileViewsScreen.lineKey)).dy, greaterThanOrEqualTo(t.getBottomLeft(header).dy));
+    expect(t.getTopLeft(find.byKey(ProfileViewsScreen.countKey)).dy, greaterThanOrEqualTo(t.getBottomLeft(find.byKey(ProfileViewsScreen.lineKey)).dy));
   });
 
-  testWidgets('G23: back arrow on the page background, no blue header bar', (t) async {
-    await _open(t, sample('profile_views_free.json'));
-    expect(find.byKey(FlowHeader.backKey), findsOneWidget);
+  testWidgets('G23: back arrow on the page background, no blue header bar, and it goes back', (t) async {
+    installServer().on('GET', _path, sample('profile_views_free.json'));
+    await pumpSocial(t, Builder(builder: (c) => TextButton(onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => const ProfileViewsScreen())), child: const Text('open'))), pages: _pages);
+    await t.tap(find.text('open'));
+    await settle(t);
     expect(find.byType(TripFlowHeader), findsNothing);
+    await t.tap(find.byTooltip('Back'));
+    await settle(t);
+    expect(find.byType(ProfileViewsScreen), findsNothing);
+  });
+
+  testWidgets('F-9: the page count becomes the eye count of the Profile tab', (t) async {
+    final server = installServer();
+    server.on('GET', '/social/me', socialMeJson(profile: myProfileJson()));
+    final me = Get.put(SocialMeController(), permanent: true);
+    await t.runAsync(me.load);
+    expect(me.counts.profileViews, isNot(9));
+    server.on('GET', _path, sample('profile_views_free.json'));
+    await pumpSocial(t, const ProfileViewsScreen(), pages: _pages);
+    expect(me.counts.profileViews, 9);
+    await drain(t);
   });
 
   test('PV paging (UIC-9): the end of the grid uses the shared LoadMoreFooter, no raw spinner', () {

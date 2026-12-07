@@ -173,7 +173,7 @@ void main() {
       'Hi, there',
       'Where to next?',
       'Search plans, events or places',
-      'Recommended Travellers',
+      'Travellers You May Know',
       'Trending Trip Plans',
       'Latest Events',
       'Upcoming Trip Plans',
@@ -188,19 +188,19 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('HM bell and chat taps navigate', (t) async {
+  testWidgets('HM bell tap navigates; the traveller header has no chat icon (Chats is a tab)', (t) async {
     setGoldenView(t, const Size(360, 1700));
     await t.pumpWidget(_host(1.0));
     await _settle(t);
-    for (final img in ['travel3d/bell.png', 'travel3d/speech_balloon.png']) {
-      await t.tap(find.byWidgetPredicate(
-        (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName.endsWith(img),
-      ));
-      await t.pump(const Duration(seconds: 1));
-      Get.back();
-      await t.pump(const Duration(seconds: 1));
-    }
-    expect(_visited, [AppRoutes.notifications, AppRoutes.chatsList]);
+    Finder art(String img) => find.byWidgetPredicate(
+          (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName.endsWith(img),
+        );
+    expect(art('travel3d/speech_balloon.png'), findsNothing);
+    await t.tap(art('travel3d/bell.png'));
+    await t.pump(const Duration(seconds: 1));
+    Get.back();
+    await t.pump(const Duration(seconds: 1));
+    expect(_visited, [AppRoutes.notifications]);
     await t.pumpWidget(const SizedBox());
   });
 }

@@ -204,8 +204,17 @@ class AuthController extends GetxController {
   bool get effectiveIsOwner => staysEnabled || taxisEnabled;
   bool get tripsEnabled => canUseTravellerFeatures && _tabs.isActiveForIndex(AppTabs.trips);
 
-  // The tab the app opens on: Trips for a traveller (owner 2026-11-29), Home for every other shell.
-  int get landingTab => shellKind.value == ShellKind.seeker && tripsEnabled ? AppTabs.trips : AppTabs.home;
+  // Every shell opens on Home (owner 2026-12-07; replaces the traveller's Trips landing).
+  int get landingTab => AppTabs.home;
+
+  /// Every way into the chat list: the Chats tab for a traveller, the pushed list for every other shell.
+  void openChats() {
+    if (SeekerPlaces.usesHub(this)) {
+      openTab(AppTabs.chats);
+    } else {
+      Get.toNamed(AppRoutes.chatsList);
+    }
+  }
 
   bool get roleTabActive {
     final key = UserRoleKeys.tabKeyOf(roleKey.value);

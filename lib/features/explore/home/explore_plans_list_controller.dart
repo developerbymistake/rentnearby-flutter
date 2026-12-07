@@ -8,7 +8,7 @@ import '../../outings/models/outing_models.dart';
 import '../explore_route_names.dart';
 import '../models/explore_models.dart';
 
-/// E-L0 Trending (`sort=popular`, on [trending]) and E-L1 Upcoming (`sort=start`) of the mixed feed, both keyset paged.
+/// E-L0 Trending (`sort=popular`, on [trending]) and E-L1 Upcoming (`sort=start`), both keyset paged. `kind=all` without a city is plans only on the server.
 class ExplorePlansListController extends GetxController {
   ExplorePlansListController(this.mode, {OutingRepository? repository}) : _repo = repository ?? OutingRepository.instance;
 

@@ -76,5 +76,6 @@ abstract final class SocialErrorTypes {
   static const String placeOutsideCity = 'PlaceOutsideCity';
   static const String createLimit = 'CreateLimit';
   static const String friendDailyLimit = 'FriendDailyLimit';
+  static const String feedbackTooSoon = 'FeedbackTooSoon';
   static const String cityCatalogUnavailable = 'CityCatalogUnavailable';
 }

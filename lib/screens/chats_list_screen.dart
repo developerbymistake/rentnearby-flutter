@@ -6,6 +6,7 @@ import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_chat.dart';
 import '../config/app_insets.dart';
 import '../config/app_routes.dart';
+import '../config/app_tabs.dart';
 import '../config/paging_strings.dart';
 import '../config/shell_kind.dart';
 import '../controllers/auth_controller.dart';
@@ -25,7 +26,11 @@ import '../utils/input_formatters.dart';
 import '../widgets/empty_section_line.dart';
 
 class ChatsListScreen extends StatefulWidget {
-  const ChatsListScreen({super.key});
+  const ChatsListScreen({super.key, this.asTab = false});
+
+  /// The traveller's Chats tab root: no back button, the list ends above the bottom bar.
+  final bool asTab;
+
   @override
   State<ChatsListScreen> createState() => _ChatsListScreenState();
 }
@@ -54,6 +59,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     if (!Get.isRegistered<AuthController>()) return null;
     final auth = Get.find<AuthController>();
     if (auth.shellKind.value != ShellKind.seeker || !auth.canUseTravellerFeatures) return null;
+    // The tab root outlives the session teardown: never put the rooms back while it runs.
+    if (auth.cleaningUp.value || auth.user.value == null) return RoomsController.maybe;
     SocialBindingsC.ensure();
     return RoomsController.maybe;
   }
@@ -65,6 +72,15 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     _rooms?.dropCriteria();
     _openLists();
     _bindStale();
+    if (widget.asTab && Get.isRegistered<AuthController>()) {
+      _workers.add(ever<int>(Get.find<AuthController>().tabIndex, (i) {
+        if (i == AppTabs.chats) {
+          _rooms?.reloadForOpen();
+        } else {
+          _closeSearchNow();
+        }
+      }));
+    }
     _scrollCtrl.addListener(() {
       if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 200) _loadNext();
     });
@@ -171,9 +187,11 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     }
   }
 
+  bool get _shown => !widget.asTab || !Get.isRegistered<AuthController>() || Get.find<AuthController>().tabIndex.value == AppTabs.chats;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed && _shown) {
       _rooms?.reloadForOpen();
     }
   }
@@ -210,6 +228,18 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     }
   }
 
+  // Leaving the Chats tab (back included) drops an open search, as leaving the old pushed page did.
+  void _closeSearchNow() {
+    if (!mounted || !_searchOpen) return;
+    setState(() {
+      _searchOpen = false;
+      _query = '';
+    });
+    _searchAnim.value = 0;
+    _searchCtrl.clear();
+    if (_wanted != _applied) _apply();
+  }
+
   @override
   Widget build(BuildContext context) {
     final rooms = _rooms;
@@ -225,7 +255,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
               IconTitleHeader(
                 tone: _tone,
                 title: ChatsStrings.title,
-                onBack: () => Get.back(),
+                onBack: widget.asTab ? null : () => Get.back(),
                 trailing: _headerActions(),
               ),
               ChatConnectionStrip(stalled: _stale, onRetry: _retryStale, topGap: 4),
@@ -312,7 +342,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         if (_searchOpen || !ready) return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
         return Positioned(
           right: DS.s(20),
-          bottom: DS.s(22) + AppInsets.bottomViewPadding(context),
+          bottom: widget.asTab ? OverlayInsets.pillBottom(context) : DS.s(22) + AppInsets.bottomViewPadding(context),
           child: NewChatFab(onTap: _openNewChat),
         );
       });
@@ -412,7 +442,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           child: ListView.builder(
             controller: _scrollCtrl,
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + fab + AppInsets.bottomViewPadding(context)),
+            padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + fab + _bottomInset(context)),
             itemCount: head + entries.length + (tail ? 1 : 0),
             itemBuilder: (_, i) {
               if (i < head) return banner!;
@@ -423,6 +453,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           ),
         );
       });
+
+  // A tab sits above the bottom bar: the dock inset replaces the system inset.
+  double _bottomInset(BuildContext context) => widget.asTab ? OverlayInsets.dock(context) : AppInsets.bottomViewPadding(context);
 
   Widget _buildRoomsError(RoomsController? rooms, {required bool offline}) => ListView(
         physics: const NeverScrollableScrollPhysics(),

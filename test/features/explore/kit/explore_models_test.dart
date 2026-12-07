@@ -46,7 +46,7 @@ void main() {
   });
 
   test('explore home: latestEvents keeps the served order; a missing key is an empty list', () {
-    final event = (_s('explore_home.json')['upcoming'] as List).first as Map<String, dynamic>;
+    final event = (_s('explore_home.json')['latestEvents'] as List).first as Map<String, dynamic>;
     final h = ExploreHome.fromJson({
       'latestEvents': [
         {...event, 'tripId': 'newest'},
@@ -84,7 +84,7 @@ void main() {
     final h = ExploreHome.fromJson(_s('explore_home.json'));
     expect(h.travellers.length, 4);
     expect(h.trending.single.title, 'Long weekend in Nainital');
-    expect(h.upcoming.first.isEvent, isTrue);
+    expect([...h.trending, ...h.upcoming].any((o) => o.isEvent), isFalse);
     expect(h.upcoming.last.when, isA<OutingRough>());
     expect(h.destinations.map((d) => d.activePlans), [12, 3]);
     expect(h.isEmpty, isFalse);

@@ -636,6 +636,10 @@ class NotificationService extends GetxService {
         return;
       }
     }
+    if (route == AppRoutes.chatsList && Get.isRegistered<AuthController>()) {
+      Get.find<AuthController>().openChats();
+      return;
+    }
     // My Trips and My Events share one route name: preventDuplicates would swallow the other page.
     final otherOutingsPage = route == OutingRouteNames.myOutings && !_isOpenScreen(route, args);
     Get.toNamed(route, arguments: args, preventDuplicates: !otherOutingsPage);
@@ -689,16 +693,16 @@ class NotificationService extends GetxService {
   void _openChatsList() {
     final currentRoute = Get.currentRoute;
     if (currentRoute == AppRoutes.main) {
-      Get.toNamed(AppRoutes.chatsList);
+      Get.find<AuthController>().openChats();
     } else if (_mainInStack(currentRoute)) {
       Get.until((route) => route.settings.name == AppRoutes.main);
-      Get.toNamed(AppRoutes.chatsList);
+      Get.find<AuthController>().openChats();
     } else {
       if (Get.find<AuthController>().postLoginRoute != AppRoutes.main) return;
       Get.offAllNamed(AppRoutes.main);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (Get.isRegistered<AuthController>()) Get.toNamed(AppRoutes.chatsList);
+          if (Get.isRegistered<AuthController>()) Get.find<AuthController>().openChats();
         });
       });
     }

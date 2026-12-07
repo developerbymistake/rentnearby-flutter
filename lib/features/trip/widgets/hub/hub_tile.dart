@@ -15,6 +15,7 @@ class HubTile extends StatelessWidget {
   static const double artWidth = 158;
   static const double artTop = -46;
   static const double artBottom = 2;
+  static const double fullArtWidth = 360;
 
   final HubTileConfig config;
   final VoidCallback onTap;
@@ -67,6 +68,12 @@ class HubTile extends StatelessWidget {
     );
   }
 
+  double _artScale(double w) {
+    if (!config.shrinkArtWhenNarrow) return 1;
+    final half = DS.s(fullArtWidth) / 2;
+    return ((w - half) / half).clamp(0.0, 1.0);
+  }
+
   Widget _artLayer(double w) {
     final items = <Widget>[for (final a in config.art) _art(a)];
     return Positioned(
@@ -75,9 +82,13 @@ class HubTile extends StatelessWidget {
       width: DS.s(artWidth),
       left: _textLeft ? null : DS.s(12),
       right: _textLeft ? DS.s(12) : null,
-      child: ClipRect(
-        clipper: _ArtClipper(config.artReach),
-        child: Stack(clipBehavior: Clip.none, children: items),
+      child: Transform.scale(
+        scale: _artScale(w),
+        alignment: _textLeft ? Alignment.bottomRight : Alignment.bottomLeft,
+        child: ClipRect(
+          clipper: _ArtClipper(config.artReach),
+          child: Stack(clipBehavior: Clip.none, children: items),
+        ),
       ),
     );
   }
@@ -108,6 +119,8 @@ class HubTile extends StatelessWidget {
     final align = _textLeft ? CrossAxisAlignment.start : CrossAxisAlignment.end;
     final ta = _textLeft ? TextAlign.left : TextAlign.right;
     final textW = math.min(w, HubTileShapePainter.boxW) * c.textWidthFactor;
+    final lineStyle = Ink3D.text(16, FontWeight.w400, c.text, height: 1.28, letterSpacing: 0);
+    final titleStyle = Ink3D.text(22, FontWeight.w700, c.text, height: 1.12, letterSpacing: 0.2);
     return Positioned(
       top: 0,
       bottom: 0,
@@ -116,11 +129,11 @@ class HubTile extends StatelessWidget {
       width: textW,
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,
-        child: FittedBox(
+        child: Builder(builder: (context) => FittedBox(
           fit: BoxFit.scaleDown,
           alignment: _textLeft ? Alignment.centerLeft : Alignment.centerRight,
           child: SizedBox(
-            width: textW,
+            width: _textLayoutWidth(context, textW, lineStyle, titleStyle),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: align,
@@ -130,13 +143,13 @@ class HubTile extends StatelessWidget {
                   textAlign: ta,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: Ink3D.text(16, FontWeight.w400, c.text, height: 1.28, letterSpacing: 0),
+                  style: lineStyle,
                 ),
                 SizedBox(height: DS.s(3)),
                 Text(
                   c.title,
                   textAlign: ta,
-                  style: Ink3D.text(22, FontWeight.w700, c.text, height: 1.12, letterSpacing: 0.2),
+                  style: titleStyle,
                 ),
                 if (_soon) ...[
                   SizedBox(height: DS.s(8)),
@@ -155,9 +168,34 @@ class HubTile extends StatelessWidget {
               ],
             ),
           ),
-        ),
+        )),
       ),
     );
+  }
+
+  // With large text a long word would split and the line would be cut: lay the text out wider and let it shrink to fit.
+  double _textLayoutWidth(BuildContext context, double box, TextStyle lineStyle, TextStyle titleStyle) {
+    final scaler = MediaQuery.textScalerOf(context);
+    if (scaler.scale(100) <= 100) return box;
+    final base = DefaultTextStyle.of(context).style;
+    final bold = MediaQuery.boldTextOf(context) ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    TextPainter painter(String text, TextStyle style, {int? maxLines}) => TextPainter(
+          text: TextSpan(text: text, style: base.merge(style).merge(bold)),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: maxLines,
+        )..layout();
+    final line = painter(config.line, lineStyle, maxLines: 3);
+    final title = painter(config.title, titleStyle);
+    var width = math.max(box, math.max(line.minIntrinsicWidth, title.minIntrinsicWidth).ceilToDouble());
+    line.layout(maxWidth: width);
+    while (line.didExceedMaxLines && width < box * 2) {
+      width += 4;
+      line.layout(maxWidth: width);
+    }
+    line.dispose();
+    title.dispose();
+    return width;
   }
 }
 

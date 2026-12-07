@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../config/app_routes.dart';
-import '../config/shell_kind.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/notification_controller.dart';
 import '../design/design.dart';
-import '../features/social/c/chat/rooms_controller.dart';
+import '../config/tab_shell.dart';
 import '../features/trip/widgets/hub/hub_tokens.dart';
 import '../features/trip/enquiries/my_enquiry_count_controller.dart';
 
@@ -21,6 +20,7 @@ class TabHeaderIcons extends StatelessWidget {
   final bool bellOnly;
 
   static const Key settingsKey = ValueKey('tab_header_settings');
+  static const Key chatsKey = ValueKey('tab_header_chats');
   static Color get gearTint => ListingPalette.coral.g1;
 
   final VoidCallback? onSettings;
@@ -35,17 +35,23 @@ class TabHeaderIcons extends StatelessWidget {
 
   static int Function()? _read(RxInt? rx) => rx == null ? null : () => rx.value;
 
-  // A controller that registers later still counts (missing = 0).
-  static int Function() _chatCount() => () {
-        RoomsController.registration.value;
-        return RoomsController.maybe?.unread.value.total ?? 0;
-      };
+  Widget _chats() => Padding(
+        padding: EdgeInsets.only(left: _u(10)),
+        child: _TabHeaderIcon(
+          key: chatsKey,
+          onDark: onDark,
+          asset: ListingArt.speechBalloon,
+          label: 'Chats',
+          unread: TabShell.chatUnread,
+          onTap: () => Get.toNamed(AppRoutes.chatsList),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final settings = onSettings;
     if (settingsOnly && settings != null) {
-      final gear = _TabHeaderIcon(key: settingsKey, asset: ListingArt.gear, label: 'Settings', unread: null, onTap: settings, tint: gearTint, onDark: onDark);
+      final gear = _TabHeaderIcon(key: settingsKey, asset: ListingArt.settingsGear, label: 'Settings', unread: null, onTap: settings, onDark: onDark);
       final pill = eyePill;
       return Padding(
         padding: EdgeInsets.only(bottom: _u(2)),
@@ -64,15 +70,8 @@ class TabHeaderIcons extends StatelessWidget {
             unread: _read(_count<NotificationController>((c) => c.unreadCount)),
             onTap: () => Get.toNamed(AppRoutes.notifications),
           ),
-          if (!bellOnly) SizedBox(width: _u(10)),
           if (!bellOnly)
-          _TabHeaderIcon(
-            onDark: onDark,
-            asset: ListingArt.speechBalloon,
-            label: 'Chats',
-            unread: _chatCount(),
-            onTap: () => Get.toNamed(AppRoutes.chatsList),
-          ),
+            Get.isRegistered<AuthController>() ? Obx(() => TabShell.chatsTabShown ? const SizedBox.shrink() : _chats()) : _chats(),
           if (!bellOnly && !hideEnquiries && Get.isRegistered<AuthController>())
             Obx(() {
               final auth = Get.find<AuthController>();
@@ -258,17 +257,23 @@ class TabHeaderFrame extends StatelessWidget {
 /// Home and the 2nd tab ONLY: pinned deep blue header, page as a rounded sheet on the Trips-tab gradient.
 class BlueTabFrame extends StatelessWidget {
   const BlueTabFrame(
-      {super.key, required this.title, required this.child, this.subtitle, this.subtitleChild, this.headerBottom, this.onSettings, this.bellOnly = false, this.hideEnquiries = false})
+      {super.key, required this.title, required this.child, this.subtitle, this.subtitleChild, this.headerBottom, this.overlap, this.onSettings, this.bellOnly = false, this.hideEnquiries = false})
       : assert(subtitle == null || subtitleChild == null);
 
   static const Key headerKey = ValueKey('blue_header');
   static const Key sheetKey = ValueKey('blue_sheet');
+
+  /// Room under the overlapping card so the sheet does not cut its shadow.
+  static double get _overlapShadow => DS.s(14);
 
   final String title;
   final String? subtitle;
   final Widget? subtitleChild;
 
   final Widget? headerBottom;
+
+  /// A card that sits half on the blue header and half on the sheet.
+  final Widget? overlap;
   final VoidCallback? onSettings;
   final bool bellOnly;
   final bool hideEnquiries;
@@ -291,12 +296,22 @@ class BlueTabFrame extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 0,
-                bottom: -radius,
+                bottom: overlap == null ? -radius : 0,
                 child: const DecoratedBox(
                   decoration: BoxDecoration(gradient: BlueHeaderLook.base),
                   child: DecoratedBox(decoration: BoxDecoration(gradient: BlueHeaderLook.glow)),
                 ),
               ),
+              if (overlap != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: DS.s(40) + _overlapShadow,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: HubTokens.pageGradient.colors.first, borderRadius: BorderRadius.vertical(top: Radius.circular(radius))),
+                  ),
+                ),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -304,6 +319,7 @@ class BlueTabFrame extends StatelessWidget {
                   TabHeader(
                       title: title, subtitle: subtitle, subtitleChild: subtitleChild, color: Colors.transparent, onSettings: onSettings, onDark: true, bellOnly: bellOnly, hideEnquiries: hideEnquiries),
                   ?headerBottom,
+                  if (overlap case final card?) Padding(padding: EdgeInsets.only(bottom: _overlapShadow), child: card),
                 ],
               ),
             ],
@@ -311,7 +327,7 @@ class BlueTabFrame extends StatelessWidget {
           Expanded(
             child: ClipRRect(
               key: sheetKey,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(overlap == null ? radius : 0)),
               child: DecoratedBox(
                 decoration: const BoxDecoration(gradient: HubTokens.pageGradient),
                 child: Material(type: MaterialType.transparency, child: MediaQuery.removePadding(context: context, removeTop: true, child: child)),

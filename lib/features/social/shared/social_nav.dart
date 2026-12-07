@@ -23,7 +23,10 @@ abstract final class SocialNav {
 
   static Future<dynamic>? openTravelLevels() => _go(AppRoutes.travelLevels);
 
-  static Future<dynamic>? openChats() => Get.toNamed(AppRoutes.chatsList);
+  static Future<dynamic>? openChats() {
+    Get.find<AuthController>().openChats();
+    return null;
+  }
 
   static Future<dynamic>? openDirectChat({required String userId, required String name, String? photoUrl}) =>
       _go(AppRoutes.dmRoom, {'userId': userId, 'name': name, 'photoUrl': ?photoUrl});

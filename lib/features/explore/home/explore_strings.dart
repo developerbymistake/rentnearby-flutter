@@ -18,6 +18,10 @@ abstract final class ExploreStrings {
   static const String latestEventsEmpty = 'No events yet';
   static const String destinationsEmpty = 'No destinations yet';
 
+  static const String statsRequests = 'Requests';
+  static const String statsEnquiries = 'Enquiries';
+  static const String statsJobs = 'Jobs';
+
   static const String followEyebrow = 'Instagram';
   static const String followTitle = 'Follow us';
   static const String followAction = 'Follow';

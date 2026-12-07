@@ -1,11 +1,17 @@
+import 'dart:math' as math;
+
+import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_art.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_tile.dart';
 import 'package:bakhli/features/trip/widgets/hub/hub_tile_config.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/real_phone.dart';
 
 void main() {
   test('hub order: CREATE TRIP, CREATE EVENT, JOIN A TRIP, TAXI, STAYS, then the coming soon tiles', () {
@@ -36,7 +42,7 @@ void main() {
     expect(tile('rentals').title, 'RENT A BIKE');
   });
 
-  test('tile sides: the text of trip, join and stays is left, the rest right, so the first six alternate', () {
+  test('tile sides: the text of trip, join, stays and adventures is left, the rest right, so all eight alternate', () {
     expect({for (final t in HubTiles.all) t.id: t.side}, {
       'plans': HubTileSide.textLeft,
       'events': HubTileSide.textRight,
@@ -44,10 +50,10 @@ void main() {
       'taxi': HubTileSide.textRight,
       'stays': HubTileSide.textLeft,
       'rentals': HubTileSide.textRight,
-      'adventures': HubTileSide.textRight,
+      'adventures': HubTileSide.textLeft,
       'guide': HubTileSide.textRight,
     });
-    final first = HubTiles.all.take(6).map((t) => t.side).toList();
+    final first = HubTiles.all.map((t) => t.side).toList();
     for (var i = 1; i < first.length; i++) {
       expect(first[i], isNot(first[i - 1]), reason: 'tile $i');
     }
@@ -57,8 +63,8 @@ void main() {
     HubTileConfig tile(String id) => HubTiles.all.firstWhere((t) => t.id == id);
     expect(tile('groups').art.single.right, -12);
     expect(tile('taxi').art.single.left, -14);
-    expect(tile('adventures').art.single.left, -8);
-    expect([for (final a in tile('stays').art) (a.left, a.right)], [(null, 40), (null, -66)]);
+    expect(tile('adventures').art.single.right, -8);
+    expect([for (final a in tile('stays').art) (a.left, a.right)], [(null, 64), (null, -42)]);
     for (final t in HubTiles.all.where((t) => t.side == HubTileSide.textLeft)) {
       for (final a in t.art) {
         expect(a.left, isNull, reason: t.id);
@@ -103,6 +109,69 @@ void main() {
       }
     }
   });
+
+  for (final width in const [320.0, 411.0]) {
+    testWidgets('stays and adventures art keeps clear of the text at $width', (tester) async {
+      DS.applyApproved();
+      addTearDown(DS.debugReset);
+      await loadRealFonts();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.reset);
+      // Left edge of the drawn pixels inside each square picture.
+      const inset = {HubArt.camping: 9 / 256, HubArt.childStay: 71 / 256, HubArt.adventure: 25 / 256};
+      for (final id in ['stays', 'adventures']) {
+        final config = HubTiles.all.firstWhere((t) => t.id == id);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.theme,
+            home: Scaffold(body: ListView(children: [Padding(padding: EdgeInsets.symmetric(horizontal: DS.s(16)), child: HubTile(config: config, onTap: () {}))])),
+          ),
+        );
+        var textRight = 0.0;
+        for (final text in [config.line, config.title]) {
+          final p = tester.renderObject<RenderParagraph>(find.text(text));
+          for (final b in p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: text.length))) {
+            textRight = math.max(textRight, p.localToGlobal(Offset(b.right, b.top)).dx);
+          }
+        }
+        for (final a in config.art) {
+          final r = tester.getRect(find.byWidgetPredicate((w) => w is Art3D && w.asset == a.asset));
+          expect(r.left + r.width * inset[a.asset]!, greaterThan(textRight), reason: '$id ${a.asset}');
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
+  for (final width in const [320.0, 360.0]) {
+    testWidgets('with large text no word splits and no line is cut at $width', (tester) async {
+      DS.applyApproved();
+      addTearDown(DS.debugReset);
+      await loadRealFonts();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.reset);
+      for (final config in HubTiles.all) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.theme,
+            builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)), child: child!),
+            home: Scaffold(body: ListView(children: [Padding(padding: EdgeInsets.symmetric(horizontal: DS.s(16)), child: HubTile(config: config, onTap: () {}))])),
+          ),
+        );
+        for (final text in [config.line, config.title]) {
+          final p = tester.renderObject<RenderParagraph>(find.text(text));
+          expect(p.didExceedMaxLines, isFalse, reason: '${config.id}: $text');
+          for (final word in RegExp(r'\S+').allMatches(text)) {
+            final boxes = p.getBoxesForSelection(TextSelection(baseOffset: word.start, extentOffset: word.end));
+            expect(boxes.map((b) => b.top.round()).toSet(), hasLength(1), reason: '${config.id}: ${word[0]}');
+          }
+        }
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
 
   testWidgets('tile is 160 high and its art box is 158 wide', (tester) async {
     await tester.pumpWidget(

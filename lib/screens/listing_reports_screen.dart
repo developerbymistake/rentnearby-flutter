@@ -56,7 +56,8 @@ class _ListingReportsScreenState extends State<ListingReportsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageHeader3D(tone: tone, title: 'Reports on $_title', subtitle: 'Reason, status and filed date only', onBack: () => Get.back()),
+              PageHeader3D(tone: tone, title: 'Reports on $_title', subtitle: 'Reason, status and filed date only', inlineTitle: true, onBack: () => Get.back()),
+              Gap.v(8),
               ToastSlot(margin: EdgeInsets.fromLTRB(DS.s(16), DS.gv(10), DS.s(16), 0)),
               Expanded(
                 child: Obx(() {

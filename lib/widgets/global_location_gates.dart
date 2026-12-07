@@ -7,7 +7,10 @@ import '../config/offline_copy.dart';
 import '../controllers/app_version_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/location_controller.dart';
+import '../features/explore/explore_route_names.dart';
+import '../features/friends/screens/new_chat_screen.dart';
 import '../features/outings/outing_route_names.dart';
+import '../navigation/seeker_places.dart';
 import '../services/top_route_observer.dart';
 import '../utils/update_decision.dart';
 import 'force_update_screen.dart';
@@ -60,16 +63,58 @@ class GlobalLocationGates extends StatelessWidget {
     AppRoutes.taxiDetail,
   };
 
-  static const Set<int> _locationExemptTabs = {AppTabs.trips, AppTabs.happening};
+  static const Set<int> _locationExemptTabs = {AppTabs.trips, AppTabs.happening, AppTabs.chats};
+
+  // Pages reached from a traveller's Home or Chats that ask nothing by place; people near stays gated.
+  static const Set<String> _travellerPages = {
+    ExploreRouteNames.search,
+    ExploreRouteNames.place,
+    ExploreRouteNames.results,
+    ExploreRouteNames.cityPlans,
+    ExploreRouteNames.plans,
+    ExploreRouteNames.destinations,
+    AppRoutes.traveller,
+    AppRoutes.travelLevels,
+    AppRoutes.myEnquiries,
+    AppRoutes.jobDetail,
+    AppRoutes.notifications,
+    AppRoutes.notificationSettings,
+    AppRoutes.chatsList,
+    AppRoutes.dmRoom,
+    AppRoutes.chatRequests,
+    NewChatScreen.routeName,
+    AppRoutes.buddiesBlocked,
+    AppRoutes.buddyScan,
+    AppRoutes.plansBilling,
+    AppRoutes.planHistory,
+    AppRoutes.reportDetail,
+    AppRoutes.myFiledReports,
+    AppRoutes.roleChange,
+  };
 
   static int? _mainTab(String? top) =>
       top == AppRoutes.main && Get.isRegistered<AuthController>() ? Get.find<AuthController>().tabIndex.value : null;
 
   // A trip is planned for another place, so district and GPS never block it; Happening shows its own location cards.
+  // A traveller's Home asks nothing by place, so it opens anywhere too (owners keep the gate).
   static bool _locationExempt(String? top) {
-    if (_locationExemptTabs.contains(_mainTab(top))) return true;
-    return _tripRoutes.contains(top) || (_tripChildRoutes.contains(top) && TopRouteObserver.hasAny(_tripRoutes));
+    final tab = _mainTab(top);
+    if (_locationExemptTabs.contains(tab)) return true;
+    if (tab == AppTabs.home && SeekerPlaces.hubActive) return true;
+    if (_tripRoutes.contains(top) || (_tripChildRoutes.contains(top) && TopRouteObserver.hasAny(_tripRoutes))) return true;
+    if (!_overTravellerHomeOrChats()) return false;
+    if (_travellerPages.contains(top)) return true;
+    // The jobs list is nearest first, so it opens only once a real position is known.
+    if (top == AppRoutes.jobs) return _positionKnown;
+    return _tripChildRoutes.contains(top) && TopRouteObserver.hasAny(_travellerPages);
   }
+
+  static bool _overTravellerHomeOrChats() {
+    final tab = _mainTab(AppRoutes.main);
+    return (tab == AppTabs.home || tab == AppTabs.chats) && SeekerPlaces.hubActive;
+  }
+
+  static bool get _positionKnown => Get.isRegistered<LocationController>() && Get.find<LocationController>().userLocation.value != null;
 
   static bool _offlineExempt(String? top) {
     if (_offlineRoutes.contains(top)) return true;

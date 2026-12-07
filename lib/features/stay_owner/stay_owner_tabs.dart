@@ -72,6 +72,7 @@ abstract final class StayOwnerTabs {
       ),
       TabSlots.profile(label: StayShellStrings.tabProfile),
       TabSlots.none(AppTabs.happening),
+      TabSlots.none(AppTabs.chats),
     ];
   }
 

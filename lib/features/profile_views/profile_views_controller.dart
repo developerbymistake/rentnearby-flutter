@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../buddy/shared/buddy_result.dart';
 import '../outings/models/outing_inbox_models.dart';
 import '../social/shared/data/social_me_api.dart';
+import '../social/shared/social_me_controller.dart';
 
 enum ViewsLoad { loading, ready, offline, failed }
 
@@ -56,6 +57,7 @@ class ProfileViewsController extends GetxController {
 
   void _apply(ProfileViews v, {required bool more}) {
     count.value = v.count;
+    SocialMeController.maybe?.applyProfileViews(v.count);
     plus.value = v.plus;
     if (more) {
       rows.addAll(v.items);

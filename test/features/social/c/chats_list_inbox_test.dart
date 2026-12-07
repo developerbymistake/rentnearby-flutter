@@ -287,6 +287,11 @@ void main() {
     final badge = find.byKey(const ValueKey('chat_requests_count'));
     expect(find.descendant(of: badge, matching: find.text('1')), findsOneWidget);
     expect((t.widget<Container>(find.descendant(of: badge, matching: find.byType(Container)).first).decoration! as BoxDecoration).color, BuddyLook.countBadge);
+    final button = find.byKey(const ValueKey('chat_requests_button'));
+    expect(t.widget<RoundIconButton3D>(find.descendant(of: button, matching: find.byType(RoundIconButton3D))).asset, ListingArt.chatRequest);
+    final plus = t.getRect(find.byKey(const ValueKey('chat_requests_plus')));
+    expect(t.getRect(button).contains(plus.center), isTrue);
+    expect(plus.overlaps(t.getRect(badge)), isFalse);
     await t.tap(find.byKey(const ValueKey('chat_requests_button')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));

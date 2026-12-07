@@ -37,6 +37,7 @@ class HubTileConfig {
     this.textWidthFactor = 0.52,
     this.route,
     this.artReach = 30,
+    this.shrinkArtWhenNarrow = false,
   });
 
   final String id;
@@ -52,6 +53,7 @@ class HubTileConfig {
   final String? route;
   // How far art may spill past its box towards the text before it is clipped.
   final double artReach;
+  final bool shrinkArtWhenNarrow;
 }
 
 abstract final class HubTiles {
@@ -123,9 +125,10 @@ abstract final class HubTiles {
       textWidthFactor: 0.31,
       route: AppRoutes.stayBrowse,
       artReach: 90,
+      shrinkArtWhenNarrow: true,
       art: [
-        HubArtItem(HubArt.camping, 165, right: 40, bottom: 6),
-        HubArtItem(HubArt.childStay, 190, right: -66, bottom: 0),
+        HubArtItem(HubArt.camping, 165, right: 64, bottom: 6),
+        HubArtItem(HubArt.childStay, 190, right: -42, bottom: 0),
       ],
     ),
     const HubTileConfig(
@@ -144,13 +147,14 @@ abstract final class HubTiles {
       id: 'adventures',
       line: TripStringsHub.adventuresLine,
       title: TripStringsHub.adventuresTitle,
-      side: HubTileSide.textRight,
+      side: HubTileSide.textLeft,
       c1: Color(0xFFE3F8F5),
       c2: Color(0xFFB8EAE2),
       text: Color(0xFF0B5A52),
       textWidthFactor: 0.46,
       status: HubTileStatus.soon,
-      art: [HubArtItem(HubArt.adventure, 190, left: -8, bottom: 0)],
+      art: [HubArtItem(HubArt.adventure, 190, right: -8, bottom: 0)],
+      shrinkArtWhenNarrow: true,
     ),
     const HubTileConfig(
       id: 'guide',

@@ -29,17 +29,18 @@ class PlansRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final plans = [for (final o in items) if (!o.isEvent) o];
     return Column(
       key: railKey(mode),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TitleRow3D(title: title, trailing: RailChevron(title: title, onTap: () => ExploreNav.openPlans(mode))),
-        if (items.isEmpty)
+        if (plans.isEmpty)
           EmptySectionLine(_trending ? ExploreStrings.trendingEmpty : ExploreStrings.upcomingEmpty)
         else if (_trending)
-          _cards()
+          _cards(plans)
         else
-          for (final o in items)
+          for (final o in plans)
             Padding(
               padding: DS.insets(l: 18, r: 18, b: 11),
               child: UpcomingTicket(key: cardKey(o.tripId), outing: o, onTap: () => OutingNav.openPage(o.tripId)),
@@ -48,9 +49,9 @@ class PlansRail extends StatelessWidget {
     );
   }
 
-  Widget _cards() => LayoutBuilder(builder: (context, box) {
+  Widget _cards(List<Outing> plans) => LayoutBuilder(builder: (context, box) {
         final side = DS.s(18);
-        final width = items.length == 1 ? box.maxWidth - side * 2 : box.maxWidth * widthRatio;
+        final width = plans.length == 1 ? box.maxWidth - side * 2 : box.maxWidth * widthRatio;
         final height = box.maxWidth * 232 / 378;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -60,14 +61,14 @@ class PlansRail extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < items.length; i++) ...[
+              for (var i = 0; i < plans.length; i++) ...[
                 if (i > 0) Gap.h(12),
                 TrendingPlanCard(
-                  key: cardKey(items[i].tripId),
-                  outing: items[i],
+                  key: cardKey(plans[i].tripId),
+                  outing: plans[i],
                   width: width,
                   minHeight: height,
-                  onTap: () => OutingNav.openPage(items[i].tripId),
+                  onTap: () => OutingNav.openPage(plans[i].tripId),
                 ),
               ],
             ],

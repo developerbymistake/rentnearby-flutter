@@ -88,8 +88,10 @@ void main() {
 
     test('every shell lists AppTabs.count positional slots', () {
       expect(AppTabs.happening, 5);
-      expect(AppTabs.count, 6);
+      expect(AppTabs.chats, 6);
+      expect(AppTabs.count, 7);
       expect(AppTabs.tabKeys[AppTabs.happening], 'HAPPENING');
+      expect(AppTabs.tabKeys[AppTabs.chats], 'CHATS');
       expect(AppTabKeys.happening, 'HAPPENING');
       for (final kind in ShellKind.values) {
         final slots = TabShell.slots(kind);
@@ -100,10 +102,10 @@ void main() {
       }
     });
 
-    test('traveller bar: Home, Explore, Trips (centre), Profile', () {
+    test('traveller bar: Home, Nearby, Trips (centre), Chats, Profile', () {
       final bar = TabSlots.bar(TabShell.slots(ShellKind.seeker));
-      expect(bar.map((s) => s.index), [AppTabs.home, AppTabs.happening, AppTabs.trips, AppTabs.profile]);
-      expect(bar.map((s) => s.label), ['Home', 'Nearby', 'Trips', 'Profile']);
+      expect(bar.map((s) => s.index), [AppTabs.home, AppTabs.happening, AppTabs.trips, AppTabs.chats, AppTabs.profile]);
+      expect(bar.map((s) => s.label), ['Home', 'Nearby', 'Trips', 'Chats', 'Profile']);
       expect(bar.where((s) => s.center).single.index, AppTabs.trips);
       final happening = TabShell.slots(ShellKind.seeker)[AppTabs.happening];
       expect(happening.image, 'assets/images/design/travel3d/round_pushpin.png');
@@ -123,7 +125,7 @@ void main() {
 
     test('navOrder defaults to the index', () {
       for (final s in TabShell.slots(ShellKind.seeker)) {
-        if (s.index != AppTabs.happening) expect(s.navOrder, s.index);
+        if (s.index != AppTabs.happening && s.index != AppTabs.chats) expect(s.navOrder, s.index);
       }
     });
 
@@ -167,17 +169,33 @@ void main() {
     expect(auth.tabIndex.value, AppTabs.home);
     auth.switchToTab(AppTabs.happening);
     expect(auth.tabIndex.value, AppTabs.home);
-    expect(TabSlots.bar(TabShell.slots(ShellKind.seeker)).map((s) => s.index), [AppTabs.home, AppTabs.trips, AppTabs.profile]);
+    expect(TabSlots.bar(TabShell.slots(ShellKind.seeker)).map((s) => s.index), [AppTabs.home, AppTabs.trips, AppTabs.chats, AppTabs.profile]);
   });
 
   group('gates', () {
     setUp(setUpShell);
 
-    test('Happening is location exempt at the main root, Explore is not', () {
+    test('Happening, a traveller Home and Chats are location exempt at the main root, Profile is not', () {
       auth.tabIndex.value = AppTabs.happening;
       expect(GlobalLocationGates.locationExempt('/main'), isTrue);
       auth.tabIndex.value = AppTabs.home;
+      expect(GlobalLocationGates.locationExempt('/main'), isTrue);
+      auth.tabIndex.value = AppTabs.chats;
+      expect(GlobalLocationGates.locationExempt('/main'), isTrue);
+      auth.tabIndex.value = AppTabs.profile;
       expect(GlobalLocationGates.locationExempt('/main'), isFalse);
+    });
+
+    test('Home of every other shell keeps the location gate', () {
+      for (final (role, stay, taxi) in [
+        (UserRoleKeys.stayOwner, 'Draft', null),
+        (UserRoleKeys.stayOwner, 'Approved', null),
+        (UserRoleKeys.taxiDriver, null, 'Approved'),
+      ]) {
+        setUpShell(role: role, stay: stay, taxi: taxi);
+        auth.tabIndex.value = AppTabs.home;
+        expect(GlobalLocationGates.locationExempt('/main'), isFalse, reason: '$role $stay $taxi');
+      }
     });
 
     test('the offline gate is hidden on Happening only with a saved copy', () {
@@ -305,14 +323,15 @@ void main() {
   });
 
   testOwnerSizes(
-    'traveller 4-item bar renders without overflow',
+    'traveller 5-item bar renders without overflow',
     () => _bar(ShellKind.seeker),
     setUpEach: setUpShell,
     check: (t, size, scale) async {
       final items = t.widget<TemplateBottomBar>(find.byType(TemplateBottomBar)).items;
-      expect(items.map((i) => i.label), ['Home', 'Nearby', 'Trips', 'Profile']);
+      expect(items.map((i) => i.label), ['Home', 'Nearby', 'Trips', 'Chats', 'Profile']);
       expect(t.getCenter(find.text('Nearby')).dx, lessThan(size.width / 2));
-      expect(t.getCenter(find.text('Profile')).dx, greaterThan(size.width / 2));
+      expect(t.getCenter(find.text('Chats')).dx, greaterThan(size.width / 2));
+      expect(t.getCenter(find.text('Chats')).dx, lessThan(t.getCenter(find.text('Profile')).dx));
     },
   );
 }

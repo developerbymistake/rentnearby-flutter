@@ -27,7 +27,7 @@ class ReportDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PageHeader3D(tone: tone, title: 'Report Details', onBack: () => Get.back()),
+              PageHeader3D(tone: tone, title: 'Report Details', inlineTitle: true, onBack: () => Get.back()),
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),

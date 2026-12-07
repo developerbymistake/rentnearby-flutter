@@ -156,13 +156,14 @@ void main() {
     }
   }
 
-  testWidgets('the settings gear is tinted coral; bell and chat keep their own art colours', (t) async {
+  testWidgets('the Profile settings button is the pink gradient gear art with no tint; bell and chat keep their own art colours', (t) async {
     await _pump(
       t,
       GetMaterialApp(home: Scaffold(body: TabHeaderFrame(title: 'Profile', subtitle: 'x', color: Colors.white, onSettings: () {}, settingsOnly: true, child: const SizedBox()))),
     );
     final gear = t.widget<RoundIconButton3D>(find.descendant(of: find.byKey(TabHeaderIcons.settingsKey), matching: find.byType(RoundIconButton3D)));
-    expect(gear.tint, ListingPalette.coral.g1);
+    expect(gear.asset, ListingArt.settingsGear);
+    expect(gear.tint, isNull);
     await _pump(t, _frame());
     for (final b in t.widgetList<RoundIconButton3D>(find.byType(RoundIconButton3D))) {
       expect(b.tint, isNull);

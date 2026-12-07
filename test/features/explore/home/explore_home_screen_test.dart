@@ -39,10 +39,10 @@ class _Home extends HomeController {
   Future<void> reload() async {}
 }
 
-const _titles = ['Recommended Travellers', 'Popular Destinations', 'Trending Trip Plans', 'Latest Events', 'Upcoming Trip Plans', 'Follow us'];
+const _titles = ['Travellers You May Know', 'Popular Destinations', 'Trending Trip Plans', 'Latest Events', 'Upcoming Trip Plans', 'Follow us'];
 
 const _emptyLines = {
-  'Recommended Travellers': 'No travellers yet',
+  'Travellers You May Know': 'No travellers yet',
   'Popular Destinations': 'No destinations yet',
   'Trending Trip Plans': 'No trending plans yet',
   'Latest Events': 'No events yet',
@@ -116,7 +116,7 @@ void main() {
   });
 
   for (final (name, home, title) in [
-    ('travellers', homeWith(travellers: true), 'Recommended Travellers'),
+    ('travellers', homeWith(travellers: true), 'Travellers You May Know'),
     ('trending', homeWith(trending: true), 'Trending Trip Plans'),
     ('latest events', homeWith(latestEvents: true), 'Latest Events'),
     ('upcoming', homeWith(upcoming: true), 'Upcoming Trip Plans'),
@@ -175,7 +175,7 @@ void main() {
     await _pump(t);
     expect(find.byKey(BlueTabFrame.headerKey), findsOneWidget);
     expect(find.byType(TrendingPlanCard), findsNWidgets(home.trending.length));
-    expect(find.byType(UpcomingTicket), findsNWidgets(home.upcoming.length));
+    expect(find.byType(UpcomingTicket), findsNWidgets(home.upcoming.where((o) => !o.isEvent).length));
     await drain(t);
   });
 
@@ -351,28 +351,21 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('Upcoming on the home keeps plans and events', (t) async {
+  testWidgets('Trending and Upcoming show plans only; an event stays in Latest Events', (t) async {
     _register();
     final home = fullHome();
-    expect(home.upcoming.any((o) => o.isEvent), isTrue);
-    expect(home.upcoming.any((o) => !o.isEvent), isTrue);
-    putExplore(home: home);
-    await _pump(t);
-    final upcoming = find.byKey(PlansRail.railKey(ExplorePlansMode.upcoming));
-    for (final o in home.upcoming) {
-      expect(find.descendant(of: upcoming, matching: find.byKey(PlansRail.cardKey(o.tripId))), findsOneWidget, reason: o.title);
-    }
-    await drain(t);
-  });
-
-  testWidgets('an event can show in both Latest Events and Upcoming', (t) async {
-    _register();
-    final event = fullHome().upcoming.firstWhere((o) => o.isEvent);
-    putExplore(home: ExploreHome(upcoming: [event], latestEvents: [event]));
+    final event = home.latestEvents.first;
+    final plan = home.trending.single;
+    putExplore(home: ExploreHome(trending: [event, plan], upcoming: [event], latestEvents: [event]));
     await _pump(t);
     expect(find.descendant(of: find.byKey(LatestEventsRail.railKey), matching: find.byKey(EventPosterTile.keyOf(event.tripId))), findsOneWidget);
-    expect(find.descendant(of: find.byKey(PlansRail.railKey(ExplorePlansMode.upcoming)), matching: find.byKey(PlansRail.cardKey(event.tripId))), findsOneWidget);
-    expect(find.text('No upcoming plans yet'), findsNothing);
+    final trending = find.byKey(PlansRail.railKey(ExplorePlansMode.trending));
+    final upcoming = find.byKey(PlansRail.railKey(ExplorePlansMode.upcoming));
+    expect(find.descendant(of: trending, matching: find.byKey(PlansRail.cardKey(plan.tripId))), findsOneWidget);
+    for (final rail in [trending, upcoming]) {
+      expect(find.descendant(of: rail, matching: find.byKey(PlansRail.cardKey(event.tripId))), findsNothing);
+    }
+    expect(find.descendant(of: upcoming, matching: find.text('No upcoming plans yet')), findsOneWidget);
     await drain(t);
   });
 

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../../config/error_messages.dart';
 import '../../../../../design/design.dart';
 import '../../../../../utils/app_toast.dart';
 import '../../../../buddy/shared/buddy_result.dart';
 import '../../../../outings/outing_rules.dart';
 import '../../../shared/data/social_me_api.dart';
+import '../../../shared/social_error_types.dart';
 import '../../../shared/social_strings.dart';
 import '../../profile/profile_look.dart';
 import '../settings_strings.dart';
@@ -29,6 +31,7 @@ class SendFeedbackScreen extends StatefulWidget {
 class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
   final _ctrl = TextEditingController();
   final String _clientRequestId = const Uuid().v4();
+  final GlobalKey _belowError = GlobalKey();
   bool _busy = false;
   String? _error;
 
@@ -42,7 +45,7 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
     final text = _ctrl.text.trim();
     if (_busy || text.isEmpty) return;
     if (text.length < OutingRules.feedbackMin) {
-      setState(() => _error = SettingsStrings.feedbackTooShort(OutingRules.feedbackMin));
+      _showError(SettingsStrings.feedbackTooShort(OutingRules.feedbackMin));
       return;
     }
     setState(() {
@@ -57,13 +60,34 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
         AppToast.success(SettingsStrings.feedbackSent);
         await FlowKeyboard.closeAndSettle(context);
         if (mounted) Navigator.of(context).maybePop();
-      case BuddyRefused(:final statusCode):
-        AppToast.error(statusCode == 429 ? SettingsStrings.feedbackTooMany : SettingsStrings.feedbackFailed);
+      case final BuddyRefused<void> refused:
+        final line = _fieldLine(refused);
+        if (line == null) {
+          ErrorMessages.show(refused, fallback: SettingsStrings.feedbackFailed);
+        } else {
+          _showError(line);
+        }
       case BuddyOffline():
         AppToast.error(SocialStrings.offline);
       case BuddyFailed():
-        AppToast.error(SettingsStrings.feedbackFailed);
+        ErrorMessages.show(r, fallback: SettingsStrings.feedbackFailed);
     }
+  }
+
+  String? _fieldLine(BuddyRefused<void> r) => switch (r.type) {
+        SocialErrorTypes.feedbackTooSoon || SocialErrorTypes.textTooLong => ErrorMessages.messageFor(r),
+        SocialErrorTypes.textNotAllowed =>
+          r.data['reason'] == 'short' ? SettingsStrings.feedbackTooShort(OutingRules.feedbackMin) : SettingsStrings.feedbackSymbols,
+        _ => null,
+      };
+
+  // A long text pushes the line under the box out of view.
+  void _showError(String line) {
+    setState(() => _error = line);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _belowError.currentContext;
+      if (ctx != null) Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+    });
   }
 
   @override
@@ -100,6 +124,7 @@ class _SendFeedbackScreenState extends State<SendFeedbackScreen> {
                       errorText: _error,
                     ),
                     ValueListenableBuilder<TextEditingValue>(
+                      key: _belowError,
                       valueListenable: _ctrl,
                       builder: (_, v, _) => Padding(
                         padding: DS.gapInsets(t: 6, r: 4),

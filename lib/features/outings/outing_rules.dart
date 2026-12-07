@@ -29,7 +29,7 @@ abstract final class OutingRules {
   static const int pageMax = 50;
   static const int feedbackMin = 10;
   static const int feedbackMax = 2000;
-  static const int feedbackPerDay = 5;
+  static const int feedbackEveryDays = 7;
   static const int maxFriends = 500;
   static const int maxWaitingSent = 20;
   static const int maxPendingReceived = 100;
