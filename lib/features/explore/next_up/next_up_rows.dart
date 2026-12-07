@@ -53,8 +53,12 @@ class NextUpRow {
 }
 
 abstract final class NextUpRules {
+  // A ride never has a taxi: its stay alone completes it.
   static bool isSmall(NextUpItem i) =>
-      i.isOwner && i.phase == NextUpPhase.upcoming && (i.taxi?.booked ?? false) && (i.isEvent || (i.stay?.booked ?? false)) && i.joinRequests == 0;
+      i.isOwner &&
+      i.phase == NextUpPhase.upcoming &&
+      (i.isRide ? (i.stay?.booked ?? false) : (i.taxi?.booked ?? false) && (i.isEvent || (i.stay?.booked ?? false))) &&
+      i.joinRequests == 0;
 
   static String badge(NextUpItem i) {
     switch (i.phase) {
@@ -70,16 +74,16 @@ abstract final class NextUpRules {
 
   static String dates(NextUpItem i) {
     final at = i.eventAt?.toLocal();
-    if (i.isEvent && at != null) return '${OutingFormat.day(at)} · ${OutingFormat.time(at)}';
+    if ((i.isEvent || i.isRide) && at != null) return '${OutingFormat.day(at)} · ${OutingFormat.time(at)}';
     final start = i.startDate;
     return start == null ? '' : OutingFormat.range(start, i.endDate ?? start);
   }
 
   static String sub(NextUpItem i) {
-    if (isSmall(i)) return i.isEvent ? NextUpStrings.taxiBooked : NextUpStrings.stayAndTaxiBooked;
+    if (isSmall(i)) return i.isRide ? NextUpStrings.stayBooked : (i.isEvent ? NextUpStrings.taxiBooked : NextUpStrings.stayAndTaxiBooked);
     if (i.phase == NextUpPhase.ended) return _join([dates(i), NextUpStrings.ended]);
     final day = i.dayNumber, total = i.totalDays;
-    if (i.phase == NextUpPhase.running && !i.isEvent && day != null && total != null) return NextUpStrings.dayOf(day, total);
+    if (i.phase == NextUpPhase.running && !i.isEvent && !i.isRide && day != null && total != null) return NextUpStrings.dayOf(day, total);
     return _join([if (!i.isOwner) NextUpStrings.youJoined, dates(i)]);
   }
 
@@ -92,7 +96,7 @@ abstract final class NextUpRules {
     }
     if (isSmall(i)) return const [];
     final stay = !i.isEvent && staysOn ? (i.isOwner ? _ownerStay(i.stay) : _ownStay) : null;
-    final taxi = taxiOn ? (i.isOwner ? _ownerTaxi(i) : _ownTaxi) : null;
+    final taxi = taxiOn && !i.isRide ? (i.isOwner ? _ownerTaxi(i) : _ownTaxi) : null;
     final chat = NextUpRow(NextUpRowKind.chat, NextUpStrings.going(i.goingCount), NextUpStrings.open, NextUpAction.chat);
     final spend = i.isOwner ? _ownerSpend : _memberSpend;
     if (i.phase == NextUpPhase.running) {

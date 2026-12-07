@@ -15,9 +15,10 @@ import '../../controllers/outing_create_controller.dart';
 import '../../models/outing_models.dart';
 import '../../outing_look.dart';
 import '../../outing_strings.dart';
+import '../../../rides/ride_strings.dart';
 import 'city_picker_logic.dart';
 
-/// Frame 1: one city of our own list (search, Popular rows). Body of `TripCitySheet` (catalog, Ready cities, loading
+/// Frame 1 (and the ride destination, ride frame 1): one city of our own list (search, Popular rows). Body of `TripCitySheet` (catalog, Ready cities, loading
 /// rows, retry state) in the create step.
 class CityStep extends StatefulWidget {
   const CityStep({super.key, required this.c, this.catalog, this.index});
@@ -43,6 +44,7 @@ class _CityStepState extends State<CityStep> {
   CityPickerLogic get _logic => _places.cities;
 
   ListingTone get tone => OutingLook.plan;
+  bool get _ride => widget.c.kind == OutingKind.ride;
 
   @override
   void initState() {
@@ -165,12 +167,12 @@ class _CityStepState extends State<CityStep> {
           fieldKey: CityStep.searchKey,
           controller: _search,
           tone: tone,
-          hint: OutingStrings.searchCityOrPlace,
+          hint: _ride ? RideStrings.searchDestination : OutingStrings.searchCityOrPlace,
           leadingIcon: Icons.search_rounded,
           action: TextInputAction.search,
           onSubmitted: _logic.search,
         ),
-        if (popular) const TipsTitle(OutingStrings.popular) else if (_logic.browsing || !_found) Gap.v(16),
+        if (popular) TipsTitle(_ride ? RideStrings.popularDestinations : OutingStrings.popular) else if (_logic.browsing || !_found) Gap.v(16),
         ..._list(),
       ],
     );

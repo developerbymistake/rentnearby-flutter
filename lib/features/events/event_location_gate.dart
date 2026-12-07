@@ -21,6 +21,11 @@ abstract class DeviceLocation {
 class GeolocatorLocation implements DeviceLocation {
   const GeolocatorLocation();
 
+  static const Duration knownMaxAge = Duration(minutes: 5);
+  static const double knownMaxAccuracyM = 500;
+
+  static bool usableKnown(Position? p, DateTime now) => p != null && now.difference(p.timestamp).abs() <= knownMaxAge && p.accuracy <= knownMaxAccuracyM;
+
   static LocationAccess _map(LocationPermission p) => switch (p) {
         LocationPermission.always || LocationPermission.whileInUse => LocationAccess.granted,
         LocationPermission.denied => LocationAccess.notAsked,
@@ -41,6 +46,10 @@ class GeolocatorLocation implements DeviceLocation {
 
   @override
   Future<GeoPoint?> currentPoint(Duration timeLimit) async {
+    try {
+      final known = await Geolocator.getLastKnownPosition();
+      if (usableKnown(known, DateTime.now())) return GeoPoint(latitude: known!.latitude, longitude: known.longitude);
+    } catch (_) {}
     try {
       final pos = await Geolocator.getCurrentPosition(locationSettings: LocationSettings(accuracy: LocationAccuracy.high, timeLimit: timeLimit));
       return GeoPoint(latitude: pos.latitude, longitude: pos.longitude);

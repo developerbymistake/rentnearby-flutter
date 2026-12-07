@@ -129,6 +129,7 @@ class UpcomingTicket extends StatelessWidget {
 
   static String lineOf(Outing o) {
     final w = o.when;
+    if (o.isRide && w is OutingAt) return '${OutingFormat.time(w.eventAt)} · ${FeedCard.placeOf(o)}';
     return '${FeedCard.placeOf(o)} · ${w is OutingAt ? OutingFormat.time(w.eventAt) : OutingFormat.when(w)}';
   }
 
@@ -136,7 +137,11 @@ class UpcomingTicket extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = outing;
     final start = OutingFormat.startOf(o.when);
-    final color = o.isEvent ? ExploreLook.eventTag : ExploreLook.planTag;
+    final color = switch (o.kind) {
+      OutingKind.event => ExploreLook.eventTag,
+      OutingKind.ride => ListingPalette.coral.g2,
+      OutingKind.plan => ExploreLook.planTag,
+    };
     final tag = _tagOf(o);
     Widget pill(String text) => Container(
           padding: DS.sym(h: 9, v: 2),

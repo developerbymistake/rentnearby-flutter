@@ -157,7 +157,7 @@ void main() {
       await obTapCta(t);
       expect(obBar(3), findsOneWidget);
       expect(find.text('Pin your stay'), findsOneWidget);
-      expect(find.text('Search location'), findsOneWidget);
+      expect(find.text('Search city or place'), findsOneWidget);
       expect(find.text('Confirm location'), findsOneWidget);
       expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
       expect(s.loc.resolves, 1);

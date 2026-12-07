@@ -121,6 +121,7 @@ abstract final class ListingArt {
   static const String _dir = 'assets/images/design/travel3d/';
 
   static const String taxi = 'assets/images/design/hub/yellow_taxi.png';
+  static const String motorcycle = 'assets/images/design/hub/motorcycle_3d.png';
   static const String bus = '${_dir}bus.png';
   static const String stay = '${_dir}camping.png';
   static const String hotel = stay;

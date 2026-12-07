@@ -15,11 +15,9 @@ import '../../../design/extra/ext_stay_owner.dart';
 import '../../../design/extra/ext_taxi_owner.dart';
 import '../../../design/extra/taxi_setup_kit.dart';
 import '../../../models/city_model.dart';
-import '../../../models/place_result_model.dart';
 import '../../../screens/add_listing_location_mixin.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/money_format.dart';
-import '../../../widgets/location_search_sheet.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../../widgets/photo_permission_dialog.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
@@ -139,7 +137,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   final List<_TaxiPhoto> _photos = [];
   final Set<String> _removedPhotoIds = {};
   String _initPhotosKey = '';
-  PlaceResult? _pickedPlace;
+  String? _pickedPlace;
   bool _same = true;
   int _step = TaxiWizardStep.vehicle;
   int _prevStep = TaxiWizardStep.vehicle;
@@ -558,9 +556,9 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
 
   Future<void> _searchPlace() async {
     FocusScope.of(context).unfocus();
-    final place = await LocationSearchSheet.show(context, bias: pinnedOrLiveLocation, palette: templateModulePalette);
-    if (place == null || !mounted || !pinPlace(place.latLng)) return;
-    setState(() => _pickedPlace = place);
+    final hit = await StayCitySearchSheet.pickPoint(context, allow: (c) => canListPlace(LatLng(c.latitude, c.longitude), c.stateName));
+    if (hit == null || !mounted || !pinPlace(LatLng(hit.latitude, hit.longitude))) return;
+    setState(() => _pickedPlace = hit.name);
   }
 
   bool _validateVehicle() {
@@ -2025,8 +2023,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       : RepaintBoundary(child: pinMap());
 
   Widget _citySearch() => StayCitySearchBar(
-        label: _pickedPlace?.name,
-        hint: TaxiSetupStrings.searchLocation,
+        label: _pickedPlace,
         clearLabel: TaxiSetupStrings.clearSearch,
         onTap: _searchPlace,
         onClear: _pickedPlace == null ? null : () => setState(() => _pickedPlace = null),

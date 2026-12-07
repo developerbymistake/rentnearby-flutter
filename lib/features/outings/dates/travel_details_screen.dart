@@ -119,7 +119,7 @@ class _TravelDetailsScreenState extends State<TravelDetailsScreen> {
 
   bool get _taxi => widget.purpose == TravelPurpose.taxi;
 
-  bool get _event => _t.isEvent;
+  bool get _event => _t.card.isTimed;
 
   bool get _showPeople => !_taxi;
 
@@ -141,7 +141,7 @@ class _TravelDetailsScreenState extends State<TravelDetailsScreen> {
   bool get _canSave => !_saving && _datesValid && OutingRules.isValidParty(_adults, _children);
 
   bool get _unchanged =>
-      _t.hasDates == _showDates &&
+      (!_showDates || _t.hasDates) &&
       _start == _t.start &&
       _end == _t.end &&
       (!_showPeople || (_t.hasPeople && _adults == _t.adults && _children == _t.children));

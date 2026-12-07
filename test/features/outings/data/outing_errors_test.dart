@@ -13,8 +13,8 @@ void main() {
   final files = Directory(samplesDir).listSync().whereType<File>().map((f) => f.uri.pathSegments.last).where((n) => n.startsWith('error_')).toList()..sort();
 
   test('the app table has exactly the 62 contract types, one sample each', () {
-    expect(OutingErrorTypes.contract.length, 62);
-    expect(OutingErrorTypes.contract.toSet().length, 62);
+    expect(OutingErrorTypes.contract.length, 64);
+    expect(OutingErrorTypes.contract.toSet().length, 64);
     expect(files.map((f) => f.substring(6, f.length - 5)).toSet(), OutingErrorTypes.contract.toSet());
   });
 

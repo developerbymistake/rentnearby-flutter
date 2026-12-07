@@ -82,6 +82,14 @@ void main() {
       expect(find.byKey(const ValueKey('plans_manage_locked')), findsOneWidget);
     });
 
+    testWidgets('only a ride locked: the red note names the ride', (t) async {
+      install(SeekerMe.free(), seekerLimits(ridesUsed: 1, ridesLocked: 1));
+      await pumpAt(t, const PlansBillingScreen(), size: const Size(392, 2600));
+      expect(find.text(ItemLimitStrings.lockedNote(0, 0, 1)), findsOneWidget);
+      expect(find.text(ItemLimitStrings.lockedNote(0, 0)), findsNothing);
+      expect(find.text(ItemLimitStrings.rowRides), findsWidgets, reason: 'ride meter and the Free vs Plus row');
+    });
+
     testWidgets('V-SUB-03: Free with nothing locked has no locked note', (t) async {
       install(SeekerMe.free(), seekerLimits());
       await pumpAt(t, const PlansBillingScreen(), size: const Size(392, 2600));
@@ -223,7 +231,7 @@ void main() {
       install(SeekerMe.plus(), seekerLimits(state: 'Plus', plansUsed: 7, eventsUsed: 2));
       await pumpAt(t, const PlansBillingScreen(), size: const Size(392, 1600));
       expect(find.text('7 of 10'), findsOneWidget);
-      expect(find.text('10 plans and 6 events'), findsOneWidget);
+      expect(find.text('10 plans, 6 events and 6 bike rides'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('plans_seeker_cta')));
       expect((Get.find<PlanController>() as SeekerPlans).manageCalls, 1);
     });
@@ -231,7 +239,7 @@ void main() {
     testWidgets('S3: the amber note says what happens after the end date', (t) async {
       install(SeekerMe.cancelled(), seekerLimits(state: 'Cancelled', plansUsed: 7, eventsUsed: 2));
       await pumpAt(t, const PlansBillingScreen(), size: const Size(392, 1600));
-      expect(find.text(ItemLimitStrings.afterEnd('2 Jan', 4, 2)), findsOneWidget);
+      expect(find.text(ItemLimitStrings.afterEnd('2 Jan', 4, 2, 1)), findsOneWidget);
     });
 
     testWidgets('S4: locked counts, red note, Manage locked plans, Resubscribe buys again', (t) async {

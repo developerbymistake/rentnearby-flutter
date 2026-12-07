@@ -16,7 +16,6 @@ import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../controllers/plan_controller.dart';
 import '../../../models/city_model.dart';
-import '../../../models/place_result_model.dart';
 import '../../../screens/add_listing_location_mixin.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/concurrency.dart';
@@ -25,7 +24,6 @@ import '../../../utils/photo_upload/add_photo_sheet.dart';
 import '../../../utils/photo_upload/app_photo_pick.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_stay_owner.dart';
-import '../../../widgets/location_search_sheet.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../../widgets/photo_permission_dialog.dart';
 import '../models/stay_owner_model.dart';
@@ -126,7 +124,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   String? _savedRoomsKey;
   String? _savedRulesKey;
   bool _submitting = false;
-  PlaceResult? _pickedPlace;
+  String? _pickedPlace;
   bool _autoResolveTried = false;
   LatLng? _resolvedPin;
 
@@ -151,8 +149,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   @override
   Widget? get mapOverlay => StayCitySearchBar(
-        label: _pickedPlace?.name,
-        hint: StayOnboardingStrings.searchLocation,
+        label: _pickedPlace,
         clearLabel: StayOnboardingStrings.clearSearch,
         onTap: _searchPlace,
         onClear: () {
@@ -164,9 +161,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
   Future<void> _searchPlace() async {
     FocusScope.of(context).unfocus();
-    final place = await LocationSearchSheet.show(context, bias: pinnedOrLiveLocation, palette: templateModulePalette);
-    if (place == null || !mounted || !pinPlace(place.latLng)) return;
-    setState(() => _pickedPlace = place);
+    final hit = await StayCitySearchSheet.pickPoint(context, allow: (c) => canListPlace(LatLng(c.latitude, c.longitude), c.stateName));
+    if (hit == null || !mounted || !pinPlace(LatLng(hit.latitude, hit.longitude))) return;
+    setState(() => _pickedPlace = hit.name);
   }
 
   double _zoomForKm(double km) => StayMapRules.zoomForRadius(

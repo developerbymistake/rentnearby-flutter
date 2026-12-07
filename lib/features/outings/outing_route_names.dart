@@ -17,16 +17,17 @@ abstract final class OutingRouteNames {
   static const String profileViews = '/profile-views';
   static const String plansHub = '/outing-plans-hub';
   static const String eventsHub = '/outing-events-hub';
+  static const String ridesHub = '/outing-rides-hub';
 
   static const List<String> all = [
     create, page, myOutings, places, days, edit, feed, calendar, travelDetails, inviteFriends, inviteLink, invitePreview, friends, friendRequests,
-    profileViews, plansHub, eventsHub,
+    profileViews, plansHub, eventsHub, ridesHub,
   ];
 
   /// Seeker-only pages (`AppRoutes.travellerOnly` and the push route guard).
   static const Set<String> travellerOnly = {
     create, page, myOutings, places, days, edit, feed, calendar, travelDetails, inviteFriends, inviteLink, invitePreview, friends, friendRequests,
-    profileViews, plansHub, eventsHub,
+    profileViews, plansHub, eventsHub, ridesHub,
   };
 
   /// Full-screen map pages (`MapPauseObserver._pauseRoutes`).

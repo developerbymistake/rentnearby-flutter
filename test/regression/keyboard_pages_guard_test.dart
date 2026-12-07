@@ -62,6 +62,7 @@ const _insetReaders = {
 const _autofocusSites = {
   'lib/features/friends/find/username_entry_sheet.dart',
   'lib/features/outings/edit/outing_edit_screen.dart',
+  'lib/features/rides/create/ride_meet_search_sheet.dart',
   'lib/features/social/a/edit/edit_profile_sheets.dart',
   'lib/features/stay/setup/my_stays_screen.dart',
   'lib/features/stay_owner/hub/stay_edit_price_sheet.dart',

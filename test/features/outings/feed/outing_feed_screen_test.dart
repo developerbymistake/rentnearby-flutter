@@ -90,17 +90,25 @@ class _Feed extends OutingFeedController {
 List<Map<String, dynamic>> _items(String kind, int n, {int from = 0}) =>
     [for (var i = from; i < from + n; i++) cardJson('$kind$i', kind: kind, title: '$kind title $i', myState: 'none', when: kind == 'event' ? {'mode': 'at', 'eventAt': '2030-12-07T12:30:00Z'} : null)];
 
-void _serve({int plans = 2, int events = 1, bool locationRequired = false, int pages = 1, String? district = 'Nainital'}) {
+/// kind=all answers one mixed page: here events, rides, then plans, the order the server's CreatedAt gives these fixtures.
+void _serve({int plans = 2, int events = 1, int rides = 0, bool locationRequired = false, int pages = 1, String? district = 'Nainital'}) {
   t.when('GET', OutingPaths.feed, (c) {
     final kind = c.params?['kind'];
     if (kind == 'event' && locationRequired) throw refusal(OutingPaths.feed, 409, 'LocationRequired');
-    final n = kind == 'event' ? events : plans;
     final cursor = c.params?['cursor'];
     final page = cursor == null ? 0 : int.parse(cursor as String);
+    final n = switch (kind) { 'event' => events, 'ride' => rides, _ => plans };
+    final withEvents = kind == 'event' || (kind == 'all' && c.params?['cityKey'] != null && !locationRequired);
     return envelope({
-      'items': _items(kind as String, n, from: page * n),
+      'items': kind == 'all'
+          ? [
+              if (withEvents) ..._items('event', events, from: page * events),
+              ..._items('ride', rides, from: page * rides),
+              ..._items('plan', plans, from: page * plans),
+            ]
+          : _items(kind as String, n, from: page * n),
       'nextCursor': page + 1 < pages ? '${page + 1}' : null,
-      if (kind == 'event') 'district': district == null ? null : {'id': 'd-$district', 'name': district},
+      if (withEvents) 'district': district == null ? null : {'id': 'd-$district', 'name': district},
     });
   });
 }
@@ -129,14 +137,14 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('F1: Join a Trip, All / Trip Plans / Events switch, district line, photo cards with Trip / Event pills; events first', (tester) async {
+  testWidgets('F1: Join a Trip, All / Trip Plans / Events / Bike Rides switch, district line, photo cards with Trip / Event pills; All = one newest-first stream', (tester) async {
     _serve();
     await pumpPhone(tester, _screen(_Feed(city: _nainital)));
     await tester.pump();
     expect(find.text('Join a Trip'), findsOneWidget);
-    expect(find.text('Trips & events'), findsOneWidget);
+    expect(find.text('Trips, events & bike rides'), findsOneWidget);
     final segment = tester.widget<ToneSegmentControl>(find.byKey(OutingFeedScreen.chipsKey));
-    expect(segment.labels, ['All', 'Trip Plans', 'Events']);
+    expect(segment.labels, ['All', 'Trip Plans', 'Events', 'Bike Rides']);
     expect(segment.selected, 0);
     expect(segment.tone, OutingLook.plan);
     expect(_inHeader('Events in Nainital district'), findsOneWidget);
@@ -151,9 +159,10 @@ void main() {
     final ev = tester.getRect(find.byKey(OutingFeedScreen.cardKey('event0')));
     final pl = tester.getRect(find.byKey(OutingFeedScreen.cardKey('plan0')));
     expect(ev.top, lessThan(pl.top));
-    final eventCall = t.calls.firstWhere((c) => c.params?['kind'] == 'event');
-    expect(eventCall.params?['cityKey'], 210000001);
-    expect(t.calls.firstWhere((c) => c.params?['kind'] == 'plan').params?['cityKey'], isNull);
+    final allCall = t.calls.firstWhere((c) => c.params?['kind'] == 'all');
+    expect(allCall.params?['cityKey'], 210000001);
+    expect(allCall.params?['sort'], 'new');
+    expect(t.calls.where((c) => c.params?['kind'] != 'all'), isEmpty, reason: 'All asks one stream only');
   });
 
   testWidgets('Trip Plans tab: no district line, no locked block, no events request', (tester) async {
@@ -163,7 +172,7 @@ void main() {
     expect(_header, findsNothing);
     expect(find.byKey(OutingFeedScreen.lockedKey), findsNothing);
     expect(find.byKey(OutingFeedScreen.plusBannerKey), findsNothing);
-    expect(t.calls.where((c) => c.params?['kind'] == 'event'), isEmpty);
+    expect(t.calls.where((c) => c.params?['kind'] == 'event' || c.params?['kind'] == 'all'), isEmpty);
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
     expect(_inHeader('Events in Nainital district'), findsOneWidget);
@@ -265,14 +274,15 @@ void main() {
   testWidgets('small phone, large text: long title and place with two tags do not overflow', (tester) async {
     t.when('GET', OutingPaths.feed, (c) => envelope({
           'items': [
-            {
-              ...cardJson('long${c.params?['kind']}', kind: c.params!['kind'] as String, title: 'A very long weekend ride to the lake and back again with everyone', myState: 'none', visibility: 'friends', when: c.params?['kind'] == 'event' ? {'mode': 'at', 'eventAt': '2030-12-07T12:30:00Z'} : null),
-              'joinGender': 'F',
-              if (c.params?['kind'] == 'event') 'placeName': 'The old boat club house near the big temple at Tallital',
-            },
+            for (final kind in c.params?['kind'] == 'all' ? const ['event', 'ride', 'plan'] : [c.params!['kind'] as String])
+              {
+                ...cardJson('long$kind', kind: kind, title: 'A very long weekend ride to the lake and back again with everyone', myState: 'none', visibility: 'friends', when: kind == 'event' ? {'mode': 'at', 'eventAt': '2030-12-07T12:30:00Z'} : null),
+                'joinGender': 'F',
+                if (kind == 'event') 'placeName': 'The old boat club house near the big temple at Tallital',
+              },
           ],
           'nextCursor': null,
-          if (c.params?['kind'] == 'event') 'district': {'id': 'd', 'name': 'Pauri Garhwal and the surrounding hills'},
+          if (c.params?['kind'] == 'event' || c.params?['kind'] == 'all') 'district': {'id': 'd', 'name': 'Pauri Garhwal and the surrounding hills'},
         }));
     await pumpAtSize(tester, _screen(_Feed(city: _nainital)), const Size(320, 640), textScale: 1.3);
     await tester.pump();
@@ -387,13 +397,53 @@ void main() {
     expect(c.hasMore, isFalse);
   });
 
-  test('paging on All: an events stream that ends without a new row goes on to the plans', () async {
-    serveRows({'event': [1, 0], 'plan': [2, 2]});
+  test('paging on All: one stream, empty pages with a cursor are asked on, nothing repeats', () async {
+    serveRows({'all': [1, 0, 2]});
     final c = _Feed(city: const EventCityRef(key: 210000001, name: 'Nainital'));
     await c.open();
+    expect(c.items.length, 1);
     await c.loadMore();
-    expect(c.events.done, isTrue);
-    expect(c.plans.items.length, 4);
+    expect(c.items.length, 3);
+    expect(c.items.map((o) => o.tripId).toSet().length, 3);
+    expect(c.hasMore, isFalse);
+    expect(t.calls.every((x) => x.params?['kind'] == 'all' && x.params?['sort'] == 'new'), isTrue);
+  });
+
+  test('All keeps the server order: kinds mixed by creation, newest first', () async {
+    t.when('GET', OutingPaths.feed, (c) => envelope({
+          'items': [
+            cardJson('plan0', kind: 'plan', myState: 'none'),
+            cardJson('event0', kind: 'event', myState: 'none', when: {'mode': 'at', 'eventAt': '2030-12-07T12:30:00Z'}),
+            cardJson('ride0', kind: 'ride', myState: 'none'),
+            cardJson('plan1', kind: 'plan', myState: 'none'),
+          ],
+          'nextCursor': null,
+          'district': {'id': 'd1', 'name': 'Nainital'},
+        }));
+    final c = _Feed(city: _nainital);
+    await c.open();
+    expect(c.items.map((o) => o.tripId), ['plan0', 'event0', 'ride0', 'plan1']);
+    expect(c.eventsDistrict, 'Nainital');
+  });
+
+  test('All without an event city still lists plans and rides (no cityKey sent)', () async {
+    _serve(rides: 1);
+    final c = _Feed(city: null);
+    await c.open();
+    expect(c.state, FeedLoad.ready);
+    expect(c.items.map((o) => o.tripId), ['ride0', 'plan0', 'plan1']);
+    expect(t.calls.single.params?['cityKey'], isNull);
+  });
+
+  test('a Travel mode city picked on All stays on All and reloads the mixed stream for that city', () async {
+    _serve();
+    final c = _Feed(city: _nainital, plus: true);
+    await c.open();
+    _serve(district: 'North Goa');
+    await c.pickTravelCity(const EventCityRef(key: 5, name: 'Goa'));
+    expect(c.chip.value, FeedChip.all);
+    expect((t.calls.last.params?['kind'], t.calls.last.params?['cityKey']), ('all', 5));
+    expect(c.eventsDistrict, 'North Goa');
   });
 
   test('the GPS city is sent once per feed open and stored on the profile', () async {

@@ -17,7 +17,6 @@ import '../controllers/outing_page_controller.dart';
 import '../controllers/outing_places_controller.dart';
 import '../data/outing_repository.dart';
 import '../list/outing_filter_chips.dart';
-import '../models/outing_models.dart';
 import '../models/outing_places.dart';
 import '../outing_look.dart';
 import '../outing_strings.dart';
@@ -110,7 +109,7 @@ class _OutingPlacesScreenState extends State<OutingPlacesScreen> {
       return;
     }
     if (c.atLimit || _places.items.length + c.selected.length >= OutingPlacesController.maxPlaces) {
-      AppToast.info(OutingStrings.placesCap(OutingKind.plan));
+      AppToast.info(OutingStrings.placesCap(_places.kind));
       return;
     }
     c.selected.add(s.id);

@@ -178,18 +178,12 @@ void main() {
   });
 
   group('E4 date and time', () {
-    testWidgets('quick picks set the day and a time; Today is offered before 21:45', (tester) async {
+    testWidgets('date, time and people on one page; no quick picks; Continue waits for the time', (tester) async {
       final f = CreateFrame('E4x', OutingKind.event, draft: (d) => frame('E4').draft!(d).copyWith(clearEventTime: true));
-      final r = f.rig();
-      await pumpAtSize(tester, f.screen(r), const Size(360, 800));
-      expect(find.text(OutingStrings.today), findsOneWidget);
+      await pumpAtSize(tester, f.screen(f.rig()), const Size(360, 800));
+      expect(find.byType(GlossyCountSlider), findsOneWidget);
+      expect(find.text(OutingStrings.tomorrow), findsNothing);
       expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isFalse);
-      await tester.tap(find.text(OutingStrings.tomorrow));
-      await tester.pump();
-      expect(find.text('Dec 3'), findsOneWidget);
-      expect(find.text('6:00 PM'), findsOneWidget);
-      expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isTrue);
-      expect(find.byKey(EventDateTimeStep.tooSoonKey), findsNothing);
     });
 
     for (final size in const [Size(320, 568), Size(360, 800)]) {

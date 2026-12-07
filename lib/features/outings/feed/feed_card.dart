@@ -9,6 +9,8 @@ import '../outing_look.dart';
 import '../outing_strings.dart';
 import '../page/outing_page_strings.dart';
 import '../page/sections/outing_cover.dart';
+import '../../rides/ride_strings.dart';
+import '../../trip/widgets/hub/hub_art.dart';
 
 /// Feed card (mock `.fcard`): cover 104 with the kind badge and the 3D art, then name, place and two chips (when,
 /// going and seats). `locked` = the T1 card of another city (grey cover, lock art, "Locked").
@@ -24,7 +26,19 @@ class FeedCard extends StatelessWidget {
   /// Fixed card width for a horizontal rail; null = the width of the parent.
   final double? width;
 
-  static String placeOf(Outing o) => o.isEvent ? ((o.placeName ?? '').isEmpty ? o.city.name : o.placeName!) : (o.spot?.name ?? o.city.name);
+  static String placeOf(Outing o) {
+    if (o.isEvent) return (o.placeName ?? '').isEmpty ? o.city.name : o.placeName!;
+    final meet = (o.meetName ?? '').trim();
+    if (o.isRide && meet.isNotEmpty) return RideStrings.meetAt(meet);
+    return o.spot?.name ?? o.city.name;
+  }
+
+  /// Drawn art when there is no photo: the bike only as a ride's fallback.
+  static String artOf(Outing o) => switch (o.kind) {
+        OutingKind.event => ListingArt.ferrisWheel,
+        OutingKind.ride => HubArt.motorcycle,
+        OutingKind.plan => ListingArt.mountain,
+      };
 
   static List<String> chipsOf(Outing o) => [OutingFormat.when(o.when), OutingFormat.goingLine(o), ...tagsOf(o)];
 
@@ -55,7 +69,7 @@ class FeedCard extends StatelessWidget {
           child: FeedCardFrame(
             badge: OutingStrings.wordCap(o.kind),
             gradient: OutingCover.gradientOf(OutingLook.tone(o.kind)),
-            art: o.isEvent ? ListingArt.ferrisWheel : ListingArt.mountain,
+            art: artOf(o),
             cover: (drawn) => LayoutBuilder(
               builder: (context, box) => OutingCover(
                 kind: o.kind,

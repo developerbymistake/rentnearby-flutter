@@ -10,8 +10,10 @@ import 'package:bakhli/features/plan_limits/plan_state_strip.dart';
 import 'package:bakhli/features/plan_limits/plus_gate.dart';
 import 'package:bakhli/features/plan_limits/seeker_billing_parts.dart';
 import 'package:bakhli/features/plan_limits/seeker_plan_copy.dart';
+import 'package:bakhli/features/trip/widgets/hub/hub_art.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
 import 'plan_limits_kit.dart';
 
@@ -229,6 +231,8 @@ void main() {
       expect(ItemLimitStrings.lockedBanner(1, 0), '1 plan is locked. Subscribe to unlock or delete them.');
       expect(ItemLimitStrings.lockedBanner(0, 2), '2 events are locked. Subscribe to unlock or delete them.');
       expect(ItemLimitStrings.lockedBanner(3, 1), '3 plans and 1 event are locked. Subscribe to unlock or delete them.');
+      expect(ItemLimitStrings.lockedBanner(0, 0, 1), '1 ride is locked. Subscribe to unlock or delete them.');
+      expect(ItemLimitStrings.lockedBanner(1, 1, 2), '1 plan, 1 event and 2 rides are locked. Subscribe to unlock or delete them.');
     });
 
     test('V-SUB-04: over-limit banner words (no Subscribe in the sentence)', () {
@@ -237,6 +241,8 @@ void main() {
       expect(ItemLimitStrings.lockedBannerOverLimit(2, 1), '2 plans and 1 event are locked. Delete a plan or an event to unlock one.');
       expect(ItemLimitStrings.deleteToUnlock(ItemKind.event), 'Delete an event to unlock this one');
       expect(ItemLimitStrings.deleteToUnlock(ItemKind.plan), 'Delete a plan to unlock this one');
+      expect(ItemLimitStrings.lockedBannerOverLimit(0, 0, 1), '1 ride is locked. Delete a ride to unlock one.');
+      expect(ItemLimitStrings.deleteToUnlock(ItemKind.ride), 'Delete a ride to unlock this one');
     });
 
     test('V-SUB-14: the ending strip shows for a women-only item even under the Free number', () {
@@ -285,6 +291,18 @@ void main() {
       expect(SeekerPlanCopy.pill(SeekerMe.onHold()), SeekerPlanPill.fix);
     });
 
+    test('the locked note names a locked ride, alone or with a plan', () {
+      expect(ItemLimitStrings.lockedNote(0, 0, 1), '1 ride is locked. Delete them or subscribe again to unlock.');
+      expect(ItemLimitStrings.lockedNote(1, 0, 1), '1 plan and 1 ride are locked. Delete them or subscribe again to unlock.');
+      final v = PlanValues.fromCatalog([seekerFreePlan(), seekerPlusPlan()]);
+      installMe(seekerLimits(state: 'Ended', ridesUsed: 1, ridesLocked: 1));
+      addTearDown(Get.reset);
+      expect(const SeekerPlanCopy().subNote(PlanCardState.ended, SeekerMe.ended(), v), ItemLimitStrings.lockedNote(0, 0, 1));
+      Get.reset();
+      installMe(seekerLimits(state: 'Ended', plansUsed: 4, plansLocked: 1, ridesUsed: 1, ridesLocked: 1));
+      expect(const SeekerPlanCopy().subNote(PlanCardState.ended, SeekerMe.ended(), v), ItemLimitStrings.lockedNote(1, 0, 1));
+    });
+
     test('compare rows come from the catalog keys of the frame (S1)', () {
       final v = PlanValues.fromCatalog([seekerFreePlan(), seekerPlusPlan()]);
       final rows = const SeekerPlanCopy().compareRows(v);
@@ -292,6 +310,7 @@ void main() {
       expect(labels, [
         ItemLimitStrings.rowPlans,
         ItemLimitStrings.rowEvents,
+        ItemLimitStrings.rowRides,
         ItemLimitStrings.rowFriendRequests,
         ItemLimitStrings.rowJoinRequests,
         ItemLimitStrings.rowNewChats,
@@ -301,10 +320,14 @@ void main() {
         ItemLimitStrings.rowPeopleNear,
         ItemLimitStrings.rowPlusBadge,
       ]);
-      expect([for (final c in rows[8].cells) c.kind], [PlanCellKind.no, PlanCellKind.yes], reason: 'People Near You: Free no, Plus yes');
+      expect([for (final c in rows[9].cells) c.kind], [PlanCellKind.no, PlanCellKind.yes], reason: 'People Near You: Free no, Plus yes');
       expect([for (final c in rows.first.cells) c.text], ['4', '10']);
-      expect([for (final c in rows[6].cells) c.text], [ItemLimitStrings.countWord, ItemLimitStrings.seeWho]);
-      expect(SeekerPlanCopy.haveLines(v).first, '10 plans and 6 events');
+      expect([for (final c in rows[2].cells) c.text], ['1', '6'], reason: 'Bike Rides: Free 1, Plus 6');
+      expect(rows[2].art, HubArt.motorcycle);
+      expect([for (final c in rows[7].cells) c.text], [ItemLimitStrings.countWord, ItemLimitStrings.seeWho]);
+      expect(SeekerPlanCopy.haveLines(v).first, '10 plans, 6 events and 6 bike rides');
+      expect(ItemLimitStrings.havePlansEvents(6, 6, null), '6 plans and 6 events', reason: 'an old catalog without the ride key');
+      expect(ItemLimitStrings.plusActiveBody(6, 6, 6), 'You can now create up to 6 plans, 6 events and 6 bike rides, and see who viewed you.');
     });
 
     test('current-plan card text, tag and tone per state', () {

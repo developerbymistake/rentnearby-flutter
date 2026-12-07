@@ -5,6 +5,7 @@ import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_strings.dart';
 import '../page/sections/outing_cover.dart';
+import '../../rides/ride_strings.dart';
 import 'outing_cards.dart';
 import 'outing_format.dart';
 
@@ -39,6 +40,8 @@ class MyOutingCard extends StatelessWidget {
 
   static String placeOf(Outing o) {
     final place = (o.placeName ?? '').trim();
+    final meet = (o.meetName ?? '').trim();
+    if (o.isRide && meet.isNotEmpty) return RideStrings.meetAt(meet);
     return o.isEvent && place.isNotEmpty ? place : o.cityLine;
   }
 

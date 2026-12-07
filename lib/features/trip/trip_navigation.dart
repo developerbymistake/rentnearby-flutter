@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../config/app_routes.dart';
 import '../../controllers/auth_controller.dart';
+import '../../utils/app_toast.dart';
 import '../outings/data/outing_repository.dart';
 import '../outings/dates/travel_details_gate.dart';
 import '../outings/dates/travel_refusals.dart';
@@ -9,6 +10,7 @@ import '../outings/models/outing_models.dart';
 import '../outings/outing_nav.dart';
 import '../outings/outing_route_names.dart';
 import '../plan_limits/item_limit_gate.dart';
+import '../rides/page/ride_page_strings.dart';
 import 'controllers/trip_taxi_request_controller.dart';
 
 class TripNavigation {
@@ -27,6 +29,10 @@ class TripNavigation {
   /// Taxi entry of the outing page (frame 14): an active request opens its status; a rough plan asks the real dates
   /// first (14f); an event goes straight to pickup and car (E12). Owner only; a locked, hidden or ended outing refuses.
   static Future<bool> openTaxiFlow(BuildContext context, Outing outing) async {
+    if (outing.isRide) {
+      AppToast.info(RidePageStrings.noTaxi);
+      return false;
+    }
     if (TravelRefusals.blocked(outing)) return false;
     final current = await TripTaxiRequestController.to.loadForTrip(outing.tripId);
     final active = current.valueOrNull;
@@ -45,7 +51,7 @@ class TripNavigation {
   }
 
   /// Stay entry of the outing page (frame 14): a rough plan asks dates and people first (14k), then Find stay (14g / 14i).
-  /// Never for an event (server `StayNotForEvents`).
+  /// Never for an event (server `StayNotForEvents`); a ride asks its one night.
   static Future<bool> openStayFlow(BuildContext context, Outing outing) async {
     if (outing.isEvent || TravelRefusals.blocked(outing)) return false;
     if (!await TravelDetailsGate.ensureExact(context, outing, TravelPurpose.stay)) return false;

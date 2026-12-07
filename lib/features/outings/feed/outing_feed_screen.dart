@@ -23,7 +23,7 @@ import '../page/page_seams.dart';
 import 'feed_card.dart';
 import 'travel_mode_city_sheet.dart';
 
-/// F1 public feed (plans of every city, events of one district) and T1 (free user: own district, other districts locked
+/// F1 public feed (plans and rides of every city, events of one district) and T1 (free user: own district, other districts locked
 /// behind one Plus banner). Cards are built lazily.
 class OutingFeedScreen extends StatefulWidget {
   const OutingFeedScreen({super.key, this.controller, this.point});
@@ -56,7 +56,7 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
     super.initState();
     final given = widget.controller;
     final chip = OutingNav.args()['chip'];
-    final initial = chip == 'event' ? FeedChip.events : (chip == 'plan' ? FeedChip.plans : FeedChip.all);
+    final initial = switch (chip) { 'event' => FeedChip.events, 'plan' => FeedChip.plans, 'ride' => FeedChip.rides, _ => FeedChip.all };
     _c = given ?? OutingFeedController(initial: initial);
     _c.onPlusRequired = (_) {
       if (mounted) PageSeams.travelModePlus(context);
@@ -93,7 +93,7 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
               // Also asks for the next page while a short list does not fill the screen.
               child: PagedScrollTrigger.custom(
                 onNearEnd: _c.loadMore,
-                lists: [_c.events.items, _c.plans.items],
+                lists: [_c.mixed.items, _c.events.items, _c.rides.items, _c.plans.items],
                 child: RefreshIndicator(
                   color: HubTokens.accent,
                   onRefresh: _c.refresh,
@@ -129,13 +129,14 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
       children: [
         ToneSegmentControl(
           key: OutingFeedScreen.chipsKey,
-          labels: const [OutingStrings.chipAll, OutingStrings.segTripPlans, OutingStrings.chipEvents],
+          labels: const [OutingStrings.chipAll, OutingStrings.segTripPlans, OutingStrings.chipEvents, OutingStrings.chipRides],
           selected: chip.index,
           tone: OutingLook.plan,
+          fitLabels: true,
           margin: DS.gapInsets(l: 20, t: 12, r: 20),
           onTap: (i) => _c.setChip(FeedChip.values[i]),
         ),
-        if (chip != FeedChip.plans && city != null)
+        if ((chip == FeedChip.all || chip == FeedChip.events) && city != null)
           _AreaLine(key: OutingFeedScreen.cityLineKey, area: district == null ? city : OutingStrings.districtName(district), onTap: _city),
       ],
     );
@@ -219,7 +220,7 @@ class _OutingFeedScreenState extends State<OutingFeedScreen> {
           ]),
         );
       case FeedLoad.ready:
-        final kind = switch (_c.chip.value) { FeedChip.plans => OutingKind.plan, FeedChip.events => OutingKind.event, FeedChip.all => null };
+        final kind = switch (_c.chip.value) { FeedChip.plans => OutingKind.plan, FeedChip.events => OutingKind.event, FeedChip.rides => OutingKind.ride, FeedChip.all => null };
         return Padding(
           key: OutingFeedScreen.emptyKey,
           padding: DS.gapInsets(l: 30, t: 50, r: 30, b: 8),

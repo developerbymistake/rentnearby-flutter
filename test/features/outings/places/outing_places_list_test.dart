@@ -175,6 +175,20 @@ void main() {
       await drainToasts(tester);
     });
 
+    testWidgets('a ride at 60 places: the cap toast names the ride', (tester) async {
+      t.when('GET', OutingPaths.places(tripId), (_) => envelope({'version': 1, 'items': [for (var i = 0; i < 60; i++) {'spotId': 'p$i', 'name': 'P$i'}]}));
+      final c = OutingPlacesController.acquire(tripId, kind: OutingKind.ride, create: () => OutingPlacesController(tripId: tripId, kind: OutingKind.ride, repository: OutingRepository.instance));
+      await c.load();
+      forgetToasts();
+      await pumpPhone(tester, screen(), toastHost: true);
+      await tester.pump();
+      await tester.tap(find.descendant(of: find.byKey(OutingPlacesScreen.rowKey('snow')), matching: find.text('Add')));
+      await pumpToast(tester);
+      expect(find.text(OutingStrings.placesCap(OutingKind.ride)), findsOneWidget);
+      expect(find.text(OutingStrings.placesCap(OutingKind.plan)), findsNothing);
+      await drainToasts(tester);
+    });
+
     testSevenSizes('Add places (12)', screen, scales: const [1.3]);
 
     testWidgets('golden 12', (tester) async {

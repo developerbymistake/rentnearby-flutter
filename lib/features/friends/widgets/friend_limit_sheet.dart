@@ -76,10 +76,11 @@ class FriendLimitSheet extends StatelessWidget {
     final limits = SocialMeController.maybe?.itemLimits;
     final plans = limits?.plans.paidLimit ?? 0;
     final events = limits?.events.paidLimit ?? 0;
+    final rides = limits?.rides.paidLimit ?? 0;
     final paidRequests = SeekerPlanKeys.paid(SeekerPlanKeys.friendRequests);
     return [
       _row(paidRequests != null && paidRequests > data.max ? FriendsStrings.rowRequestsPaid(paidRequests, data.max) : FriendsStrings.rowRequests(data.max)),
-      if (plans > 0 && events > 0) _row(FriendsStrings.rowPlans(plans, events)),
+      if (plans > 0 && events > 0) _row(FriendsStrings.rowPlans(plans, events, rides)),
       _row(FriendsStrings.rowViews),
     ];
   }

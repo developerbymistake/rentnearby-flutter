@@ -5,8 +5,11 @@ abstract final class SettingsStrings {
   static const String title = 'Settings';
 
   static const String plusName = 'Bakhli Plus';
-  static String plusFreeLine(int? plans, int? events) =>
-      plans == null || events == null ? 'More plans and events, women-only plans' : '$plans plans, $events events, women-only plans';
+  static String plusFreeLine(int? plans, int? events, [int? rides]) => plans == null || events == null
+      ? 'More plans, events and rides, women-only plans'
+      : rides == null || rides <= 0
+          ? '$plans plans, $events events, women-only plans'
+          : '$plans plans, $events events, $rides rides, women-only plans';
   static const String plusActive = 'Active';
   static const String getPlus = 'Get Plus';
   static const String manage = 'Manage';

@@ -17,9 +17,11 @@ abstract final class TravelDetailsGate {
     return saved is bool ? saved : null;
   }
 
-  /// True when the flow may go on: exact dates (and for an event, a taxi). A stay never runs for an event.
+  /// True when the flow may go on: exact dates (and for an event, a taxi). A stay never runs for an event; a ride takes
+  /// only a stay, on its one fixed night (no dates step).
   static Future<bool> ensureExact(BuildContext context, Outing outing, TravelMode mode) async {
     if (outing.isEvent) return mode == TravelPurpose.taxi;
+    if (outing.isRide) return mode == TravelPurpose.stay;
     if (outing.when is OutingExact) return true;
     return await open(outing.tripId, mode) == true;
   }

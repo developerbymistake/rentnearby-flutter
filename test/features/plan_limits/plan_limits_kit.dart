@@ -30,6 +30,8 @@ SeekerItemLimits seekerLimits({
   int eventsUsed = 1,
   int? eventsLimit,
   int eventsLocked = 0,
+  int ridesUsed = 0,
+  int ridesLocked = 0,
   int joinOpen = 1,
   int? joinMax,
   bool? canUpgrade,
@@ -40,6 +42,7 @@ SeekerItemLimits seekerLimits({
   return SeekerItemLimits(
     plans: KindLimit(limit: plansLimit ?? (paid ? 10 : 4), used: plansUsed, locked: plansLocked, freeLimit: 4, paidLimit: 10),
     events: KindLimit(limit: eventsLimit ?? (paid ? 6 : 2), used: eventsUsed, locked: eventsLocked, freeLimit: 2, paidLimit: 6),
+    rides: KindLimit(limit: paid ? 6 : 1, used: ridesUsed, locked: ridesLocked, freeLimit: 1, paidLimit: 6),
     joinRequests: KindLimit(limit: joinMax ?? (paid ? 10 : 3), used: joinOpen),
     planStateWire: state,
     genderOnlyTrips: genderOnly || paid,
@@ -79,6 +82,7 @@ PlanModel seekerFreePlan() => PlanModel.fromJson({
       'features': {
         'SeekerPlans': 4,
         'SeekerEvents': 2,
+        'SeekerRides': 1,
         'SeekerFriendRequestsPerDay': 2,
         'SeekerOpenJoinRequests': 3,
         'SeekerNewChatsPerDay': 3,
@@ -99,6 +103,7 @@ PlanModel seekerPlusPlan({int trialDays = 0}) => PlanModel.fromJson({
       'features': {
         'SeekerPlans': 10,
         'SeekerEvents': 6,
+        'SeekerRides': 6,
         'SeekerFriendRequestsPerDay': 10,
         'SeekerOpenJoinRequests': 10,
         'SeekerNewChatsPerDay': 10,

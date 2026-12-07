@@ -92,6 +92,9 @@ class PhotonQuery {
   // Indian names often carry a word OSM leaves out ("Kainchi Dham" is mapped as "Kainchi").
   static const genericWords = {'dham', 'mandir', 'temple', 'ashram', 'math', 'ji'};
 
+  /// The bias rounded to 0.1 degree (about 11 km), so nearby users send the same URL and the CDN cache can answer.
+  static LatLng coarse(LatLng b) => LatLng((b.latitude * 10).roundToDouble() / 10, (b.longitude * 10).roundToDouble() / 10);
+
   static Map<String, dynamic> params(String query, {LatLng? bias, PhotonBox? box = region, int limit = defaultLimit}) {
     final p = <String, dynamic>{
       'q': query.trim(),
@@ -191,16 +194,18 @@ class PhotonService {
       PhotonBox? box = PhotonQuery.region,
       int limit = PhotonQuery.defaultLimit,
       String? preferState,
+      bool coarseBias = false,
       CancelToken? cancelToken,
       Duration? receiveTimeout}) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
+    final sent = coarseBias && bias != null ? PhotonQuery.coarse(bias) : bias;
 
-    var rows = PhotonQuery.clean(await _fetch(trimmed, bias, box, limit, cancelToken, receiveTimeout));
+    var rows = PhotonQuery.clean(await _fetch(trimmed, sent, box, limit, cancelToken, receiveTimeout));
     var rankQuery = trimmed;
     final relaxed = PhotonQuery.relaxed(trimmed);
     if (relaxed != null && PhotonQuery.weak(rows, trimmed)) {
-      final more = PhotonQuery.clean(await _fetch(relaxed, bias, box, limit, cancelToken, receiveTimeout));
+      final more = PhotonQuery.clean(await _fetch(relaxed, sent, box, limit, cancelToken, receiveTimeout));
       if (!PhotonQuery.weak(more, relaxed)) {
         rows = more;
         rankQuery = relaxed;

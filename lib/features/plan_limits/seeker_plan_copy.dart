@@ -47,7 +47,7 @@ class SeekerPlanCopy extends PlanRoleCopy {
   String? subNote(PlanCardState s, MyPlanModel me, PlanValues v) {
     final l = _limits;
     if (l.isUnknown || l.lockedTotal == 0) return null;
-    return ItemLimitStrings.lockedNote(l.plans.locked, l.events.locked);
+    return ItemLimitStrings.lockedNote(l.plans.locked, l.events.locked, l.rides.locked);
   }
 
   static int? _free(PlanValues v, String key) => v.freeFeatures[key];
@@ -82,6 +82,7 @@ class SeekerPlanCopy extends PlanRoleCopy {
     return [
       ?number(ItemLimitStrings.rowPlans, ListingArt.luggage, SeekerPlanKeys.plansLimit),
       ?number(ItemLimitStrings.rowEvents, ListingArt.loudspeaker, SeekerPlanKeys.eventsLimit),
+      ?number(ItemLimitStrings.rowRides, ListingArt.motorcycle, SeekerPlanKeys.ridesLimit),
       ?number(ItemLimitStrings.rowFriendRequests, ListingArt.panda, SeekerPlanKeys.friendRequests),
       ?number(ItemLimitStrings.rowJoinRequests, ListingArt.clipboard, SeekerPlanKeys.joinRequests),
       ?number(ItemLimitStrings.rowNewChats, ListingArt.speechBalloon, SeekerPlanKeys.newChats),
@@ -100,7 +101,7 @@ class SeekerPlanCopy extends PlanRoleCopy {
     final events = _plus(v, SeekerPlanKeys.eventsLimit);
     final friends = _plus(v, SeekerPlanKeys.friendRequests);
     return [
-      if (plans != null && events != null) ItemLimitStrings.havePlansEvents(plans, events),
+      if (plans != null && events != null) ItemLimitStrings.havePlansEvents(plans, events, _plus(v, SeekerPlanKeys.ridesLimit)),
       if ((_plus(v, SeekerPlanKeys.genderOnly) ?? 0) > 0) ItemLimitStrings.haveWomenOnly,
       if (friends != null) ItemLimitStrings.haveFriendRequests(friends),
       if ((_plus(v, SeekerPlanKeys.profileViews) ?? 0) > 0) ItemLimitStrings.haveProfileViews,

@@ -17,8 +17,10 @@ import '../outing_look.dart';
 import '../outing_nav.dart';
 import '../outing_strings.dart';
 import '../page/outing_page_strings.dart';
+import '../../rides/page/ride_page_strings.dart';
+import '../../rides/ride_strings.dart';
 
-/// D1 Edit plan / event: editable rows with a chevron (name, About, dates, how many), locked rows with a lock and a
+/// D1 Edit plan / event / ride (a ride edits its start time as an event; meeting point and destination are locked): editable rows with a chevron (name, About, dates, how many), locked rows with a lock and a
 /// toast (City, Who can join, Plan type; Place for an event). Save stays grey until something changed.
 class OutingEditScreen extends StatefulWidget {
   const OutingEditScreen({super.key, required this.tripId, this.repository});
@@ -33,6 +35,7 @@ class OutingEditScreen extends StatefulWidget {
   static const Key seatsKey = ValueKey('outing_edit_seats');
   static const Key cityKey = ValueKey('outing_edit_city');
   static const Key placeKey = ValueKey('outing_edit_place');
+  static const Key meetKey = ValueKey('outing_edit_meet');
   static const Key whoKey = ValueKey('outing_edit_who');
   static const Key typeKey = ValueKey('outing_edit_type');
   static const Key seatsLineKey = ValueKey('outing_edit_seats_line');
@@ -111,7 +114,7 @@ class _OutingEditScreenState extends State<OutingEditScreen> {
 
   Future<void> _editDates(OutingPage p) async {
     final o = p.card;
-    if (!o.isEvent) {
+    if (!o.isTimed) {
       await OutingNav.openTravelDetails(widget.tripId, TravelPurpose.edit);
       if (mounted) await _load(force: true);
       return;
@@ -218,7 +221,7 @@ class _OutingEditScreenState extends State<OutingEditScreen> {
     final o = p.card;
     final k = o.kind;
     final seats = _seats ?? o.seats;
-    final when = o.isEvent && _eventAt != null ? OutingFormat.when(OutingAt(_eventAt!)) : OutingFormat.when(o.when);
+    final when = o.isTimed && _eventAt != null ? OutingFormat.when(OutingAt(_eventAt!)) : OutingFormat.when(o.when);
     final below = _belowJoined;
     return ListView(
       padding: DS.gapInsets(l: 20, t: 10, r: 20, b: 16),
@@ -233,7 +236,10 @@ class _OutingEditScreenState extends State<OutingEditScreen> {
             padding: DS.gapInsets(l: 6, t: 0, r: 6, b: 10),
             child: Text(OutingStrings.seatsBelowJoined(below), style: Ink3D.text(13, FontWeight.w600, Form3D.error, letterSpacing: 0)),
           ),
-        if (o.isEvent)
+        if (o.isRide) ...[
+          _EditRow(key: OutingEditScreen.meetKey, art: ListingArt.roundPushpin, label: RideStrings.meetTitle, value: p.meet?.name ?? o.meetName ?? '', tone: tone, locked: true, onTap: () => _locked(RidePageStrings.meetLocked)),
+          _EditRow(key: OutingEditScreen.cityKey, art: ListingArt.flag, label: RideStrings.destinationTitle, value: o.cityLine, tone: tone, locked: true, onTap: () => _locked(RidePageStrings.destinationLocked)),
+        ] else if (o.isEvent)
           _EditRow(key: OutingEditScreen.placeKey, art: ListingArt.roundPushpin, label: OutingPageStrings.place, value: p.place?.name ?? o.placeName ?? o.city.name, tone: tone, locked: true, onTap: () => _locked(OutingStrings.placeLocked))
         else
           _EditRow(key: OutingEditScreen.cityKey, art: ListingArt.roundPushpin, label: OutingStrings.city, value: o.city.name, tone: tone, locked: true, onTap: () => _locked(OutingStrings.cityLocked(k))),

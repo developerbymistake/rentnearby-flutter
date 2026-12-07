@@ -3,13 +3,24 @@ import '../owner_core/plan/plan_card_state.dart';
 
 enum ItemKind {
   plan('plan'),
-  event('event');
+  event('event'),
+  ride('ride');
 
   const ItemKind(this.wire);
 
   final String wire;
 
-  static ItemKind parse(Object? raw) => raw == 'event' ? ItemKind.event : ItemKind.plan;
+  static ItemKind parse(Object? raw) => switch (raw) {
+        'event' => ItemKind.event,
+        'ride' => ItemKind.ride,
+        _ => ItemKind.plan,
+      };
+
+  /// Event or ride: one start instant (`eventAt`).
+  bool get isTimed => this != ItemKind.plan;
+
+  /// Plan or ride: an Atlas destination (+ spot), places, stay and expenses.
+  bool get hasDestination => this != ItemKind.event;
 }
 
 enum ItemLockReason {
@@ -27,7 +38,7 @@ enum ItemLockReason {
       };
 }
 
-/// One kind's numbers from `/social/me.limits.plans` / `.events`; refusal rule `used >= limit` (used = open items).
+/// One kind's numbers from `/social/me.limits.plans` / `.events` / `.rides`; refusal rule `used >= limit` (used = open items).
 class KindLimit {
   const KindLimit({required this.limit, required this.used, this.locked = 0, this.freeLimit = 0, this.paidLimit = 0});
 
@@ -62,6 +73,7 @@ class SeekerItemLimits {
     required this.events,
     required this.joinRequests,
     required this.planStateWire,
+    this.rides = KindLimit.zero,
     this.genderOnlyTrips = false,
     this.womenOnlyOpen = false,
     this.nearMe = false,
@@ -74,6 +86,7 @@ class SeekerItemLimits {
 
   final KindLimit plans;
   final KindLimit events;
+  final KindLimit rides;
   final KindLimit joinRequests;
   final String planStateWire;
   final bool genderOnlyTrips;
@@ -87,11 +100,15 @@ class SeekerItemLimits {
 
   PlanCardState get planState => PlanCardStates.parse(planStateWire);
 
-  KindLimit of(ItemKind kind) => kind == ItemKind.event ? events : plans;
+  KindLimit of(ItemKind kind) => switch (kind) {
+        ItemKind.plan => plans,
+        ItemKind.event => events,
+        ItemKind.ride => rides,
+      };
 
   bool reached(ItemKind kind) => of(kind).reached;
 
-  int get lockedTotal => plans.locked + events.locked;
+  int get lockedTotal => plans.locked + events.locked + rides.locked;
 
   static const SeekerItemLimits unknown = SeekerItemLimits(plans: KindLimit.zero, events: KindLimit.zero, joinRequests: KindLimit.zero, planStateWire: '');
 
@@ -102,6 +119,7 @@ class SeekerItemLimits {
     return SeekerItemLimits(
       plans: KindLimit.fromJson(BuddyJson.mapOrNull(j['plans'])),
       events: KindLimit.fromJson(BuddyJson.mapOrNull(j['events'])),
+      rides: KindLimit.fromJson(BuddyJson.mapOrNull(j['rides'])),
       joinRequests: KindLimit.fromJson(BuddyJson.mapOrNull(j['joinRequests'])),
       planStateWire: BuddyJson.str(j['planState']),
       genderOnlyTrips: BuddyJson.boolean(j['genderOnlyTrips']),
@@ -116,7 +134,7 @@ class SeekerItemLimits {
   }
 }
 
-/// Data of `PlanLimitReached` / `EventLimitReached`.
+/// Data of `PlanLimitReached` / `EventLimitReached` / `RideLimitReached`.
 class LimitData {
   const LimitData({
     required this.kind,
@@ -260,11 +278,12 @@ class LockedItem {
 }
 
 class LockedItems {
-  const LockedItems({this.items = const [], this.freePlans = 0, this.freeEvents = 0});
+  const LockedItems({this.items = const [], this.freePlans = 0, this.freeEvents = 0, this.freeRides = 0});
 
   final List<LockedItem> items;
   final int freePlans;
   final int freeEvents;
+  final int freeRides;
 
   int count(ItemKind kind) => items.where((i) => i.kind == kind).length;
 
@@ -272,5 +291,6 @@ class LockedItems {
         items: BuddyJson.list(j['items'], LockedItem.fromJson),
         freePlans: BuddyJson.integer(j['freePlans']),
         freeEvents: BuddyJson.integer(j['freeEvents']),
+        freeRides: BuddyJson.integer(j['freeRides']),
       );
 }

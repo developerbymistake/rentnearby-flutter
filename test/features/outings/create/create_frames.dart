@@ -88,10 +88,9 @@ final List<CreateFrame> createFrames = [
   CreateFrame('E2', OutingKind.event, draft: (d) => _event(d, 0), text: true),
   CreateFrame('E3', OutingKind.event, draft: (d) => _event(d, 1), text: true),
   CreateFrame('E4', OutingKind.event, draft: (d) => _event(d, 2).copyWith(eventDate: DateTime(2026, 12, 7), eventMinutes: 18 * 60)),
-  CreateFrame('E5', OutingKind.event, draft: (d) => _event(d, 3)),
-  CreateFrame('E6', OutingKind.event, draft: (d) => _event(d, 4)),
-  CreateFrame('E7', OutingKind.event, draft: (d) => _event(d, 5).copyWith(visibility: OutingVisibility.public)),
-  CreateFrame('E8', OutingKind.event, draft: (d) => _event(d, 6), text: true),
+  CreateFrame('E6', OutingKind.event, draft: (d) => _event(d, 3)),
+  CreateFrame('E7', OutingKind.event, draft: (d) => _event(d, 4).copyWith(visibility: OutingVisibility.public)),
+  CreateFrame('E8', OutingKind.event, draft: (d) => _event(d, 5), text: true),
 ];
 
 CreateFrame frame(String id) => createFrames.firstWhere((f) => f.id == id);

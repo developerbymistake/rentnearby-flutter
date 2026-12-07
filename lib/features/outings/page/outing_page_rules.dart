@@ -1,4 +1,6 @@
 import '../../buddy/shared/buddy_format.dart';
+import '../../rides/page/ride_page_rules.dart';
+import '../../rides/ride_strings.dart';
 import '../models/outing_models.dart';
 import '../outing_strings.dart';
 import 'outing_page_strings.dart';
@@ -25,6 +27,7 @@ abstract final class ArrangeRules {
     // An older server or a saved copy has no flag: the owner keeps the card, a member never had it.
     final shown = a?.show;
     if (shown != null) return shown;
+    if (p.card.isRide) return p.isOwner && RidePageRules.stayShown(p.card, today: now);
     final when = p.card.when;
     if (!p.card.isEvent && when is OutingRough && when.windowUntil != null) {
       final today = now ?? DateTime.now();
@@ -37,17 +40,18 @@ abstract final class ArrangeRules {
   static List<ArrangeRow> rows(OutingPage p, {required bool staysOn, required bool taxiOn}) {
     final city = p.card.city.name;
     final event = p.card.isEvent;
+    final ride = p.card.isRide;
     final owner = p.isOwner;
-    final request = owner && (p.member?.arrange?.canRequestTaxi ?? true);
+    final request = !ride && owner && (p.member?.arrange?.canRequestTaxi ?? true);
     return [
       if (!event && (owner || staysOn))
         ArrangeRow(
           stay: true,
-          line: OutingStrings.staysIn(city),
+          line: ride ? RideStrings.staysIn(city) : OutingStrings.staysIn(city),
           pill: OutingStrings.find,
           target: owner ? ArrangeTarget.stayFlow : ArrangeTarget.findStay,
         ),
-      if (request || taxiOn)
+      if (!ride && (request || taxiOn))
         ArrangeRow(
           stay: false,
           line: !owner ? OutingPageStrings.callDriver : (event ? OutingStrings.rideToEvent : OutingStrings.taxiLine),

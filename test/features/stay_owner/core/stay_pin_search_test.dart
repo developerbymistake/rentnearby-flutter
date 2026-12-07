@@ -3,7 +3,10 @@ import 'dart:convert';
 
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/explore/search/place_index_store.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/owner_core/data/owner_cache.dart';
+import 'package:bakhli/features/trip/data/spot_gallery_loader.dart';
 import 'package:bakhli/features/owner_core/onboarding/owner_city_search.dart';
 import 'package:bakhli/features/owner_core/plan/plan_gate.dart';
 import 'package:bakhli/features/stay/guest/stay_map_load_logic.dart';
@@ -13,8 +16,8 @@ import 'package:bakhli/features/stay/setup/stay_basic_details_screen.dart';
 import 'package:bakhli/models/city_model.dart';
 import 'package:bakhli/models/location_context.dart';
 import 'package:bakhli/services/api_service.dart';
-import 'package:bakhli/services/photon_service.dart';
-import 'package:bakhli/widgets/location_search_sheet.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
+import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -93,30 +96,6 @@ class _FakeMap extends MapLibrePlatform {
       ];
 }
 
-class _Photon implements HttpClientAdapter {
-  final places = <String, LatLng>{};
-
-  @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
-    final q = (options.queryParameters['q'] as String).toLowerCase();
-    final features = [
-      for (final e in places.entries)
-        if (e.key.toLowerCase().startsWith(q))
-          {
-            'type': 'Feature',
-            'geometry': {'type': 'Point', 'coordinates': [e.value.longitude, e.value.latitude]},
-            'properties': {'name': e.key, 'osm_key': 'place', 'osm_value': 'locality', 'state': 'Uttarakhand'},
-          },
-    ];
-    return ResponseBody.fromString(jsonEncode({'type': 'FeatureCollection', 'features': features}), 200, headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    });
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
 class _Loc extends ObLocation {
   String address = 'Naina Devi Temple, Mall Road, Mallital, Nainital, Uttarakhand';
 
@@ -175,7 +154,13 @@ final _boundaryAnswer = InterceptorsWrapper(onRequest: (o, h) async {
   h.next(o);
 });
 
-late _Photon _photon;
+TripCityModel _city(int key, String name, LatLng at) =>
+    TripCityModel(cityKey: key, name: name, districtName: 'Nainital', stateName: 'Uttarakhand', latitude: at.latitude, longitude: at.longitude);
+
+void _seedCities() {
+  Get.delete<TripCityCatalog>(force: true);
+  Get.put<TripCityCatalog>(TripCityCatalog()..seedForTest([_city(1, 'Tallital Bus Stand', _inside), _city(2, 'Clock Tower', _outside)]), permanent: true);
+}
 
 _Loc _loc() {
   Get.delete<LocationController>(force: true);
@@ -194,6 +179,7 @@ TextEditingController _field(WidgetTester t, String key) =>
 
 Future<_Loc> _openPin(WidgetTester t, {bool gps = true}) async {
   obSetup(null);
+  _seedCities();
   final loc = _loc();
   if (!gps) loc.userLocation.value = null;
   await obOpen(t, size: const Size(360, 800), textScale: 1);
@@ -209,10 +195,10 @@ Future<void> _search(WidgetTester t, String name) async {
   await _mapReady(t);
   await t.tap(find.byType(StayCitySearchBar));
   await obSettle(t);
-  await t.enterText(find.descendant(of: find.byType(LocationSearchSheet), matching: find.byType(TextField)), name);
+  await t.enterText(find.descendant(of: find.byType(StayCitySearchSheet), matching: find.byType(TextField)), name);
   await t.pump(const Duration(milliseconds: 600));
   await obSettle(t);
-  await t.tap(find.descendant(of: find.byType(LocationSearchSheet), matching: find.text(name)).last);
+  await t.tap(find.descendant(of: find.byType(StayCitySearchSheet), matching: find.text(name)).last);
   await obSettle(t);
 }
 
@@ -233,14 +219,14 @@ void main() {
       _FakeMap.maps.add(m);
       return m;
     };
-    _photon = _Photon()..places.addAll({'Tallital Bus Stand': _inside, 'Clock Tower': _outside});
-    PhotonService.dio = Dio(BaseOptions(baseUrl: 'https://photon.test'))..httpClientAdapter = _photon;
     ApiService.dio.interceptors.insert(0, _boundaryAnswer);
+    PlaceIndexStore.instance = PlaceIndexStore(box: MemoryOutingBox(), fetch: (_) async => const PlaceIndexAnswer(status: 200));
   });
   tearDown(() {
     MapLibrePlatform.createInstance = realMap;
     ApiService.dio.interceptors.remove(_boundaryAnswer);
     PlanGate.debugPlan = null;
+    Get.delete<TripCityCatalog>(force: true);
     obTearDown();
     resetOwnerTestState();
   });
@@ -325,6 +311,7 @@ void main() {
 
   testWidgets('a place picked before the district was known is dropped when the district turns out not to hold it', (t) async {
     obSetup(null);
+    _seedCities();
     final loc = _loc();
     loc.userLocation.value = null;
     loc.selectedDistrict.value = null;
@@ -344,7 +331,7 @@ void main() {
     final fake = _FakeMap.maps.single;
     expect(fake.pins.single.latitude, closeTo(_me.latitude, 1e-6));
     expect((fake.camera.last[1] as List).first, closeTo(_me.latitude, 1e-6));
-    expect(find.text('Search location'), findsOneWidget);
+    expect(find.text('Search city or place'), findsOneWidget);
     expect(find.text('Clock Tower'), findsNothing);
     await obClose(t);
   });
@@ -358,7 +345,7 @@ void main() {
     await _mapReady(t);
     expect(find.text('You can only pin within Nainital district'), findsOneWidget);
     expect(_screen(t).selectedLocation, _me);
-    expect(find.text('Search location'), findsOneWidget);
+    expect(find.text('Search city or place'), findsOneWidget);
     await obClose(t);
   });
 
@@ -391,17 +378,30 @@ void main() {
     await obClose(t);
   });
 
-  testWidgets('a place outside the district is refused with a message and nothing moves', (t) async {
-    final loc = await _openPin(t);
-    final fake = _FakeMap.maps.single;
-    final before = loc.resolves;
-    fake.camera.clear();
-    await _search(t, 'Clock Tower');
-    expect(find.text('You can only pin within Nainital district'), findsOneWidget);
-    expect(_screen(t).selectedLocation, _me);
-    expect(fake.camera, isEmpty);
-    expect(loc.resolves, before);
-    expect(find.text('Search location'), findsOneWidget);
+  testWidgets('the city search lists only the cities of the district', (t) async {
+    await _openPin(t);
+    await _mapReady(t);
+    await t.tap(find.byType(StayCitySearchBar));
+    await obSettle(t);
+    final sheet = find.byType(StayCitySearchSheet);
+    expect(find.descendant(of: sheet, matching: find.text('Tallital Bus Stand')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Clock Tower')), findsNothing);
+    await t.enterText(find.descendant(of: sheet, matching: find.byType(TextField)), 'Clock');
+    await obSettle(t);
+    expect(find.descendant(of: sheet, matching: find.text(StayCitySearchStrings.noCityMatch('Clock'))), findsOneWidget);
+    await obClose(t);
+  });
+
+  testWidgets('a place of a district city is found and takes the pin to the place itself', (t) async {
+    const spot = LatLng(29.3990, 79.4610);
+    PlaceIndexStore.instance = PlaceIndexStore(
+        box: MemoryOutingBox(),
+        fetch: (_) async => PlaceIndexAnswer(status: 200, bytes: utf8.encode('{"version":"t","spots":[["Snow View Point",1,"Viewpoint","s1"]]}')));
+    StayCitySearchSheet.spotDetail = (cityKey, spotId) async => SpotDetail.fromJson({'id': spotId, 'name': 'Snow View Point', 'latitude': spot.latitude, 'longitude': spot.longitude});
+    await _openPin(t);
+    await _search(t, 'Snow View Point');
+    expect((_screen(t).selectedLocation as LatLng).latitude, closeTo(spot.latitude, 1e-6));
+    expect(find.text('Snow View Point'), findsOneWidget);
     await obClose(t);
   });
 

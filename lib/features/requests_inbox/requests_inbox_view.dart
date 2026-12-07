@@ -35,7 +35,7 @@ class RequestsInboxView extends StatefulWidget {
   /// The grey line under the name: "Friend request" / "Wants to join Nainital trip" / "Invited you to Sunset walk".
   static String lineOf(RequestInboxRow r) {
     final t = r.tripTitle?.trim();
-    final title = t == null || t.isEmpty ? NoticeStrings.aPlan(r.tripKind?.wire == 'event') : t;
+    final title = t == null || t.isEmpty ? NoticeStrings.aKind(r.tripKind?.wire) : t;
     return switch (r.kind) {
       InboxKind.friend => NoticeStrings.friendRequestKind,
       InboxKind.join => NoticeStrings.wantsToJoin(title),

@@ -162,6 +162,20 @@ void main() {
       expect((await PhotonService.search('Mall Road', bias: dehradun)).first.name, 'Mall Road');
     });
 
+    test('coarseBias sends the bias rounded to 0.1 degree and still ranks by the exact point', () async {
+      adapter.answers['Clock Tower'] = [
+        feature('Clock Tower', 31.10, 77.17, value: 'attraction'),
+        feature('Clock Tower', 30.3166, 78.0323, value: 'attraction'),
+      ];
+      final r = await PhotonService.search('Clock Tower', bias: dehradun, box: null, coarseBias: true);
+      final q = adapter.requests.single.queryParameters;
+      expect(q['lat'], 30.3);
+      expect(q['lon'], 78.0);
+      expect(r.first.latLng.latitude, 30.3166, reason: 'distance ranking keeps the exact point');
+      await PhotonService.search('Clock Tower', bias: dehradun, box: null);
+      expect(adapter.requests.last.queryParameters['lat'], dehradun.latitude, reason: 'other callers send the exact bias');
+    });
+
     test('a good first answer makes no second call', () async {
       adapter.answers['Rajpur Road'] = [feature('Rajpur Road', 30.3245, 78.0421, value: 'primary')];
       await PhotonService.search('Rajpur Road', bias: dehradun);

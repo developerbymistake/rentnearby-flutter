@@ -222,5 +222,6 @@ extension on MeCounts {
         profileViews: n,
         joinedPlans: joinedPlans,
         joinedEvents: joinedEvents,
+        joinedRides: joinedRides,
       );
 }

@@ -18,6 +18,7 @@ const List<String> buildGoldenPrefixes = [
   'test/features/happening/goldens/',
   'test/features/people/goldens/',
   'test/features/paged_lists/goldens/',
+  'test/features/rides/surf/goldens/',
 ];
 
 // Frozen: golden tests from before this build, compared only in part or not at all. Never add to it; a new golden folder goes into buildGoldenPrefixes.

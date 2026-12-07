@@ -189,13 +189,15 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('visibility: Continue needs a choice; a tap picks one of three', (tester) async {
+  testWidgets('visibility: Public is preselected; a tap picks another of three', (tester) async {
     final f = CreateFrame('7x', OutingKind.plan, draft: (d) => frame('6').draft!(d).copyWith(step: 5));
     final r = f.rig();
     await pumpAtSize(tester, f.screen(r), const Size(360, 800));
-    expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isFalse);
+    expect(tester.widget<ChoiceRadioCard>(find.descendant(of: find.byKey(VisibilityStep.cardKey(OutingVisibility.public)), matching: find.byType(ChoiceRadioCard), matchRoot: true)).selected, isTrue);
+    expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isTrue);
     await tester.tap(find.byKey(VisibilityStep.cardKey(OutingVisibility.friends)));
     await tester.pump();
+    expect(tester.widget<ChoiceRadioCard>(find.descendant(of: find.byKey(VisibilityStep.cardKey(OutingVisibility.friends)), matching: find.byType(ChoiceRadioCard), matchRoot: true)).selected, isTrue);
     expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isTrue);
   });
 

@@ -10,6 +10,8 @@ import '../../events/event_date_time_step.dart';
 import '../../events/event_city_step.dart';
 import '../../events/event_location_gate.dart';
 import '../../events/event_location_step.dart';
+import '../../rides/create/ride_meet_step.dart';
+import '../../rides/ride_strings.dart';
 import '../../trip/widgets/hub/hub_art.dart';
 import '../controllers/outing_create_controller.dart';
 import '../data/outing_errors.dart';
@@ -31,7 +33,7 @@ import 'steps/when_step.dart';
 import 'steps/who_step.dart';
 import '../../../services/notification_service.dart';
 
-/// The create flow of plans and events (frames 1-9, E1-E9): the moved post wizard shell on the create kit.
+/// The create flow of plans, events and rides (frames 1-9, E1-E9, ride meet_b, 1-9): the moved post wizard shell on the create kit.
 class OutingCreateScreen extends StatefulWidget {
   const OutingCreateScreen({super.key, required this.kind, this.controller});
 
@@ -41,9 +43,11 @@ class OutingCreateScreen extends StatefulWidget {
   static OutingCreateScreen fromRoute() => OutingCreateScreen(kind: ItemKind.parse(OutingNav.args()[OutingRouteArgs.kind]));
 
   static String artOf(OutingStepId id, OutingKind kind) => switch (id) {
+        OutingStepId.meet => ListingArt.roundPushpin,
         OutingStepId.city => ListingArt.compass,
         OutingStepId.place => ListingArt.roundPushpin,
-        OutingStepId.name => OutingLook.art(kind),
+        // Ride frame 2 draws the plan suitcase.
+        OutingStepId.name => kind == OutingKind.ride ? ListingArt.luggage : OutingLook.art(kind),
         OutingStepId.when => ListingArt.calendar,
         OutingStepId.dateTime => ListingArt.alarmClock,
         OutingStepId.size => HubArt.buddies,
@@ -126,7 +130,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     final invite = await OutingCreatedDialog.show(context, kind);
     if (!mounted) return;
     unawaited(OutingNav.replaceWithPage<void>(tripId));
-    if (invite == true) unawaited(OutingNav.openInviteFriends<void>(tripId));
+    if (invite == true) unawaited(OutingNav.openInviteFriends<void>(tripId, kind: kind));
     NotificationService.askAtGoodMoment();
   }
 
@@ -173,7 +177,10 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
   Widget _question(OutingStepId id) {
     final art = OutingCreateScreen.artOf(id, kind);
     QuestionBlock q(String title, String sub) => QuestionBlock(title: title, sub: sub, art: art, tone: tone);
+    final ride = kind == OutingKind.ride;
     return switch (id) {
+      OutingStepId.meet => q(RideStrings.meetTitle, RideStrings.meetSub),
+      OutingStepId.city when ride => q(RideStrings.destinationTitle, RideStrings.destinationSub),
       OutingStepId.city => q(OutingStrings.whereTitle, OutingStrings.whereSub),
       OutingStepId.place => q(OutingStrings.eventWhereTitle, OutingStrings.eventWhereSub(c.area.district ?? '')),
       OutingStepId.name when kind == OutingKind.event => Obx(() {
@@ -193,6 +200,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
         }),
       OutingStepId.name => q(OutingStrings.nameTitle(kind), OutingStrings.nameSub(kind)),
       OutingStepId.when => Obx(() => q(OutingStrings.whenTitle(c.city?.name ?? ''), OutingStrings.whenSub)),
+      OutingStepId.dateTime when ride => q(RideStrings.whenTitle, RideStrings.whenSub),
       OutingStepId.dateTime => q(OutingStrings.eventWhenTitle, OutingStrings.eventWhenSub),
       OutingStepId.size => q(OutingStrings.seatsTitle, OutingStrings.seatsSub(kind)),
       OutingStepId.who => q(OutingStrings.whoTitle, OutingStrings.whoSub(kind)),
@@ -202,10 +210,12 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
   }
 
   Widget _body(OutingStepId id) => switch (id) {
+        OutingStepId.meet => const SizedBox.shrink(),
         OutingStepId.city => CityStep(c: c),
         OutingStepId.place => EventCityStep(c: c),
         OutingStepId.name => NameStep(c: c),
         OutingStepId.when => WhenStep(c: c),
+        OutingStepId.dateTime when kind == OutingKind.ride => EventDateTimeStep(c: c, tone: tone, countLabel: RideStrings.riders),
         OutingStepId.dateTime => EventDateTimeStep(c: c),
         OutingStepId.size => SizeStep(c: c),
         OutingStepId.who => WhoStep(c: c),
@@ -215,7 +225,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
 
   Widget _footer(OutingStepId id) {
     switch (id) {
-      case OutingStepId.place:
+      case OutingStepId.place || OutingStepId.meet:
         return const SizedBox.shrink();
       case OutingStepId.name:
         return ValueListenableBuilder<TextEditingValue>(
@@ -246,18 +256,20 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) c.back();
       },
-      child: CreateFlowScaffold(
-        key: ValueKey('create_${kind.wire}'),
-        tone: tone,
-        title: OutingStrings.createHeader(kind),
-        largeHeader: true,
-        stepIndex: c.step.value,
-        stepCount: c.steps.length,
-        onBack: _back,
-        question: KeyedSubtree(key: ValueKey('q_${id.name}'), child: _question(id)),
-        body: KeyedSubtree(key: ValueKey('step_${id.name}'), child: _body(id)),
-        footer: _footer(id),
-      ),
+      child: id == OutingStepId.meet
+          ? RideMeetStep(key: const ValueKey('step_meet'), c: c, onBack: _back)
+          : CreateFlowScaffold(
+              key: ValueKey('create_${kind.wire}'),
+              tone: tone,
+              title: OutingStrings.createHeader(kind),
+              largeHeader: true,
+              stepIndex: c.step.value,
+              stepCount: c.steps.length,
+              onBack: _back,
+              question: KeyedSubtree(key: ValueKey('q_${id.name}'), child: _question(id)),
+              body: KeyedSubtree(key: ValueKey('step_${id.name}'), child: _body(id)),
+              footer: _footer(id),
+            ),
     );
   }
 }

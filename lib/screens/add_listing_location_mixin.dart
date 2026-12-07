@@ -148,6 +148,13 @@ mixin AddListingLocationMixin<T extends StatefulWidget> on State<T> {
     return geojson == null || isPointInGeoJsonFeatureCollection(p.latitude, p.longitude, geojson);
   }
 
+  // The city search lists only the district; until its boundary loads, only the state.
+  bool canListPlace(LatLng p, String stateName) {
+    if (_districtBoundaryGeoJson != null) return canPinAt(p);
+    final state = _locationCtrl.effectiveDistrict?.stateName;
+    return state == null || state.toLowerCase() == stateName.toLowerCase();
+  }
+
   bool pinPlace(LatLng target) {
     if (!canPinAt(target)) {
       _warnOutsideDistrict();

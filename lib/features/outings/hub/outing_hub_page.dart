@@ -17,8 +17,9 @@ import '../outing_look.dart';
 import '../outing_nav.dart';
 import '../outing_strings.dart';
 import '../page/page_seams.dart';
+import '../../rides/ride_strings.dart';
 
-/// Plans hub and Events hub: plain header, start card, strip, locked banner, manage block of one kind.
+/// Plans, Events and Rides hub: plain header, start card, strip, locked banner, manage block of one kind.
 class OutingHubPage extends StatefulWidget {
   const OutingHubPage({super.key, required this.kind, this.controller});
 
@@ -53,6 +54,10 @@ class _OutingHubPageState extends State<OutingHubPage> {
 
   OutingKind get _kind => widget.kind;
   bool get _event => _kind == OutingKind.event;
+  bool get _ride => _kind == OutingKind.ride;
+
+  // The ride page is drawn blue like the plans page (mock P0).
+  ListingTone get _tone => _ride ? OutingLook.plan : OutingLook.tone(_kind);
 
   @override
   void initState() {
@@ -123,7 +128,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
                   slivers: [
                     SliverToBoxAdapter(
                       child: PlainHeader(
-                        title: OutingStrings.tripsHeader,
+                        title: _ride ? RideStrings.hubTitle : OutingStrings.tripsHeader,
                         subtitle: OutingStrings.tripsHeaderKicker,
                         trailing: const ExcludeSemantics(child: Art3D(asset: ListingArt.luggage, size: 52)),
                         onBack: () => Navigator.of(context).maybePop(),
@@ -166,6 +171,16 @@ class _OutingHubPageState extends State<OutingHubPage> {
 
   Widget _startCard() => Obx(() {
         final short = _tabs.any((t) => _items(t).isNotEmpty);
+        if (_ride) {
+          return _StartCard(
+            key: OutingHubPage.startCardKey,
+            tone: _tone,
+            title: RideStrings.bannerTitle,
+            line: RideStrings.bannerLine,
+            art: HubArt.motorcycle,
+            onTap: _create,
+          );
+        }
         return _event
             ? _StartCard(
                 key: OutingHubPage.startCardKey,
@@ -210,7 +225,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
                 key: OutingHubPage.tabsKey,
                 labels: [for (final t in _tabs) _label(t)],
                 selected: _tabs.indexOf(tab),
-                tone: OutingLook.tone(_kind),
+                tone: _tone,
                 margin: DS.gapInsets(l: 18, r: 18),
                 onTap: (i) => _select(_tabs[i]),
               ),
@@ -229,8 +244,8 @@ class _OutingHubPageState extends State<OutingHubPage> {
         );
       });
 
-  static String _label(MyOutingsTab t) => switch (t) {
-        MyOutingsTab.mine => OutingStrings.tabMyTrips,
+  String _label(MyOutingsTab t) => switch (t) {
+        MyOutingsTab.mine => _ride ? RideStrings.tabMine : OutingStrings.tabMyTrips,
         MyOutingsTab.joined => OutingStrings.tabJoined,
         MyOutingsTab.past => OutingStrings.tabPast,
       };
@@ -240,7 +255,7 @@ class _OutingHubPageState extends State<OutingHubPage> {
         child: Semantics(
           header: true,
           child: Text(
-            _event ? TripStringsHub.yourEvents : OutingStrings.yourTrips,
+            _ride ? RideStrings.yourRides : (_event ? TripStringsHub.yourEvents : OutingStrings.yourTrips),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0),
@@ -270,8 +285,8 @@ class _OutingHubPageState extends State<OutingHubPage> {
     return [
       _groupLabel(OutingStrings.datesSet, OutingHubPage.datesSetKey),
       if (set.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noDatedOnes)) else _cards(set, MyOutingsTab.mine),
-      // An event always has a time, so it has no open-dates group.
-      if (!_event || open.isNotEmpty) ...[
+      // An event or a ride always has a time, so it has no open-dates group.
+      if (!_kind.isTimed || open.isNotEmpty) ...[
         _groupLabel(OutingStrings.datesOpen, OutingHubPage.datesOpenKey),
         if (open.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noOpenOnes)) else _cards(open, MyOutingsTab.mine),
       ],

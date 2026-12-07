@@ -51,6 +51,8 @@ abstract final class SocialErrorTypes {
   static const String notTripOwner = 'NotTripOwner';
   static const String planLimitReached = 'PlanLimitReached';
   static const String eventLimitReached = 'EventLimitReached';
+  static const String rideLimitReached = 'RideLimitReached';
+  static const String taxiNotForRides = 'TaxiNotForRides';
   static const String itemLockedByPlan = 'ItemLockedByPlan';
   static const String outingReadOnly = 'OutingReadOnly';
   static const String outingHidden = 'OutingHidden';

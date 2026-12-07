@@ -34,7 +34,11 @@ abstract final class OutingNav {
   static Future<T?>? openMyOutings<T>({MyOutingsTab tab = MyOutingsTab.mine, OutingKind? kind}) =>
       Get.toNamed<T>(OutingRouteNames.myOutings, arguments: {OutingRouteArgs.tab: tab.wire, OutingRouteArgs.chip: ?kind?.wire});
 
-  static Future<T?>? openHub<T>(OutingKind kind) => Get.toNamed<T>(kind == OutingKind.event ? OutingRouteNames.eventsHub : OutingRouteNames.plansHub);
+  static Future<T?>? openHub<T>(OutingKind kind) => Get.toNamed<T>(switch (kind) {
+        OutingKind.plan => OutingRouteNames.plansHub,
+        OutingKind.event => OutingRouteNames.eventsHub,
+        OutingKind.ride => OutingRouteNames.ridesHub,
+      });
 
   static Future<T?>? openPlaces<T>(String tripId, {int? day}) =>
       Get.toNamed<T>(OutingRouteNames.places, arguments: {OutingRouteArgs.tripId: tripId, 'day': ?day});
@@ -48,9 +52,11 @@ abstract final class OutingNav {
   static Future<T?>? openTravelDetails<T>(String tripId, TravelPurpose purpose) =>
       Get.toNamed<T>(OutingRouteNames.travelDetails, arguments: {OutingRouteArgs.tripId: tripId, OutingRouteArgs.purpose: purpose.name});
 
-  static Future<T?>? openInviteFriends<T>(String tripId) => Get.toNamed<T>(OutingRouteNames.inviteFriends, arguments: {OutingRouteArgs.tripId: tripId});
+  static Future<T?>? openInviteFriends<T>(String tripId, {OutingKind kind = OutingKind.plan}) =>
+      Get.toNamed<T>(OutingRouteNames.inviteFriends, arguments: {OutingRouteArgs.tripId: tripId, OutingRouteArgs.kind: kind.wire});
 
-  static Future<T?>? openInviteLink<T>(String tripId) => Get.toNamed<T>(OutingRouteNames.inviteLink, arguments: {OutingRouteArgs.tripId: tripId});
+  static Future<T?>? openInviteLink<T>(String tripId, {OutingKind kind = OutingKind.plan}) =>
+      Get.toNamed<T>(OutingRouteNames.inviteLink, arguments: {OutingRouteArgs.tripId: tripId, OutingRouteArgs.kind: kind.wire});
 
   /// The invite code travels only in memory (from the link fragment); it is never logged or put in a toast.
   static Future<T?>? openInvitePreview<T>(String code) => Get.toNamed<T>(OutingRouteNames.invitePreview, arguments: {OutingRouteArgs.code: code});

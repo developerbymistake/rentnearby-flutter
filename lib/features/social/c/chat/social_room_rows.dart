@@ -195,10 +195,15 @@ class SocialTripRoomRow extends StatelessWidget {
   final int index;
   final bool showTag;
 
-  /// The Trips-tab tile of the group: Plans art for a plan chat, Events art for an event chat.
+  /// The Trips-tab tile of the group: Plans art for a plan chat, Events art for an event chat, the bike for a ride.
   static (String, ListingTone) lookOf(RoomTrip? trip) {
     final kind = trip?.outingKind ?? OutingKind.plan;
-    return (kind == OutingKind.event ? ListingArt.ferrisWheel : HubArt.travelingCouple, OutingLook.tone(kind));
+    final art = switch (kind) {
+      OutingKind.plan => HubArt.travelingCouple,
+      OutingKind.event => ListingArt.ferrisWheel,
+      OutingKind.ride => HubArt.motorcycle,
+    };
+    return (art, OutingLook.tone(kind));
   }
 
   @override

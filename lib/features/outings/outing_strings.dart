@@ -2,8 +2,16 @@ import 'models/outing_models.dart';
 
 // Copy of record: Buddy_resume/trip_simple/COPY_FOR_OWNER.md sections 1-7, 10, 12 (other lanes add lines by request to APP-0).
 abstract final class OutingStrings {
-  static String word(OutingKind k) => k == OutingKind.event ? 'event' : 'plan';
-  static String wordCap(OutingKind k) => k == OutingKind.event ? 'Event' : 'Plan';
+  static String word(OutingKind k) => switch (k) {
+        OutingKind.plan => 'plan',
+        OutingKind.event => 'event',
+        OutingKind.ride => 'Bike Ride',
+      };
+  static String wordCap(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Plan',
+        OutingKind.event => 'Event',
+        OutingKind.ride => 'Bike Ride',
+      };
   static String seatsWord(OutingKind k) => k == OutingKind.event ? 'spots' : 'seats';
 
   // 1. Trips tab (frames 0, 0b) and tour.
@@ -28,9 +36,13 @@ abstract final class OutingStrings {
   static const String tourEventBody = 'Host a meetup in your city. Friends and people nearby can join.';
 
   // 2. Create flow.
-  static String createHeader(OutingKind k) => k == OutingKind.event ? 'Create event' : 'Create plan';
+  static String createHeader(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Create plan',
+        OutingKind.event => 'Create event',
+        OutingKind.ride => 'Create Bike Ride',
+      };
   static const String next = 'Continue';
-  static String createCta(OutingKind k) => k == OutingKind.event ? 'Create event' : 'Create plan';
+  static String createCta(OutingKind k) => createHeader(k);
   static const String whereTitle = 'Where to next?';
   static const String whereSub = 'Pick a city or a place.';
   static const String searchCity = 'Search a city';
@@ -46,9 +58,12 @@ abstract final class OutingStrings {
   static String districtLine(String district) => '$district district';
   static const String eventNameSubLead = 'Choose a name people will recognise in ';
   static const String cities = 'Cities';
-  static String nameTitle(OutingKind k) => k == OutingKind.event ? 'Name your event' : 'Name your plan';
-  static String nameSub(OutingKind k) =>
-      k == OutingKind.event ? 'Choose a name people will recognise' : 'Choose a name your friends will recognise';
+  static String nameTitle(OutingKind k) => 'Name your ${word(k)}';
+  static String nameSub(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Choose a name your friends will recognise',
+        OutingKind.event => 'Choose a name people will recognise',
+        OutingKind.ride => 'Choose a name your riders will recognise',
+      };
   static const String namingTips = 'Naming tips';
   static String tipShort(OutingKind k) => k == OutingKind.event ? 'Say what it is in a few words' : 'Short and easy to remember';
   static const String tipPlace = 'Mention the place or the mood';
@@ -74,8 +89,8 @@ abstract final class OutingStrings {
   static const String children = 'Children';
   static const String upTo12 = 'Up to 12 people in all.';
   static String maxNightsLine(String date) => 'A plan can be up to 5 nights. Pick an end date up to $date.';
-  static const String eventWhenTitle = 'When is it?';
-  static const String eventWhenSub = 'Pick the date and time';
+  static const String eventWhenTitle = 'When and how many?';
+  static const String eventWhenSub = 'Date, start time and people';
   static const String date = 'Date';
   static const String time = 'Time';
   static const String seatsTitle = 'How many can join?';
@@ -93,6 +108,9 @@ abstract final class OutingStrings {
   static const String menSub = 'Only male travellers';
   static const String women = 'Women';
   static const String womenSub = 'Only female travellers';
+  static String anyoneSubOf(OutingKind k) => k == OutingKind.ride ? 'All riders are welcome' : anyoneSub;
+  static String menSubOf(OutingKind k) => k == OutingKind.ride ? 'Only male riders' : menSub;
+  static String womenSubOf(OutingKind k) => k == OutingKind.ride ? 'Only female riders' : womenSub;
   static String whoInfo(OutingKind k) => 'This helps everyone feel comfortable. You cannot change this after you create the ${word(k)}.';
   static String menCannotWomen(OutingKind k) => 'Men cannot create a women-only ${word(k)}.';
   static String womenCannotMen(OutingKind k) => 'Women cannot create a men-only ${word(k)}.';
@@ -114,7 +132,11 @@ abstract final class OutingStrings {
   static const String privateSub = 'Only people you invite can join';
   static const String visibilityInfo =
       'Public: you accept or decline each request. Friends: only your friends see it and can join. Private: you invite people with a link.';
-  static String aboutTitle(OutingKind k) => k == OutingKind.event ? 'Tell people about it' : 'Tell travellers about it';
+  static String aboutTitle(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Tell travellers about it',
+        OutingKind.event => 'Tell people about it',
+        OutingKind.ride => 'Tell riders about it',
+      };
   static const String aboutSub = 'We started it from your answers. Make it yours.';
   static const String whatToWrite = 'What should I write?';
   static String tapToAdd(OutingKind k) => 'Tap a line to add it to your ${word(k)}.';
@@ -123,11 +145,19 @@ abstract final class OutingStrings {
     'What you like doing on a trip',
     'How you plan to share costs',
   ];
-  static String created(OutingKind k) => k == OutingKind.event ? 'Event created!' : 'Plan created!';
-  static String createdLine(OutingKind k) =>
-      k == OutingKind.event ? 'Now invite your friends and get everyone together.' : 'Now invite your friends and plan together.';
+  static const List<String> rideWriteChips = [
+    'Where you meet and your pace',
+    'What to bring',
+  ];
+  static List<String> writeChipsOf(OutingKind k) => k == OutingKind.ride ? rideWriteChips : writeChips;
+  static String created(OutingKind k) => '${wordCap(k)} created!';
+  static String createdLine(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Now invite your friends and plan together.',
+        OutingKind.event => 'Now invite your friends and get everyone together.',
+        OutingKind.ride => 'Now invite your friends and ride together.',
+      };
   static const String inviteFriends = 'Invite friends';
-  static String openMy(OutingKind k) => k == OutingKind.event ? 'Open my event' : 'Open my plan';
+  static String openMy(OutingKind k) => 'Open my ${word(k)}';
   static String whoLine(JoinGender g) => switch (g) {
         JoinGender.anyone => 'Open to anyone',
         JoinGender.women => 'Women only',
@@ -172,7 +202,11 @@ abstract final class OutingStrings {
   static const String places = 'Places';
   static const String add = '+ Add';
   static const String addDay = '+ Add a day (optional)';
-  static String addToYour(OutingKind k) => k == OutingKind.event ? 'Add to your event' : 'Add to your trip, optional';
+  static String addToYour(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Add to your trip, optional',
+        OutingKind.event => 'Add to your event',
+        OutingKind.ride => 'Add to your ride, optional',
+      };
   static String staysIn(String city) => 'Stays in $city';
   static const String find = 'Find';
   static const String taxiLine = 'Pickup, sightseeing, drop';
@@ -338,11 +372,13 @@ abstract final class OutingStrings {
   // 6. My Trips, feed, Travel mode.
   static const String tabMyTrips = 'My Trips';
   static const String myEvents = 'My Events';
+  static const String myRides = 'My Rides';
   static const String tabJoined = 'Joined';
   static const String tabPast = 'Past';
   static const String chipAll = 'All';
   static const String chipPlans = 'Plans';
   static const String chipEvents = 'Events';
+  static const String chipRides = 'Bike Rides';
   static const String datesSet = 'Dates set';
   static const String datesOpen = 'Dates open';
   static String visibilityTag(OutingVisibility v) => switch (v) {
@@ -356,9 +392,13 @@ abstract final class OutingStrings {
   static String lockedCard(String when) => 'Locked · $when';
   static const String deleteToUnlock = 'Delete a plan to unlock this one';
   static const String feedTitle = 'Join a Trip';
-  static const String feedSubtitle = 'Trips & events';
+  static const String feedSubtitle = 'Trips, events & bike rides';
   static const String segTripPlans = 'Trip Plans';
-  static String joinKind(OutingKind k) => k == OutingKind.event ? 'Event' : 'Trip';
+  static String joinKind(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Trip',
+        OutingKind.event => 'Event',
+        OutingKind.ride => 'Bike Ride',
+      };
   static String districtName(String district) => '$district district';
   static const String eventsIn = 'Events in ';
   static const String changeCity = 'Change';
@@ -405,7 +445,7 @@ abstract final class OutingStrings {
   static const String noPickupLine = 'Type where the driver should meet you.';
 
   // 11. Empty sections: the heading stays, one line under it.
-  static String _things(OutingKind? k) => k == null ? 'plans or events' : '${word(k)}s';
+  static String _things(OutingKind? k) => k == null ? 'plans, events or bike rides' : '${word(k)}s';
   static String joinedEmpty(OutingKind? k) => 'You have not joined any ${_things(k)} yet.';
   static String pastEmpty(OutingKind? k) => 'No past ${_things(k)} yet.';
   static String feedEmpty(OutingKind? k) => 'No ${_things(k)} here yet.';

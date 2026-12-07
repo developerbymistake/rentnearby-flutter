@@ -25,6 +25,7 @@ import '../../../buddy/widgets/username_qr_sheet.dart';
 import '../../../friends/controllers/friend_quota_controller.dart';
 import '../../../friends/models/friend_models.dart';
 import '../../../outings/models/outing_models.dart' show OutingKind;
+import '../../../outings/outing_look.dart';
 import '../../../outings/outing_nav.dart';
 import '../../../plan_limits/item_limit_models.dart';
 import '../../../plan_limits/locked_items_banner.dart';
@@ -56,6 +57,7 @@ class SeekerProfileScreen extends StatelessWidget {
   static const Key moreKey = ValueKey('seeker_profile_more');
   static const Key myTripsKey = ValueKey('seeker_profile_my_trips');
   static const Key myEventsKey = ValueKey('seeker_profile_my_events');
+  static const Key myRidesKey = ValueKey('seeker_profile_my_rides');
   static const Key levelsKey = ValueKey('seeker_profile_travel_levels');
   static const Key plusKey = ProfilePlusBanner.bannerKey;
 
@@ -64,6 +66,9 @@ class SeekerProfileScreen extends StatelessWidget {
 
   /// Events stat and My Events tile: events I created plus the ones I joined.
   static int eventsCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.events.used) + counts.joinedEvents;
+
+  /// Rides stat and My Rides tile: rides I created plus the ones I joined.
+  static int ridesCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.rides.used) + counts.joinedRides;
 
   /// Age from birth month and year (the profile has no day).
   static int? ageOf(int birthMonth, int birthYear, [DateTime? now]) {
@@ -254,6 +259,17 @@ class _ProfileContent extends StatelessWidget {
               onTap: () => OutingNav.openMyOutings(kind: OutingKind.event),
             ),
           ),
+          Gap.h(11),
+          Expanded(
+            child: ProfileDoorTile(
+              key: SeekerProfileScreen.myRidesKey,
+              art: OutingLook.art(OutingKind.ride),
+              title: ProfileStrings.myRides,
+              line: known ? ProfileStrings.rides(SeekerProfileScreen.ridesCount(limits, counts)) : null,
+              gradient: ProfileLook.ridesTile,
+              onTap: () => OutingNav.openMyOutings(kind: OutingKind.ride),
+            ),
+          ),
         ],
       ),
     );
@@ -307,9 +323,11 @@ class _ProfileContent extends StatelessWidget {
             ProfileTiles(
               trips: SeekerProfileScreen.tripsCount(me.itemLimits, me.counts),
               events: SeekerProfileScreen.eventsCount(me.itemLimits, me.counts),
+              rides: SeekerProfileScreen.ridesCount(me.itemLimits, me.counts),
               friends: me.counts.friends,
               onTrips: () => OutingNav.openMyOutings(kind: OutingKind.plan),
               onEvents: () => OutingNav.openMyOutings(kind: OutingKind.event),
+              onRides: () => OutingNav.openMyOutings(kind: OutingKind.ride),
               onFriends: () => OutingNav.openFriends(),
             ),
             Obx(() {

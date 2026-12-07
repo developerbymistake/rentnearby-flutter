@@ -136,6 +136,7 @@ class NextUpItem {
   final NextUpMoney? money;
 
   bool get isEvent => kind == OutingKind.event;
+  bool get isRide => kind == OutingKind.ride;
 
   static NextUpItem? tryParse(Map<String, dynamic> j) {
     final id = BuddyJson.str(j['tripId']);
@@ -145,7 +146,7 @@ class NextUpItem {
     if (phase == NextUpPhase.ended && !(money?.state.open ?? false)) return null;
     return NextUpItem(
       tripId: id,
-      kind: j['kind'] == OutingKind.event.wire ? OutingKind.event : OutingKind.plan,
+      kind: OutingKind.parse(j['kind']),
       isOwner: j['role'] == 'owner',
       phase: phase,
       title: BuddyJson.str(j['title']),

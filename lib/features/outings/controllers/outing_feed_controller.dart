@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 import '../../social/shared/data/social_me_api.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../../buddy/shared/buddy_result.dart';
-import '../../explore/models/explore_models.dart' show DistrictRef;
+import '../../explore/models/explore_models.dart' show DistrictRef, FeedSort;
 import '../../plan_limits/item_limit_models.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_paths.dart';
@@ -13,15 +13,18 @@ import '../data/outing_repository.dart';
 import '../models/outing_models.dart';
 import '../models/outing_places.dart';
 
-enum FeedChip { all, plans, events }
+enum FeedChip { all, plans, events, rides }
 
 enum FeedLoad { idle, loading, ready, failed, offline, locationRequired }
 
-/// One stream of the feed (plans of every city, or events of one city), keyset paged.
+/// One stream of the feed (plans or rides of every city, events of one city, or all three mixed), keyset paged.
 class FeedStream {
   FeedStream(this.kind);
 
-  final OutingKind kind;
+  /// Null = All: plans, rides and the events of the event city in one server stream, newest first.
+  final OutingKind? kind;
+
+  bool get followsCity => kind == null || kind == OutingKind.event;
   final items = <Outing>[].obs;
   final state = FeedLoad.idle.obs;
   final moreFailed = false.obs;
@@ -49,6 +52,8 @@ class OutingFeedController extends GetxController {
   late final chip = initial.obs;
   final plans = FeedStream(OutingKind.plan);
   final events = FeedStream(OutingKind.event);
+  final rides = FeedStream(OutingKind.ride);
+  final mixed = FeedStream(null);
 
   /// Travel mode city picked by a Plus user (only for this screen; the stored event city is the GPS city).
   final travelCity = Rxn<EventCityRef>();
@@ -65,9 +70,12 @@ class OutingFeedController extends GetxController {
 
   DistrictRef? get homeDistrict => _me?.eventDistrict;
 
+  FeedStream get _cityStream => chip.value == FeedChip.all ? mixed : events;
+
   String? get eventsDistrict {
-    final answered = events.district.value;
-    final ready = events.state.value == FeedLoad.ready;
+    final s = _cityStream;
+    final answered = s.district.value;
+    final ready = s.state.value == FeedLoad.ready;
     final travelling = travelCity.value != null;
     final own = homeDistrict;
     return answered?.name ?? (ready || travelling ? null : own?.name);
@@ -75,15 +83,24 @@ class OutingFeedController extends GetxController {
 
   bool get travelModeOn => _me?.itemLimits.travelMode ?? false;
 
-  bool get showsEvents => chip.value != FeedChip.plans;
+  bool get showsEvents => chip.value == FeedChip.all || chip.value == FeedChip.events;
 
-  bool get showsPlans => chip.value != FeedChip.events;
+  bool get showsPlans => chip.value == FeedChip.all || chip.value == FeedChip.plans;
 
-  /// All: events of the city first (few, time bound, soonest first), then plans (newest first).
-  List<Outing> get items => [if (showsEvents) ...events.items, if (showsPlans) ...plans.items];
+  bool get showsRides => chip.value == FeedChip.all || chip.value == FeedChip.rides;
+
+  /// The shown stream: All is one server-mixed stream.
+  List<FeedStream> get _active => switch (chip.value) {
+        FeedChip.all => [mixed],
+        FeedChip.events => [events],
+        FeedChip.rides => [rides],
+        FeedChip.plans => [plans],
+      };
+
+  List<Outing> get items => [for (final s in _active) ...s.items];
 
   FeedLoad get state {
-    final active = [if (showsEvents) events, if (showsPlans) plans];
+    final active = _active;
     if (active.any((s) => s.state.value == FeedLoad.loading) && items.isEmpty) return FeedLoad.loading;
     if (items.isNotEmpty) return FeedLoad.ready;
     if (chip.value == FeedChip.events && events.state.value == FeedLoad.locationRequired) return FeedLoad.locationRequired;
@@ -94,9 +111,9 @@ class OutingFeedController extends GetxController {
     return active.every((s) => s.state.value == FeedLoad.ready) ? FeedLoad.ready : FeedLoad.loading;
   }
 
-  bool get hasMore => (showsEvents && !events.done) || (showsPlans && !plans.done);
+  bool get hasMore => _active.any((s) => !s.done);
 
-  bool get moreFailed => (showsEvents && events.moreFailed.value) || (showsPlans && plans.moreFailed.value);
+  bool get moreFailed => _active.any((s) => s.moreFailed.value);
 
   /// Called once by the screen when it opens with a fresh GPS point: the server resolves and stores the event city.
   Future<void> rememberCity(GeoPoint? point) async {
@@ -113,34 +130,48 @@ class OutingFeedController extends GetxController {
       if (redistricted) {
         _repo.abandonRead(OutingPaths.feed);
         events.district.value = null;
+        mixed.district.value = null;
       }
-      await _reload(events, force: redistricted);
+      await _reloadCity(force: redistricted);
     }
   }
 
-  Future<void> open() => Future.wait([if (showsEvents) _reload(events), if (showsPlans) _reload(plans)]);
+  /// The event city changed: the shown city stream reloads, the other one reloads when its chip opens.
+  Future<void> _reloadCity({bool force = false}) {
+    final shown = _cityStream;
+    for (final s in [events, mixed]) {
+      if (s == shown || s.state.value == FeedLoad.idle) continue;
+      s.seq++;
+      s.items.clear();
+      s.district.value = null;
+      s.state.value = FeedLoad.idle;
+    }
+    return _reload(shown, force: force);
+  }
+
+  Future<void> open() => Future.wait([for (final s in _active) _reload(s)]);
 
   Future<void> setChip(FeedChip c) async {
     if (chip.value == c) return;
     chip.value = c;
     await Future.wait([
-      if (showsEvents && events.state.value == FeedLoad.idle) _reload(events),
-      if (showsPlans && plans.state.value == FeedLoad.idle) _reload(plans),
+      for (final s in _active)
+        if (s.state.value == FeedLoad.idle) _reload(s),
     ]);
   }
 
   Future<void> pickTravelCity(EventCityRef city) async {
     travelCity.value = city.key == homeCity?.key ? null : city;
-    if (chip.value == FeedChip.plans) chip.value = FeedChip.events;
-    await _reload(events);
+    if (chip.value == FeedChip.plans || chip.value == FeedChip.rides) chip.value = FeedChip.events;
+    await _reloadCity();
   }
 
-  Future<void> refresh() => Future.wait([if (showsEvents) _reload(events, force: true), if (showsPlans) _reload(plans, force: true)]);
+  Future<void> refresh() => Future.wait([for (final s in _active) _reload(s, force: true)]);
 
   Future<void> _reload(FeedStream s, {bool force = false}) async {
     final seq = ++s.seq;
     s.moreFailed.value = false;
-    final city = s.kind == OutingKind.event ? eventsCity?.key : null;
+    final city = s.followsCity ? eventsCity?.key : null;
     if (s.kind == OutingKind.event && city == null) {
       s.items.clear();
       s.district.value = null;
@@ -154,7 +185,7 @@ class OutingFeedController extends GetxController {
     }
     s.cityKey = city;
     s.state.value = FeedLoad.loading;
-    final r = await _repo.feed(kind: s.kind, cityKey: city, limit: pageSize, force: force);
+    final r = await _page(s, force: force);
     if (seq != s.seq) return;
     _take(s, r, replace: true);
     if (s.items.isEmpty && !s.done) await _more(s);
@@ -197,9 +228,9 @@ class OutingFeedController extends GetxController {
     }
   }
 
-  /// Next page of the stream that is shown last and not finished (events before plans on All).
+  /// Next page of the shown stream.
   Future<void> loadMore() async {
-    final s = showsEvents && !events.done ? events : (showsPlans && !plans.done ? plans : null);
+    final s = _active.where((s) => !s.done).firstOrNull;
     if (s == null || s.nextCursor == null || s.moreFailed.value || s.state.value == FeedLoad.loading) return;
     final before = s.items.length;
     final seq = s.seq;
@@ -217,7 +248,7 @@ class OutingFeedController extends GetxController {
     try {
       var sent = s.nextCursor;
       while (sent != null) {
-        final r = await _repo.feed(kind: s.kind, cityKey: s.cityKey, cursor: sent, limit: pageSize);
+        final r = await _page(s, cursor: sent);
         if (seq != s.seq) return;
         _take(s, r, replace: false);
         if (r is! OutingOk<OutingPageOf<Outing>> || s.items.length > before) return;
@@ -232,8 +263,14 @@ class OutingFeedController extends GetxController {
     }
   }
 
+  Future<OutingResult<OutingPageOf<Outing>>> _page(FeedStream s, {String? cursor, bool force = false}) => s.kind == null
+      ? _repo.feed(all: true, sort: FeedSort.newest, cityKey: s.cityKey, cursor: cursor, limit: pageSize, force: force)
+      : _repo.feed(kind: s.kind, cityKey: s.cityKey, cursor: cursor, limit: pageSize, force: force);
+
   Future<void> retryMore() {
+    mixed.moreFailed.value = false;
     events.moreFailed.value = false;
+    rides.moreFailed.value = false;
     plans.moreFailed.value = false;
     return loadMore();
   }

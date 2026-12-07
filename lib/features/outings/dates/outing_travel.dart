@@ -1,3 +1,4 @@
+import '../../rides/page/ride_page_rules.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_repository.dart';
 import '../models/outing_models.dart';
@@ -16,6 +17,7 @@ class OutingTravel {
   String get tripId => page.tripId;
   OutingKind get kind => card.kind;
   bool get isEvent => card.isEvent;
+  bool get isRide => card.isRide;
   OutingCity get city => card.city;
   GeoPoint? get point => page.point;
   int get version => page.version;
@@ -23,10 +25,11 @@ class OutingTravel {
 
   OutingExact? get exact => card.when is OutingExact ? card.when as OutingExact : null;
   OutingRough? get rough => card.when is OutingRough ? card.when as OutingRough : null;
-  DateTime? get start => exact?.start;
-  DateTime? get end => exact?.end;
-  bool get hasDates => exact != null;
-  int get nights => exact?.nights ?? 0;
+  // A ride's stay is one fixed night from the ride day.
+  DateTime? get start => exact?.start ?? RidePageRules.day(card);
+  DateTime? get end => exact?.end ?? RidePageRules.checkOut(card);
+  bool get hasDates => exact != null || RidePageRules.day(card) != null;
+  int get nights => exact?.nights ?? (RidePageRules.day(card) == null ? 0 : RidePageRules.stayNights);
 
   DateTime? get eventAt => card.when is OutingAt ? (card.when as OutingAt).eventAt : null;
   String? get eventPlace => page.place?.name ?? card.placeName;

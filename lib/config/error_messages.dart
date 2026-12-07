@@ -195,7 +195,7 @@ abstract final class ErrorMessages {
   static String publicNoInviteLink(OutingKind k) => 'Public ${OutingStrings.word(k)}s have no invite link. People send a request to join.';
 
   static String alreadyCreated(OutingKind k) =>
-      'This ${OutingStrings.word(k)} was already created. Check ${k == OutingKind.event ? OutingStrings.myEvents : OutingStrings.tabMyTrips}.';
+      'This ${OutingStrings.word(k)} was already created. Check ${switch (k) { OutingKind.plan => OutingStrings.tabMyTrips, OutingKind.event => OutingStrings.myEvents, OutingKind.ride => OutingStrings.myRides }}.';
 
   static String itemDeleted(OutingKind k) => 'This ${OutingStrings.word(k)} was deleted.';
 

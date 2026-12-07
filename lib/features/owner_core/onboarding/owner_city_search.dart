@@ -6,17 +6,24 @@ import '../../../widgets/location_switch_sheet.dart';
 import '../../nearby/widgets/place_search_bar.dart';
 import '../../trip/data/trip_city_catalog.dart';
 import '../../trip/models/trip_city_model.dart';
+import '../../explore/search/place_index_store.dart';
+import '../../trip/data/spot_gallery_loader.dart';
+import '../../trip/data/trip_repository.dart';
+import '../../../utils/app_toast.dart';
 
 class StayCitySearchStrings {
-  static const String searchCity = 'Search city';
-  static const String sheetTitle = 'Find your city';
-  static const String sheetSub = 'Cities with places to visit';
+  static const String searchCity = 'Search city or place';
+  static const String sheetTitle = 'Find your place';
+  static const String sheetSub = 'Cities and places in your district';
   static const String citiesFailed = 'Could not load cities';
   static const String noCities = 'No cities yet';
   static const String noCitiesHere = 'No cities in your district yet';
-  static const String clear = 'Clear city';
-  static String noCityMatch(String q) => 'No city matches "$q"';
+  static const String clear = 'Clear search';
+  static String noCityMatch(String q) => 'Nothing matches "$q"';
+  static const String placeFailed = 'Could not open this place';
 }
+
+typedef CityOrPlace = ({TripCityModel city, PlaceName? place});
 
 class StayCitySearchBar extends StatelessWidget {
   const StayCitySearchBar(
@@ -51,11 +58,29 @@ class StayCitySearchSheet extends StatefulWidget {
   final bool Function(TripCityModel city)? allow;
   final int? selectedKey;
 
-  static Future<TripCityModel?> pick(BuildContext context, {bool Function(TripCityModel city)? allow, int? selectedKey}) =>
-      Sheet3D.show<TripCityModel>(
+  static Future<CityOrPlace?> pick(BuildContext context, {bool Function(TripCityModel city)? allow, int? selectedKey}) =>
+      Sheet3D.show<CityOrPlace>(
         context,
         builder: (_) => StayCitySearchSheet(allow: allow, selectedKey: selectedKey),
       );
+
+  @visibleForTesting
+  static Future<SpotDetail> Function(int cityKey, String spotId) spotDetail = const TripRepository().spotDetail;
+
+  /// The name and map point of the picked city or place; null when nothing was picked or the place would not load.
+  static Future<({String name, double latitude, double longitude})?> pickPoint(BuildContext context,
+      {bool Function(TripCityModel city)? allow}) async {
+    final hit = await pick(context, allow: allow);
+    if (hit == null) return null;
+    final place = hit.place;
+    if (place == null) return (name: hit.city.name, latitude: hit.city.latitude, longitude: hit.city.longitude);
+    try {
+      final spot = (await spotDetail(hit.city.cityKey, place.spotId!)).spot;
+      if (spot != null) return (name: place.name, latitude: spot.latitude, longitude: spot.longitude);
+    } catch (_) {}
+    AppToast.error(StayCitySearchStrings.placeFailed);
+    return null;
+  }
 
   @override
   State<StayCitySearchSheet> createState() => _StayCitySearchSheetState();
@@ -65,6 +90,7 @@ class _StayCitySearchSheetState extends State<StayCitySearchSheet> {
   static final ListingTone _tone = ListingTone.indigo;
   final _searchCtrl = TextEditingController();
   late final TripCityCatalog _catalog = widget.catalog ?? TripCityCatalog.to;
+  late final PlaceIndexStore _index = PlaceIndexStore.instance;
   List<TripCityModel> _items = const [];
   String _query = '';
   bool _loading = false;
@@ -77,10 +103,31 @@ class _StayCitySearchSheetState extends State<StayCitySearchSheet> {
     _items = _find('');
     _loading = _items.isEmpty;
     _load();
+    _index.addListener(_indexChanged);
+    _index.load();
+  }
+
+  void _indexChanged() {
+    if (mounted) setState(() {});
+  }
+
+  // Places of the cities this search may list, for the typed text.
+  List<CityOrPlace> _places() {
+    if (_query.trim().isEmpty || _index.places.isEmpty) return const [];
+    final allow = widget.allow;
+    final cities = {
+      for (final c in _catalog.search(''))
+        if (allow == null || _allowed.putIfAbsent(c.cityKey, () => allow(c))) c.cityKey: c,
+    };
+    return [
+      for (final p in _index.match(_query, cities.containsKey))
+        if (p.spotId != null) (city: cities[p.cityKey]!, place: p),
+    ];
   }
 
   @override
   void dispose() {
+    _index.removeListener(_indexChanged);
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -93,7 +140,7 @@ class _StayCitySearchSheetState extends State<StayCitySearchSheet> {
     if (allow == null) return _catalog.ready(q);
     final out = <TripCityModel>[];
     for (final c in _catalog.search(q)) {
-      if (!c.isReady || !_allowed.putIfAbsent(c.cityKey, () => allow(c))) continue;
+      if (!_allowed.putIfAbsent(c.cityKey, () => allow(c))) continue;
       out.add(c);
       if (out.length >= TripCityCatalog.searchCap && q.trim().isNotEmpty) break;
     }
@@ -162,7 +209,8 @@ class _StayCitySearchSheetState extends State<StayCitySearchSheet> {
   }
 
   Widget _body() {
-    if (_items.isEmpty) {
+    final places = _places();
+    if (_items.isEmpty && places.isEmpty) {
       if (_loading) return sheetSkeleton(twoLines: true);
       if (_failed) return sheetStateView(_tone, StayCitySearchStrings.citiesFailed, onRetry: _retry);
       final q = _query.trim();
@@ -171,8 +219,20 @@ class _StayCitySearchSheetState extends State<StayCitySearchSheet> {
     }
     return ListView.builder(
       padding: DS.insets(t: 4, b: 8),
-      itemCount: _items.length,
+      itemCount: _items.length + places.length,
       itemBuilder: (_, i) {
+        if (i >= _items.length) {
+          final hit = places[i - _items.length];
+          return SheetListRow(
+            key: ValueKey('stay_place_${hit.place!.spotId}'),
+            tone: _tone,
+            title: hit.place!.name,
+            subtitle: hit.city.name,
+            selected: false,
+            divider: i > 0,
+            onTap: () => Navigator.pop<CityOrPlace>(context, hit),
+          );
+        }
         final c = _items[i];
         final line = c.placeLine;
         return SheetListRow(
@@ -182,7 +242,7 @@ class _StayCitySearchSheetState extends State<StayCitySearchSheet> {
           subtitle: line.isEmpty ? null : line,
           selected: c.cityKey == widget.selectedKey,
           divider: i > 0,
-          onTap: () => Navigator.pop(context, c),
+          onTap: () => Navigator.pop<CityOrPlace>(context, (city: c, place: null)),
         );
       },
     );

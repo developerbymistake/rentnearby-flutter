@@ -31,6 +31,7 @@ abstract final class NextUpStrings {
   static const String ended = 'ended';
   static const String stayAndTaxiBooked = 'Stay and taxi booked';
   static const String taxiBooked = 'Taxi booked';
+  static const String stayBooked = 'Stay booked';
 
   static String inDays(int n) => n == 1 ? tomorrow : 'In $n days';
   static String dayOf(int day, int total) => 'Day $day of $total';

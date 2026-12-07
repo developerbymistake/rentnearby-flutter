@@ -27,6 +27,8 @@ abstract final class OutingErrorTypes {
   static const String personNotFound = 'PersonNotFound';
   static const String planLimitReached = 'PlanLimitReached';
   static const String eventLimitReached = 'EventLimitReached';
+  static const String rideLimitReached = 'RideLimitReached';
+  static const String taxiNotForRides = 'TaxiNotForRides';
   static const String itemLockedByPlan = 'ItemLockedByPlan';
   static const String outingReadOnly = 'OutingReadOnly';
   static const String outingHidden = 'OutingHidden';
@@ -75,10 +77,10 @@ abstract final class OutingErrorTypes {
     sightseeingDatesInvalid, eventTaxiShape, stayDatesOutsideTrip,
     seekerOnly, profileRequired, genderRuleRefused, plusRequired, socialOnHold, friendRequestsOnHold, notTripOwner, identityLocked,
     tripNotFound, personNotFound,
-    planLimitReached, eventLimitReached, itemLockedByPlan, outingReadOnly, outingHidden, tripNotStarted, tripCompleted, locationRequired,
+    planLimitReached, eventLimitReached, rideLimitReached, itemLockedByPlan, outingReadOnly, outingHidden, tripNotStarted, tripCompleted, locationRequired,
     tripVersionConflict, seatsBelowJoined, removeMembersFirst, useJoinRequest, tripFull, tripRequestsFull, alreadyMember, alreadyRequested,
     askAgainLater, cannotRejoin, joinClosed, joinRequestGone, tripGenderMismatch, tripDatesLocked, planLocked, tripDatesRequired, dayInPast,
-    eventTooSoon, stayNotForEvents, tripHasOpenBalances, alreadyFriends, friendWaitingLimit, friendResendCooldown, friendLimit, cannotAddNow,
+    eventTooSoon, stayNotForEvents, taxiNotForRides, tripHasOpenBalances, alreadyFriends, friendWaitingLimit, friendResendCooldown, friendLimit, cannotAddNow,
     requestEnded,
     placeOutsideCity,
     createLimit, joinRequestLimit, friendDailyLimit, newChatLimit, tooManyRequests,
@@ -124,6 +126,7 @@ sealed class OutingFailure {
     switch (t) {
       case OutingErrorTypes.planLimitReached:
       case OutingErrorTypes.eventLimitReached:
+      case OutingErrorTypes.rideLimitReached:
         return OutingLimitReached(t!, status, LimitData.fromJson(data));
       case OutingErrorTypes.itemLockedByPlan:
         return OutingLocked(status, ItemLockedData.fromJson(data));
@@ -199,6 +202,7 @@ sealed class OutingFailure {
       case OutingErrorTypes.dayInPast:
       case OutingErrorTypes.eventTooSoon:
       case OutingErrorTypes.stayNotForEvents:
+      case OutingErrorTypes.taxiNotForRides:
       case OutingErrorTypes.tripNotStarted:
       case OutingErrorTypes.tripHasOpenBalances:
         return OutingDatesRefused(t!, status,

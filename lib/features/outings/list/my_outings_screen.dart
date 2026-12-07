@@ -69,9 +69,17 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
     if (p.maxScrollExtent > 0 && p.pixels >= p.maxScrollExtent - DS.s(300)) _c.loadMore(_tab, _kind);
   }
 
-  bool get _event => _kind == OutingKind.event;
+  String get _emptyArtAsset => switch (_kind) {
+        OutingKind.event => ListingArt.ferrisWheel,
+        OutingKind.ride => HubArt.motorcycle,
+        OutingKind.plan => HubArt.travelingCouple,
+      };
 
-  String get _title => _event ? OutingStrings.myEvents : OutingStrings.tabMyTrips;
+  String get _title => switch (_kind) {
+        OutingKind.event => OutingStrings.myEvents,
+        OutingKind.ride => OutingStrings.myRides,
+        OutingKind.plan => OutingStrings.tabMyTrips,
+      };
 
   void _select(MyOutingsTab tab) {
     if (tab == _tab) return;
@@ -161,8 +169,8 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
           return SliverMainAxisGroup(key: items.isEmpty ? MyOutingsScreen.emptyKey : null, slivers: [
             _label(OutingStrings.datesSet, MyOutingsScreen.datesSetKey),
             if (set.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noDatedOnes)) else _cards(set),
-            // An event always has a time, so it has no open-dates group.
-            if (_kind != OutingKind.event || open.isNotEmpty) ...[
+            // An event or a ride always has a time, so it has no open-dates group.
+            if (!_kind.isTimed || open.isNotEmpty) ...[
               _label(OutingStrings.datesOpen, MyOutingsScreen.datesOpenKey),
               if (open.isEmpty) SliverToBoxAdapter(child: _emptyLine(OutingStrings.noOpenOnes)) else _cards(open),
             ],
@@ -202,7 +210,7 @@ class _MyOutingsScreenState extends State<MyOutingsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ExcludeSemantics(child: Art3D(asset: _event ? ListingArt.ferrisWheel : HubArt.travelingCouple, size: 150)),
+            ExcludeSemantics(child: Art3D(asset: _emptyArtAsset, size: 150)),
             Gap.v(14),
             Text(text, textAlign: TextAlign.center, style: EmptySectionLine.style),
           ],

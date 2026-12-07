@@ -1,11 +1,8 @@
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/owner_core/onboarding/owner_city_search.dart';
-import 'package:bakhli/services/photon_service.dart';
-import 'package:bakhli/widgets/location_search_sheet.dart';
-import 'package:dio/dio.dart';
+import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
+import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
@@ -24,8 +21,6 @@ import 'package:bakhli/features/taxi/setup/taxi_vehicle_screen.dart';
 import 'package:bakhli/features/taxi/taxi_option_sets.dart';
 import 'package:bakhli/features/taxi/taxi_vehicle_types_controller.dart';
 import 'package:bakhli/features/taxi_driver/strings/taxi_setup_strings.dart';
-import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
-import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -33,26 +28,6 @@ import 'package:get/get.dart';
 import '../../../support/page_keyboard_probe.dart';
 import '../../../support/real_phone.dart';
 import 'taxi_setup_fixtures.dart';
-
-class _OnePlace implements HttpClientAdapter {
-  @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async => ResponseBody.fromString(
-          jsonEncode({
-            'features': [
-              {
-                'geometry': {'coordinates': [79.5185, 29.2180]},
-                'properties': {'name': 'Mukhani', 'osm_value': 'suburb', 'state': 'Uttarakhand'},
-              }
-            ]
-          }),
-          200,
-          headers: {
-            Headers.contentTypeHeader: [Headers.jsonContentType],
-          });
-
-  @override
-  void close({bool force = false}) {}
-}
 
 class _Types extends TaxiVehicleTypesController {
   @override
@@ -678,16 +653,20 @@ void main() {
       expect(find.text(TaxiSetupStrings.gettingLocation), findsOneWidget);
       expect(find.text(TaxiSetupStrings.waitingGps), findsOneWidget);
       expect(find.text(TaxiSetupStrings.confirmLocation), findsOneWidget);
-      expect(find.text('Search location'), findsOneWidget);
+      expect(find.text('Search city or place'), findsOneWidget);
       expect(find.textContaining('500 m'), findsNothing);
       expect(find.byType(OnbProgressBar), findsOneWidget);
       expect(t.widget<OnbProgressBar>(find.byType(OnbProgressBar)).index, 3);
       await _close(t);
     });
 
-    testWidgets('Base search finds places like the stay pin and puts the pin there', (t) async {
-      PhotonService.dio = Dio(BaseOptions(baseUrl: 'https://photon.test'))..httpClientAdapter = _OnePlace();
+    testWidgets('Base search picks an Atlas city like the stay pin and puts the pin there', (t) async {
       _setUp(_ready(), canCorrect: false);
+      Get.delete<TripCityCatalog>(force: true);
+      Get.put<TripCityCatalog>(
+          TripCityCatalog()..seedForTest(const [TripCityModel(cityKey: 1, name: 'Mukhani', stateName: 'Uttarakhand', latitude: 29.2180, longitude: 79.5185)]),
+          permanent: true);
+      addTearDown(() => Get.delete<TripCityCatalog>(force: true));
       await _open(t);
       await _next(t);
       await _editCard(t, 3);
@@ -696,7 +675,7 @@ void main() {
       }
       await t.tap(find.byType(StayCitySearchBar));
       await _settle(t);
-      await t.enterText(find.descendant(of: find.byType(LocationSearchSheet), matching: find.byType(TextField)), 'Mukhani');
+      await t.enterText(find.descendant(of: find.byType(StayCitySearchSheet), matching: find.byType(TextField)), 'Mukhani');
       await t.pump(const Duration(milliseconds: 600));
       await _settle(t);
       await t.tap(find.descendant(of: find.byType(SheetListRow), matching: find.text('Mukhani')));

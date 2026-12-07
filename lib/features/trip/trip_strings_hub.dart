@@ -9,6 +9,8 @@ abstract final class TripStringsHub {
   static const String eventLine = 'A meetup in your city';
   static const String eventTitle = 'CREATE EVENT';
   static const String yourEvents = 'Your events';
+  static const String rideLine = 'Plan your next ride with a squad';
+  static const String rideTitle = 'CREATE BIKE RIDE';
 
   static const String staysLine = 'Homestays, villas and more';
   static const String staysTitle = 'STAYS';

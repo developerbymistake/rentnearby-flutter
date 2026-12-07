@@ -96,6 +96,8 @@ void main() {
     expect(GlobalLocationGates.offlineExempt(OutingRouteNames.myOutings), isTrue);
     expect(GlobalLocationGates.offlineExempt(OutingRouteNames.plansHub), isTrue, reason: 'G15: Plans page shows its saved cards offline');
     expect(GlobalLocationGates.offlineExempt(OutingRouteNames.eventsHub), isTrue, reason: 'G15: Events page shows its saved cards offline');
+    expect(GlobalLocationGates.offlineExempt(OutingRouteNames.ridesHub), isTrue, reason: 'G15: Rides page shows its saved cards offline');
+    expect(GlobalLocationGates.locationExempt(OutingRouteNames.ridesHub), isTrue);
   });
 
   // Real life: a traveller with GPS off or outside our districts still opens the app on Home.

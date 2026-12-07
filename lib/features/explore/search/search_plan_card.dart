@@ -31,15 +31,18 @@ class SearchPlanCard extends StatelessWidget {
     return (TripCityCatalog.to..warmFromDisk()).byKey(cityKey)?.cover;
   }
 
+  // A ride card is drawn blue like a plan card (mock city.png); only its art is the bike.
+  OutingKind get _look => outing.isRide ? OutingKind.plan : outing.kind;
+
   Widget _art() => DecoratedBox(
-        decoration: BoxDecoration(gradient: OutingCover.gradientOf(OutingLook.tone(outing.kind))),
+        decoration: BoxDecoration(gradient: OutingCover.gradientOf(OutingLook.tone(_look))),
         child: Stack(
           fit: StackFit.expand,
           children: [
             Positioned(
               right: DS.s(14),
               top: DS.s(8),
-              child: Art3D(asset: outing.isEvent ? ListingArt.ferrisWheel : ListingArt.mountain, size: 96, shadowOffset: const Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.28),
+              child: Art3D(asset: FeedCard.artOf(outing), size: 96, shadowOffset: const Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.28),
             ),
           ],
         ),
@@ -124,7 +127,7 @@ class SearchPlanCard extends StatelessWidget {
                       spacing: DS.gh(8),
                       runSpacing: DS.gv(2),
                       children: [
-                        Text(when, style: Ink3D.text(13, FontWeight.w600, OutingLook.tagInk(o.kind), letterSpacing: 0)),
+                        Text(when, style: Ink3D.text(13, FontWeight.w600, OutingLook.tagInk(_look), letterSpacing: 0)),
                         Text(going, style: Ink3D.text(13, FontWeight.w400, Ink3D.title, letterSpacing: 0)),
                       ],
                     ),

@@ -119,7 +119,7 @@ void main() {
     expect(find.text('Step 1 of 3'), findsOneWidget);
     expect(find.text('Pin Your Location'), findsOneWidget);
     expect(find.text('District & City'), findsOneWidget);
-    expect(find.text('Search location'), findsOneWidget);
+    expect(find.text('Search city or place'), findsOneWidget);
     expect(loc.resolves, 1);
     expect(find.text('Bageshwar'), findsOneWidget);
     expect(find.text('Kausani'), findsOneWidget);
@@ -191,7 +191,7 @@ void main() {
     t.view.physicalSize = const Size(300, 1800);
     Get.to<void>(() => const StayBasicDetailsScreen(), arguments: {'section': 'location'});
     await _settle(t);
-    expect(find.text('Search location'), findsOneWidget);
+    expect(find.text('Search city or place'), findsOneWidget);
     expect(find.text('District & City'), findsOneWidget);
     expect(t.takeException(), isNull);
     await _close(t);

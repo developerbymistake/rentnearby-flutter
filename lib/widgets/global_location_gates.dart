@@ -42,6 +42,7 @@ class GlobalLocationGates extends StatelessWidget {
     OutingRouteNames.myOutings,
     OutingRouteNames.plansHub,
     OutingRouteNames.eventsHub,
+    OutingRouteNames.ridesHub,
     OutingRouteNames.page,
     OutingRouteNames.places,
     OutingRouteNames.days,

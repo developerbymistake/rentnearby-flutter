@@ -8,7 +8,11 @@ abstract final class OutingFormat {
 
   static DateTime Function() today = TripClock.today;
 
+  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
   static String day(DateTime d) => '${_months[d.month - 1]} ${d.day}';
+
+  static String weekday(DateTime d) => _weekdays[d.weekday - 1];
 
   static String dayLong(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 
@@ -29,6 +33,12 @@ abstract final class OutingFormat {
         OutingExact(:final start, :final end) => range(start, end),
         OutingRough(:final months) => OutingStrings.withinMonths(months),
         OutingAt(:final eventAt) => '${day(eventAt.toLocal())} · ${time(eventAt)}',
+      };
+
+  /// Ride facts row: "Sat, Dec 12 · 6:00 AM" (mock 10.png); every other kind as [when].
+  static String factWhen(Outing o) => switch (o.when) {
+        OutingAt(:final eventAt) when o.isRide => '${weekday(eventAt.toLocal())}, ${when(o.when)}',
+        _ => when(o.when),
       };
 
   static DateTime? startOf(OutingWhen w) => switch (w) {

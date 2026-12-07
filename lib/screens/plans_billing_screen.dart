@@ -358,7 +358,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
     final resumes = me.play?.pausedAutoResumeAt;
     final locked = (state == PlanCardState.ended || state == PlanCardState.free) && limits != null && limits.lockedTotal > 0
         ? <Widget>[
-            PlanNoteBox(text: ItemLimitStrings.lockedNote(limits.plans.locked, limits.events.locked), tone: PlanNoteTone.red, icon: NoteIcon.lock),
+            PlanNoteBox(text: ItemLimitStrings.lockedNote(limits.plans.locked, limits.events.locked, limits.rides.locked), tone: PlanNoteTone.red, icon: NoteIcon.lock),
             Padding(
               padding: DS.insets(l: 20, t: 4, r: 20),
               child: Center(
@@ -397,7 +397,7 @@ class _PlansBillingScreenState extends State<PlansBillingScreen> {
         const UsageMeters(),
         if (PlanCardStates.plusValues(state) && state != PlanCardState.cancelled && state != PlanCardState.grace) PlusHaveList(lines: SeekerPlanCopy.haveLines(values)),
         if (state == PlanCardState.cancelled && endsAt != null && limits != null && !limits.isUnknown)
-          PlanNoteBox(text: ItemLimitStrings.afterEnd(ItemLimitStrings.date(endsAt), limits.plans.freeLimit, limits.events.freeLimit), tone: PlanNoteTone.amber, showIcon: false),
+          PlanNoteBox(text: ItemLimitStrings.afterEnd(ItemLimitStrings.date(endsAt), limits.plans.freeLimit, limits.events.freeLimit, limits.rides.freeLimit > 0 ? limits.rides.freeLimit : null), tone: PlanNoteTone.amber, showIcon: false),
         if (state == PlanCardState.grace) const PlanNoteBox(text: ItemLimitStrings.graceNote, tone: PlanNoteTone.red, showIcon: false),
         if (state == PlanCardState.onHold)
           PlanNoteBox(

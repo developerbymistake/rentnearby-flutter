@@ -6,14 +6,20 @@ import '../outings/controllers/outing_create_controller.dart';
 import '../outings/create/create_strings.dart';
 import '../outings/create/outing_draft.dart';
 import '../outings/outing_look.dart';
+import '../outings/outing_rules.dart';
 import '../outings/outing_strings.dart';
 import 'event_time_rules.dart';
 
-/// Frame E4: one date and a time (IST rules of [EventTimeRules]); the two fields stack at 320 dp or text 1.3.
+/// Frame E4 (and the ride "when" frame): date, time (IST rules of [EventTimeRules]) and how many can join; the fields
+/// stack at 320 dp or text 1.3.
 class EventDateTimeStep extends StatefulWidget {
-  const EventDateTimeStep({super.key, required this.c});
+  const EventDateTimeStep({super.key, required this.c, this.tone, this.countLabel = OutingStrings.people});
 
   final OutingCreateController c;
+
+  /// null = the event tone.
+  final ListingTone? tone;
+  final String countLabel;
 
   static const Key dateKey = ValueKey('event_date');
   static const Key timeKey = ValueKey('event_time');
@@ -52,20 +58,9 @@ class _EventDateTimeStepState extends State<EventDateTimeStep> {
     _tooSoon.value = !c.setEventMinutes(t.hour * 60 + t.minute);
   }
 
-  void _quick(String id) {
-    c.quickDay(id);
-    _tooSoon.value = false;
-  }
-
-  String _label(String id) => switch (id) {
-        EventTimeRules.today => OutingStrings.today,
-        EventTimeRules.tomorrow => OutingStrings.tomorrow,
-        _ => OutingStrings.thisWeekend,
-      };
-
   @override
   Widget build(BuildContext context) {
-    final tone = OutingLook.event;
+    final tone = widget.tone ?? OutingLook.event;
     return FlowBody(
       children: [
         Obx(() {
@@ -77,7 +72,7 @@ class _EventDateTimeStepState extends State<EventDateTimeStep> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               FitOrWrapRow(
-                minChildWidth: 140,
+                minChildWidth: 160,
                 children: [
                   DateFieldPill(
                     key: EventDateTimeStep.dateKey,
@@ -100,12 +95,19 @@ class _EventDateTimeStepState extends State<EventDateTimeStep> {
               ),
               if (_tooSoon.value || (day != null && m != null && !EventTimeRules.isValid(day, m, now)))
                 FieldMessage(key: EventDateTimeStep.tooSoonKey, error: CreateStrings.timeTooSoon),
-              const TipsTitle(CreateStrings.quickPicks),
-              QuickPickChips(
-                tone: tone,
-                selectedId: EventTimeRules.matching(day, now),
-                picks: [for (final id in EventTimeRules.picks(now)) QuickPick(id: id, label: _label(id))],
-                onPick: (p) => _quick(p.id),
+              Gap.v(26),
+              FieldLabel(widget.countLabel, first: true),
+              Gap.v(14),
+              Center(
+                child: GlossyCountSlider(
+                  value: d.seats,
+                  min: OutingRules.seatsMin,
+                  max: OutingRules.seatsMax,
+                  tone: tone,
+                  unitLabel: widget.countLabel,
+                  onChanged: (_) {},
+                  onChangeEnd: c.setSeats,
+                ),
               ),
             ],
           );

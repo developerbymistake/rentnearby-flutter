@@ -18,14 +18,14 @@ class SimilarQuery {
 abstract final class SimilarRules {
   static const int limit = 20;
 
-  /// Plan exact = its range; plan rough = today to today + N months; event = its day. Null while the step is not filled.
+  /// Plan exact = its range; plan rough = today to today + N months; event and ride = its day. Null while the step is not filled.
   static SimilarQuery? queryOf(OutingDraft d, DateTime nowLocal) {
     final city = d.city;
     if (city == null || city.key <= 0) return null;
     final today = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
     DateTime? from;
     DateTime? to;
-    if (d.isEvent) {
+    if (d.kind.isTimed) {
       final day = d.eventDate;
       if (day != null) from = to = DateTime(day.year, day.month, day.day);
     } else if (d.dateMode == OutingDateMode.exact) {

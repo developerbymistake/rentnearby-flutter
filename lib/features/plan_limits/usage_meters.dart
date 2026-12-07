@@ -7,7 +7,7 @@ import 'item_limit_models.dart';
 import 'item_limit_strings.dart';
 import 'plan_limit_look.dart';
 
-/// "Plans 3 of 4 / Events 1 of 2" (`.use`, frames S1b, S2-S5b), from `/social/me.limits`; lives on Plans & Billing only.
+/// "Plans 3 of 4 / Events 1 of 2 / Bike Rides 0 of 1" (`.use`, frames S1b, S2-S5b), from `/social/me.limits`; lives on Plans & Billing only.
 class UsageMeters extends StatelessWidget {
   const UsageMeters({super.key, this.limits});
 
@@ -37,6 +37,8 @@ class UsageMeters extends StatelessWidget {
           _meter(ItemLimitStrings.rowPlans, l.plans),
           Gap.v(10),
           _meter(ItemLimitStrings.rowEvents, l.events),
+          Gap.v(10),
+          _meter(ItemLimitStrings.rowRides, l.rides),
         ],
       ),
     );

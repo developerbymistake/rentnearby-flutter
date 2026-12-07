@@ -79,7 +79,7 @@ void main() {
     expect(find.byType(LevelChip), findsOneWidget);
     expect(find.byKey(SeekerProfileScreen.editKey), findsOneWidget);
     expect(find.byKey(ProfileProgressCard.barKey), findsOneWidget);
-    expect(find.byType(ProfileTile), findsNWidgets(3));
+    expect(find.byType(ProfileTile), findsNWidgets(4));
     expect(find.text(ProfileStrings.plusTitle), findsOneWidget);
     expect(find.text(ProfileStrings.getPlus), findsOneWidget);
     expect(find.byType(LevelPanelCard), findsNothing, reason: 'RC-10');
@@ -92,23 +92,34 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('F-11: stats are Trips, Events, Friends in that order and open My Trips, My Events and Friends', (t) async {
-    await putMe(installServer(), me: meJson(friends: 12, friendRequests: 2, plansUsed: 3, eventsUsed: 1, joinedEvents: 3));
+  testWidgets('F-11: stats are Trips, Events, Rides, Friends in that order and open My Trips, My Events, My Rides and Friends', (t) async {
+    final me = meJson(friends: 12, friendRequests: 2, plansUsed: 3, eventsUsed: 1, joinedEvents: 3);
+    (me['limits'] as Map)['rides'] = {...((me['limits'] as Map)['rides'] as Map), 'used': 1};
+    (me['counts'] as Map)['joinedRides'] = 1;
+    await putMe(installServer(), me: me);
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
     expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('3')), findsOneWidget);
     expect(find.descendant(of: find.byKey(ProfileTiles.eventsKey), matching: find.text('4')), findsOneWidget);
     expect(find.descendant(of: find.byKey(ProfileTiles.eventsKey), matching: find.text(ProfileStrings.eventsStat)), findsOneWidget);
     expect(find.descendant(of: find.byKey(ProfileTiles.friendsKey), matching: find.text('12')), findsOneWidget);
-    final lefts = [for (final k in [ProfileTiles.tripsKey, ProfileTiles.eventsKey, ProfileTiles.friendsKey]) t.getRect(find.byKey(k)).left];
+    expect(find.descendant(of: find.byKey(ProfileTiles.ridesKey), matching: find.text('2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(ProfileTiles.ridesKey), matching: find.text(ProfileStrings.ridesStat)), findsOneWidget);
+    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myRidesKey), matching: find.text(ProfileStrings.myRides)), findsOneWidget);
+    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myRidesKey), matching: find.text('2 rides')), findsOneWidget);
+    final lefts = [for (final k in [ProfileTiles.tripsKey, ProfileTiles.eventsKey, ProfileTiles.ridesKey, ProfileTiles.friendsKey]) t.getRect(find.byKey(k)).left];
+    final doors = [for (final k in [SeekerProfileScreen.myTripsKey, SeekerProfileScreen.myEventsKey, SeekerProfileScreen.myRidesKey]) t.getRect(find.byKey(k)).left];
+    expect(doors, orderedEquals([...doors]..sort()));
     expect(lefts, orderedEquals([...lefts]..sort()));
     expect(find.descendant(of: find.byKey(ProfileTiles.tilesKey), matching: find.text('Requests')), findsNothing);
-    expect(find.byType(ProfileTile), findsNWidgets(3));
+    expect(find.byType(ProfileTile), findsNWidgets(4));
     for (final (key, page) in [
       (ProfileTiles.tripsKey, 'MY OUTINGS ${OutingKind.plan.wire}'),
       (ProfileTiles.eventsKey, 'MY OUTINGS ${OutingKind.event.wire}'),
+      (ProfileTiles.ridesKey, 'MY OUTINGS ${OutingKind.ride.wire}'),
       (ProfileTiles.friendsKey, 'FRIENDS'),
       (SeekerProfileScreen.myTripsKey, 'MY OUTINGS ${OutingKind.plan.wire}'),
       (SeekerProfileScreen.myEventsKey, 'MY OUTINGS ${OutingKind.event.wire}'),
+      (SeekerProfileScreen.myRidesKey, 'MY OUTINGS ${OutingKind.ride.wire}'),
     ]) {
       await t.tap(find.byKey(key));
       await settle(t);

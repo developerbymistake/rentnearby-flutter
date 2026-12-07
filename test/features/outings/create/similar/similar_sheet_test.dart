@@ -261,7 +261,7 @@ void main() {
       expect(feedCalls(r).single.params, containsPair('to', '2026-12-07'));
       await tester.tapAt(const Offset(180, 60));
       await tester.pumpAndSettle();
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
     });
 
     testWidgets('tap an event card, Back: the same sheet over event step 3', (tester) async {

@@ -1,6 +1,24 @@
 import '../../buddy/shared/buddy_json.dart';
 import 'outing_models.dart';
 
+/// `meet` of a ride create: the Photon place, its line under it, the typed landmark and the pin.
+class MeetPointBody {
+  const MeetPointBody({required this.name, this.detail, required this.landmark, required this.point});
+
+  final String name;
+  final String? detail;
+  final String landmark;
+  final GeoPoint point;
+
+  Map<String, dynamic> toJson() => {
+        'name': name.trim(),
+        if (detail != null && detail!.trim().isNotEmpty) 'detail': detail!.trim(),
+        'landmark': landmark.trim(),
+        'latitude': point.latitude,
+        'longitude': point.longitude,
+      };
+}
+
 /// `CreateTripRequest`: only contract members are written (the server refuses an unknown member).
 class CreateOutingBody {
   const CreateOutingBody.plan({
@@ -15,7 +33,8 @@ class CreateOutingBody {
     this.spotId,
   })  : kind = OutingKind.plan,
         eventAt = null,
-        devicePoint = null;
+        devicePoint = null,
+        meet = null;
 
   const CreateOutingBody.event({
     required this.clientTripId,
@@ -29,7 +48,23 @@ class CreateOutingBody {
     required GeoPoint this.devicePoint,
   })  : kind = OutingKind.event,
         when = null,
-        spotId = null;
+        spotId = null,
+        meet = null;
+
+  const CreateOutingBody.ride({
+    required this.clientTripId,
+    required this.title,
+    required this.about,
+    required this.seats,
+    required this.joinGender,
+    required this.visibility,
+    required int this.cityKey,
+    this.spotId,
+    required DateTime this.eventAt,
+    required MeetPointBody this.meet,
+  })  : kind = OutingKind.ride,
+        when = null,
+        devicePoint = null;
 
   final String clientTripId;
   final OutingKind kind;
@@ -43,6 +78,7 @@ class CreateOutingBody {
   final OutingWhen? when;
   final DateTime? eventAt;
   final GeoPoint? devicePoint;
+  final MeetPointBody? meet;
 
   Map<String, dynamic> toJson() => {
         'clientTripId': clientTripId,
@@ -57,6 +93,12 @@ class CreateOutingBody {
           'eventAt': OutingTime.withOffset(eventAt!),
           'cityKey': cityKey,
           'devicePoint': devicePoint!.toJson(),
+        },
+        if (kind == OutingKind.ride) ...{
+          'cityKey': cityKey,
+          if (spotId != null) 'spotId': spotId,
+          'eventAt': OutingTime.withOffset(eventAt!),
+          'meet': meet!.toJson(),
         },
       };
 }

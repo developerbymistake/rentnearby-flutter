@@ -12,6 +12,7 @@ import '../../outings/dates/travel_refusals.dart';
 import '../../outings/outing_look.dart';
 import '../../outings/outing_nav.dart';
 import '../../outings/outing_strings.dart';
+import '../../rides/page/ride_page_strings.dart';
 import '../controllers/trip_taxi_request_controller.dart';
 import '../models/taxi_request_models.dart';
 import '../trip_strings_taxi_request.dart';
@@ -77,6 +78,11 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
   Future<void> _load() async {
     final r = await _c.loadPlaces(widget.tripId);
     if (!mounted) return;
+    if (r case TaxiRefused(:final type) when type == OutingErrorTypes.taxiNotForRides) {
+      AppToast.info(RidePageStrings.noTaxi);
+      _leave();
+      return;
+    }
     if (r case TaxiRefused(:final type) when TravelDetailsGate.isDatesRequiredType(type) && !_datesAsked) {
       _datesAsked = true;
       final saved = await TravelDetailsGate.open(widget.tripId, TravelPurpose.taxi);
@@ -151,6 +157,9 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
       case TaxiRefused<TaxiRequest>(:final type, :final statusCode)
           when type == OutingErrorTypes.itemLockedByPlan || type == OutingErrorTypes.outingHidden || type == OutingErrorTypes.tripCompleted:
         TravelRefusals.show(OutingFailure.fromRefusal(type: type, status: statusCode));
+      case TaxiRefused<TaxiRequest>(:final type) when type == OutingErrorTypes.taxiNotForRides:
+        AppToast.info(RidePageStrings.noTaxi);
+        _leave();
       case TaxiRefused<TaxiRequest>(:final type) when type == OutingErrorTypes.eventTooSoon:
         AppToast.error(TaxiFormCopy.eventTooSoon);
       case TaxiPaused<TaxiRequest>():

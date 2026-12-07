@@ -33,9 +33,13 @@ abstract final class OutingRules {
   static const int maxFriends = 500;
   static const int maxWaitingSent = 20;
   static const int maxPendingReceived = 100;
+  static const int meetNameMin = 2;
+  static const int meetNameMax = 120;
+  static const int meetLandmarkMin = 3;
+  static const int meetLandmarkMax = 120;
   static const int maxDays = maxNights + 1;
 
-  static const List<String> kinds = ['plan', 'event'];
+  static const List<String> kinds = ['plan', 'event', 'ride'];
   static const List<String> visibilities = ['public', 'friends', 'private'];
   static const List<String> joinGenders = ['A', 'M', 'F'];
   static const List<String> dateModes = ['exact', 'rough'];

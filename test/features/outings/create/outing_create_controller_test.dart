@@ -70,7 +70,8 @@ void main() {
       c.next();
       c.next();
       expect(c.stepId, OutingStepId.visibility);
-      expect(c.canContinue(OutingStepId.visibility), isFalse, reason: 'Continue needs a choice');
+      expect(c.draft.value.visibility, OutingVisibility.public, reason: 'Public is preselected');
+      expect(c.canContinue(OutingStepId.visibility), isTrue);
       c.setVisibility(OutingVisibility.friends);
       c.next();
       expect(c.stepId, OutingStepId.about);
@@ -262,7 +263,7 @@ void main() {
       expect(c.area.district, 'Nainital');
       expect(c.area.items.map((e) => e.name), ['Nainital', 'Haldwani']);
       expect(rig.savedEventCities, hasLength(1));
-      expect(c.steps, [OutingStepId.place, OutingStepId.name, OutingStepId.dateTime, OutingStepId.size, OutingStepId.who, OutingStepId.visibility, OutingStepId.about]);
+      expect(c.steps, [OutingStepId.place, OutingStepId.name, OutingStepId.dateTime, OutingStepId.who, OutingStepId.visibility, OutingStepId.about]);
     });
 
     test('a first visit waits on the intro; Allow lists the district cities', () async {

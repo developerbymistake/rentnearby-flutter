@@ -4,10 +4,19 @@ import 'item_limit_models.dart';
 // Copy of record: Buddy_resume/trip_simple/COPY_FOR_OWNER.md section 9 and the frames S1-S9, L1-L11 of profile_settings_mock.html.
 // Every number is a slot filled from `/social/me.limits`, the error data or the catalog, never a constant.
 abstract final class ItemLimitStrings {
-  static String word(ItemKind k) => k == ItemKind.event ? 'event' : 'plan';
-  static String words(ItemKind k) => k == ItemKind.event ? 'events' : 'plans';
+  static String word(ItemKind k) => switch (k) {
+        ItemKind.plan => 'plan',
+        ItemKind.event => 'event',
+        ItemKind.ride => 'ride',
+      };
+  static String words(ItemKind k) => '${word(k)}s';
   static String count(int n, ItemKind k) => n == 1 ? '1 ${word(k)}' : '$n ${words(k)}';
-  static String aWord(ItemKind k) => k == ItemKind.event ? 'an event' : 'a plan';
+  static String aWord(ItemKind k) => k == ItemKind.event ? 'an event' : 'a ${word(k)}';
+  static String title(ItemKind k) => switch (k) {
+        ItemKind.plan => 'Plan',
+        ItemKind.event => 'Event',
+        ItemKind.ride => 'Bike Ride',
+      };
 
   // Buttons.
   static const String getPlus = 'Get Plus';
@@ -85,18 +94,32 @@ abstract final class ItemLimitStrings {
   static const String resumeToUse = 'Resume your subscription in Google Play to use it again.';
 
   // L6, L7, S7, L3, L4, L5 (locked items).
-  static String _lockedHead(int plans, int events) {
-    if (plans > 0 && events > 0) return '${count(plans, ItemKind.plan)} and ${count(events, ItemKind.event)} are locked.';
-    if (events > 0) return '${count(events, ItemKind.event)} ${events == 1 ? 'is' : 'are'} locked.';
-    return '${count(plans, ItemKind.plan)} ${plans == 1 ? 'is' : 'are'} locked.';
+  static String _join(List<String> parts) => switch (parts.length) {
+        0 => '',
+        1 => parts[0],
+        2 => '${parts[0]} and ${parts[1]}',
+        _ => '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}',
+      };
+
+  static String _lockedHead(int plans, int events, int rides) {
+    final parts = [
+      if (plans > 0) count(plans, ItemKind.plan),
+      if (events > 0) count(events, ItemKind.event),
+      if (rides > 0) count(rides, ItemKind.ride),
+    ];
+    if (parts.isEmpty) return '${count(plans, ItemKind.plan)} ${plans == 1 ? 'is' : 'are'} locked.';
+    final total = plans + events + rides;
+    return '${_join(parts)} ${parts.length == 1 && total == 1 ? 'is' : 'are'} locked.';
   }
 
-  static String lockedBanner(int plans, int events) => '${_lockedHead(plans, events)} Subscribe to unlock or delete them.';
+  static String lockedBanner(int plans, int events, [int rides = 0]) => '${_lockedHead(plans, events, rides)} Subscribe to unlock or delete them.';
 
   /// No Subscribe possible (already entitled after a bounded unlock, or no Plus on sale): the card's "Delete a plan to unlock" family.
-  static String lockedBannerOverLimit(int plans, int events) {
-    final what = plans > 0 && events > 0 ? 'a plan or an event' : aWord(events > 0 ? ItemKind.event : ItemKind.plan);
-    return '${_lockedHead(plans, events)} Delete $what to unlock one.';
+  static String lockedBannerOverLimit(int plans, int events, [int rides = 0]) {
+    final kinds = [if (plans > 0) ItemKind.plan, if (events > 0) ItemKind.event, if (rides > 0) ItemKind.ride];
+    final words = (kinds.isEmpty ? [ItemKind.plan] : kinds).map(aWord).toList();
+    final what = words.length == 1 ? words.first : '${words.sublist(0, words.length - 1).join(', ')} or ${words.last}';
+    return '${_lockedHead(plans, events, rides)} Delete $what to unlock one.';
   }
 
   static const String lockedSheetTitle = 'Locked plans and events';
@@ -104,7 +127,7 @@ abstract final class ItemLimitStrings {
   static const String nothingLocked = 'Nothing is locked.';
   static const String lockedLoadFailed = 'Could not load. Try again.';
   static const String retry = 'Retry';
-  static String rowLine(ItemKind k, String when) => '${k == ItemKind.event ? 'Event' : 'Plan'} · $when';
+  static String rowLine(ItemKind k, String when) => '${title(k)} · $when';
   static const String tagLocked = 'Locked';
   static const String tagReadOnly = 'Read-only';
   static String lockedCard(String when) => 'Locked · $when';
@@ -118,7 +141,7 @@ abstract final class ItemLimitStrings {
   static String deleteItem(ItemKind k) => 'Delete ${word(k)}';
   static String deleteTitle(ItemKind k) => 'Delete this ${word(k)}?';
   static String deleteBody(ItemKind k) => 'It is removed for everyone. This cannot be undone.';
-  static String deleted(ItemKind k) => '${k == ItemKind.event ? 'Event' : 'Plan'} deleted';
+  static String deleted(ItemKind k) => '${title(k)} deleted';
   static const String cancel = 'Cancel';
   static const String couldNotDelete = 'Could not delete. Try again.';
   static const String plusBack = 'Plus is back.';
@@ -145,6 +168,7 @@ abstract final class ItemLimitStrings {
   static const String youHaveHead = 'You have';
   static const String rowPlans = 'Plans';
   static const String rowEvents = 'Events';
+  static const String rowRides = 'Bike Rides';
   static const String rowFriendRequests = 'Friend requests a day';
   static const String rowJoinRequests = 'Join requests open';
   static const String rowNewChats = 'New chats a day';
@@ -166,7 +190,8 @@ abstract final class ItemLimitStrings {
   static const String perkBadgeSub = 'A small crown on your profile';
   static String usage(int used, int limit) => '$used of $limit';
   static String usageLocked(int used, int limit, int locked) => '$used of $limit open, $locked locked';
-  static String havePlansEvents(int plans, int events) => '$plans plans and $events events';
+  static String havePlansEvents(int plans, int events, int? rides) =>
+      rides == null ? '$plans plans and $events events' : '$plans plans, $events events and $rides bike rides';
   static const String haveWomenOnly = 'Women-only plans and events';
   static String haveFriendRequests(int n) => '$n friend requests a day';
   static const String haveProfileViews = 'See who viewed your profile';
@@ -184,12 +209,14 @@ abstract final class ItemLimitStrings {
   static const String couldNotRenew = 'We could not renew your plan';
   static const String onHoldLine = 'Subscription on hold';
   static String pausedLine(String? date) => date == null ? 'Subscription paused' : 'Paused. Resumes on $date';
-  static String afterEnd(String date, int freePlans, int freeEvents) =>
-      'After $date you go back to $freePlans plans and $freeEvents events. Extra plans and events get locked until you subscribe again or delete them.';
-  static String lockedNote(int plans, int events) {
-    final parts = [if (plans > 0) count(plans, ItemKind.plan), if (events > 0) count(events, ItemKind.event)];
-    final total = plans + events;
-    return '${parts.join(' and ')} ${total == 1 ? 'is' : 'are'} locked. Delete them or subscribe again to unlock.';
+  static String afterEnd(String date, int freePlans, int freeEvents, [int? freeRides]) => freeRides == null
+      ? 'After $date you go back to $freePlans plans and $freeEvents events. Extra plans and events get locked until you subscribe again or delete them.'
+      : 'After $date you go back to $freePlans plans, $freeEvents events and ${count(freeRides, ItemKind.ride)}. '
+          'Extra plans, events and rides get locked until you subscribe again or delete them.';
+  static String lockedNote(int plans, int events, [int rides = 0]) {
+    final parts = [if (plans > 0) count(plans, ItemKind.plan), if (events > 0) count(events, ItemKind.event), if (rides > 0) count(rides, ItemKind.ride)];
+    final total = plans + events + rides;
+    return '${_join(parts)} ${total == 1 ? 'is' : 'are'} locked. Delete them or subscribe again to unlock.';
   }
 
   static const String manageLocked = 'Manage locked plans';
@@ -202,9 +229,9 @@ abstract final class ItemLimitStrings {
   static const String otherAccount = 'This purchase belongs to another Bakhli account. Sign in to that account to use it.';
   static const String couponInvalid = 'This coupon is not valid.';
   static const String plusActiveTitle = 'Plus is active';
-  static String plusActiveBody(int? plans, int? events) => plans == null || events == null
+  static String plusActiveBody(int? plans, int? events, int? rides) => plans == null || events == null
       ? 'You can now create more plans and events, and see who viewed you.'
-      : 'You can now create up to $plans plans and $events events, and see who viewed you.';
+      : 'You can now create up to ${havePlansEvents(plans, events, rides)}, and see who viewed you.';
   static const String confirming = 'Confirming your purchase. Please do not close the app.';
   static const String paidPlansComing = 'Bakhli Plus is not available right now.';
 

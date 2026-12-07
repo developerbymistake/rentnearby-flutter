@@ -9,7 +9,7 @@ import '../page/sections/outing_cover.dart';
 import 'outing_cards.dart';
 import 'outing_format.dart';
 
-/// Cover of the hub and see-all cards: the photo rule of [OutingCover], else a bright colour (events orange).
+/// Cover of the hub and see-all cards: the photo rule of [OutingCover], else a bright colour (events orange, rides coral).
 abstract final class OutingCardCover {
   static const double radius = 24;
   static const double hubHeight = 104;
@@ -20,6 +20,7 @@ abstract final class OutingCardCover {
 
   static LinearGradient gradientOf(Outing o) {
     if (o.isEvent) return ListingPalette.sunrise.gradient;
+    if (o.isRide) return ListingPalette.coral.gradient;
     var h = 0;
     for (final c in o.tripId.codeUnits) {
       h = (h * 31 + c) & 0x7fffffff;
@@ -177,7 +178,7 @@ class PlanListCard extends StatelessWidget {
                           alignment: Alignment.bottomCenter,
                           child: Padding(
                             padding: DS.insets(b: 12),
-                            child: Art3D(asset: o.isEvent ? ListingArt.ferrisWheel : ListingArt.mountain, size: OutingCardCover.listArt),
+                            child: Art3D(asset: FeedCard.artOf(o), size: OutingCardCover.listArt),
                           ),
                         ),
                       ),

@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../../design/design.dart';
+import '../trip/widgets/hub/hub_art.dart';
 import 'models/outing_models.dart';
 
 // Every size, shadow and colour token of the feature (mock CSS units = design units through DS; arch/05 section 7).
 // The only raw colours of the feature live here.
 abstract final class OutingLook {
-  static ListingTone tone(OutingKind k) => k == OutingKind.event ? ListingTone.sunrise : ListingTone.indigo;
+  static ListingTone tone(OutingKind k) => switch (k) {
+        OutingKind.plan => ListingTone.indigo,
+        OutingKind.event => ListingTone.sunrise,
+        OutingKind.ride => ListingTone.indigo,
+      };
   static ListingTone get plan => ListingTone.indigo;
   static ListingTone get event => ListingTone.sunrise;
+  static ListingTone get ride => ListingTone.indigo;
   static ListingTone get stays => ListingTone.indigo;
 
-  static String art(OutingKind k) => k == OutingKind.event ? ListingArt.loudspeaker : ListingArt.luggage;
+  static String art(OutingKind k) => switch (k) {
+        OutingKind.plan => ListingArt.luggage,
+        OutingKind.event => ListingArt.loudspeaker,
+        OutingKind.ride => HubArt.motorcycle,
+      };
 
   static LinearGradient pageGradient([ListingTone? t]) => FlowLook.pageGradient(t);
 
@@ -44,8 +54,13 @@ abstract final class OutingLook {
   static Color get badgeFill => Form3D.error;
   static Color get topBarSolid => DesignColors.brandTint.withValues(alpha: Alpha.v97);
 
-  static Color tagFill(OutingKind k) => k == OutingKind.event ? ListingPalette.sunrise.button : ListingPalette.indigo.button;
-  static Color tagInk(OutingKind k) => k == OutingKind.event ? ListingPalette.sunrise.text : ListingPalette.indigo.text;
+  static ListingPalette _palette(OutingKind k) => switch (k) {
+        OutingKind.plan => ListingPalette.indigo,
+        OutingKind.event => ListingPalette.sunrise,
+        OutingKind.ride => ListingPalette.indigo,
+      };
+  static Color tagFill(OutingKind k) => _palette(k).button;
+  static Color tagInk(OutingKind k) => _palette(k).text;
 
   /// Cover height in design units: 32% of the screen, kept between 200 and 280.
   static double coverHeight(BuildContext context) => DS.s((MediaQuery.sizeOf(context).height * coverShare / DS.size).clamp(coverMin, coverMax));

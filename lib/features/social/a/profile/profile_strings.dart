@@ -2,6 +2,7 @@
 abstract final class ProfileStrings {
   static const String trips = 'Trips';
   static const String eventsStat = 'Events';
+  static const String ridesStat = 'Rides';
   static const String friends = 'Friends';
   static const String editProfile = 'Edit profile';
   static String level(int n) => 'Level $n';
@@ -22,8 +23,10 @@ abstract final class ProfileStrings {
   static const String more = 'MORE';
   static const String myTrips = 'My Trips';
   static const String myEvents = 'My Events';
+  static const String myRides = 'My Rides';
   static String plans(int n) => n == 1 ? '1 plan' : '$n plans';
   static String events(int n) => n == 1 ? '1 event' : '$n events';
+  static String rides(int n) => n == 1 ? '1 ride' : '$n rides';
   static const String myReports = 'My Reports';
   static const String jobs = 'Jobs';
   static const String travelLevels = 'Travel levels';

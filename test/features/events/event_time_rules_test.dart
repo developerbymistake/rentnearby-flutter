@@ -19,12 +19,10 @@ void main() {
       expect(EventTimeRules.dayAllowed(today.subtract(const Duration(days: 1)), now), isFalse);
     });
 
-    test('Today is offered until 21:45 IST, then the first day is tomorrow', () {
+    test('today is open until 21:45 IST, then the first day is tomorrow', () {
       expect(EventTimeRules.todayOpen(ist(2026, 12, 2, 21, 44)), isTrue);
       expect(EventTimeRules.todayOpen(ist(2026, 12, 2, 21, 45)), isFalse);
-      expect(EventTimeRules.picks(ist(2026, 12, 2, 22, 0)), [EventTimeRules.tomorrow, EventTimeRules.weekend]);
       expect(EventTimeRules.firstDay(ist(2026, 12, 2, 22, 0)), DateTime(2026, 12, 3));
-      expect(EventTimeRules.picks(ist(2026, 12, 2, 9, 0)), [EventTimeRules.today, EventTimeRules.tomorrow, EventTimeRules.weekend]);
     });
 
     test('the IST day is used even when the device clock is past midnight UTC', () {
@@ -32,7 +30,7 @@ void main() {
       expect(EventTimeRules.todayOf(now), DateTime(2026, 12, 3));
     });
 
-    test('quick pick time: the chosen time when valid, else 18:00, else the next full hour + 1', () {
+    test('time for a new day: the chosen time when valid, else 18:00, else the next full hour + 1', () {
       final morning = ist(2026, 12, 2, 10, 0);
       final today = DateTime(2026, 12, 2);
       expect(EventTimeRules.timeFor(today, morning), 18 * 60);
@@ -42,16 +40,5 @@ void main() {
       expect(EventTimeRules.timeFor(today, evening), 21 * 60);
       expect(EventTimeRules.timeFor(today.add(const Duration(days: 1)), evening, chosen: 9 * 60), 9 * 60);
     });
-
-    for (var i = 0; i < 7; i++) {
-      test('This weekend from weekday ${i + 1} is a Saturday or Sunday, never in the past', () {
-        final now = ist(2026, 11, 30, 12, 0).add(Duration(days: i));
-        final w = EventTimeRules.thisWeekend(now);
-        expect(w.weekday == DateTime.saturday || w.weekday == DateTime.sunday, isTrue);
-        expect(w.isBefore(EventTimeRules.firstDay(now)), isFalse);
-        expect(EventTimeRules.dayOf(EventTimeRules.tomorrow, now), EventTimeRules.todayOf(now).add(const Duration(days: 1)));
-        expect(EventTimeRules.matching(w, now), isNotNull);
-      });
-    }
   });
 }

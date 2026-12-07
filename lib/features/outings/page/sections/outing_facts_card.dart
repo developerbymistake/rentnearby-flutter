@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../design/design.dart';
 import '../../../../widgets/empty_section_line.dart';
+import '../../../rides/ride_strings.dart';
 import '../../list/outing_format.dart';
 import '../../models/outing_models.dart';
 import '../../outing_look.dart';
@@ -46,23 +47,31 @@ abstract final class OutingMapLink {
 }
 
 /// Facts card (mock `.facts`): when, where, seats | who. A chevron only where a tap does something (owner date row ->
-/// edit, place row -> map).
+/// edit, place row -> map). A ride shows "Meet at" (opens the meeting point) and "Ride to" (frame 10).
 class OutingFactsCard extends StatelessWidget {
-  const OutingFactsCard({super.key, required this.page, this.onEditDates});
+  const OutingFactsCard({super.key, required this.page, this.onEditDates, this.onMeet});
 
   final OutingPage page;
   final VoidCallback? onEditDates;
+  final void Function(OutingMeet meet)? onMeet;
 
   static const Key dateKey = ValueKey('outing_fact_date');
   static const Key placeKey = ValueKey('outing_fact_place');
+  static const Key rideToKey = ValueKey('outing_fact_ride_to');
   static const Key seatsKey = ValueKey('outing_fact_seats');
 
   @override
   Widget build(BuildContext context) {
     final o = page.card;
-    final when = OutingFormat.when(o.when);
-    final place = o.isEvent ? (page.place?.name ?? o.placeName ?? o.city.name) : o.cityLine;
-    final point = page.point;
+    final when = OutingFormat.factWhen(o);
+    final meet = o.isRide ? page.meet : null;
+    final meetName = meet?.name ?? o.meetName;
+    final place = o.isRide
+        ? RideStrings.meetAt(meetName ?? o.cityLine)
+        : (o.isEvent ? (page.place?.name ?? o.placeName ?? o.city.name) : o.cityLine);
+    final point = meet?.point ?? page.point;
+    final onPlace = meet != null && onMeet != null ? () => onMeet!(meet) : (point == null ? null : () => OutingMapLink.open(point));
+    final rideTo = RideStrings.rideTo(o.cityLine);
     final seats = OutingStrings.seatsLeft(o.kind, o.seatsLeft < 0 ? 0 : o.seatsLeft);
     final who = OutingStrings.whoLine(o.joinGender);
     final style = OutingFactRow.valueStyle;
@@ -77,7 +86,7 @@ class OutingFactsCard extends StatelessWidget {
             key: dateKey,
             icon: Icons.calendar_month_rounded,
             fill: OutingLook.factDate,
-            onTap: onEditDates ?? OutingCalendarLink.of(o, place),
+            onTap: onEditDates ?? OutingCalendarLink.of(o, o.isRide ? (meetName ?? o.cityLine) : place),
             semanticsLabel: when,
             children: [Text(when, style: style)],
           ),
@@ -85,10 +94,18 @@ class OutingFactsCard extends StatelessWidget {
             key: placeKey,
             icon: Icons.place_rounded,
             fill: OutingLook.factPlace,
-            onTap: point == null ? null : () => OutingMapLink.open(point),
-            semanticsLabel: point == null ? place : '$place. ${OutingPageStrings.openMap}',
+            onTap: onPlace,
+            semanticsLabel: onPlace == null ? place : '$place. ${OutingPageStrings.openMap}',
             children: [Text(place, style: style)],
           ),
+          if (o.isRide)
+            OutingFactRow(
+              key: rideToKey,
+              icon: Icons.flag_rounded,
+              fill: OutingLook.factPlace,
+              semanticsLabel: rideTo,
+              children: [Text(rideTo, style: style)],
+            ),
           OutingFactRow(
             key: seatsKey,
             icon: Icons.groups_rounded,

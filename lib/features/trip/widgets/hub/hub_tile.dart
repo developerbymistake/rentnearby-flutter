@@ -17,6 +17,9 @@ class HubTile extends StatelessWidget {
   static const double artBottom = 2;
   static const double fullArtWidth = 360;
 
+  /// The painted shape is shorter than the tile on the text side: text that must shrink stays inside it.
+  static const double textInset = 24;
+
   final HubTileConfig config;
   final VoidCallback onTap;
 
@@ -122,8 +125,8 @@ class HubTile extends StatelessWidget {
     final lineStyle = Ink3D.text(16, FontWeight.w400, c.text, height: 1.28, letterSpacing: 0);
     final titleStyle = Ink3D.text(22, FontWeight.w700, c.text, height: 1.12, letterSpacing: 0.2);
     return Positioned(
-      top: 0,
-      bottom: 0,
+      top: DS.s(textInset),
+      bottom: DS.s(textInset),
       left: _textLeft ? DS.s(26) : null,
       right: _textLeft ? null : DS.s(26),
       width: textW,

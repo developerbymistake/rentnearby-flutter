@@ -13,6 +13,7 @@ class ToneSegmentControl extends StatelessWidget {
     this.cellHeight = 40,
     this.margin = EdgeInsets.zero,
     this.badges,
+    this.fitLabels = false,
   });
 
   final List<String> labels;
@@ -24,6 +25,9 @@ class ToneSegmentControl extends StatelessWidget {
   final EdgeInsets margin;
 
   final List<int?>? badges;
+
+  /// Cell width follows the label length and a label that still does not fit is scaled down, never cut.
+  final bool fitLabels;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -38,6 +42,7 @@ class ToneSegmentControl extends StatelessWidget {
           children: [
             for (var i = 0; i < labels.length; i++)
               Expanded(
+                flex: fitLabels ? labels[i].length + 4 : 1,
                 child: _Cell(
                   key: ValueKey('segment-$i'),
                   label: labels[i],
@@ -46,6 +51,7 @@ class ToneSegmentControl extends StatelessWidget {
                   on: i == selected,
                   tone: tone,
                   height: cellHeight,
+                  fit: fitLabels,
                   onTap: () => onTap(i),
                 ),
               ),
@@ -55,7 +61,7 @@ class ToneSegmentControl extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({super.key, required this.label, required this.semantics, required this.on, required this.tone, required this.height, required this.onTap, this.badge = 0});
+  const _Cell({super.key, required this.label, required this.semantics, required this.on, required this.tone, required this.height, required this.onTap, this.badge = 0, this.fit = false});
 
   final String label;
   final String semantics;
@@ -64,9 +70,10 @@ class _Cell extends StatelessWidget {
   final double height;
   final VoidCallback onTap;
   final int badge;
+  final bool fit;
 
   Widget get _text => Text(label,
-      maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.body, letterSpacing: 0));
+      maxLines: 1, overflow: fit ? TextOverflow.visible : TextOverflow.ellipsis, style: Ink3D.text(13, FontWeight.w700, on ? DesignColors.onPrimary : Ink3D.body, letterSpacing: 0));
 
   @override
   Widget build(BuildContext context) => Tap3D(
@@ -86,7 +93,7 @@ class _Cell extends StatelessWidget {
                 )
               : null,
           child: badge <= 0
-              ? _text
+              ? (fit ? FittedBox(fit: BoxFit.scaleDown, child: _text) : _text)
               : FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [_text, Gap.h(6), RoundIconButton3D.count(badge > 99 ? '99+' : '$badge')]),

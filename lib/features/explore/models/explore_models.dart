@@ -98,7 +98,7 @@ class DistrictRef {
 
 /// `GET /trips/explore`: an empty list keeps its heading with one line under it.
 class ExploreHome {
-  const ExploreHome({this.travellers = const [], this.trending = const [], this.upcoming = const [], this.destinations = const [], this.latestEvents = const []});
+  const ExploreHome({this.travellers = const [], this.trending = const [], this.upcoming = const [], this.destinations = const [], this.latestEvents = const [], this.rideSquads = const []});
 
   final List<PersonCard> travellers;
   final List<Outing> trending;
@@ -108,7 +108,10 @@ class ExploreHome {
   /// The newest created events from anywhere, newest first (at most 5).
   final List<Outing> latestEvents;
 
-  bool get isEmpty => travellers.isEmpty && trending.isEmpty && upcoming.isEmpty && destinations.isEmpty && latestEvents.isEmpty;
+  /// Upcoming public bike rides near the viewer, soonest first.
+  final List<Outing> rideSquads;
+
+  bool get isEmpty => travellers.isEmpty && trending.isEmpty && upcoming.isEmpty && destinations.isEmpty && latestEvents.isEmpty && rideSquads.isEmpty;
 
   factory ExploreHome.fromJson(Map<String, dynamic> j) => ExploreHome(
         travellers: BuddyJson.list(j['travellers'], PersonCard.fromJson),
@@ -116,6 +119,7 @@ class ExploreHome {
         upcoming: BuddyJson.list(j['upcoming'], Outing.parse),
         destinations: BuddyJson.list(j['destinations'], Destination.fromJson),
         latestEvents: BuddyJson.list(j['latestEvents'], Outing.parse),
+        rideSquads: BuddyJson.list(j['rideSquads'], Outing.parse),
       );
 }
 

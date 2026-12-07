@@ -46,6 +46,7 @@ abstract final class ProfileLook {
   static const LinearGradient progressFill = LinearGradient(colors: [Color(0xFFFF5C8A), Color(0xFFFF9F43), Color(0xFFFFD23F), Color(0xFF2DBE74)]);
   static const LinearGradient plusCardGradient = LinearGradient(colors: [Color(0xFF17213F), Color(0xFF2A3A72)], begin: Alignment.topLeft, end: Alignment.bottomRight);
   static const LinearGradient tripsTile = LinearGradient(colors: [Color(0xFFEEF4FF), Color(0xFFD9E6FF)], begin: Alignment.topLeft, end: Alignment.bottomRight);
+  static final LinearGradient ridesTile = LinearGradient(colors: [ListingPalette.coral.tint, ListingPalette.coral.page], begin: Alignment.topLeft, end: Alignment.bottomRight);
   static const LinearGradient eventsTile = LinearGradient(colors: [Color(0xFFFFF6EA), Color(0xFFFFE0B8)], begin: Alignment.topLeft, end: Alignment.bottomRight);
 
   // Edit rows (`.edr .add`, `.edr .pl`).

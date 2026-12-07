@@ -13,15 +13,40 @@ import '../../outings/page/sections/outing_cover.dart';
 import 'teleport_banner.dart';
 
 /// Event poster of the Events Near You grid (mock `.evt`): spot or city photo, else bright colour and ferris wheel art;
-/// date chip, title, place, going.
+/// date chip, title, place, going. A ride poster is the same tile with the bike art and the meeting place.
 class EventPosterTile extends StatelessWidget {
-  const EventPosterTile({super.key, required this.outing, this.onTap, this.showCity = false});
+  const EventPosterTile({
+    super.key,
+    required this.outing,
+    this.onTap,
+    this.showCity = false,
+    this.place,
+    this.art = ListingArt.ferrisWheel,
+    this.artSize = 104,
+    this.artTop = 26,
+    this.clearChip = false,
+    this.artKey,
+    this.tapKey,
+  });
 
   final Outing outing;
   final VoidCallback? onTap;
 
   /// The place line names the city (events from anywhere) instead of the venue.
   final bool showCity;
+
+  /// Place line text; null takes the venue (or the city with [showCity]).
+  final String? place;
+
+  /// Drawn art of a tile without a photo, its size and its top when it clears the date chip.
+  final String art;
+  final double artSize;
+  final double artTop;
+
+  /// Ride poster: the art moves under the date chip when it would sit over it. The event poster keeps its design top.
+  final bool clearChip;
+  final Key? artKey;
+  final Key? tapKey;
 
   static Key keyOf(String tripId) => ValueKey('event_poster_$tripId');
   static const Key photoScrimKey = ValueKey('event_poster_photo_scrim');
@@ -60,6 +85,28 @@ class EventPosterTile extends StatelessWidget {
   /// The tallest block of title, place and going at the bottom of the tile.
   static double _textHeight(double Function(TextStyle, int) h) => DS.s(10) + h(titleStyle, 2) + 2 * (DS.gv(3) + h(lineStyle, 1));
 
+  /// The design top of the art, or under the date chip when a narrow tile or a large text scale puts the art over it.
+  static double artTopOf(BuildContext context, double width, (String, String, String)? date, {required double artSize, required double designTop}) {
+    final top = DS.s(designTop);
+    if (date == null) return top;
+    final w = _measureWidth(context);
+    final chipRight = DS.s(10) + DS.s(20) + [w(dayStyle, date.$1), w(monthStyle, date.$2), w(timeStyle, date.$3)].reduce(math.max);
+    final artLeft = width - DS.s(10) - DS.s(artSize);
+    if (artLeft >= chipRight) return top;
+    return math.max(top, _headHeight(_measure(context), tagged: false) + DS.gv(6));
+  }
+
+  static double Function(TextStyle, String) _measureWidth(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    return (s, text) {
+      final tp = TextPainter(text: TextSpan(text: text, style: base.merge(s)), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+      final v = tp.width;
+      tp.dispose();
+      return v;
+    };
+  }
+
   static double Function(TextStyle, int) _measure(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final base = DefaultTextStyle.of(context).style;
@@ -78,7 +125,7 @@ class EventPosterTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final o = outing;
-    final place = (showCity ? o.city.name : FeedCard.placeOf(o)).trim();
+    final place = (this.place ?? (showCity ? o.city.name : FeedCard.placeOf(o))).trim();
     final going = OutingStrings.going(o.goingCount);
     final date = dateOf(o);
     final colour = BrightCard.of(o.tripId);
@@ -89,7 +136,7 @@ class EventPosterTile extends StatelessWidget {
         label: '${OutingStrings.wordCap(o.kind)}. ${o.title}.${place.isEmpty ? '' : ' $place.'} ${OutingFormat.when(o.when)}. $going${tag == null ? '' : '. $tag'}',
         excludeSemantics: true,
         child: Tap3D(
-          tapKey: keyOf(o.tripId),
+          tapKey: tapKey ?? keyOf(o.tripId),
           onTap: onTap ?? () => OutingNav.openPage(o.tripId),
           child: Container(
             clipBehavior: Clip.antiAlias,
@@ -182,9 +229,9 @@ class EventPosterTile extends StatelessWidget {
             children: [
               Positioned(
                 right: DS.s(10),
-                top: DS.s(26),
-                child: const ExcludeSemantics(
-                  child: Art3D(asset: ListingArt.ferrisWheel, size: 104, shadowOffset: Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.3),
+                top: clearChip ? artTopOf(context, box.maxWidth, dateOf(o), artSize: artSize, designTop: artTop) : DS.s(artTop),
+                child: ExcludeSemantics(
+                  child: Art3D(key: artKey, asset: art, size: artSize, shadowOffset: const Offset(4, 6), shadowBlur: 5, shadowAlpha: 0.3),
                 ),
               ),
               _scrim(const [HappeningLook.scrimTop, HappeningLook.scrimBottom], const [0.45, 1]),

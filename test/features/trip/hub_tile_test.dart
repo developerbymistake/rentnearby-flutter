@@ -14,12 +14,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/real_phone.dart';
 
 void main() {
-  test('hub order: CREATE TRIP, CREATE EVENT, JOIN A TRIP, TAXI, STAYS, then the coming soon tiles', () {
+  test('hub order: CREATE TRIP, CREATE EVENT, CREATE BIKE RIDE, JOIN A TRIP, TAXI, STAYS, then the coming soon tiles', () {
     final v = HubTiles.visible();
-    expect(v.map((t) => t.id).toList(), ['plans', 'events', 'groups', 'taxi', 'stays', 'rentals', 'adventures', 'guide']);
-    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['plans', 'events', 'groups', 'taxi', 'stays']);
+    expect(v.map((t) => t.id).toList(), ['plans', 'events', 'rides', 'groups', 'taxi', 'stays', 'rentals', 'adventures', 'guide']);
+    expect(v.where((t) => t.status == HubTileStatus.live).map((t) => t.id).toList(), ['plans', 'events', 'rides', 'groups', 'taxi', 'stays']);
     expect(v.firstWhere((t) => t.id == 'plans').route, OutingRouteNames.plansHub);
     expect(v.firstWhere((t) => t.id == 'events').route, OutingRouteNames.eventsHub);
+    expect(v.firstWhere((t) => t.id == 'rides').route, OutingRouteNames.ridesHub);
     expect(v.where((t) => t.status == HubTileStatus.soon).map((t) => t.id).toList(), ['rentals', 'adventures', 'guide']);
     expect(v.firstWhere((t) => t.id == 'stays').route, AppRoutes.stayBrowse);
     expect(v.firstWhere((t) => t.id == 'taxi').route, AppRoutes.taxiBrowse);
@@ -40,18 +41,24 @@ void main() {
     expect(tile('taxi').title, 'TAXI');
     expect(tile('rentals').line, 'Bikes and scooters');
     expect(tile('rentals').title, 'RENT A BIKE');
+    expect(tile('rides').line, 'Plan your next ride with a squad');
+    expect(tile('rides').title, 'CREATE BIKE RIDE');
+    expect(tile('rides').c1, ListingPalette.coral.tint);
+    expect(tile('rides').c2, ListingPalette.coral.line);
+    expect(tile('rides').text, ListingPalette.coral.text);
   });
 
-  test('tile sides: the text of trip, join, stays and adventures is left, the rest right, so all eight alternate', () {
+  test('tile sides: the bike ride tile is third with its text left; every later tile flipped, so all nine alternate', () {
     expect({for (final t in HubTiles.all) t.id: t.side}, {
       'plans': HubTileSide.textLeft,
       'events': HubTileSide.textRight,
-      'groups': HubTileSide.textLeft,
-      'taxi': HubTileSide.textRight,
-      'stays': HubTileSide.textLeft,
-      'rentals': HubTileSide.textRight,
-      'adventures': HubTileSide.textLeft,
-      'guide': HubTileSide.textRight,
+      'rides': HubTileSide.textLeft,
+      'groups': HubTileSide.textRight,
+      'taxi': HubTileSide.textLeft,
+      'stays': HubTileSide.textRight,
+      'rentals': HubTileSide.textLeft,
+      'adventures': HubTileSide.textRight,
+      'guide': HubTileSide.textLeft,
     });
     final first = HubTiles.all.map((t) => t.side).toList();
     for (var i = 1; i < first.length; i++) {
@@ -61,10 +68,12 @@ void main() {
 
   test('mirrored art keeps its mock offsets and is not cut', () {
     HubTileConfig tile(String id) => HubTiles.all.firstWhere((t) => t.id == id);
-    expect(tile('groups').art.single.right, -12);
-    expect(tile('taxi').art.single.left, -14);
-    expect(tile('adventures').art.single.right, -8);
-    expect([for (final a in tile('stays').art) (a.left, a.right)], [(null, 64), (null, -42)]);
+    expect(tile('groups').art.single.left, -12);
+    expect(tile('taxi').art.single.right, -14);
+    expect(tile('adventures').art.single.left, -8);
+    expect(tile('rides').art.single.right, -8);
+    expect([for (final a in tile('stays').art) (a.left, a.right)], [(64, null), (-42, null)]);
+    expect([for (final a in tile('guide').art) (a.left, a.right)], [(null, -49), (null, 52)]);
     for (final t in HubTiles.all.where((t) => t.side == HubTileSide.textLeft)) {
       for (final a in t.art) {
         expect(a.left, isNull, reason: t.id);
@@ -85,6 +94,7 @@ void main() {
     expect(art, {
       'plans': [HubArt.travelingCouple],
       'events': [ListingArt.ferrisWheel],
+      'rides': [HubArt.motorcycle],
       'stays': [HubArt.camping, HubArt.childStay],
       'taxi': ['assets/images/design/hub/yellow_taxi.png'],
       'groups': [HubArt.buddies],
@@ -111,16 +121,17 @@ void main() {
   });
 
   for (final width in const [320.0, 411.0]) {
-    testWidgets('stays and adventures art keeps clear of the text at $width', (tester) async {
+    testWidgets('stays, adventures and bike ride art keep clear of the text at $width', (tester) async {
       DS.applyApproved();
       addTearDown(DS.debugReset);
       await loadRealFonts();
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 900);
       addTearDown(tester.view.reset);
-      // Left edge of the drawn pixels inside each square picture.
-      const inset = {HubArt.camping: 9 / 256, HubArt.childStay: 71 / 256, HubArt.adventure: 25 / 256};
-      for (final id in ['stays', 'adventures']) {
+      // Clear margin of the drawn pixels inside each square picture on the side that faces the text.
+      const leftInset = {HubArt.camping: 9 / 256, HubArt.childStay: 71 / 256, HubArt.adventure: 25 / 256, HubArt.motorcycle: 17 / 256};
+      const rightInset = {HubArt.camping: 5 / 256, HubArt.childStay: 43 / 256, HubArt.adventure: 49 / 256};
+      for (final id in ['stays', 'adventures', 'rides']) {
         final config = HubTiles.all.firstWhere((t) => t.id == id);
         await tester.pumpWidget(
           MaterialApp(
@@ -129,15 +140,21 @@ void main() {
           ),
         );
         var textRight = 0.0;
+        var textLeft = double.infinity;
         for (final text in [config.line, config.title]) {
           final p = tester.renderObject<RenderParagraph>(find.text(text));
           for (final b in p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: text.length))) {
             textRight = math.max(textRight, p.localToGlobal(Offset(b.right, b.top)).dx);
+            textLeft = math.min(textLeft, p.localToGlobal(Offset(b.left, b.top)).dx);
           }
         }
         for (final a in config.art) {
           final r = tester.getRect(find.byWidgetPredicate((w) => w is Art3D && w.asset == a.asset));
-          expect(r.left + r.width * inset[a.asset]!, greaterThan(textRight), reason: '$id ${a.asset}');
+          if (config.side == HubTileSide.textLeft) {
+            expect(r.left + r.width * leftInset[a.asset]!, greaterThan(textRight), reason: '$id ${a.asset}');
+          } else {
+            expect(r.right - r.width * rightInset[a.asset]!, lessThan(textLeft), reason: '$id ${a.asset}');
+          }
         }
         expect(tester.takeException(), isNull);
       }
@@ -168,6 +185,12 @@ void main() {
             expect(boxes.map((b) => b.top.round()).toSet(), hasLength(1), reason: '${config.id}: ${word[0]}');
           }
         }
+        // The painted shape spans about 27..138 of the 160 high tile on the text side (shape 22..114 of 132).
+        final tile = tester.getRect(find.byType(HubTile));
+        final title = tester.getRect(find.text(config.title));
+        final line = tester.getRect(find.text(config.line));
+        expect(title.bottom, lessThanOrEqualTo(tile.top + DS.s(138)), reason: '${config.id}: the title leaves the tile shape');
+        expect(line.top, greaterThanOrEqualTo(tile.top + DS.s(20)), reason: '${config.id}: the line leaves the tile shape');
         expect(tester.takeException(), isNull);
       }
     });

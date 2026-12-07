@@ -24,6 +24,7 @@ Widget _screen() => const TripsDiscoveryScreen();
 final _pages = [
   GetPage(name: OutingRouteNames.plansHub, page: () => const Scaffold(body: Text('plans page'))),
   GetPage(name: OutingRouteNames.eventsHub, page: () => const Scaffold(body: Text('events page'))),
+  GetPage(name: OutingRouteNames.ridesHub, page: () => const Scaffold(body: Text('rides page'))),
   GetPage(name: OutingRouteNames.feed, page: () => const Scaffold(body: Text('feed page'))),
 ];
 
@@ -66,7 +67,7 @@ void main() {
 
   testWidgets('tiles run down the page in the owner order', (tester) async {
     await _pump(tester, size: const Size(392, 2400));
-    final tops = [for (final id in ['plans', 'events', 'groups', 'taxi', 'stays', 'rentals']) tester.getRect(_tile(id)).top];
+    final tops = [for (final id in ['plans', 'events', 'rides', 'groups', 'taxi', 'stays', 'rentals']) tester.getRect(_tile(id)).top];
     expect(tops, [...tops]..sort());
     expect(tops.toSet().length, tops.length);
   });
@@ -99,6 +100,20 @@ void main() {
     await tester.tap(_tile(HubTiles.eventsId));
     await tester.pumpAndSettle();
     expect(find.text('events page'), findsOneWidget);
+  });
+
+  testWidgets('CREATE BIKE RIDE opens the Rides page and sits right below CREATE EVENT', (tester) async {
+    await pumpPhone(tester, _screen(), pages: _pages);
+    await tester.pump();
+    final rides = _tile(HubTiles.ridesId);
+    await tester.scrollUntilVisible(rides, 300, scrollable: find.byType(Scrollable).first);
+    expect(tester.getRect(rides).top, greaterThan(tester.getRect(_tile(HubTiles.eventsId)).bottom));
+    expect(find.text('CREATE BIKE RIDE'), findsOneWidget);
+    expect(find.text('Plan your next ride with a squad'), findsOneWidget);
+    await tester.tap(rides);
+    await tester.pumpAndSettle();
+    expect(find.text('rides page'), findsOneWidget);
+    expect(log, isEmpty);
   });
 
   testWidgets('kept hub tiles follow; where and buddy ids are gone; groups opens the feed', (tester) async {

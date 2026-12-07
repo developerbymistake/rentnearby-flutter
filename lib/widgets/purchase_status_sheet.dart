@@ -72,7 +72,8 @@ class _PurchaseStatusSheetState extends State<PurchaseStatusSheet> with SingleTi
               color = good;
               title = ItemLimitStrings.plusActiveTitle;
               final lines = [
-                ItemLimitStrings.plusActiveBody(SeekerPlanKeys.paid(SeekerPlanKeys.plansLimit), SeekerPlanKeys.paid(SeekerPlanKeys.eventsLimit)),
+                ItemLimitStrings.plusActiveBody(SeekerPlanKeys.paid(SeekerPlanKeys.plansLimit), SeekerPlanKeys.paid(SeekerPlanKeys.eventsLimit),
+                    SeekerPlanKeys.paid(SeekerPlanKeys.ridesLimit)),
                 if (s.endsAt != null) PlanWords.renewsOn(s.endsAt!),
               ];
               body = lines.join('\n');

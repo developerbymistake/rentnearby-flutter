@@ -28,6 +28,7 @@ class OutingListCard extends StatelessWidget {
   static OutingCardLook lookOf(Outing o) {
     if (o.isCompleted) return OutingCardLook.past;
     if (o.isEvent) return OutingCardLook.event;
+    if (o.isRide) return OutingCardLook.trip;
     return o.when is OutingExact ? OutingCardLook.trip : OutingCardLook.plain;
   }
 

@@ -85,7 +85,7 @@ void main() {
     expect(h.travellers.length, 4);
     expect(h.trending.single.title, 'Long weekend in Nainital');
     expect([...h.trending, ...h.upcoming].any((o) => o.isEvent), isFalse);
-    expect(h.upcoming.last.when, isA<OutingRough>());
+    expect(h.upcoming.any((o) => o.when is OutingRough), isFalse, reason: 'open-date items are never in Upcoming');
     expect(h.destinations.map((d) => d.activePlans), [12, 3]);
     expect(h.isEmpty, isFalse);
     expect(ExploreHome.fromJson(_s('explore_home_empty.json')).isEmpty, isTrue);

@@ -23,10 +23,11 @@ import '../../trip/enquiries/my_enquiry_count_controller.dart';
 import 'explore_strings.dart';
 import 'latest_events_rail.dart';
 import 'plans_rail.dart';
+import '../../rides/surf/ride_squads_rail.dart';
 import 'recommended_rail.dart';
 
 /// E-B1 body under the pinned search pill: the Requests / Enquiries / Jobs card, the next trip's card when one needs something, then Recommended, Popular
-/// Destinations, Trending, Latest Events, Upcoming, Follow us.
+/// Destinations, Trending, Latest Events, Ride Squads Near You, Upcoming, Follow us.
 /// A section without data keeps its heading; Follow us is always there.
 class ExploreHomeBody extends StatefulWidget {
   const ExploreHomeBody({super.key, required this.controller});
@@ -121,6 +122,7 @@ class _ExploreHomeBodyState extends State<ExploreHomeBody> {
       _DestinationsRail(key: ExploreHomeBody.destinationsKey, destinations: home.destinations, revision: _revision),
       PlansRail(title: ExploreStrings.homeTrendingTitle, mode: ExplorePlansMode.trending, items: home.trending),
       LatestEventsRail(events: home.latestEvents),
+      RideSquadsRail(rides: home.rideSquads),
       PlansRail(title: ExploreStrings.homeUpcomingTitle, mode: ExplorePlansMode.upcoming, items: home.upcoming),
       const FollowUsCard(),
     ];

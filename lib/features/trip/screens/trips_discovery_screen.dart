@@ -21,7 +21,7 @@ import '../widgets/hub/hub_tile_config.dart';
 import '../widgets/hub/hub_tokens.dart';
 import '../trip_strings_hub.dart';
 
-/// Trips tab: the header and the hub tiles only. CREATE TRIP opens the Plans page, CREATE EVENT the Events page.
+/// Trips tab: the header and the hub tiles only. CREATE TRIP, CREATE EVENT and CREATE BIKE RIDE open their pages.
 class TripsDiscoveryScreen extends StatefulWidget {
   const TripsDiscoveryScreen({super.key});
 
@@ -68,6 +68,8 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
         OutingNav.openHub(OutingKind.plan);
       case OutingRouteNames.eventsHub:
         OutingNav.openHub(OutingKind.event);
+      case OutingRouteNames.ridesHub:
+        OutingNav.openHub(OutingKind.ride);
       case OutingRouteNames.feed:
         OutingNav.openFeed();
       case AppRoutes.stayBrowse:

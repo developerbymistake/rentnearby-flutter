@@ -1,9 +1,14 @@
+import '../../rides/ride_strings.dart';
 import '../models/outing_models.dart';
 
 // Page words that are drawn in the mock but not in OutingStrings (frames 10b, E11, X1, D1, D2, F1, T1, P12).
 abstract final class OutingPageStrings {
   static const String optional = 'optional';
-  static String addToYour(OutingKind k) => k == OutingKind.event ? 'Add to your event' : 'Add to your trip';
+  static String addToYour(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Add to your trip',
+        OutingKind.event => 'Add to your event',
+        OutingKind.ride => RideStrings.addToYourRide,
+      };
   static const String stay = 'Stay';
   static const String taxi = 'Taxi';
   static const String requests = 'Join requests';

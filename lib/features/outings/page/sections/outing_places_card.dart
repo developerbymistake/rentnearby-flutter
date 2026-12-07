@@ -19,7 +19,8 @@ class OutingPlacesCard extends StatelessWidget {
   final OutingKind kind;
   final bool canEdit;
   final VoidCallback onAdd;
-  final VoidCallback onDays;
+  /// Null for a ride: it has one date, so no day labels.
+  final VoidCallback? onDays;
 
   static const Key cardKey = ValueKey('outing_places_card');
   static const Key addKey = ValueKey('outing_places_add');
@@ -61,7 +62,7 @@ class OutingPlacesCard extends StatelessWidget {
               onReorder: canEdit ? places.reorder : null,
               onReorderEnd: canEdit ? places.flush : null,
             ),
-            if (canEdit) _AddDayRow(key: daysKey, tone: tone, onTap: onDays),
+            if (canEdit && onDays != null) _AddDayRow(key: daysKey, tone: tone, onTap: onDays!),
           ],
         );
       }),

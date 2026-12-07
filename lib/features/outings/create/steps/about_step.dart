@@ -8,7 +8,7 @@ import '../../outing_look.dart';
 import '../../outing_rules.dart';
 import '../../outing_strings.dart';
 
-/// Frames 8 / E8 (the post wizard About step): the About is pre-written from the answers and only edited here.
+/// Frames 8 / E8 / ride 8 (the post wizard About step): the About is pre-written from the answers and only edited here.
 class AboutStep extends StatefulWidget {
   const AboutStep({super.key, required this.c});
 
@@ -16,8 +16,8 @@ class AboutStep extends StatefulWidget {
 
   static const Key fieldKey = ValueKey('about_field');
 
-  /// Write lines exist on the plan About only (E8 draws none).
-  static bool hasChips(OutingKind k) => k == OutingKind.plan;
+  /// Write lines on the plan and ride About (E8 draws none).
+  static bool hasChips(OutingKind k) => k != OutingKind.event;
 
   @override
   State<AboutStep> createState() => _AboutStepState();
@@ -91,9 +91,10 @@ class AboutFooter extends StatelessWidget {
     final fits = mq.viewInsets.bottom == 0 || room >= DS.s(chipsMinRoom);
     return Obx(() {
       final used = c.draft.value.usedChips;
+      final lines = OutingStrings.writeChipsOf(k);
       final chips = [
-        for (var i = 0; i < OutingStrings.writeChips.length; i++)
-          if (!used.contains(OutingStrings.writeChips[i])) (i, OutingStrings.writeChips[i]),
+        for (var i = 0; i < lines.length; i++)
+          if (!used.contains(lines[i])) (i, lines[i]),
       ];
       final busy = c.busy.value;
       return ValueListenableBuilder<TextEditingValue>(

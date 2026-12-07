@@ -5,7 +5,7 @@ import '../models/outing_models.dart';
 import '../outing_look.dart';
 import '../outing_strings.dart';
 
-/// Frames 9 / E9: Invite friends (main) and Open my plan / event (quiet). Pops true for Invite; a dismiss opens the page.
+/// Frames 9 / E9 / ride 9 (plan suitcase): Invite friends (main) and Open my plan / event (quiet). Pops true for Invite; a dismiss opens the page.
 class OutingCreatedDialog extends StatelessWidget {
   const OutingCreatedDialog({super.key, required this.kind});
 

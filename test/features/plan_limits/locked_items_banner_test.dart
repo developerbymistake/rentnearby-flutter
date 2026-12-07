@@ -160,5 +160,11 @@ void main() {
       expect(find.text('4 of 4 open, 3 locked'), findsOneWidget);
       expect(find.text('2 of 2 open, 1 locked'), findsOneWidget);
     });
+
+    testWidgets('the Bike Rides meter reads its own numbers', (t) async {
+      await pumpAt(t, Scaffold(body: UsageMeters(limits: seekerLimits(state: 'Ended', ridesUsed: 1, ridesLocked: 1))));
+      expect(find.text(ItemLimitStrings.rowRides), findsOneWidget);
+      expect(find.text('1 of 1 open, 1 locked'), findsOneWidget);
+    });
   });
 }

@@ -240,6 +240,7 @@ class ExploreHomeController extends GetxController with WidgetsBindingObserver {
         for (final o in h.trending) 't${_outing(o)}',
         for (final o in h.upcoming) 'u${_outing(o)}',
         for (final o in h.latestEvents) 'e${_outing(o)}',
+        for (final o in h.rideSquads) 'r${_outing(o)}|${o.meetName}|${o.coverUrl}',
         for (final d in h.destinations) 'd${d.cityKey}|${d.name}|${d.state}|${d.imageUrl}|${d.coverUrl}|${d.activePlans}',
       ].join(';');
 

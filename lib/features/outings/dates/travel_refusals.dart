@@ -1,5 +1,6 @@
 import '../../../utils/app_toast.dart';
 import '../../plan_limits/item_limit_gate.dart';
+import '../../rides/page/ride_page_strings.dart';
 import '../data/outing_errors.dart';
 import '../models/outing_models.dart';
 import '../outing_strings.dart';
@@ -18,6 +19,8 @@ abstract final class TravelRefusals {
         });
       case OutingReadOnlyFailure(:final completed):
         AppToast.info(completed ? OutingStrings.hasEnded(kind) : OutingStrings.readOnly(kind));
+      case OutingDatesRefused(:final type) when type == OutingErrorTypes.taxiNotForRides:
+        AppToast.info(RidePageStrings.noTaxi);
       case OutingDatesRefused(:final type) when type == OutingErrorTypes.planLocked:
         AppToast.warning(TravelStrings.planLocked);
       case OutingDatesRefused(:final type) when type == OutingErrorTypes.dayInPast || type == OutingErrorTypes.tripDatesInvalid:

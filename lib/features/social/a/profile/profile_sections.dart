@@ -234,20 +234,23 @@ class ProfileTile extends StatelessWidget {
   }
 }
 
-/// The white stats card that overlaps the cover: Trips, Events, Friends.
+/// The white stats card that overlaps the cover: Trips, Events, Rides, Friends.
 class ProfileTiles extends StatelessWidget {
-  const ProfileTiles({super.key, required this.trips, required this.events, required this.friends, required this.onTrips, required this.onEvents, required this.onFriends});
+  const ProfileTiles({super.key, required this.trips, required this.events, required this.rides, required this.friends, required this.onTrips, required this.onEvents, required this.onRides, required this.onFriends});
 
   final int trips;
   final int events;
+  final int rides;
   final int friends;
   final VoidCallback onTrips;
   final VoidCallback onEvents;
+  final VoidCallback onRides;
   final VoidCallback onFriends;
 
   static const Key tilesKey = ValueKey('profile_tiles');
   static const Key tripsKey = ValueKey('profile_tile_trips');
   static const Key eventsKey = ValueKey('profile_tile_events');
+  static const Key ridesKey = ValueKey('profile_tile_rides');
   static const Key friendsKey = ValueKey('profile_tile_friends');
 
   static Widget _split(Widget child) => DecoratedBox(
@@ -265,6 +268,7 @@ class ProfileTiles extends StatelessWidget {
         children: [
           Expanded(child: ProfileTile(key: tripsKey, count: trips, label: ProfileStrings.trips, onTap: onTrips)),
           Expanded(child: _split(ProfileTile(key: eventsKey, count: events, label: ProfileStrings.eventsStat, onTap: onEvents))),
+          Expanded(child: _split(ProfileTile(key: ridesKey, count: rides, label: ProfileStrings.ridesStat, onTap: onRides))),
           Expanded(child: _split(ProfileTile(key: friendsKey, count: friends, label: ProfileStrings.friends, onTap: onFriends))),
         ],
       ),

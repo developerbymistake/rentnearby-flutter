@@ -22,13 +22,15 @@ class LockedItemsBanner extends StatelessWidget {
     if (me == null) return const SizedBox.shrink();
     return Obx(() {
       final l = me.itemLimits;
-      final plans = kind == ItemKind.event ? 0 : l.plans.locked;
-      final events = kind == ItemKind.plan ? 0 : l.events.locked;
-      if (l.isUnknown || plans + events == 0) return const SizedBox.shrink();
+      int of(ItemKind k) => kind == null || kind == k ? l.of(k).locked : 0;
+      final plans = of(ItemKind.plan);
+      final events = of(ItemKind.event);
+      final rides = of(ItemKind.ride);
+      if (l.isUnknown || plans + events + rides == 0) return const SizedBox.shrink();
       return PlanLockedBox(
         key: const ValueKey('locked_items_banner'),
         margin: margin,
-        text: l.canUpgrade ? ItemLimitStrings.lockedBanner(plans, events) : ItemLimitStrings.lockedBannerOverLimit(plans, events),
+        text: l.canUpgrade ? ItemLimitStrings.lockedBanner(plans, events, rides) : ItemLimitStrings.lockedBannerOverLimit(plans, events, rides),
         actions: [
           if (l.canUpgrade) (ItemLimitStrings.subscribe, PlanLimitLook.link, LockedItemsSheet.actions.openPlans),
           (ItemLimitStrings.delete, PlanLimitLook.deleteInk, () => LockedItemsSheet.show(context, kind: kind)),

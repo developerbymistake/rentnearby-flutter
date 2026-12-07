@@ -32,7 +32,7 @@ class StripView {
       case PlanCardState.cancelled:
         if (endsAt == null) return null;
         final left = endsAt.difference(now ?? DateTime.now()).inHours / 24;
-        final wouldLock = l.womenOnlyOpen || l.plans.used > l.plans.freeLimit || l.events.used > l.events.freeLimit;
+        final wouldLock = l.womenOnlyOpen || l.plans.used > l.plans.freeLimit || l.events.used > l.events.freeLimit || l.rides.used > l.rides.freeLimit;
         if (left > endingDays || !wouldLock) return null;
         return StripView(StripKind.ending, ItemLimitStrings.stripEnds(ItemLimitStrings.date(endsAt)), ItemLimitStrings.resubscribe, PlanNoteTone.amber);
       case PlanCardState.grace:

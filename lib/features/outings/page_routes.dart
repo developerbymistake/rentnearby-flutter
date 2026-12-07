@@ -42,4 +42,5 @@ final List<GetPage> outingPagePages = [
   _page(OutingRouteNames.feed, () => const OutingFeedScreen()),
   _page(OutingRouteNames.plansHub, () => const OutingHubPage(kind: OutingKind.plan)),
   _page(OutingRouteNames.eventsHub, () => const OutingHubPage(kind: OutingKind.event)),
+  _page(OutingRouteNames.ridesHub, () => const OutingHubPage(kind: OutingKind.ride)),
 ];

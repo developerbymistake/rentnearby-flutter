@@ -240,7 +240,7 @@ class OutingSpot {
   }
 }
 
-/// `OutingCardDto`: one plan or event in a list (feed, My Trips, invites).
+/// `OutingCardDto`: one plan, event or bike ride in a list (feed, My Trips, invites).
 class Outing {
   const Outing({
     required this.tripId,
@@ -264,6 +264,7 @@ class Outing {
     this.coverUrl,
     this.spot,
     this.waitingRequests,
+    this.meetName,
   });
 
   final String tripId;
@@ -295,12 +296,17 @@ class Outing {
 
   final int? waitingRequests;
 
+  /// Rides only: where the riders meet.
+  final String? meetName;
+
   String get cityLine => spot == null ? city.name : '${spot!.name}, ${city.name}';
 
   // Only a spot plan takes the server cover; a city plan keeps the city photo of the phone.
   String? get spotPhotoUrl => spot == null ? null : coverUrl;
 
   bool get isEvent => kind == OutingKind.event;
+  bool get isRide => kind == OutingKind.ride;
+  bool get isTimed => kind.isTimed;
   bool get isOwner => myState == OutingMyState.owner;
   bool get isLocked => locked == true;
   bool get isReadOnly => readOnly == true;
@@ -326,8 +332,9 @@ class Outing {
         readOnly: j['readOnly'] is bool ? j['readOnly'] as bool : null,
         createdAt: BuddyJson.time(j['createdAt']),
         coverUrl: BuddyJson.photo(j['coverUrl']),
-        spot: ItemKind.parse(j['kind']) == ItemKind.plan ? OutingSpot.fromJson(j['spot']) : null,
+        spot: ItemKind.parse(j['kind']).hasDestination ? OutingSpot.fromJson(j['spot']) : null,
         waitingRequests: BuddyJson.intOrNull(j['waitingRequests']),
+        meetName: BuddyJson.strOrNull(j['meetName']),
       );
 }
 
@@ -492,6 +499,23 @@ class OutingPlaceLine {
   }
 }
 
+/// `meet` of a ride page: where all riders meet.
+class OutingMeet {
+  const OutingMeet({required this.name, this.detail, required this.landmark, required this.point});
+
+  final String name;
+  final String? detail;
+  final String landmark;
+  final GeoPoint point;
+
+  static OutingMeet? fromJson(Object? raw) {
+    final j = BuddyJson.mapOrNull(raw);
+    final point = GeoPoint.fromJson(j);
+    if (j == null || point == null) return null;
+    return OutingMeet(name: BuddyJson.str(j['name']), detail: BuddyJson.strOrNull(j['detail']), landmark: BuddyJson.str(j['landmark']), point: point);
+  }
+}
+
 /// `OutingPageDto` = card + page fields.
 class OutingPage {
   const OutingPage({
@@ -504,6 +528,7 @@ class OutingPage {
     this.shareUrl,
     required this.version,
     this.member,
+    this.meet,
   });
 
   final Outing card;
@@ -517,6 +542,9 @@ class OutingPage {
   final String? shareUrl;
   final int version;
   final OutingMemberBlock? member;
+
+  /// Rides only.
+  final OutingMeet? meet;
 
   String get tripId => card.tripId;
   bool get isOwner => viewer.role == OutingViewerRole.owner;
@@ -534,6 +562,7 @@ class OutingPage {
       shareUrl: BuddyJson.strOrNull(j['shareUrl']),
       version: BuddyJson.integer(j['version']),
       member: m == null ? null : OutingMemberBlock.fromJson(m),
+      meet: OutingMeet.fromJson(j['meet']),
     );
   }
 }

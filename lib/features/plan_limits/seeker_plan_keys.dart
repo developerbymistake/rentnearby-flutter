@@ -9,6 +9,7 @@ abstract final class SeekerPlanKeys {
   static const String featureKey = 'Seeker';
   static const String plansLimit = 'SeekerPlans';
   static const String eventsLimit = 'SeekerEvents';
+  static const String ridesLimit = 'SeekerRides';
   static const String friendRequests = 'SeekerFriendRequestsPerDay';
   static const String joinRequests = 'SeekerOpenJoinRequests';
   static const String newChats = 'SeekerNewChatsPerDay';

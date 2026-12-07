@@ -1,7 +1,6 @@
 import '../../../config/app_routes.dart';
 import '../../friends/models/friend_models.dart';
 import '../../outings/models/outing_inbox_models.dart';
-import '../../outings/models/outing_models.dart';
 import '../../outings/outing_route_names.dart';
 import '../shared/buddy_format.dart';
 import '../shared/buddy_look.dart';
@@ -102,7 +101,7 @@ abstract final class NoticeCopy {
     final seed = a?.userId ?? actorId ?? n.id;
     final title = _text(n.tripTitle);
     final visible = title != null && n.tripId != null;
-    final t = title ?? NoticeStrings.aPlan(false);
+    final t = title ?? NoticeStrings.aKind(n.tripKind);
     final page = visible ? <String, dynamic>{'tripId': n.tripId} : const <String, dynamic>{};
     final pageRoute = visible ? OutingRouteNames.page : null;
     NoticeView person(String line, String body, String? route, Map<String, dynamic> args) => NoticeView(
@@ -144,7 +143,12 @@ abstract final class NoticeCopy {
         return counted(NoticeStrings.friendsWaitingTitle, NoticeStrings.friendsWaitingBody, OutingRouteNames.friendRequests,
             {OutingRouteArgs.tab: FriendRequestBox.received.wire});
       case NoticeKinds.joinSeatsFull:
-        final named = title ?? (n.tripKind == OutingKind.event.wire ? NoticeStrings.anEventStart : NoticeStrings.aPlanStart);
+        final named = title ??
+            switch (n.tripKind) {
+              'event' => NoticeStrings.anEventStart,
+              'ride' => NoticeStrings.aRideStart,
+              _ => NoticeStrings.aPlanStart,
+            };
         return plan(NoticeStrings.seatsFullTitle, NoticeStrings.seatsFullBody(named), pageRoute, page);
       case NoticeKinds.friendAccepted:
         return person(NoticeStrings.friendAcceptedRow(first), NoticeStrings.friendAcceptedLine, userArgs.isEmpty ? null : AppRoutes.traveller, userArgs);
@@ -174,9 +178,11 @@ abstract final class NoticeCopy {
       case NoticeKinds.friendPosted:
         final target = <String, dynamic>{'tripId': ?n.tripId};
         final route = n.tripId == null ? null : OutingRouteNames.page;
-        return n.tripKind == OutingKind.event.wire
-            ? person(NoticeStrings.friendEventRow(first), NoticeStrings.friendEventLine(first, title), route, target)
-            : person(NoticeStrings.friendTripRow(first), NoticeStrings.friendTripLine(first, _text(n.placeName)), route, target);
+        return switch (n.tripKind) {
+          'event' => person(NoticeStrings.friendEventRow(first), NoticeStrings.friendEventLine(first, title), route, target),
+          'ride' => person(NoticeStrings.friendRideRow(first), NoticeStrings.friendRideLine(first, _text(n.placeName)), route, target),
+          _ => person(NoticeStrings.friendTripRow(first), NoticeStrings.friendTripLine(first, _text(n.placeName)), route, target),
+        };
       case NoticeKinds.planLimitsChanged:
         return plan(NoticeStrings.lockedRow, NoticeStrings.lockedLine, OutingRouteNames.myOutings, mine);
       case NoticeKinds.plansStarting:

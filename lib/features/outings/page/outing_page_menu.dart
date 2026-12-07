@@ -286,11 +286,15 @@ class _Ctx {
   }
 }
 
-/// `POST /social/reports {scope: "Plan" | "Event", tripId, reasonId, note, alsoBlock}` (the old `TripPost` scope is gone).
+/// `POST /social/reports {scope: "Plan" | "Event" | "Ride", tripId, reasonId, note, alsoBlock}` (the old `TripPost` scope is gone).
 class OutingReportApi {
   const OutingReportApi();
 
-  static String contextOf(OutingKind k) => k == OutingKind.event ? 'Event' : 'Plan';
+  static String contextOf(OutingKind k) => switch (k) {
+        OutingKind.plan => 'Plan',
+        OutingKind.event => 'Event',
+        OutingKind.ride => 'Ride',
+      };
 
   Future<BuddyResult<void>> report(String tripId, OutingKind kind, {required String reasonId, String? note, bool alsoBlock = false}) =>
       BuddyApiBase.run(() async => ApiService.post('/social/reports', {

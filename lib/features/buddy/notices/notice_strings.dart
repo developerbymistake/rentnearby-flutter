@@ -36,6 +36,11 @@ abstract final class NoticeStrings {
   static const String tagFriends = 'FRIENDS';
   static const String tagPlan = 'PLAN';
   static String aPlan(bool event) => event ? 'an event' : 'a plan';
+  static String aKind(String? wire) => switch (wire) {
+        'event' => 'an event',
+        'ride' => 'a bike ride',
+        _ => 'a plan',
+      };
   static String friendRequestRow(String first) => '$first sent you a friend request';
   static const String friendRequestLine = 'Tap to accept or decline';
   static String friendAcceptedRow(String first) => '$first accepted your friend request';
@@ -65,6 +70,9 @@ abstract final class NoticeStrings {
   static String friendTripLine(String first, String? place) => place == null ? '$first is planning a trip.' : '$first is planning a trip to $place.';
   static String friendEventRow(String first) => 'New event from $first';
   static String friendEventLine(String first, String? title) => title == null ? '$first created an event.' : '$first created an event: $title.';
+  static String friendRideRow(String first) => 'New ride from $first';
+  static String friendRideLine(String first, String? place) =>
+      place == null ? '$first is planning a new bike ride.' : '$first is planning a bike ride to $place.';
   static const String lockedRow = 'Some plans are locked';
   static const String lockedLine = 'Subscribe again to unlock them, or delete some';
   static const String startsRow = 'Your plan starts soon';
@@ -80,6 +88,7 @@ abstract final class NoticeStrings {
   static String seatsFullBody(String title) => '$title has no seats left. Your join request has been closed.';
   static const String aPlanStart = 'A plan';
   static const String anEventStart = 'An event';
+  static const String aRideStart = 'A bike ride';
 
   static const String friendRequestKind = 'Friend request';
   static String wantsToJoin(String title) => 'Wants to join $title';

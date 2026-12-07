@@ -103,9 +103,10 @@ class WhoStep extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              card(JoinGender.anyone, OutingStrings.anyone, OutingStrings.anyoneSub, HubArt.buddies),
-              card(JoinGender.men, OutingStrings.men, OutingStrings.menSub, HubArt.manRaising, locked: v.menLocked),
-              card(JoinGender.women, OutingStrings.women, OutingStrings.womenSub, HubArt.womanRaising, locked: v.womenLocked, tag: v.womenTag ? 'PLUS' : null),
+              card(JoinGender.anyone, OutingStrings.anyone, OutingStrings.anyoneSubOf(c.kind), HubArt.buddies),
+              card(JoinGender.men, OutingStrings.men, OutingStrings.menSubOf(c.kind), HubArt.manRaising, locked: v.menLocked),
+              card(JoinGender.women, OutingStrings.women, OutingStrings.womenSubOf(c.kind), HubArt.womanRaising,
+                  locked: v.womenLocked, tag: v.womenTag ? 'PLUS' : null),
               _note(v, tone),
             ],
           );

@@ -174,7 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final known = l != null && !l.isUnknown;
     return SettingsPlusCard(
       title: SettingsStrings.plusName,
-      line: SettingsStrings.plusFreeLine(known ? l.plans.paidLimit : null, known ? l.events.paidLimit : null),
+      line: SettingsStrings.plusFreeLine(known ? l.plans.paidLimit : null, known ? l.events.paidLimit : null, known ? l.rides.paidLimit : null),
       action: SettingsStrings.getPlus,
       onTap: () => PlusEntry.open(entry),
     );

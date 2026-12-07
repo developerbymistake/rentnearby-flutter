@@ -10,6 +10,7 @@ import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../utils/app_toast.dart';
 import '../../buddy/expenses/controllers/trip_expenses_controller.dart';
+import '../../rides/page/ride_meet_sheet.dart';
 import '../../social/shared/social_nav.dart';
 import '../../trip/travel_find.dart';
 import '../controllers/my_outings_controller.dart';
@@ -35,7 +36,7 @@ import 'sections/outing_facts_card.dart';
 import 'sections/outing_places_card.dart';
 import 'states/outing_page_states.dart';
 
-/// ONE page for every plan and event and every role (frames 10, 10b, 13, 16, E10, E11, X1-X5): cover, rounded sheet
+/// ONE page for every plan, event and bike ride and every role (frames 10, 10b, 13, 16, E10, E11, X1-X5): cover, rounded sheet
 /// with title, facts and Details, then the sections; sticky top bar and the Message group button over it.
 class OutingPageScreen extends StatefulWidget {
   const OutingPageScreen({super.key, required this.tripId, this.openRequests = false, this.createController, this.mapBuilder});
@@ -178,7 +179,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
       await SharePlus.instance.share(ShareParams(text: OutingStrings.sharePage(p.card.kind, url)));
       return;
     }
-    if (p.isOwner) await OutingNav.openInviteLink(widget.tripId);
+    if (p.isOwner) await OutingNav.openInviteLink(widget.tripId, kind: p.card.kind);
   }
 
   Future<void> _menu(OutingPage p) => PageSeams.pageMenu(context, p, onChanged: c.changed, onGone: _gone);
@@ -414,7 +415,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     final requests = p.isOwner && !c.offlineCopy.value;
     return GoingWithCard(
       page: p,
-      onInvite: owner && !c.offlineCopy.value ? () => OutingNav.openInviteFriends(widget.tripId) : null,
+      onInvite: owner && !c.offlineCopy.value ? () => OutingNav.openInviteFriends(widget.tripId, kind: p.card.kind) : null,
       onMembers: _membersTap(p),
       onRequests: requests ? _openRequests : null,
       requestsAnchor: _requestsAnchor,
@@ -437,7 +438,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
       kind: p.card.kind,
       canEdit: _canEdit(p) && !c.offlineCopy.value,
       onAdd: () => OutingNav.openPlaces(widget.tripId),
-      onDays: () => OutingNav.openDays(widget.tripId),
+      onDays: p.card.isRide ? null : () => OutingNav.openDays(widget.tripId),
     );
   }
 
@@ -475,7 +476,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
   }
 
   Widget _location(OutingPage? p) {
-    final point = p?.point;
+    final point = p?.point ?? p?.meet?.point;
     if (p == null || point == null) return const SizedBox.shrink();
     return LocationMapCard(point: point, tone: OutingLook.tone(p.card.kind), mapBuilder: widget.mapBuilder);
   }
@@ -554,7 +555,7 @@ class _HeaderSection extends StatelessWidget {
                     ),
                   ),
                   if (blocked) Padding(padding: DS.gapInsets(b: 14), child: PageSeams.lockedPageBanner(o)),
-                  OutingFactsCard(page: p, onEditDates: canDates ? onEditDates : null),
+                  OutingFactsCard(page: p, onEditDates: canDates ? onEditDates : null, onMeet: (m) => RideMeetSheet.show(context, m)),
                   if (p.isOwner && o.isLocked) Padding(padding: DS.gapInsets(b: 14), child: PageSeams.lockedPageActions(o, onDeleted)),
                   OutingDetailsCard(text: p.about.trim()),
                   if (o.isCompleted) OutingEndedNote(kind: o.kind, endedOn: OutingFormat.endedOn(o.when)),

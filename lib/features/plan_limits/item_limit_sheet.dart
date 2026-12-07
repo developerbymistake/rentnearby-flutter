@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../design/design.dart';
 import '../../models/store_product.dart';
+import '../outings/outing_look.dart';
 import '../owner_core/plan/plan_card_state.dart';
 import 'item_limit_actions.dart';
 import 'item_limit_models.dart';
@@ -56,7 +57,7 @@ class LimitView {
 
   static LimitView of(LimitData d, LimitFacts f) {
     final k = d.kind;
-    final art = k == ItemKind.event ? ListingArt.loudspeaker : ListingArt.luggage;
+    final art = OutingLook.art(k);
     final have = ItemLimitStrings.youHave(d.used, k);
     final ends = d.endsAt ?? f.endsAt;
     final date = ends == null ? null : ItemLimitStrings.date(ends);
@@ -183,7 +184,7 @@ class LimitSheetBody extends StatelessWidget {
         if (primary != null)
           GradientPillButton(
             key: const ValueKey('plan_sheet_primary'),
-            tone: kind == ItemKind.event ? ListingTone.sunrise : PlanLimitLook.action,
+            tone: kind == ItemKind.plan ? PlanLimitLook.action : OutingLook.tone(kind),
             label: LimitView.label(primary),
             enabled: live,
             offColor: DesignColors.progressTrack,

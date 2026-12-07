@@ -49,7 +49,7 @@ abstract final class FriendsStrings {
   static const String trySooner = 'Want to connect sooner? Try Bakhli Plus.';
   static String rowRequests(int free) => 'More friend requests a day (free: $free)';
   static String rowRequestsPaid(int paid, int free) => '$paid friend requests a day (free: $free)';
-  static String rowPlans(int plans, int events) => '$plans plans and $events events';
+  static String rowPlans(int plans, int events, [int rides = 0]) => rides > 0 ? '$plans plans, $events events and $rides rides' : '$plans plans and $events events';
   static const String rowViews = 'See who viewed your profile';
   static const String getPlus = 'Get Plus';
   static const String notNow = 'Not now';
