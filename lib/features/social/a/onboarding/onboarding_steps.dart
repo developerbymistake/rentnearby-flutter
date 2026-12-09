@@ -4,23 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../../config/profile_photo_strings.dart';
-import '../../../../controllers/profile_photo_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../utils/input_formatters.dart';
-import '../../../../widgets/profile_photo_circle.dart';
 import '../../shared/social_formats.dart';
 import '../edit/home_city_sheet.dart';
 import '../profile/profile_strings.dart';
 import '../social_strings_a.dart';
 import 'onboarding_controller.dart';
+import 'onboarding_languages.dart';
 
 abstract final class ObLook {
-  static const int travellerSegments = 4;
+  static const int travellerSegments = 5;
   static const int segBasic = 0;
   static const int segRole = 1;
   static const int segYou = 2;
   static const int segProfile = 3;
+  static const int segPhotos = 4;
 
   static const Color rowLine = Color(0xFFEEF1FB);
   static const Color rowOn = Color(0xFFF4F8FF);
@@ -33,6 +32,62 @@ abstract final class ObLook {
   static const Color wheelNear = Color(0xFF6B7490);
   static const Color wheelFar = Color(0xFFB6BCD0);
   static const Color photoShadow = Color(0x4D1E3A8A);
+}
+
+/// The white tap card of the onboarding fields (home city, birth, languages): pale edge, or royal while it asks for an answer.
+class ObPickCard extends StatelessWidget {
+  const ObPickCard({
+    super.key,
+    required this.label,
+    required this.onTap,
+    required this.child,
+    this.tapKey,
+    this.icon,
+    this.asking = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+  final Key? tapKey;
+  final IconData? icon;
+  final bool asking;
+
+  @override
+  Widget build(BuildContext context) => Tap3D(
+    tapKey: tapKey,
+    onTap: onTap,
+    label: label,
+    exclude: true,
+    child: Container(
+      constraints: BoxConstraints(minHeight: DS.s(58)),
+      padding: DS.sym(h: 16, v: 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: DS.circular(20),
+        boxShadow: OnbLook.fieldShadow,
+      ),
+      // Drawn over the card: the edge adds no height, so the box below stays clear of Next with the keyboard open.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: DS.circular(20),
+        border: Border.all(
+          color: asking ? OnbLook.royal : ObLook.radioLine,
+          width: DS.s(2),
+        ),
+      ),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: DS.s(24), color: OnbLook.navy),
+            Gap.h(12),
+          ],
+          Expanded(child: child),
+          Gap.h(10),
+          Icon(Icons.expand_more_rounded, size: DS.s(22), color: OnbLook.navy),
+        ],
+      ),
+    ),
+  );
 }
 
 class GenderRows extends StatelessWidget {
@@ -82,102 +137,6 @@ class GenderRows extends StatelessWidget {
       ),
     );
   }
-}
-
-class OnboardingPhotoAvatar extends StatelessWidget {
-  const OnboardingPhotoAvatar({super.key, required this.controller, required this.onTap});
-
-  final ProfilePhotoController controller;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Obx(() {
-        final local = controller.localPath.value;
-        final busy = controller.busy.value;
-        return Semantics(
-          button: true,
-          enabled: !busy,
-          label: ProfilePhotoStrings.semProfilePhoto,
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: busy ? null : onTap,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: ObLook.photoDisc,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: DS.s(5)),
-                      boxShadow: DS.shadows(const [BoxShadow(color: ObLook.photoShadow, offset: Offset(1.1, 4), blurRadius: 14)]),
-                    ),
-                    child: ProfilePhotoCircle(
-                      size: DS.s(102),
-                      localPath: local,
-                      placeholderPath: controller.placeholderPath,
-                      busy: busy,
-                      progress: busy ? controller.progress.value : null,
-                      ring: false,
-                      fallback: ColoredBox(
-                        color: ObLook.photoDisc,
-                        child: Center(child: Image.asset(ListingArt.camera, width: DS.s(58), height: DS.s(58))),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: DS.s(4),
-                  child: Container(
-                    width: DS.s(32),
-                    height: DS.s(32),
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: OnbLook.fill, border: Border.all(color: Colors.white, width: DS.s(3))),
-                    child: Icon(Icons.add_rounded, size: DS.s(18), color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      });
-}
-
-class OnboardingPhotoLead extends StatelessWidget {
-  const OnboardingPhotoLead({super.key, required this.controller, required this.onTap, this.onSkip});
-
-  final ProfilePhotoController controller;
-  final VoidCallback onTap;
-  final VoidCallback? onSkip;
-
-  static const Key skipKey = ValueKey('ob_photo_skip');
-
-  @override
-  Widget build(BuildContext context) => Obx(() {
-        final busy = controller.busy.value;
-        final failed = controller.failed.value && controller.localPath.value != null;
-        final skip = onSkip;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: busy ? null : onTap,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(SocialStringsA.addPhoto, textAlign: TextAlign.center, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                  failed
-                      ? Text(controller.failureLine ?? ProfilePhotoStrings.uploadFailed, textAlign: TextAlign.center, style: Ink3D.text(11.5, FontWeight.w600, ObLook.bad, letterSpacing: 0))
-                      : Text(SocialStringsA.addPhotoWhy, textAlign: TextAlign.center, style: Ink3D.text(11.5, FontWeight.w400, OnbLook.copy, letterSpacing: 0)),
-                ],
-              ),
-            ),
-            if (skip != null && !busy) OnbTextAction(tapKey: skipKey, label: SocialStringsA.skip, onTap: skip),
-          ],
-        );
-      });
 }
 
 class BirthSheet extends StatefulWidget {
@@ -355,6 +314,8 @@ class OnboardingStepYou extends StatelessWidget {
   const OnboardingStepYou({super.key, required this.c});
 
   static const Key birthKey = ValueKey('ob_birth');
+  static const Key languagesKey = ValueKey('ob_languages');
+  static const Key languagesCounterKey = ValueKey('ob_languages_counter');
 
   final OnboardingController c;
 
@@ -364,6 +325,19 @@ class OnboardingStepYou extends StatelessWidget {
     c.birthMonth.value = picked.$1;
     c.birthYear.value = picked.$2;
   }
+
+  Future<void> _pickLanguages(BuildContext context) async {
+    final picked = await LanguagesSheet.pick(
+      context,
+      selected: c.languages.toList(),
+    );
+    if (picked != null) c.setLanguages(picked);
+  }
+
+  Widget _helper(String text, {Key? key}) => Padding(
+    padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(7), DS.s(6), 0),
+    child: Text(text, key: key, style: OnbLook.captionStyle),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -377,26 +351,63 @@ class OnboardingStepYou extends StatelessWidget {
           final m = c.birthMonth.value;
           final y = c.birthYear.value;
           final text = m == null || y == null ? null : '${SocialFormats.monthName(m)} $y';
-          final shown = text ?? '${SocialStringsA.month} ${SocialStringsA.year}';
+          final shown = text ?? SocialStringsA.birthPrompt;
           return Semantics(
             button: true,
             label: '${SocialStringsA.birth}, $shown',
             excludeSemantics: true,
             onTap: () => _pickBirth(context),
-            child: OnbInputBox(
-              key: birthKey,
-              look: OnbBoxLook.raised,
-              idleEdge: ObLook.radioLine,
+            child: ObPickCard(
+              tapKey: birthKey,
+              label: shown,
               onTap: () => _pickBirth(context),
-              trailing: Icon(Icons.expand_more_rounded, size: DS.s(22), color: OnbLook.navy),
-              child: Text(shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: text == null ? OnbLook.hintStyle : OnbLook.valueStyle),
+              icon: Icons.calendar_month_rounded,
+              asking: text == null,
+              child: Text(shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: text == null ? OnbLook.valueStyle.copyWith(color: OnbLook.navy)
+                    : OnbLook.valueStyle),
             ),
           );
         }),
-        Padding(
-          padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(7), DS.s(6), 0),
-          child: Text(SocialStringsA.birthHelp, style: OnbLook.captionStyle),
-        ),
+        _helper(SocialStringsA.birthHelp),
+        const OnbLabel(SocialStringsA.languages, required: true),
+        Obx(() {
+          final none = c.languages.isEmpty;
+          return ObPickCard(
+            tapKey: languagesKey,
+            label: none
+                ? '${SocialStringsA.languages}, ${SocialStringsA.languagesPrompt}'
+                : '${SocialStringsA.languages}, ${c.languages.join(', ')}',
+            onTap: () => _pickLanguages(context),
+            icon: Icons.record_voice_over_rounded,
+            asking: none,
+            child: Text(
+              SocialStringsA.languagesPrompt,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: OnbLook.valueStyle.copyWith(color: OnbLook.navy),
+            ),
+          );
+        }),
+        _helper(SocialStringsA.languagesShown),
+        Obx(() {
+          final picked = c.languages.toList();
+          if (picked.isEmpty) return _helper(SocialStringsA.languagesNeeded);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+          padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(10), DS.s(6), 0),
+          child: LanguageChips(languages: picked),
+              ),
+              _helper(SocialStringsA.languagesCount(
+                  picked.length,
+                  SocialLanguages.max,
+                ),
+                key: languagesCounterKey,
+              ),
+            ],
+          );
+        }),
       ],
     );
   }
@@ -418,25 +429,12 @@ class OnboardingStepAbout extends StatelessWidget {
     if (h != null) c.pickHomeCity(h);
   }
 
-  Widget _cityCard(BuildContext context, String? city, String state) => Tap3D(
+  Widget _cityCard(BuildContext context, String? city, String state) =>
+      ObPickCard(
         tapKey: homeKey,
         onTap: () => _pickHome(context),
         label: city == null ? SocialStringsA.addHomeCity : PickedHome(city: city, state: state).label,
-        exclude: true,
-        child: Container(
-          constraints: BoxConstraints(minHeight: DS.s(58)),
-          padding: DS.sym(h: 16, v: 13),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: DS.circular(20),
-            boxShadow: OnbLook.fieldShadow,
-          ),
-          // Drawn over the card: the edge adds no height, so the box below stays clear of Finish with the keyboard open.
-          foregroundDecoration: BoxDecoration(borderRadius: DS.circular(20), border: Border.all(color: ObLook.radioLine, width: DS.s(2))),
-          child: Row(
-            children: [
-              Expanded(
-                child: city == null
+        child: city == null
                     ? Text(SocialStringsA.addHomeCity, style: OnbLook.hintStyle)
                     : Column(
                         mainAxisSize: MainAxisSize.min,
@@ -446,13 +444,7 @@ class OnboardingStepAbout extends StatelessWidget {
                           if (state.isNotEmpty)
                             Text(state, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, OnbLook.copy, letterSpacing: 0)),
                         ],
-                      ),
               ),
-              Gap.h(10),
-              Icon(Icons.expand_more_rounded, size: DS.s(22), color: OnbLook.navy),
-            ],
-          ),
-        ),
       );
 
   @override
@@ -475,7 +467,7 @@ class OnboardingStepAbout extends StatelessWidget {
             ],
           );
         }),
-        const OnbLabel(SocialStringsA.aboutYou, required: true),
+        const OnbLabel(SocialStringsA.aboutLabel, required: true),
         OnbInputBox(
           focusNode: aboutFocus,
           minHeight: 190,

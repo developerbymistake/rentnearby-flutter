@@ -57,7 +57,6 @@ class RefinePeopleSheet extends StatefulWidget {
   static const Key getPlusKey = ValueKey('refine_people_get_plus');
   static const Key applyKey = ValueKey('refine_people_apply');
   static const Key resetKey = ValueKey('refine_people_reset');
-  static const Key ageKey = ValueKey('refine_people_age');
   static Key sortKey(PeopleSort s) => ValueKey('refine_people_sort_${s.wire}');
   static Key activeKey(PeopleActive a) => ValueKey('refine_people_active_${a.wire}');
   static Key genderKey(PeopleGender? g) => ValueKey('refine_people_gender_${g?.wire ?? 'all'}');
@@ -251,8 +250,6 @@ class _RefinePeopleSheetState extends State<RefinePeopleSheet> {
           padding: DS.gapInsets(t: 6, b: 12),
           child: RefineChips(children: children),
         );
-    final ages = f.ageValues;
-    final ageText = '${ages.start.round()} - ${f.ageMax == null ? PeopleStrings.agePlus : ages.end.round()}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -305,21 +302,6 @@ class _RefinePeopleSheetState extends State<RefinePeopleSheet> {
               onTap: live ? () => set((n) => n.withGender(g)) : null,
             ),
         ]),
-        Row(children: [
-          Expanded(child: Text(PeopleStrings.age, style: _label)),
-          Text(ageText, style: Ink3D.text(13, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-        ]),
-        SliderTheme(
-          data: ringSliderTheme(context, color: _tone.g2),
-          child: RangeSlider(
-            key: RefinePeopleSheet.ageKey,
-            values: ages,
-            min: PeopleFilters.ageFloor.toDouble(),
-            max: PeopleFilters.ageTop.toDouble(),
-            divisions: PeopleFilters.ageTop - PeopleFilters.ageFloor,
-            onChanged: live ? (v) => set((n) => n.withAges(v.start.round(), v.end.round())) : null,
-          ),
-        ),
       ],
     );
   }

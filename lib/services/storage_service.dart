@@ -47,6 +47,11 @@ class StorageService {
 
   static void clearUser() => _box.remove(AppConstants.userKey);
 
+  static const String _photosGateKey = 'photos_gate_after_admin_removal';
+  static bool get photosGate => _box.read<bool>(_photosGateKey) ?? false;
+  static void setPhotosGate(bool on) =>
+      on ? _box.write(_photosGateKey, true) : _box.remove(_photosGateKey);
+
   static bool get isLoggedIn => _cachedToken != null;
 
   static Future<void> clearAll() async {
@@ -54,6 +59,7 @@ class StorageService {
       await clearToken();
     } catch (_) {}
     clearUser();
+    setPhotosGate(false);
     clearFcmToken();
     clearAllChatStackedLines();
     clearAllTripCaches();

@@ -1,5 +1,6 @@
 import '../../buddy/shared/buddy_json.dart';
 import '../../buddy/shared/buddy_result.dart';
+import '../../face/face_gate_strings.dart';
 import '../../friends/models/friend_models.dart';
 import '../../plan_limits/item_limit_models.dart';
 
@@ -70,6 +71,7 @@ abstract final class OutingErrorTypes {
   static const String cityCatalogUnavailable = 'CityCatalogUnavailable';
   static const String payloadTooLarge = 'PayloadTooLarge';
   static const String feedbackTooSoon = 'FeedbackTooSoon';
+  static const String faceVerifyRequired = 'FaceVerifyRequired';
 
   /// Every type of LANES 2.2 (61), in table order, plus the weekly feedback refusal.
   static const List<String> contract = [
@@ -212,6 +214,11 @@ sealed class OutingFailure {
       case OutingErrorTypes.notTripOwner:
       case OutingErrorTypes.identityLocked:
         return OutingAccessRefused(t!, status);
+      case OutingErrorTypes.faceVerifyRequired:
+        return OutingFaceVerifyRequired(
+          status,
+          FaceGateState.parse(data['state']),
+        );
       case OutingErrorTypes.payloadTooLarge:
         return OutingPayloadTooLarge(status);
       default:
@@ -361,6 +368,14 @@ class OutingDatesRefused extends OutingFailure {
 
 class OutingAccessRefused extends OutingFailure {
   const OutingAccessRefused(String type, int status) : super(type: type, status: status);
+}
+
+/// Create or join refused until the photo check is done; [state] picks the sheet, never a reason.
+class OutingFaceVerifyRequired extends OutingFailure {
+  const OutingFaceVerifyRequired(int status, this.state)
+    : super(type: OutingErrorTypes.faceVerifyRequired, status: status);
+
+  final FaceGateState state;
 }
 
 class OutingPayloadTooLarge extends OutingFailure {

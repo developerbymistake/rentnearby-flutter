@@ -1,10 +1,12 @@
 import 'package:get/get.dart';
 import '../design/design.dart';
 import '../controllers/tab_config_controller.dart' show AppTabKeys;
+import '../controllers/auth_controller.dart' show AuthController;
 import '../screens/splash_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/basic_details_screen.dart';
+import '../features/social/a/photos/photos_page.dart';
 import '../screens/profile_photo_screen.dart';
 import '../screens/app_intro_screen.dart';
 import '../screens/phone_verify_screen.dart';
@@ -116,9 +118,12 @@ class AppRoutes {
   static const String settings = '/settings';
   static const String notificationSettings = '/notification-settings';
   static const String editProfile = '/edit-profile';
+  static const String yourPhotos = '/your-photos';
   static const String traveller = '/traveller';
   static const String dmRoom = '/dm-room';
   static const String chatRequests = '/chat-requests';
+  static const String officialChat = '/official-chat';
+  static const String faceVerify = '/face-verify';
   static const String travelLevels = '/travel-levels';
 
   static const String stayCalendar = '/stay-calendar';
@@ -192,9 +197,12 @@ class AppRoutes {
     settings,
     notificationSettings,
     editProfile,
+    yourPhotos,
+    faceVerify,
     traveller,
     dmRoom,
     chatRequests,
+    officialChat,
     travelLevels,
     SocialRoutes.banned,
     ...OutingRouteNames.travellerOnly,
@@ -341,7 +349,9 @@ class AppRoutes {
     ),
     GetPage(
       name: profilePhoto,
-      page: () => const ProfilePhotoScreen(),
+      page: () => Get.find<AuthController>().canUseTravellerFeatures
+          ? const PhotosPage(gate: true)
+          : const ProfilePhotoScreen(),
       customTransition: TemplateTransition(),
       transitionDuration: templateTransitionDuration,
     ),

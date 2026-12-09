@@ -187,7 +187,7 @@ class ChatRequestsButton extends StatelessWidget {
   }
 }
 
-/// New chat: the extended blue button with the speech balloon art at the bottom right.
+/// New chat: the round blue button with the speech balloon art at the bottom right.
 class NewChatFab extends StatelessWidget {
   const NewChatFab({super.key, required this.onTap});
 
@@ -195,7 +195,7 @@ class NewChatFab extends StatelessWidget {
 
   static const Key fabKey = ValueKey('chat_new_chat_fab');
 
-  /// Design height (64 on screen at the approved scale); the list pads its end by it.
+  /// Design size (64 on screen at the approved scale); the list pads its end by it.
   static const double height = 71;
 
   @override
@@ -208,20 +208,14 @@ class NewChatFab extends StatelessWidget {
         child: Tap3D(
           onTap: onTap,
           child: Container(
-            constraints: BoxConstraints(minHeight: DS.s(height), maxWidth: MediaQuery.sizeOf(context).width - DS.s(44)),
-            padding: DS.insets(l: 18, t: 6, r: 27, b: 6),
-            decoration: BoxDecoration(gradient: ListingTone.indigo.gradient, borderRadius: DS.circular(36), boxShadow: OutingLook.fabGlow(ListingTone.indigo)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(ListingArt.speechBalloon, width: DS.s(47), height: DS.s(47)),
-                Gap.h(12),
-                Flexible(
-                  child: Text(ChatsStrings.newChat, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0)),
-                ),
-              ],
-            ),
-          ),
+        width: DS.s(height),
+        height: DS.s(height),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(gradient: ListingTone.indigo.gradient,
+          shape: BoxShape.circle,
+          boxShadow: OutingLook.fabGlow(ListingTone.indigo)),
+            child: Image.asset(ListingArt.speechBalloon, width: DS.s(47), height: DS.s(47)),
+      ),
         ),
       );
 }

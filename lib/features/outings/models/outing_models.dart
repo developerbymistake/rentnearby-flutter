@@ -182,7 +182,6 @@ class PersonLite {
     required this.name,
     this.photoUrl,
     required this.initial,
-    this.age,
     this.homeCity,
     this.level = 0,
     this.plus = false,
@@ -194,7 +193,6 @@ class PersonLite {
   final String name;
   final String? photoUrl;
   final String initial;
-  final int? age;
   final String? homeCity;
   final int level;
   final bool plus;
@@ -215,7 +213,6 @@ class PersonLite {
       name: name,
       photoUrl: BuddyJson.photo(j['photoUrl']),
       initial: initial.isNotEmpty ? initial : (name.trim().isEmpty ? '' : name.trim().substring(0, 1).toUpperCase()),
-      age: BuddyJson.intOrNull(j['age']),
       homeCity: BuddyJson.strOrNull(j['homeCity']),
       level: BuddyJson.integer(j['level']),
       plus: BuddyJson.boolean(j['plus']),

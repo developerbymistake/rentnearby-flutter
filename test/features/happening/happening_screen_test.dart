@@ -72,8 +72,23 @@ void main() {
     serveHappening(t);
     await _pump(tester);
     expect(find.text(HappeningStrings.title), findsOneWidget);
-    expect(find.text('in Nainital'), findsOneWidget);
+    expect(HappeningStrings.title, "What's Happening");
+      expect(find.text('in Nainital'), findsOneWidget);
     expect(find.byKey(TeleportBanner.tapKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(TeleportBanner.tapKey),
+          matching: find.byType(Art3D),
+        ),
+        findsOneWidget,
+        reason: 'N-36: only the plane on the right',
+      );
+      expect(
+        tester.getTopLeft(find.text(HappeningStrings.teleportTitle)).dx -
+            tester.getTopLeft(find.byKey(TeleportBanner.tapKey)).dx,
+        closeTo(DS.s(16), 1),
+        reason: 'no left icon tile',
+      );
     expect(find.byType(PeopleNearRail), findsOneWidget);
     expect(find.byType(LockedPeopleBlock), findsNothing);
     expect(find.byKey(HappeningScreen.eventsTitleKey), findsOneWidget);

@@ -10,6 +10,7 @@ import '../../../../config/app_tabs.dart';
 import '../../../../config/profile_photo_strings.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/profile_photo_controller.dart';
+import '../../../face/face_profile_card.dart';
 import '../../../../controllers/tab_config_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../design/extra/ext_buddy.dart';
@@ -25,7 +26,6 @@ import '../../../buddy/widgets/username_qr_sheet.dart';
 import '../../../friends/controllers/friend_quota_controller.dart';
 import '../../../friends/models/friend_models.dart';
 import '../../../outings/models/outing_models.dart' show OutingKind;
-import '../../../outings/outing_look.dart';
 import '../../../outings/outing_nav.dart';
 import '../../../plan_limits/item_limit_models.dart';
 import '../../../plan_limits/locked_items_banner.dart';
@@ -41,6 +41,7 @@ import '../social_strings_a.dart';
 import '../widgets/social_section_card.dart';
 import 'profile_completion.dart';
 import 'profile_look.dart';
+import 'profile_nudge_card.dart';
 import 'profile_sections.dart';
 import 'profile_strings.dart';
 
@@ -55,29 +56,14 @@ class SeekerProfileScreen extends StatelessWidget {
   static const Key copyKey = ValueKey('seeker_profile_copy_username');
   static const Key usernameKey = ValueKey('seeker_profile_username');
   static const Key moreKey = ValueKey('seeker_profile_more');
-  static const Key myTripsKey = ValueKey('seeker_profile_my_trips');
-  static const Key myEventsKey = ValueKey('seeker_profile_my_events');
-  static const Key myRidesKey = ValueKey('seeker_profile_my_rides');
   static const Key levelsKey = ValueKey('seeker_profile_travel_levels');
   static const Key plusKey = ProfilePlusBanner.bannerKey;
 
-  /// Trips stat and My Trips tile: plans I created plus the ones I joined.
   static int tripsCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.plans.used) + counts.joinedPlans;
 
-  /// Events stat and My Events tile: events I created plus the ones I joined.
   static int eventsCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.events.used) + counts.joinedEvents;
 
-  /// Rides stat and My Rides tile: rides I created plus the ones I joined.
   static int ridesCount(SeekerItemLimits limits, MeCounts counts) => (limits.isUnknown ? 0 : limits.rides.used) + counts.joinedRides;
-
-  /// Age from birth month and year (the profile has no day).
-  static int? ageOf(int birthMonth, int birthYear, [DateTime? now]) {
-    if (birthYear <= 0) return null;
-    final t = now ?? DateTime.now();
-    var age = t.year - birthYear;
-    if (birthMonth > 0 && t.month < birthMonth) age--;
-    return age < 0 ? null : age;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -198,16 +184,10 @@ class _ProfileContent extends StatelessWidget {
   Widget _usernameRow(BuildContext context) {
     final username = profile.username ?? '';
     final has = username.isNotEmpty;
-    return Container(
-      margin: DS.gapInsets(l: 20, t: 12, r: 20),
-      decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(ProfileLook.cardRadius), boxShadow: ProfileLook.cardShadow),
-      child: IconRow3D(
-        key: SeekerProfileScreen.usernameKey,
-        art: ListingArt.key,
-        tile: 40,
-        title: has ? username : BuddyStrings.usernameLoading,
-        subtitle: BuddyStrings.myUsername,
-        trailing: Row(
+    return _FlatUsernameRow(
+      boxKey: SeekerProfileScreen.usernameKey,
+      title: has ? username : BuddyStrings.usernameLoading,
+      trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             BuddyRoundButton(
@@ -222,53 +202,6 @@ class _ProfileContent extends StatelessWidget {
               icon: Icons.copy_rounded,
               label: BuddyStrings.copyUsername,
               onTap: has ? () => UsernameActions.copy(username) : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _doors() {
-    final limits = me.itemLimits;
-    final counts = me.counts;
-    final known = !limits.isUnknown;
-    return Padding(
-      padding: DS.gapInsets(l: 20, t: 14, r: 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: ProfileDoorTile(
-              key: SeekerProfileScreen.myTripsKey,
-              art: ListingArt.luggage,
-              title: ProfileStrings.myTrips,
-              line: known ? ProfileStrings.plans(SeekerProfileScreen.tripsCount(limits, counts)) : null,
-              gradient: ProfileLook.tripsTile,
-              onTap: () => OutingNav.openMyOutings(kind: OutingKind.plan),
-            ),
-          ),
-          Gap.h(11),
-          Expanded(
-            child: ProfileDoorTile(
-              key: SeekerProfileScreen.myEventsKey,
-              art: ListingArt.ferrisWheel,
-              title: ProfileStrings.myEvents,
-              line: known ? ProfileStrings.events(SeekerProfileScreen.eventsCount(limits, counts)) : null,
-              gradient: ProfileLook.eventsTile,
-              onTap: () => OutingNav.openMyOutings(kind: OutingKind.event),
-            ),
-          ),
-          Gap.h(11),
-          Expanded(
-            child: ProfileDoorTile(
-              key: SeekerProfileScreen.myRidesKey,
-              art: OutingLook.art(OutingKind.ride),
-              title: ProfileStrings.myRides,
-              line: known ? ProfileStrings.rides(SeekerProfileScreen.ridesCount(limits, counts)) : null,
-              gradient: ProfileLook.ridesTile,
-              onTap: () => OutingNav.openMyOutings(kind: OutingKind.ride),
-            ),
           ),
         ],
       ),
@@ -298,7 +231,6 @@ class _ProfileContent extends StatelessWidget {
 
   /// The cover with the stats card over its lower edge, then the completion card.
   Widget _head() {
-    final auth = Get.find<AuthController>();
     final cover = ProfileHeroCard.height();
     return Stack(
       children: [
@@ -309,9 +241,9 @@ class _ProfileContent extends StatelessWidget {
           height: cover,
           child: ProfileHeroCard(
             name: profile.name,
-            age: SeekerProfileScreen.ageOf(profile.birthMonth, profile.birthYear),
             level: profile.level,
             crown: me.plus.isPlus && me.plus.showBadge,
+            verified: me.faceVerified,
             photo: _CoverPhoto(key: SeekerProfileScreen.coverKey, initial: profile.initial),
             actions: const TabHeaderIcons(onSettings: SocialNav.openSettings, settingsOnly: true, onDark: true, eyePill: ProfileViewsPill(onDark: true)),
           ),
@@ -330,19 +262,16 @@ class _ProfileContent extends StatelessWidget {
               onRides: () => OutingNav.openMyOutings(kind: OutingKind.ride),
               onFriends: () => OutingNav.openFriends(),
             ),
-            Obx(() {
-              final hasPhoto = auth.user.value?.profilePhotoUrl != null;
-              return ProfileProgressCard(
+            ProfileProgressCard(
                 percent: ProfileCompletion.percent(ProfileCompletion.filled(
-                  hasPhoto: hasPhoto,
+                  hasPhoto: ProfileCompletion.hasPhotos(me.photoCount),
                   about: profile.about,
                   interests: profile.interests.length,
                   skills: profile.skills.length,
                   homeCity: profile.homeCity,
                 )),
                 onEdit: SocialNav.openEditProfile,
-              );
-            }),
+              ),
           ],
         ),
       ],
@@ -355,15 +284,106 @@ class _ProfileContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _head(),
+        if (me.photoCount case final photos?
+            when ProfileNudgeCard.needed(
+              languages: profile.languages.length,
+              photos: photos,
+            ))
+          const ProfileNudgeCard(onAdd: SocialNav.openEditProfile),
+        const FaceProfileCard(),
         PlanStateStrip(margin: DS.gapInsets(l: 20, t: 12, r: 20)),
         LockedItemsBanner(margin: DS.gapInsets(l: 20, t: 12, r: 20)),
         const _RequestLimitSlot(),
         _usernameRow(context),
-        _doors(),
-        const ProfilePlusBanner(),
         _more(),
+        const ProfilePlusBanner(),
         Gap.v(14),
       ],
+    );
+  }
+}
+
+class _FlatUsernameRow extends StatelessWidget {
+  const _FlatUsernameRow({
+    required this.boxKey,
+    required this.title,
+    required this.trailing,
+  });
+
+  final Key boxKey;
+  final String title;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: DS.gapInsets(l: 20, t: 12, r: 20),
+      child: Container(
+        key: boxKey,
+        padding: DS.sym(h: 18, v: 13),
+        decoration: BoxDecoration(
+          color: DesignColors.surface,
+          borderRadius: DS.circular(ProfileLook.cardRadius),
+          border: Border.all(color: Ink3D.line),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: DS.s(40),
+              height: DS.s(40),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ListingTone.indigo.haloBase.withValues(alpha: 0.14),
+                borderRadius: DS.circular(16),
+              ),
+              child: const ExcludeSemantics(
+                child: Art3D(
+                  asset: ListingArt.key,
+                  size: 28,
+                  shadowBlur: 0,
+                  shadowOffset: Offset.zero,
+                  shadowAlpha: 0,
+                ),
+              ),
+            ),
+            SizedBox(width: DS.s(14)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Ink3D.text(
+                      16,
+                      FontWeight.w500,
+                      Ink3D.title,
+                      letterSpacing: 0,
+                      height: 1.3,
+                    ),
+                  ),
+                  Text(
+                    BuddyStrings.myUsername,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Ink3D.text(
+                      13,
+                      FontWeight.w400,
+                      Ink3D.grey,
+                      letterSpacing: 0,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: DS.s(8)),
+            trailing,
+          ],
+        ),
+      ),
     );
   }
 }

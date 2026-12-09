@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 
 import '../friends/controllers/friend_quota_controller.dart';
 import '../friends/friend_state_store.dart';
+import '../face/face_gate.dart';
+import '../face/face_profile_card.dart';
 import '../outings/controllers/my_outings_controller.dart';
 import '../outings/data/outing_cache.dart';
 import '../outings/data/outing_draft_store.dart';
@@ -25,6 +27,8 @@ abstract final class SocialSessionHooks {
     SocialAreaSync.reset();
     SocialSessionC.clear();
     ChatMute.forgetAll();
+    FaceGate.forgetSession();
+    FaceCardController.forgetSession();
     MyOutingsController.maybe?.clear();
     if (Get.isRegistered<FriendStateStore>()) {
       FriendStateStore.to.clear();

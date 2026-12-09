@@ -1,3 +1,4 @@
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
@@ -53,9 +54,18 @@ void main() {
 
   testWidgets('section 1: header, "What do you need?", CREATE TRIP first and CREATE EVENT right under it', (tester) async {
     await _pump(tester);
-    expect(find.text(OutingStrings.tripsHeader), findsOneWidget);
-    expect(find.text(OutingStrings.tripsHeaderKicker), findsOneWidget);
     expect(find.text(TripStringsHub.needTitle), findsOneWidget);
+      expect(find.text(TripStringsHub.needSub), findsOneWidget);
+    expect(find.text(OutingStrings.tripsHeader), findsNothing);
+    expect(find.byWidgetPredicate(
+          (w) => w is RoundIconButton3D && w.asset == ListingArt.clipboard,
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is RoundIconButton3D && w.asset == ListingArt.bell,
+        ), findsOneWidget);
     expect(_tile(HubTiles.plansId), findsOneWidget);
     expect(_tile(HubTiles.eventsId), findsOneWidget);
     final plans = tester.getRect(_tile(HubTiles.plansId));

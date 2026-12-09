@@ -45,6 +45,7 @@ class SocialChatCard extends StatelessWidget {
     required this.unread,
     required this.onTap,
     this.dimmed = false,
+    this.titleTrailing,
   });
 
   final Widget leading;
@@ -58,6 +59,41 @@ class SocialChatCard extends StatelessWidget {
   final int unread;
   final VoidCallback onTap;
   final bool dimmed;
+  final Widget? titleTrailing;
+
+  Widget _title() {
+    final style = Ink3D.text(
+      15.5,
+      FontWeight.w600,
+      Ink3D.title,
+      letterSpacing: 0,
+    );
+    final trailing = titleTrailing;
+    if (trailing == null)
+      return Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    return Text.rich(
+      TextSpan(
+        text: title,
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: EdgeInsets.only(left: DS.s(5)),
+              child: trailing,
+            ),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
 
   Widget _tagText() => Text(tag!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(10, FontWeight.w700, tagColor ?? BuddyLook.greyText, letterSpacing: 0.4));
 
@@ -79,7 +115,7 @@ class SocialChatCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15.5, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
+                    Flexible(child: _title()),
                     if ((inline ?? '').isNotEmpty) ...[
                       Gap.h(5),
                       Flexible(child: Text('· $inline', maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, BuddyLook.greyText, letterSpacing: 0))),

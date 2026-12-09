@@ -171,7 +171,7 @@ void main() {
         await _pumpHome(t, s);
         expectPinnedPill(ExploreSearchPill.pillKey);
         expect(find.text(ExploreStrings.searchHint), findsOneWidget);
-        expect(find.text('Hi, Rahul'), findsOneWidget);
+        expect(find.text('Hi, Rahul'), findsNothing);
         await frameShot(t, 'S1', s);
         await drain(t);
       });

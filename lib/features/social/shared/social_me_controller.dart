@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../buddy/buddy_live.dart';
 import '../../buddy/shared/buddy_result.dart';
+import '../../face/face_gate.dart';
 import '../../explore/models/explore_models.dart' show DistrictRef;
 import '../../outings/models/outing_places.dart';
 import '../../plan_limits/item_limit_models.dart';
@@ -45,6 +46,20 @@ class SocialMeController extends GetxController {
 
   /// Plans / events / join-request numbers and planState (the limit gate reads only this; unknown never blocks).
   SeekerItemLimits get itemLimits => me.value?.itemLimits ?? SeekerItemLimits.unknown;
+
+  /// `None`, `Checking`, `Review`, `Verified` or `Rejected` from the last `/social/me`.
+  String get faceStatus => me.value?.faceStatus ?? 'None';
+
+  bool get faceVerified => me.value?.faceVerified ?? false;
+
+  /// A verification result that arrived by push or from the result screen: the tick follows at once, `/social/me` confirms it.
+  void applyFaceStatus(String status) {
+    final current = me.value;
+    if (current == null || current.faceStatus == status) return;
+    me.value = current.copyWith(faceStatus: status);
+    FaceGatePending.statusChanged(current.faceStatus, status);
+    unawaited(refreshQuiet());
+  }
 
   MeCounts get counts => me.value?.counts ?? MeCounts.zero;
 
@@ -102,7 +117,10 @@ class SocialMeController extends GetxController {
     _answeredAt = _clock();
     final at = value.serverNow;
     if (at != null) serverOffset = at.difference(DateTime.now().toUtc());
+    final before = faceStatus;
     me.value = value;
+    if (value.faceGate == false) FaceGate.learnedOff();
+    FaceGatePending.statusChanged(before, value.faceStatus);
     failed.value = false;
   }
 

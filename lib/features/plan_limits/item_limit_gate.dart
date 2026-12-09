@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../utils/app_toast.dart';
+import '../face/face_gate.dart';
+import '../face/face_gate_strings.dart';
 import '../outings/data/outing_errors.dart';
 import '../social/shared/social_me_controller.dart';
 import 'item_limit_actions.dart';
@@ -35,6 +37,8 @@ abstract final class ItemLimitGate {
     if (_checking) return false;
     _checking = true;
     try {
+      if (!await FaceGate.ensure(FaceGateReason.create(kind), context))
+        return false;
       final l = limits();
       if (l.isUnknown || !l.reached(kind)) return true;
       final ctx = context ?? Get.context;
@@ -78,6 +82,12 @@ abstract final class ItemLimitGate {
         if (ctx == null || !ctx.mounted) return false;
         await PlusGate.show(ctx, PlusFeatures.newChats, data: data.isEmpty ? _chatData(f) : data);
         return true;
+      case OutingFaceVerifyRequired():
+        return FaceGate.handleRefusal(
+          f,
+          FaceGateReason.create(kind),
+          context: ctx,
+        );
       default:
         return false;
     }

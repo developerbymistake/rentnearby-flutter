@@ -11,6 +11,8 @@ import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/screens/home_screen.dart';
 
+import 'package:bakhli/features/explore/home/explore_search_pill.dart';
+
 import '../features/explore/home/explore_home_kit.dart';
 
 class _Tabs extends TabConfigController {
@@ -73,11 +75,8 @@ void main() {
     final scrollable = find.byType(SingleChildScrollView).first;
     expect(scrollable, findsOneWidget);
 
-    final bar = find.ancestor(
-      of: find.text('Where to next?'),
-      matching: find.byType(ColoredBox),
-    );
-    expect(t.getSize(bar.first).height, lessThan(140));
+    final bar = find.byKey(ExploreSearchPill.pillKey);
+    expect(t.getSize(bar).height, lessThan(140));
 
     final result = HitTestResult();
     t.binding.hitTestInView(result, const Offset(400, 600), t.view.viewId);

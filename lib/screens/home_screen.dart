@@ -40,10 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // A logged-out build never creates the controller (the old Home is still mounted while login opens).
             final home = ExploreHomeController.maybe ?? (userId == null || _auth.cleaningUp.value ? null : ExploreHomeController.to);
             return BlueTabFrame(
-              title: title,
-              subtitle: SeekerHomeStrings.whereToNext,
-              hideEnquiries: true,
-              headerBottom: const ExploreSearchPill(),
+              searchRow: const ExploreSearchPill(inRow: true),
               overlap: const HomeStatsCard(),
               child: home == null ? const SizedBox.shrink() : ExploreHomeBody(key: ValueKey((userId, home)), controller: home),
             );

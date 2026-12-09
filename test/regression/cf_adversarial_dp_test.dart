@@ -3,9 +3,7 @@ import 'dart:io';
 
 import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/config/basic_details_strings.dart';
-import 'package:bakhli/config/profile_photo_strings.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/screens/basic_details_screen.dart';
 import 'package:bakhli/utils/app_toast.dart';
@@ -22,6 +20,7 @@ import '../support/real_phone.dart';
 
 class _Auth extends AuthController {
   final created = <String>[];
+  Completer<bool>? hold;
 
   @override
   // ignore: must_call_super
@@ -44,7 +43,7 @@ class _Auth extends AuthController {
     String? homeStateName,
   }) async {
     created.add(name);
-    return true;
+    return hold?.future ?? true;
   }
 
   @override
@@ -63,8 +62,8 @@ void main() {
     test('hub and FCM handlers refresh the profile on the notice, so the gate fires mid-session', () {
       for (final file in ['lib/services/notification_hub_service.dart', 'lib/services/notification_service.dart']) {
         final s = src(file);
-        final hit = RegExp(r'profilePhotoRemoved\w*\)?\s*\{?[^}]{0,200}refreshProfile\(\)', dotAll: true).hasMatch(s);
-        expect(hit, isTrue, reason: '$file: a ProfilePhotoRemoved push must call AuthController.refreshProfile()');
+        final hit = RegExp(r'profilePhotoRemoved\w*\)?\s*\{?[^}]{0,200}(refreshProfile|onPhotosRemovedNotice)\(\)', dotAll: true).hasMatch(s);
+        expect(hit, isTrue, reason: '$file: a ProfilePhotoRemoved push must call AuthController.onPhotosRemovedNotice()');
       }
     });
   });
@@ -76,31 +75,14 @@ void main() {
     });
     tearDown(Get.reset);
 
-    testWidgets('two taps on Get Started while the connectivity check runs create ONE account', (t) async {
+    testWidgets('two taps on Get Started while the account is being made create ONE account', (t) async {
       Get.testMode = true;
       Get.put<TabConfigController>(FakeTabs());
       final auth = _Auth();
       Get.put<AuthController>(auth);
       auth.signupUsername.value = 'Bakhli#48291736';
 
-      final dir = Directory.systemTemp.createTempSync('cf_adv_dp');
-      final file = File('${dir.path}/face.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
-      var offlineCalls = 0;
-      final hold = Completer<bool>();
-      final sent = <String>[];
-      Get.put(ProfilePhotoController(
-        pick: (_) async => file,
-        send: (path, _) async {
-          sent.add(path);
-          return {
-            'data': {'id': 'u1', 'phoneNumber': '9876543210', 'createdAt': '2026-11-22T10:00:00Z', 'roleConfirmed': true, 'profilePhotoUrl': 'https://x/a.jpg'},
-          };
-        },
-        offline: () {
-          offlineCalls++;
-          return offlineCalls == 1 ? Future.value(false) : hold.future;
-        },
-      ));
+      final hold = auth.hold = Completer<bool>();
 
       t.view.devicePixelRatio = 3;
       t.view.physicalSize = const Size(392 * 3, 2400 * 3);
@@ -123,21 +105,18 @@ void main() {
       await t.pump(const Duration(milliseconds: 700));
       await settlePhone(t);
 
-      await t.tap(find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto), warnIfMissed: false);
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 300));
       await OnboardingWalk.basicName(t, 'Rahul Mehra');
 
       await t.tap(find.text(BasicDetailsStrings.button), warnIfMissed: false);
       await t.pump();
       await t.tap(find.text(BasicDetailsStrings.button), warnIfMissed: false);
       await t.pump();
-      hold.complete(false);
+      hold.complete(true);
       await t.pump();
       await t.pump(const Duration(seconds: 2));
 
-      expect(auth.created, hasLength(1), reason: 'the second tap passed the guard while online() was pending and sent complete-onboarding again');
-      dir.deleteSync(recursive: true);
+      expect(auth.created, hasLength(1), reason: 'the second tap passed the guard while the create was pending',
+        );
     });
   });
 }

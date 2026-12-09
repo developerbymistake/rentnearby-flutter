@@ -103,7 +103,7 @@ class _PendingRequestsSheetState extends State<PendingRequestsSheet> {
         initial: p.initial,
         seed: p.userId,
         photoUrl: p.photoUrl,
-        title: PersonLines.title(p.name, p.age),
+        title: PersonLines.title(p.name),
         sub: PersonLines.sub(p),
         chips: [
           if (row.isFriend) const OutingRowChip(label: OutingStrings.friendsTitle),

@@ -30,6 +30,7 @@ abstract final class OnboardingWalk {
     c.gender.value = SocialStringsA.male;
     c.birthMonth.value = 1;
     c.birthYear.value = DateTime.now().year - ProfileRules.adultYears;
+    c.setLanguages(['Hindi', 'English']);
     await _pump(t);
     await _next(t);
     c.about.value = 'Weekend trekker. Happy to share a cab.';

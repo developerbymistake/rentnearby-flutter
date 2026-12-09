@@ -26,7 +26,7 @@ void main() {
     expect(find.text(PagesStrings.guidelinesIntro), findsOneWidget);
     expect(find.byType(RuleCard), findsNWidgets(PagesStrings.guidelines.length));
     final red = t.widgetList<RuleCard>(find.byType(RuleCard)).where((c) => c.danger).map((c) => c.title).toList();
-    expect(red, ['No payments, ever', 'No selling trips']);
+    expect(red, ['No payments between members', 'No selling trips']);
     expect(find.textContaining('Draft text'), findsNothing);
   });
 
@@ -56,8 +56,8 @@ void main() {
   test('G1 / G2: final text, no draft or placeholder, no follow or buddy word, no promised numbers', () {
     final privacy = File('lib/screens/privacy_policy_screen.dart').readAsStringSync();
     final terms = File('lib/screens/terms_of_service_screen.dart').readAsStringSync();
-    expect(privacy, contains('Last updated: December 2, 2026'));
-    expect(terms, contains('Last updated: December 2, 2026'));
+    expect(privacy, contains('Last updated: December 10, 2026'));
+    expect(terms, contains('Last updated: December 10, 2026'));
     for (final src in [privacy, terms]) {
       expect(src.contains(RegExp(r'draft|lawyer|to be confirmed|number of days', caseSensitive: false)), isFalse);
       expect(src.contains(RegExp(r'followers?|budd(y|ies)', caseSensitive: false)), isFalse);

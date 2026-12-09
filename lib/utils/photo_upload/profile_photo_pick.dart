@@ -16,13 +16,9 @@ abstract final class ProfilePhotoPick {
   static Future<File?> pick(BuildContext context, {PhotoCropShape shape = PhotoCropShape.profile}) async {
     final source = await AddPhotoSheet.show(context);
     if (source == null) return null;
-    if (source == ImageSource.camera) {
-      final status = await Permission.camera.request();
-      if (!status.isGranted) {
-        if (status.isPermanentlyDenied && context.mounted) await _showPermissionDeniedDialog(context, PhotoPickStrings.camera);
-        return null;
-      }
-    }
+    if (!context.mounted) return null;
+    if (source == ImageSource.camera && !await ensureCamera(context))
+      return null;
     final picked = await AppPhotoPick.pickOne(source, onFailed: () => AppToast.error(PhotoPickStrings.pickFailed));
     if (picked == null) return null;
     File? cropped;
@@ -39,6 +35,14 @@ abstract final class ProfilePhotoPick {
       return null;
     }
     return cropped;
+  }
+
+  static Future<bool> ensureCamera(BuildContext context) async {
+    final status = await Permission.camera.request();
+    if (status.isGranted) return true;
+    if (status.isPermanentlyDenied && context.mounted)
+      await _showPermissionDeniedDialog(context, PhotoPickStrings.camera);
+    return false;
   }
 
   static Future<void> _drop(File f) async {

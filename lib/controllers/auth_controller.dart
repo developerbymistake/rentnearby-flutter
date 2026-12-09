@@ -6,6 +6,9 @@ import 'package:flutter/painting.dart' show PaintingBinding;
 import 'package:get/get.dart';
 import '../models/role_model.dart';
 import '../models/user_model.dart';
+import '../models/notification_model.dart';
+import '../repositories/notification_repository.dart';
+import '../config/notification_types.dart';
 import '../repositories/user_repository.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
@@ -258,7 +261,7 @@ class AuthController extends GetxController {
           (canListTaxis.value && _setupPending(user.value?.taxiStatus)));
 
   String get postLoginRoute {
-    if (user.value?.needsProfilePhoto ?? false) return AppRoutes.profilePhoto;
+    if (needsPhotosPage) return AppRoutes.profilePhoto;
     if (!(user.value?.roleConfirmed ?? false)) return AppRoutes.roleSelect;
     if (canUseTravellerFeatures && !(user.value?.profileCompleted ?? true)) return AppRoutes.onboarding;
     if (ownerShellEmpty.value && isOwner) return AppRoutes.main;
@@ -291,8 +294,20 @@ class AuthController extends GetxController {
     AppRoutes.profilePhoto,
   };
 
+  // The Photos page is forced for an admin-removed Main picture, or after the admin notice left fewer than 2 photos; a plain lack of photos only gets the nudge.
+  bool get needsPhotosPage =>
+      user.value != null && _needsPhotosPage(user.value!);
+
+  bool _needsPhotosPage(UserModel u) =>
+      u.needsProfilePhoto || (StorageService.photosGate && u.lacksPhotos);
+
+  Future<void> onPhotosRemovedNotice() async {
+    StorageService.setPhotosGate(true);
+    await refreshProfile();
+  }
+
   void gateProfilePhoto(UserModel? u) {
-    if (u == null || !u.needsProfilePhoto || !StorageService.isLoggedIn) return;
+    if (u == null || !_needsPhotosPage(u) || !StorageService.isLoggedIn) return;
     if (_photoGateQuiet.contains(Get.currentRoute)) return;
     Get.offAllNamed(AppRoutes.profilePhoto);
   }
@@ -674,9 +689,55 @@ class AuthController extends GetxController {
     try {
       final res = await ApiService.get('/users/profile');
       final updated = UserModel.fromJson(res['data'] as Map<String, dynamic>);
+      _syncPhotosGate(updated);
       StorageService.saveUser(updated);
       user.value = updated;
       _syncProfileFields(updated);
+    } catch (_) {}
+  }
+
+  void _syncPhotosGate(UserModel u) {
+    if (!u.photosKnown) return;
+    if (!u.lacksPhotos) {
+      _releasePhotosGate();
+      return;
+    }
+    if (StorageService.photosGate) return;
+    final now = DateTime.now();
+    final last = _noticeCheckedAt;
+    if (last != null && now.difference(last) < _noticeCheckEvery) return;
+    _noticeCheckedAt = now;
+    unawaited(_checkPhotoNotice());
+  }
+
+  static const Duration _noticeCheckEvery = Duration(minutes: 10);
+  DateTime? _noticeCheckedAt;
+
+  Future<void> _checkPhotoNotice() async {
+    try {
+      final page = await NotificationRepository().getNotifications();
+      if (!page.items.any(_isUnreadPhotoNotice)) return;
+      StorageService.setPhotosGate(true);
+      gateProfilePhoto(user.value);
+    } catch (_) {}
+  }
+
+  static bool _isUnreadPhotoNotice(NotificationModel n) =>
+      !n.isRead && n.type == NotificationTypeKeys.profilePhotoRemoved;
+
+  void _releasePhotosGate() {
+    if (!StorageService.photosGate) return;
+    StorageService.setPhotosGate(false);
+    unawaited(_readPhotoNotices());
+  }
+
+  Future<void> _readPhotoNotices() async {
+    try {
+      final repo = NotificationRepository();
+      final page = await repo.getNotifications();
+      for (final n in page.items.where(_isUnreadPhotoNotice)) {
+        await repo.markRead(n.id);
+      }
     } catch (_) {}
   }
 
@@ -704,6 +765,7 @@ class AuthController extends GetxController {
   }
 
   void applyUser(UserModel u) {
+    if (u.photosKnown && !u.lacksPhotos) _releasePhotosGate();
     StorageService.saveUser(u);
     user.value = u;
     _syncProfileFields(u);

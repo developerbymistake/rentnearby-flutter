@@ -6,7 +6,6 @@ abstract final class ProfileStrings {
   static const String friends = 'Friends';
   static const String editProfile = 'Edit profile';
   static String level(int n) => 'Level $n';
-  static String nameAge(String name, int? age) => age == null || age <= 0 ? name : '$name, $age';
   static String percent(int p) => '$p%';
   static String completeLabel(int p) => 'Profile $p% complete';
 
@@ -21,12 +20,6 @@ abstract final class ProfileStrings {
   static String availableAgain(String when) => 'Available again at $when';
 
   static const String more = 'MORE';
-  static const String myTrips = 'My Trips';
-  static const String myEvents = 'My Events';
-  static const String myRides = 'My Rides';
-  static String plans(int n) => n == 1 ? '1 plan' : '$n plans';
-  static String events(int n) => n == 1 ? '1 event' : '$n events';
-  static String rides(int n) => n == 1 ? '1 ride' : '$n rides';
   static const String myReports = 'My Reports';
   static const String jobs = 'Jobs';
   static const String travelLevels = 'Travel levels';
@@ -39,13 +32,18 @@ abstract final class ProfileStrings {
   static const String noAbout = 'Nothing written yet.';
   static const String noInterests = 'No interests added yet.';
   static const String noSkills = 'No skills added yet.';
+  static const String languages = 'Languages';
+  static const String nudgeTitle = 'Add your languages and photos';
+  static const String nudgeLine = 'Add them to complete your profile.';
+  static const String nudgeAction = 'Add now';
+  static const String noLanguages = 'No languages added yet.';
   static String from(String city) => 'From $city';
 
   static const String save = 'Save';
   static const String saved = 'Saved';
   static const String changePhoto = 'Change photo';
   static const String name = 'Name';
-  static const String genderBirth = 'Gender and birth date';
+  static const String genderBirth = 'Gender';
   static const String homeCity = 'Home city';
   static const String addHomeCity = 'Add your home city';
   static const String homeCityNote = 'Never shown on your public plan cards.';
@@ -57,7 +55,8 @@ abstract final class ProfileStrings {
   static const String addInterests = 'Add your interests';
   static const String add = 'Add';
   static String plusPct(int p) => '+$p%';
+  static String photoOf(int i, int n) => 'Photo $i of $n';
   static const String suggested = 'Complete profiles are suggested more often.';
   static const String done = 'Done';
-  static const String lockedNote = 'Gender and birth date cannot be changed.';
+  static const String lockedNote = 'Gender cannot be changed.';
 }

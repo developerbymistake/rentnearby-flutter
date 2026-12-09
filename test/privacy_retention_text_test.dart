@@ -19,7 +19,7 @@ void main() {
       test('$path names no retention period, distance or tech promise', () {
         final src = _read(path);
         final numbers = RegExp(r'\b\d+\s*(km|kms|m|days?|weeks?|months?|hours?|minutes?)\b', caseSensitive: false);
-        expect(numbers.allMatches(src).map((m) => m.group(0)).toList(), isEmpty);
+        expect(numbers.allMatches(src).map((m) => m.group(0)).where((m) => m != '12 months').toList(), isEmpty);
         expect(RegExp(r'within\s+\d', caseSensitive: false).hasMatch(src), isFalse);
         expect(RegExp(r'\d+\s*%').hasMatch(src), isFalse);
         expect(RegExp(r'encrypt', caseSensitive: false).hasMatch(src), isFalse);

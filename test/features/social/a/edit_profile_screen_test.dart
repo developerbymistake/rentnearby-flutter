@@ -1,16 +1,15 @@
-import 'package:bakhli/config/user_roles.dart';
-import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
-import 'package:bakhli/controllers/profile_photo_controller.dart';
+import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/edit/edit_profile_screen.dart';
 import 'package:bakhli/features/social/a/edit/edit_profile_sheets.dart';
+import 'package:bakhli/features/social/a/onboarding/onboarding_languages.dart';
+import 'package:bakhli/features/social/a/photos/photos_strings.dart';
 import 'package:bakhli/features/social/a/profile/profile_strings.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/social/shared/social_formats.dart';
 import 'package:bakhli/features/social/shared/social_me_controller.dart';
 import 'package:bakhli/models/city_model.dart';
-import 'package:bakhli/models/user_model.dart';
 import 'package:bakhli/widgets/location_switch_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,7 +63,7 @@ void main() {
     return server;
   }
 
-  testWidgets('P3: blue top, then Name, Gender and birth date (locked), Home city, About, Interests, Skills; Save off', (t) async {
+  testWidgets('P3: blue top, then Name, Gender (locked), Home city, About, Interests, Skills; Save off', (t) async {
     await open(t);
     expect(find.byKey(EditProfileScreen.coverKey), findsOneWidget);
     expect(find.byKey(EditProfileScreen.changePhotoKey), findsOneWidget);
@@ -113,7 +112,85 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('Home city row opens the city sheet; a pick sets city + state as one change', (t) async {
+  testWidgets('APP-16: Languages row shows chips and a note; a new pick saves as one change; none blocks Save',
+    (t) async {
+      final server = await open(t);
+      expect(find.byKey(EditProfileScreen.languagesKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(EditProfileScreen.languagesKey),
+          matching: find.text('Hindi'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(SocialStringsA.languagesShown), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(EditProfileScreen.languagesKey),
+          matching: find.text(ProfileStrings.plusPct(10)),
+        ),
+        findsNothing,
+        reason: 'no completion weight',
+      );
+      await t.tap(find.byKey(EditProfileScreen.languagesKey));
+      await settle(t);
+      await t.tap(find.byKey(LanguagesSheet.chipKey('Tamil')));
+      await settle(t);
+      await t.tap(find.byKey(LanguagesSheet.doneKey));
+      await settle(t);
+      expect(_save(t).enabled, isTrue);
+      server.on('PUT', '/social/me/profile', {
+        ...validProfile(),
+        'languages': ['Hindi', 'English', 'Tamil'],
+      });
+      await t.tap(find.byKey(EditProfileScreen.saveKey));
+      await settle(t);
+      expect(server.calls('PUT', '/social/me/profile').single.data, {
+        'languages': ['Hindi', 'English', 'Tamil'],
+      });
+      await drain(t);
+    },
+  );
+
+  testWidgets(
+    'APP-16: a profile with no language shows the dashed add row and can still save its other edits',
+    (t) async {
+      await open(t, profile: {...validProfile(), 'languages': <String>[]});
+      expect(
+        find.descendant(
+          of: find.byKey(EditProfileScreen.languagesKey),
+          matching: find.byKey(EditRow.addKey),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('+ ${SocialStringsA.languagesPrompt}'), findsOneWidget);
+      await t.tap(find.byKey(EditProfileScreen.aboutKey));
+      await settle(t);
+      await t.enterText(
+        find.byKey(EditProfileSheets.aboutFieldKey),
+        'Weekend trekker and cook.',
+      );
+      await t.tap(find.byKey(EditProfileSheets.doneKey));
+      await settle(t);
+      expect(
+        _save(t).enabled,
+        isTrue,
+        reason:
+            'an older profile saves other edits; the server only checks a languages field that is sent',
+      );
+      await t.tap(find.byKey(EditProfileScreen.languagesKey));
+      await settle(t);
+      await t.tap(find.byKey(LanguagesSheet.chipKey('Odia')));
+      await settle(t);
+      await t.tap(find.byKey(LanguagesSheet.doneKey));
+      await settle(t);
+      expect(_save(t).enabled, isTrue);
+      await drain(t);
+    },
+  );
+
+  testWidgets(
+    'Home city row opens the city sheet; a pick sets city + state as one change', (t) async {
     final loc = Get.put<LocationController>(_Loc());
     loc.selectedDistrict.value = DistrictModel(id: 'nt', name: 'Nainital', stateName: 'Uttarakhand');
     final server = await open(t);
@@ -152,30 +229,42 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('Remove photo shows only with a photo and clears it', (t) async {
+  testWidgets('Photos row shows the count; circle, Change photo and the row open Your photos; no Remove link', (t) async {
     final server = installServer();
     server.on('GET', '/social/me', socialMeJson(profile: validProfile()));
-    server.on('DELETE', '/users/me/photo', {'id': 'me', 'phoneNumber': '9897012345', 'createdAt': '2026-11-22T10:00:00Z', 'profilePhotoUrl': null});
+    server.on('GET', '/users/me/photos', [
+        {'id': 'a', 'position': 1, 'url': 'https://x/a.jpg'},
+        {'id': 'b', 'position': 2, 'url': 'https://x/b.jpg'},
+      ]);
     Get.put(SocialMeController(), permanent: true);
-    final auth = Get.find<AuthController>();
-    auth.user.value = UserModel(
-      id: 'me',
-      phoneNumber: '9897012345',
-      name: 'Rahul Verma',
-      createdAt: DateTime(2026),
-      role: UserRoleKeys.seeker,
-      roleConfirmed: true,
-      profileCompleted: true,
-      gender: 'Male',
-      profilePhotoUrl: 'https://x/a.jpg',
-    );
-    Get.put(ProfilePhotoController(offline: () async => false), permanent: true);
-    await pumpSocial(t, const EditProfileScreen(), size: const Size(392, 2000));
-    await t.tap(find.byKey(EditProfileScreen.removePhotoKey));
+    await pumpSocial(t, const EditProfileScreen(), size: const Size(392, 2000),
+        pages: [
+          GetPage(
+            name: AppRoutes.yourPhotos,
+            page: () => const Scaffold(body: Text('photos page')),
+          ),
+        ],
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(EditProfileScreen.photosKey),
+          matching: find.text(PhotosStrings.rowValue(2)),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Remove'), findsNothing);
+      for (final tap in [
+        find.byKey(EditProfileScreen.changePhotoKey),
+        find.byKey(EditProfileScreen.photosKey),
+      ]) {
+        await t.tap(tap);
     await settle(t);
-    expect(server.calls('DELETE', '/users/me/photo'), hasLength(1));
-    expect(find.byKey(EditProfileScreen.removePhotoKey), findsNothing);
-    await drain(t);
+    expect(find.text('photos page'), findsOneWidget);
+        Get.back();
+        await settle(t);
+    expect(find.text('photos page'), findsNothing);
+      }
+      await drain(t);
     await t.pump(const Duration(seconds: 10));
   });
 

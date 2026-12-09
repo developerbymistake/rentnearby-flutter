@@ -58,17 +58,9 @@ class TeleportBanner extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: DS.insets(l: 16, t: 14, r: 16, b: 14),
+              padding: DS.insets(l: 16, t: 12, r: 16, b: 12),
               child: Row(
                 children: [
-                  Container(
-                    width: DS.s(44),
-                    height: DS.s(44),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: Alpha.v22), borderRadius: DS.circular(14)),
-                    child: const Art3D(asset: ListingArt.airplane, size: 30, shadowOffset: Offset(2, 3), shadowBlur: 2),
-                  ),
-                  SizedBox(width: DS.gh(12)),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.only(right: DS.s(62)),

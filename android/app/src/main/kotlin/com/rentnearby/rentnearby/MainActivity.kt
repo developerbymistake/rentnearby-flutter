@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private var alertTag: String? = null
     private var cover: View? = null
     private var quotePdf: QuotePdfChannel? = null
+    private var integrity: IntegrityChannel? = null
     private var secure = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,6 +50,8 @@ class MainActivity : FlutterActivity() {
         removeCover()
         quotePdf?.dispose()
         quotePdf = null
+        integrity?.dispose()
+        integrity = null
         super.onDestroy()
     }
 
@@ -56,6 +59,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         quotePdf?.dispose()
         quotePdf = QuotePdfChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        integrity?.dispose()
+        integrity = IntegrityChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SETTINGS_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "openBatterySettings" -> result.success(

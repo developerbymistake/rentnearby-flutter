@@ -9,13 +9,13 @@ import '../../../controllers/tab_config_controller.dart';
 import '../../../navigation/seeker_places.dart';
 import '../../../navigation/tour_keys.dart';
 import '../../../widgets/tab_header.dart';
+import '../../face/face_gate.dart';
+import '../../face/face_gate_strings.dart';
 import '../../outings/models/outing_models.dart';
 import '../../outings/outing_nav.dart';
 import '../../outings/outing_route_names.dart';
-import '../../outings/outing_strings.dart';
 import '../data/trip_city_catalog.dart';
 import '../widgets/hub/hub_page_background.dart';
-import '../widgets/hub/hub_section_title.dart';
 import '../widgets/hub/hub_tile.dart';
 import '../widgets/hub/hub_tile_config.dart';
 import '../widgets/hub/hub_tokens.dart';
@@ -62,7 +62,18 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
     } catch (_) {}
   }
 
-  void _open(HubTileConfig c) {
+  static FaceGateReason? _gateReason(String? route) => switch (route) {
+    OutingRouteNames.plansHub => FaceGateReason.createPlan,
+    OutingRouteNames.eventsHub => FaceGateReason.createEvent,
+    OutingRouteNames.ridesHub => FaceGateReason.createRide,
+    OutingRouteNames.feed => FaceGateReason.join,
+    _ => null,
+  };
+
+  Future<void> _open(HubTileConfig c) async {
+    final reason = _gateReason(c.route);
+    if (reason != null && !await FaceGate.ensure(reason, context)) return;
+    if (!mounted) return;
     switch (c.route) {
       case OutingRouteNames.plansHub:
         OutingNav.openHub(OutingKind.plan);
@@ -91,8 +102,9 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
       backgroundColor: HubTokens.statusStrip,
       resizeToAvoidBottomInset: false,
       body: TabHeaderFrame(
-        title: OutingStrings.tripsHeader,
-        subtitle: OutingStrings.tripsHeaderKicker,
+        title: TripStringsHub.needTitle,
+        subtitle: TripStringsHub.needSub,
+        hideEnquiries: true,
         color: HubTokens.statusStrip,
         child: RefreshIndicator(
           color: HubTokens.accent,
@@ -130,7 +142,6 @@ class _TripsDiscoveryScreenState extends State<TripsDiscoveryScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const HubSectionTitle(title: TripStringsHub.needTitle, sub: TripStringsHub.needSub, top: 26),
           for (final (i, t) in tiles.indexed)
             Padding(
               padding: EdgeInsets.fromLTRB(DS.s(16), DS.gv(i == 0 ? 20 : 34), DS.s(16), 0),

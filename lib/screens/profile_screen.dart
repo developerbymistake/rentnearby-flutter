@@ -949,7 +949,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 padding: widget.seeker ? null : DS.sym(h: 16, v: 12),
                 decoration: widget.seeker ? null : BoxDecoration(color: _ProfileScreenState._bad.tint, borderRadius: DS.circular(16)),
                 child: Text(
-                  'This will permanently delete your account, listings, photos and plan. This cannot be undone.',
+                  'This will delete your account, listings, photos, photo check information and plan, as allowed by law. This cannot be undone.',
                   textAlign: widget.seeker ? TextAlign.center : null,
                   style: widget.seeker
                       ? Ink3D.text(15, FontWeight.w400, Ink3D.copy, height: 1.45, letterSpacing: 0)

@@ -461,12 +461,6 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
     return BuddyFormat.dayMonth(l);
   }
 
-  static String? _timeOf(DateTime? at) {
-    if (at == null) return null;
-    final l = at.toLocal();
-    return BuddyFormat.time12('${l.hour}:${l.minute}');
-  }
-
   Widget _info(String text) => Container(
         margin: DS.gapInsets(t: 4, b: 4),
         padding: DS.insets(l: 16, t: 12, r: 16, b: 12),
@@ -489,7 +483,7 @@ class _DmRoomScreenState extends State<DmRoomScreen> {
       mine: mine,
       ticks: ticks,
       dimmed: m.sending,
-      time: m.isLocal ? null : _timeOf(m.createdAt),
+      time: m.isLocal ? null : BuddyFormat.clockOf(m.createdAt),
       sender: sender,
       senderColor: sender == null ? null : _senderInk(m.senderId ?? sender),
       onSenderTap: sender == null || (m.senderId ?? '').isEmpty ? null : () => SocialNav.openTraveller(m.senderId!),

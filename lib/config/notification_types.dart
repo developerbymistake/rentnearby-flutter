@@ -16,6 +16,18 @@ class NotificationTypeKeys {
   static const String profilePhotoRemoved = 'ProfilePhotoRemoved';
   static const String profilePhotoRemovedWire = 'profile_photo_removed';
 
+  // Photo check results (CONTRACT_B 0.7); every one opens /face-verify.
+  static const String faceNotPassed = 'FaceNotPassed';
+  static const String faceNotPassedWire = 'face_not_passed';
+  static const String faceUnderReview = 'FaceUnderReview';
+  static const String faceUnderReviewWire = 'face_under_review';
+  static const String faceVerified = 'FaceVerified';
+  static const String faceVerifiedWire = 'face_verified';
+  static const String faceRejected = 'FaceRejected';
+  static const String faceRejectedWire = 'face_rejected';
+  static const String faceRetake = 'FaceRetake';
+  static const String faceRetakeWire = 'face_retake';
+
   static const String taxiDriverAccepted = 'TaxiDriverAccepted';
   static const String taxiDriverAcceptedWire = 'taxi_driver_accepted';
   static const String taxiSelectionLapsed = 'TaxiSelectionLapsed';

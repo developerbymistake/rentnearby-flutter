@@ -50,7 +50,8 @@ class ChatListCache {
         'at': _clock().toUtc().toIso8601String(),
         'items': items,
         'next': nextCursor,
-        'unread': {'people': unread.people, 'trips': unread.trips, 'requests': unread.requests, 'total': unread.total},
+        'unread': {'people': unread.people, 'trips': unread.trips, 'requests': unread.requests, 'official': unread.official,
+          'total': unread.total},
       }),
     );
   }

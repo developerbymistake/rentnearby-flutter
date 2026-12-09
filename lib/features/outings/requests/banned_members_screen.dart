@@ -127,7 +127,7 @@ class _BannedMembersScreenState extends State<BannedMembersScreen> {
         initial: p.initial,
         seed: p.userId,
         photoUrl: p.photoUrl,
-        title: PersonLines.title(p.name, p.age),
+        title: PersonLines.title(p.name),
         sub: at == null ? null : OutingStrings.removedOn(BuddyFormat.dayMonth(at.toLocal())),
         trailing: OutingRowPill(key: BannedMembersScreen.unbanKey(p.userId), label: OutingStrings.unban, kind: RowPillKind.outline, tone: OutingLook.tone(widget.kind), onTap: () => _unban(b)),
       ),

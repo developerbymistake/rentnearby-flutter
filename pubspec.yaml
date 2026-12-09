@@ -104,6 +104,11 @@ dependencies:
   # Client-generated message idempotency keys
   uuid: ^4.5.0
 
+  # Face verification
+  camera: ^0.12.2
+  mediapipe_face_mesh: 3.4.0 # pinned to the licence-checked version
+  crypto: ^3.0.7
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

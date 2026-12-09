@@ -411,13 +411,15 @@ void main() {
 
   for (final w in socialWidths) {
     for (final s in socialScales) {
-      testWidgets('CH1 New chat is the extended button at the bottom right (${w.toInt()} x$s)', (t) async {
+      testWidgets('CH1 New chat is a round icon-only button at the bottom right (${w.toInt()} x$s)', (t) async {
         seeker(ShellKind.seeker, UserRoleKeys.seeker);
         rooms();
         await pumpSocial(t, const ChatsListScreen(), width: w, scale: s);
         final fab = find.byKey(NewChatFab.fabKey);
         expect(fab, findsOneWidget);
-        expect(find.descendant(of: fab, matching: find.text(ChatsStrings.newChat)), findsOneWidget);
+        expect(find.descendant(of: fab, matching: find.text(ChatsStrings.newChat)),
+            findsNothing,
+          );
         final art = find.descendant(of: fab, matching: find.byType(Image));
         expect((t.widget<Image>(art).image as AssetImage).assetName, ListingArt.speechBalloon);
         expect(find.bySemanticsLabel(ChatsStrings.newChat), findsOneWidget);
@@ -427,7 +429,8 @@ void main() {
         expect(box.center.dy, greaterThan(screen.center.dy));
         expect(box.left, greaterThanOrEqualTo(screen.left));
         expect(box.right, lessThanOrEqualTo(screen.right));
-        expect(box.height, greaterThanOrEqualTo(DS.s(NewChatFab.height) - 0.5));
+        expect(box.height, closeTo(DS.s(NewChatFab.height), 0.5));
+          expect(box.width, closeTo(DS.s(NewChatFab.height), 0.5));
         expect(t.takeException(), isNull);
         await disposeSocial(t);
       });

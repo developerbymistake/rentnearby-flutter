@@ -10,6 +10,8 @@ import 'package:bakhli/features/social/a/profile/profile_strings.dart';
 import 'package:bakhli/features/social/a/profile/traveller_profile_screen.dart';
 import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/ext_details.dart' show DetailPhotoDots;
+import 'package:bakhli/widgets/verified_tick.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -135,6 +137,161 @@ void main() {
     server.refuse('GET', _path, status: 404, type: 'PersonNotFound');
     await pumpSocial(t, const TravellerProfileScreen(userId: _id), pages: _pages);
     expect(find.text(SocialStringsA.travellerGone), findsOneWidget);
+  });
+
+  List<Map<String, dynamic>> photos(int n) => [
+    for (var i = 1; i <= n; i++)
+      {'position': i, 'url': 'https://example.test/p$i.jpg'},
+  ];
+
+  testWidgets(
+    'N-39: 3 photos show 3 dots, a swipe on the photo moves the active dot, the last photo stops',
+    (t) async {
+      await _open(t, {...traveller(), 'photos': photos(3)});
+      expect(
+        t
+            .widget<DetailPhotoDots>(find.byKey(TravellerProfileScreen.dotsKey))
+            .count,
+        3,
+      );
+      expect(
+        t
+            .widget<DetailPhotoDots>(find.byKey(TravellerProfileScreen.dotsKey))
+            .index,
+        0,
+      );
+      for (var i = 1; i <= 3; i++) {
+        await t.drag(
+          find.byKey(TravellerProfileScreen.photoKey),
+          const Offset(-300, 0),
+        );
+        await settle(t);
+        expect(
+          t
+              .widget<DetailPhotoDots>(
+                find.byKey(TravellerProfileScreen.dotsKey),
+              )
+              .index,
+          i > 2 ? 2 : i,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'N-39: one photo (or an older server) shows no dots and does not swipe',
+    (t) async {
+      await _open(t, {...traveller(), 'photos': photos(1)});
+      expect(find.byKey(TravellerProfileScreen.dotsKey), findsNothing);
+    },
+  );
+
+  testWidgets('N-39: an older server without a photo list shows no dots', (
+    t,
+  ) async {
+    await _open(t, traveller());
+    expect(find.byKey(TravellerProfileScreen.dotsKey), findsNothing);
+  });
+
+  testWidgets(
+    'D-8: the blue tick shows beside the name only for a verified person',
+    (t) async {
+      await _open(t, {...traveller(), 'verified': true});
+      expect(find.byKey(VerifiedTick.tickKey), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'D-8: no tick when not verified or when the server sends no flag',
+    (t) async {
+      await _open(t, {...traveller(), 'verified': false});
+      expect(find.byKey(VerifiedTick.tickKey), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'N-40: Languages card below Skills; empty keeps its heading; absent (private) shows none',
+    (t) async {
+      await _open(t, {
+        ...traveller(),
+        'languages': ['Hindi', 'English'],
+      });
+      expect(find.byKey(ProfileChipsSection.languagesKey), findsOneWidget);
+      expect(find.text('Hindi'), findsOneWidget);
+      expect(
+        t.getTopLeft(find.byKey(ProfileChipsSection.languagesKey)).dy,
+        greaterThan(t.getTopLeft(find.byKey(ProfileChipsSection.skillsKey)).dy),
+      );
+    },
+  );
+
+  testWidgets('N-40: no languages keeps the heading with one line', (t) async {
+    await _open(t, {...traveller(), 'languages': const <String>[]});
+    expect(find.text(ProfileStrings.noLanguages), findsOneWidget);
+  });
+
+  testWidgets(
+    'N-40: Languages not sent (private or older server) shows no card',
+    (t) async {
+      await _open(t, traveller());
+      expect(find.byKey(ProfileChipsSection.languagesKey), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'N-41: Add friend is a full pill at the top and a round 58 button after about 24 dp of scroll, all four states',
+    (t) async {
+      for (final state in ['none', 'requested', 'received', 'friends']) {
+        Get.reset();
+        putSeeker();
+        installFriends();
+        await _open(t, traveller(state: state), size: const Size(392, 560));
+        final key = switch (state) {
+          'requested' => FriendButton.pendingKey,
+          'received' => FriendButton.acceptKey,
+          'friends' => FriendButton.messageKey,
+          _ => FriendButton.addKey,
+        };
+        expect(
+          t.getSize(find.byKey(key)).width,
+          greaterThan(DS.s(58) + 20),
+          reason: state,
+        );
+        await t.drag(find.byType(SingleChildScrollView), const Offset(0, -200));
+        await t.pump(const Duration(milliseconds: 400));
+        expect(t.getSize(find.byKey(key)).width, DS.s(58), reason: state);
+        expect(
+          t.getTopLeft(find.byKey(key)).dx + DS.s(58),
+          greaterThan(392 - DS.s(24)),
+          reason: state,
+        );
+        await t.drag(find.byType(SingleChildScrollView), const Offset(0, 400));
+        await t.pump(const Duration(milliseconds: 400));
+        expect(
+          t.getSize(find.byKey(key)).width,
+          greaterThan(DS.s(58) + 20),
+          reason: state,
+        );
+      }
+    },
+  );
+
+  testWidgets('N-41: the round Add friend button still sends the request', (
+    t,
+  ) async {
+    final tr = installFriends();
+    tr.when(
+      'POST',
+      OutingPaths.friendRequests,
+      (_) => envelope(sample('friend_request_created.json')),
+    );
+    await _open(t, traveller(), size: const Size(392, 560));
+    await t.drag(find.byType(SingleChildScrollView), const Offset(0, -200));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(FriendButton.addKey));
+    await settle(t);
+    expect(find.text(FriendsStrings.requestSent), findsOneWidget);
+    await drain(t);
   });
 
   for (final size in sevenSizes) {

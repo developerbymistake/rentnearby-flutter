@@ -2,14 +2,13 @@ import '../../buddy/shared/buddy_json.dart';
 import '../../outings/models/outing_models.dart';
 import '../../trip/models/trip_city_model.dart';
 
-/// `PersonCardDto`: a `PersonLiteDto` plus the portrait photo of people lists; age is on the wire but never drawn on a card.
+/// `PersonCardDto`: a `PersonLiteDto` plus the portrait photo of people lists.
 class PersonCard extends PersonLite {
   const PersonCard({
     required super.userId,
     required super.name,
     super.photoUrl,
     required super.initial,
-    super.age,
     super.homeCity,
     super.level,
     super.plus,
@@ -28,8 +27,7 @@ class PersonCard extends PersonLite {
           name: p.name,
           photoUrl: p.photoUrl,
           initial: p.initial,
-          age: p.age,
-          homeCity: p.homeCity,
+        homeCity: p.homeCity,
           level: p.level,
           plus: p.plus,
           activeLine: p.activeLine,

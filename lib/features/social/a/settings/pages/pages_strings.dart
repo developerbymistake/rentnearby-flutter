@@ -1,18 +1,18 @@
 // G3 Community Guidelines, G5 Help and Support, G6 About.
 abstract final class PagesStrings {
   static const String guidelinesTitle = 'Community Guidelines';
-  static const String guidelinesIntro = 'We want every plan and event to feel safe and friendly. These simple rules apply to everyone.';
+  static const String guidelinesIntro = 'We want every plan and event to feel friendly and respectful. These simple rules apply to everyone.';
   static const List<({String title, String line, bool danger})> guidelines = [
     (title: 'Be respectful', line: 'Treat everyone kindly. No harassment, hate, threats or unwanted advances.', danger: false),
     (title: 'Be truthful', line: 'Use your real name, photo, age and gender, and describe your plan or event honestly.', danger: false),
     (title: 'Plans and events must be real', line: 'Only post plans you really intend to do. Cancel in time if things change.', danger: false),
-    (title: 'No payments, ever', line: 'Do not ask for or send money, fees, deposits or advances to people you meet here. Share costs in person.', danger: true),
+    (title: 'No payments between members', line: 'Do not ask for or send money, fees, deposits or advances to people you meet here. Share costs in person.', danger: true),
     (title: 'No selling trips', line: 'Bakhli is for people planning together, not for agents, packages or promotions.', danger: true),
-    (title: 'Keep private details private', line: 'Do not post phone numbers, addresses, links or other contact details in public text. Never share passport, bank or one-time password details.', danger: false),
+    (title: 'Keep private details private', line: 'Do not post phone numbers, addresses, links or other contact details in public text. Do not share passport, bank or one-time password details.', danger: false),
     (title: "Respect the plan's rules", line: 'Some plans are for women only or men only. Do not try to join a plan that is not for you, and respect the owner\'s choices.', danger: false),
     (title: 'Friend requests are for real connections', line: 'Do not spam requests or messages.', danger: false),
-    (title: 'Meet safely', line: 'Follow our Safety Tips when you meet someone for the first time.', danger: false),
-    (title: 'Report problems', line: 'Use Report on a plan, an event, a chat or a person, and Block anyone you do not want to hear from. We look at every report. Content that breaks these rules may be removed, and accounts may be limited or suspended.', danger: false),
+    (title: 'Take care when you meet', line: 'Follow our Safety Tips when you meet someone for the first time.', danger: false),
+    (title: 'Report problems', line: 'Use Report on a plan, an event, a chat or a person, and Block anyone you do not want to hear from. We may review reports. Content that breaks these rules may be removed, and accounts may be limited or suspended.', danger: false),
   ];
 
   static const String helpTitle = 'Help & Support';
@@ -24,7 +24,9 @@ abstract final class PagesStrings {
     (group: 'ACCOUNT', items: [
       (q: 'How do I change my phone number?', a: 'Go to Profile, Settings, Account and tap Change.'),
       (q: 'Who can see my profile?', a: 'You choose in Settings, Profile visibility: Everyone, or Friends only.'),
-      (q: 'How do I delete my account?', a: 'Go to Profile, Settings and tap Delete account. This cannot be undone.'),
+      (q: 'How do I delete my account?', a: 'Go to Profile, Settings and tap Delete account. Your photo check information may be deleted too, as allowed by law. This cannot be undone.'),
+      (q: 'What is the blue tick?', a: 'A blue tick shows that Bakhli approved a photo check. It is not a statement about the person. Please use your own care when you chat, meet or travel with anyone.'),
+      (q: 'Who can see my photos?', a: 'Your profile photos are shown to other users. Photo check information is not shown to other users.'),
     ]),
     (group: 'PLANS AND EVENTS', items: [
       (q: 'How do I join a plan?', a: 'Open a public plan and tap Request to join. The owner accepts or declines. If a friend made the plan for friends, you can join with one tap.'),
@@ -45,7 +47,7 @@ abstract final class PagesStrings {
     ]),
     (group: 'SAFETY', items: [
       (q: 'How do I report or block someone?', a: 'Use the menu on their profile, the plan page or the chat.'),
-      (q: 'Someone asked me for money.', a: 'Do not pay. Report them. Bakhli never asks members to pay each other.'),
+      (q: 'Someone asked me for money.', a: 'Do not pay. Report them. Bakhli does not ask members to pay each other.'),
     ]),
   ];
 

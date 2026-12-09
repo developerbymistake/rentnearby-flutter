@@ -2,7 +2,6 @@ import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
-import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
@@ -127,9 +126,8 @@ void main() {
       await drain(t);
     });
 
-    testWidgets('O4 O4k O5 $tag', (t) async {
+    testWidgets('O4 O4k $tag', (t) async {
       _base();
-      Get.put(ProfilePhotoController());
       await pumpSocial(t, const SizedBox(), size: size, pages: _pages);
       Get.to<void>(() => const BasicDetailsScreen(), arguments: {'phone': '9876543210'}, transition: Transition.noTransition, duration: Duration.zero);
       await t.pump(const Duration(milliseconds: 700));
@@ -142,9 +140,6 @@ void main() {
       await setKeyboardInset(t, 0);
       FocusManager.instance.primaryFocus?.unfocus();
       await settle(t);
-      await t.tap(find.text('Add a photo'));
-      await settle(t);
-      await _shot(t, 'O5', size);
       await drain(t);
     });
 
@@ -157,6 +152,7 @@ void main() {
 
     testWidgets('O8 O8b O8d O10 O10k O10e $tag', (t) async {
       final server = installServer();
+      server.on('GET', '/users/me/photos', <Map<String, dynamic>>[]);
       server.refuse('PUT', '/social/me/onboarding', status: 400, type: 'Under18', message: 'Bakhli is for people who are 18 or over.');
       _base();
       await pumpSocial(t, const OnboardingScreen(), size: size, pages: _pages);
@@ -167,6 +163,8 @@ void main() {
       await t.tap(find.byKey(BirthSheet.doneKey));
       await settle(t);
       await t.tap(find.byKey(const ValueKey('ob_gender_Male')));
+      OnboardingWalk.controllerOf(t).setLanguages(['Hindi', 'English']);
+      await settle(t);
       await _shot(t, 'O8d', size);
       await t.tap(find.byKey(OnbBottom.buttonKey));
       await settle(t);

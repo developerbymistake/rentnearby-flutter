@@ -1,3 +1,4 @@
+import '../../../models/user_model.dart';
 import '../../buddy/shared/buddy_json.dart';
 import '../../buddy/shared/models/person_models.dart';
 import '../../explore/models/explore_models.dart' show DistrictRef;
@@ -8,7 +9,9 @@ import 'social_formats.dart';
 import 'travel_levels.dart';
 
 class SocialPerson {
-  const SocialPerson({required this.userId, required this.name, this.username, this.photoUrl, required this.initial, this.homeCity, this.gender = '', this.completedTrips = 0, this.level = 0});
+  const SocialPerson({required this.userId, required this.name, this.username, this.photoUrl, required this.initial, this.homeCity, this.gender = '', this.completedTrips = 0, this.level = 0,
+    this.verified = false,
+  });
 
   final String userId;
   final String name;
@@ -19,6 +22,8 @@ class SocialPerson {
   final String gender;
   final int completedTrips;
   final int level;
+
+  final bool verified;
 
   TravelLevel get travelLevel => TravelLevels.at(level);
 
@@ -40,6 +45,7 @@ class SocialPerson {
       gender: BuddyJson.str(j['gender']),
       completedTrips: done,
       level: TravelLevels.parseLevel(j['level'], done),
+      verified: BuddyJson.boolean(j['verified']),
     );
   }
 }
@@ -60,12 +66,15 @@ class LimitUse {
 }
 
 class ChatUnread {
-  const ChatUnread({required this.people, required this.trips, required this.requests, required this.total});
+  const ChatUnread({required this.people, required this.trips, required this.requests, required this.total,
+    this.official = 0,
+  });
 
   final int people;
   final int trips;
   final int requests;
   final int total;
+  final int official;
 
   static const ChatUnread zero = ChatUnread(people: 0, trips: 0, requests: 0, total: 0);
 
@@ -76,6 +85,7 @@ class ChatUnread {
       trips: BuddyJson.integer(j['trips']),
       requests: BuddyJson.integer(j['requests']),
       total: BuddyJson.integer(j['total']),
+      official: BuddyJson.integer(j['official']),
     );
   }
 }
@@ -126,6 +136,7 @@ class MyProfile {
     this.notifyFriends = true,
     this.notifyPlanUpdates = true,
     this.notifyProfileViews = true,
+    this.languages = const [],
   });
 
   final String userId;
@@ -151,6 +162,8 @@ class MyProfile {
   final bool notifyFriends;
   final bool notifyPlanUpdates;
   final bool notifyProfileViews;
+
+  final List<String> languages;
 
   TravelLevel get travelLevel => TravelLevels.at(level);
 
@@ -186,7 +199,8 @@ class MyProfile {
         notifyFriends: notifyFriends,
         notifyPlanUpdates: notifyPlanUpdates,
         notifyProfileViews: notifyProfileViews,
-      );
+    languages: languages,
+  );
 
   factory MyProfile.fromJson(Map<String, dynamic> j) {
     final c = BuddyJson.map(j['counters']);
@@ -216,6 +230,7 @@ class MyProfile {
       notifyFriends: BuddyJson.boolean(j['notifyFriends'], true),
       notifyPlanUpdates: BuddyJson.boolean(j['notifyPlanUpdates'], true),
       notifyProfileViews: BuddyJson.boolean(j['notifyProfileViews'], true),
+      languages: BuddyJson.strings(j['languages']),
     );
   }
 }
@@ -233,7 +248,9 @@ class TravellerProfile {
     this.level = 0,
     this.friend = FriendState.none,
     this.plus = false,
-    this.age,
+    this.photos = const [],
+    this.verified = false,
+    this.languages,
   });
 
   final SocialPerson person;
@@ -247,7 +264,10 @@ class TravellerProfile {
   final int level;
   final FriendState friend;
   final bool plus;
-  final int? age;
+  final List<String> photos;
+  final bool verified;
+
+  final List<String>? languages;
 
   TravelLevel get travelLevel => TravelLevels.at(level);
 
@@ -263,8 +283,10 @@ class TravellerProfile {
         level: level,
         friend: friend ?? this.friend,
         plus: plus,
-        age: age,
-      );
+    photos: photos,
+    verified: verified,
+    languages: languages,
+  );
 
   factory TravellerProfile.fromJson(Map<String, dynamic> j) {
     final c = BuddyJson.map(j['counters']);
@@ -275,7 +297,9 @@ class TravellerProfile {
     final p = SocialPerson.fromJson(pj);
     return TravellerProfile(
       person: SocialPerson(
-          userId: p.userId, name: p.name, username: p.username, photoUrl: p.photoUrl, initial: p.initial, homeCity: p.homeCity, gender: p.gender, completedTrips: done, level: level),
+          userId: p.userId, name: p.name, username: p.username, photoUrl: p.photoUrl, initial: p.initial, homeCity: p.homeCity, gender: p.gender, completedTrips: done, level: level,
+        verified: p.verified,
+      ),
       gender: BuddyJson.str(j['gender']),
       about: BuddyJson.str(j['about']),
       interests: BuddyJson.strings(j['interests']),
@@ -286,7 +310,14 @@ class TravellerProfile {
       level: level,
       friend: FriendState.fromJson(BuddyJson.map(j['friend'])),
       plus: BuddyJson.boolean(j['plus']),
-      age: BuddyJson.intOrNull(j['age']),
+      photos: [
+        for (final e in (j['photos'] is List ? j['photos'] as List : const []))
+          if (e is Map) ?BuddyJson.photo(e['url']),
+      ],
+      verified: BuddyJson.boolean(j['verified']),
+      languages: j['languages'] is List
+          ? BuddyJson.strings(j['languages'])
+          : null,
     );
   }
 }
@@ -384,6 +415,9 @@ class SocialMe {
     this.eventCity,
     this.eventDistrict,
     this.serverNow,
+    this.photoCount,
+    this.faceStatus = 'None',
+    this.faceGate,
   });
 
   final MyProfile? profile;
@@ -402,6 +436,15 @@ class SocialMe {
   final DistrictRef? eventDistrict;
   final DateTime? serverNow;
 
+  final int? photoCount;
+
+  final String faceStatus;
+
+  /// null = the server did not say; the gate sheet then relies on a refusal it has seen.
+  final bool? faceGate;
+
+  bool get faceVerified => faceStatus == UserModel.faceVerified;
+
   /// The stored event city and own district of the server; unlike [copyWith], a null district clears it.
   SocialMe withEventPlace(EventCityRef? city, DistrictRef? district) => SocialMe(
         profile: profile,
@@ -414,6 +457,9 @@ class SocialMe {
         eventCity: city ?? eventCity,
         eventDistrict: district,
         serverNow: serverNow,
+        photoCount: photoCount,
+        faceStatus: faceStatus,
+        faceGate: faceGate,
       );
 
   SocialMe copyWith({
@@ -425,6 +471,7 @@ class SocialMe {
     PlusState? plus,
     EventCityRef? eventCity,
     DistrictRef? eventDistrict,
+    String? faceStatus,
   }) =>
       SocialMe(
         profile: profile ?? this.profile,
@@ -437,7 +484,10 @@ class SocialMe {
         eventCity: eventCity ?? this.eventCity,
         eventDistrict: eventDistrict ?? this.eventDistrict,
         serverNow: serverNow,
-      );
+    photoCount: photoCount,
+    faceStatus: faceStatus ?? this.faceStatus,
+    faceGate: faceGate,
+  );
 
   factory SocialMe.fromJson(Map<String, dynamic> j) {
     final counts = BuddyJson.map(j['counts']);
@@ -452,6 +502,11 @@ class SocialMe {
       eventCity: EventCityRef.fromJson(j['eventCity']),
       eventDistrict: DistrictRef.fromJson(j['eventDistrict']),
       serverNow: BuddyJson.time(j['serverNow']),
+      photoCount: j['photoCount'] is num
+          ? (j['photoCount'] as num).toInt()
+          : null,
+      faceStatus: BuddyJson.str(j['faceStatus'], 'None'),
+      faceGate: j['faceGate'] is bool ? j['faceGate'] as bool : null,
       guidelinesAccepted: j['guidelinesAccepted'] is bool ? j['guidelinesAccepted'] as bool : (p != null && p['guidelinesAccepted'] is bool ? p['guidelinesAccepted'] as bool : null),
     );
   }

@@ -10,6 +10,8 @@ import '../../events/event_date_time_step.dart';
 import '../../events/event_city_step.dart';
 import '../../events/event_location_gate.dart';
 import '../../events/event_location_step.dart';
+import '../../face/face_gate.dart';
+import '../../face/face_gate_strings.dart';
 import '../../rides/create/ride_meet_step.dart';
 import '../../rides/ride_strings.dart';
 import '../../trip/widgets/hub/hub_art.dart';
@@ -116,6 +118,7 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     if (!mounted) return;
     switch (r) {
       case OutingCreated(:final page):
+        FaceGate.noteAccepted();
         await _created(page.tripId);
       case OutingCreateRefused(:final failure, :final wanted):
         await _refused(failure, wanted);
@@ -148,6 +151,8 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
         if (f.refusal != null) _say(f);
       case OutingPlusRequired(:final data) when data.feature == 'womenOnly':
         break;
+      case OutingFaceVerifyRequired():
+        await FaceGate.handleRefusal(f, FaceGateReason.create(kind), context: context);
       case OutingPlaceRefused(:final type) when type == OutingErrorTypes.placeOutsideCity && c.isEvent:
         AppToast.error(OutingStrings.pickDistrictCity);
       default:

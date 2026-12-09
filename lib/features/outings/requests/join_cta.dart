@@ -8,6 +8,8 @@ import '../../../config/error_messages.dart';
 import '../../../design/design.dart';
 import '../../../services/notification_service.dart';
 import '../../../utils/app_toast.dart';
+import '../../face/face_gate.dart';
+import '../../face/face_gate_strings.dart';
 import '../../social/shared/social_me_controller.dart';
 import '../data/outing_errors.dart';
 import '../data/outing_join_repository.dart';
@@ -143,12 +145,15 @@ class _JoinCtaState extends State<JoinCta> {
 
   Future<void> _send() async {
     if (_busy) return;
+    if (!await FaceGate.ensure(FaceGateReason.join, context)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     final r = await _join.send(widget.outing.tripId, clientRequestId: _clientRequestId);
     if (!mounted) return;
     setState(() => _busy = false);
     switch (r) {
       case OutingOk<JoinResult>(:final value):
+        FaceGate.noteAccepted();
         NotificationService.askAtGoodMoment();
         _clientRequestId = const Uuid().v4();
         if (value.joined) {

@@ -87,7 +87,9 @@ class ChatRoomHeader extends StatelessWidget {
                     ? nameText
                     : Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: [Flexible(child: nameText), Gap.h(6), ExcludeSemantics(child: nameTrailing!)],
+                        children: [Flexible(child: nameText), Gap.h(6),
+                          nameTrailing!,
+                        ],
                       ),
               ),
               if (subtitle.isNotEmpty || lead != null)

@@ -246,18 +246,13 @@ class PlanSheet extends StatelessWidget {
           if (first != null) GradientPillButton(key: const ValueKey('plan_sheet_primary'), tone: tone, label: first, enabled: primaryEnabled, onTap: primaryEnabled ? onPrimary : null),
           if (second != null)
             Padding(
-              padding: DS.insets(t: 4),
-              child: Tap3D(
+              padding: DS.insets(t: 12),
+              child: WhitePillButton(
                 key: const ValueKey('plan_sheet_secondary'),
-                onTap: onSecondary,
-                label: second,
-                exclude: true,
-                child: Container(
-                  constraints: BoxConstraints(minHeight: DS.s(44)),
-                  alignment: Alignment.center,
-                  child: Text(second, textAlign: TextAlign.center, style: Ink3D.text(14, FontWeight.w600, PlanLimitLook.link, letterSpacing: 0)),
-                ),
-              ),
+                      tone: tone,
+                      label: second,
+                      onTap: onSecondary,
+                    ),
             ),
         ],
       ),

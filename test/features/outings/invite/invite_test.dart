@@ -54,12 +54,12 @@ void main() {
       friends(three);
       kit.t.when('POST', OutingPaths.invites(tripId), (_) => envelope({'results': const [], 'seatsLeft': 3}));
       await pumpRequests(t, friendsScreen());
-      expect(find.text('Karan, 28'), findsOneWidget);
+      expect(find.text('Karan'), findsOneWidget);
       expect(find.text(OutingStrings.invited), findsOneWidget);
-      await t.tap(find.text('Karan, 28'));
+      await t.tap(find.text('Karan'));
       await t.pump();
       expect(find.text(OutingStrings.inviteN(1)), findsOneWidget);
-      await t.tap(find.text('Sneha, 25'));
+      await t.tap(find.text('Sneha'));
       await t.pump();
       expect(find.text(OutingStrings.inviteN(2)), findsOneWidget);
       await t.tap(find.byKey(InviteFriendsScreen.sendKey));
@@ -74,7 +74,7 @@ void main() {
     testWidgets('an invited friend cannot be ticked', (t) async {
       friends(three);
       await pumpRequests(t, friendsScreen());
-      await t.tap(find.text('Vikram, 30'));
+      await t.tap(find.text('Vikram'));
       await t.pump();
       final label = find.descendant(of: find.byKey(InviteFriendsScreen.sendKey), matching: find.byType(Text));
       expect(t.widget<Text>(label).data, OutingStrings.inviteFriends, reason: 'nothing picked yet: the button carries no count and is off');
@@ -86,14 +86,14 @@ void main() {
       await pumpRequests(t, friendsScreen());
       String label() => t.widget<Text>(find.descendant(of: find.byKey(InviteFriendsScreen.sendKey), matching: find.byType(Text))).data!;
       expect(label(), OutingStrings.inviteFriends);
-      await t.tap(find.text('Karan, 28'));
+      await t.tap(find.text('Karan'));
       await t.pump();
       expect(label(), OutingStrings.inviteN(1));
-      await t.tap(find.text('Sneha, 25'));
+      await t.tap(find.text('Sneha'));
       await t.pump();
       expect(label(), OutingStrings.inviteN(2));
-      await t.tap(find.text('Karan, 28'));
-      await t.tap(find.text('Sneha, 25'));
+      await t.tap(find.text('Karan'));
+      await t.tap(find.text('Sneha'));
       await t.pump();
       expect(label(), OutingStrings.inviteFriends);
     });
@@ -137,7 +137,7 @@ void main() {
       friends(three);
       kit.t.when('POST', OutingPaths.invites(tripId), (c) => throw refusal(c.path, 429, 'TooManyRequests', {'scope': 'daily', 'retryAfterSeconds': 7200}));
       await pumpRequests(t, friendsScreen());
-      await t.tap(find.text('Karan, 28'));
+      await t.tap(find.text('Karan'));
       await t.pump();
       await t.tap(find.byKey(InviteFriendsScreen.sendKey));
       await pumpToast(t, const Duration(milliseconds: 900));
@@ -156,9 +156,9 @@ void main() {
             'seatsLeft': 3,
           }));
       await pumpRequests(t, friendsScreen());
-      await t.tap(find.text('Karan, 28'));
+      await t.tap(find.text('Karan'));
       await t.pump();
-      await t.tap(find.text('Sneha, 25'));
+      await t.tap(find.text('Sneha'));
       await t.pump();
       await t.tap(find.byKey(InviteFriendsScreen.sendKey));
       await pumpToast(t, const Duration(milliseconds: 900));
@@ -343,7 +343,7 @@ void main() {
     testWidgets('frame V1', (t) async {
       friends(three);
       await pumpRequests(t, friendsScreen());
-      await t.tap(find.text('Karan, 28'));
+      await t.tap(find.text('Karan'));
       await t.pump();
       final field = t.widget<TextField>(find.descendant(of: find.byKey(InviteFriendsScreen.searchKey), matching: find.byType(TextField)));
       for (final b in [field.decoration!.border, field.decoration!.enabledBorder, field.decoration!.focusedBorder, field.decoration!.disabledBorder]) {

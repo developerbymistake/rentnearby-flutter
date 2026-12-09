@@ -128,8 +128,19 @@ class ApiService {
     String path,
     FormData data, {
     void Function(int sent, int total)? onSendProgress,
+    Map<String, String>? headers,
+    Duration? timeout,
   }) async {
-    final res = await _dio.post(path, data: data, onSendProgress: onSendProgress);
+    final options = headers == null && timeout == null
+        ? null
+        : Options(
+            headers: headers,
+            sendTimeout: timeout,
+            receiveTimeout: timeout,
+          );
+    final res = await _dio.post(path, data: data, onSendProgress: onSendProgress,
+      options: options,
+    );
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
   }
 

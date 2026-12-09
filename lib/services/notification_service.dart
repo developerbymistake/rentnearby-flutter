@@ -39,6 +39,7 @@ import 'taxi_ring_service.dart';
 import 'taxi_ring_session.dart';
 import 'top_route_observer.dart';
 import 'trip_push_sync.dart';
+import '../features/face/face_push.dart';
 
 // Every push is data-only: nothing shows unless this draws it.
 @pragma('vm:entry-point')
@@ -191,6 +192,7 @@ class NotificationService extends GetxService {
     final pushArgs = NotificationModel.parseArguments(data['action_args_json']);
     TripPushSync.onPush(notificationType is String ? notificationType : null, pushRoute is String ? pushRoute : null, pushArgs);
     OwnerPushSync.onPush(notificationType is String ? notificationType : null, pushRoute is String ? pushRoute : null, pushArgs);
+    FacePush.onPush(notificationType is String ? notificationType : null);
     if (notificationType == NotificationTypeKeys.roleRequestApprovedWire && StorageService.isLoggedIn) {
       Get.find<AuthController>().forceLogout(reason: LogoutReason.roleChanged);
       return;
@@ -198,7 +200,7 @@ class NotificationService extends GetxService {
     if (notificationType == NotificationTypeKeys.roleRequestRejectedWire) {
       Get.find<AuthController>().refreshProfile();
     } else if (notificationType == NotificationTypeKeys.profilePhotoRemovedWire) {
-      Get.find<AuthController>().refreshProfile();
+      Get.find<AuthController>().onPhotosRemovedNotice();
     } else if (NotificationTypeKeys.refreshesStayStatus(notificationType)) {
       StayStatusSync.onReviewResult();
     } else if (NotificationTypeKeys.refreshesTaxiStatus(notificationType)) {

@@ -41,6 +41,34 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _Routed implements HttpClientAdapter {
+  _Routed(this.profile, this.inbox);
+  final Map<String, dynamic> profile;
+  final List<Map<String, dynamic>> inbox;
+  final calls = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    calls.add('${options.method} ${options.path}');
+    final data = options.path == '/users/profile'
+        ? profile
+        : {'items': inbox, 'hasMore': false};
+    return ResponseBody.fromString(
+      jsonEncode({'data': data}),
+      200,
+      headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 class _Notif extends NotificationService {
   @override
   // ignore: must_call_super
@@ -104,6 +132,100 @@ void main() {
   });
 
   group('postLoginRoute', () {
+    test(
+      'fewer than 2 photos opens the photo page only after the admin notice flag',
+      () {
+        final a = _Quiet();
+        final one = {
+          ..._user(url: 'https://x/1.jpg'),
+          'profileCompleted': true,
+          'photos': [
+            {'position': 1, 'url': 'https://x/1.jpg'},
+          ],
+        };
+        a.user.value = UserModel.fromJson(one);
+        StorageService.setPhotosGate(false);
+        expect(a.needsPhotosPage, isFalse);
+        StorageService.setPhotosGate(true);
+        expect(a.needsPhotosPage, isTrue);
+        expect(a.postLoginRoute, AppRoutes.profilePhoto);
+        final two = {
+          ...one,
+          'photos': [
+            {'position': 1, 'url': 'https://x/1.jpg'},
+            {'position': 2, 'url': 'https://x/2.jpg'},
+          ],
+        };
+        a.user.value = UserModel.fromJson(two);
+        expect(a.needsPhotosPage, isFalse);
+        StorageService.setPhotosGate(false);
+      },
+    );
+
+    test(
+      'the gate is state-based: an unread admin notice found on refresh opens it, 2 photos close it',
+      () async {
+        final a = Get.put<AuthController>(_Quiet());
+        final one = {
+          ..._user(url: 'https://x/1.jpg'),
+          'profileCompleted': true,
+          'photos': [
+            {'position': 1, 'url': 'https://x/1.jpg'},
+          ],
+        };
+        final notice = {
+          'id': 'n1',
+          'type': 'ProfilePhotoRemoved',
+          'title': 't',
+          'body': 'b',
+          'isRead': false,
+          'createdAt': '2026-12-01T10:00:00Z',
+        };
+        StorageService.setPhotosGate(false);
+        ApiService.dio.httpClientAdapter = _Routed(one, [notice]);
+        await a.refreshProfile();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(StorageService.photosGate, isTrue);
+        expect(a.needsPhotosPage, isTrue);
+        final two = {
+          ...one,
+          'photos': [
+            {'position': 1, 'url': 'https://x/1.jpg'},
+            {'position': 2, 'url': 'https://x/2.jpg'},
+          ],
+        };
+        ApiService.dio.httpClientAdapter = _Routed(two, [notice]);
+        await a.refreshProfile();
+        expect(StorageService.photosGate, isFalse);
+        expect(a.needsPhotosPage, isFalse);
+      },
+    );
+
+    test(
+      'with no unread admin notice, fewer than 2 photos only nudge',
+      () async {
+        final a = Get.put<AuthController>(_Quiet());
+        final one = {
+          ..._user(url: 'https://x/1.jpg'),
+          'profileCompleted': true,
+          'photos': [
+            {'position': 1, 'url': 'https://x/1.jpg'},
+          ],
+        };
+        StorageService.setPhotosGate(false);
+        ApiService.dio.httpClientAdapter = _Routed(one, [
+          {
+            'id': 'n1',
+            'type': 'ProfilePhotoRemoved',
+            'isRead': true,
+            'createdAt': '2026-12-01T10:00:00Z',
+          },
+        ]);
+        await a.refreshProfile();
+        expect(a.needsPhotosPage, isFalse);
+      },
+    );
+
     test('a picture removed by the admin goes to the photo page before every other rule', () {
       final a = _Quiet();
       for (final confirmed in [false, true]) {

@@ -48,7 +48,9 @@ enum MemberRole { admin, member }
 
 /// `MemberRowDto`; a co-member in a block with the viewer arrives as "Traveller" with no id and no photo.
 class MemberRow {
-  const MemberRow({this.userId, required this.name, this.photoUrl, required this.initial, required this.role, this.joinedVia = '', required this.friend, this.age, this.homeCity});
+  const MemberRow({this.userId, required this.name, this.photoUrl, required this.initial, required this.role, this.joinedVia = '', required this.friend, this.homeCity,
+    this.verified = false,
+  });
 
   final String? userId;
   final String name;
@@ -57,8 +59,8 @@ class MemberRow {
   final MemberRole role;
   final String joinedVia;
   final FriendState friend;
-  final int? age;
   final String? homeCity;
+  final bool verified;
 
   bool get isHidden => userId == null;
   bool get isAdmin => role == MemberRole.admin;
@@ -73,8 +75,8 @@ class MemberRow {
       role: j['role'] == 'admin' ? MemberRole.admin : MemberRole.member,
       joinedVia: BuddyJson.str(j['joinedVia']),
       friend: FriendState.fromJson(BuddyJson.map(j['friend'])),
-      age: BuddyJson.intOrNull(j['age']),
       homeCity: BuddyJson.strOrNull(j['homeCity']),
+      verified: BuddyJson.boolean(j['verified']),
     );
   }
 }

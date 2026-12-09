@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../config/app_frame.dart';
 import '../config/app_routes.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/notification_controller.dart';
@@ -221,6 +222,7 @@ class TabHeaderFrame extends StatelessWidget {
     this.settingsOnly = false,
     this.eyePill,
     this.subtitleChild,
+    this.hideEnquiries = false,
   }) : assert(subtitle == null || subtitleChild == null);
 
   final String title;
@@ -231,6 +233,7 @@ class TabHeaderFrame extends StatelessWidget {
   final VoidCallback? onSettings;
   final bool settingsOnly;
   final Widget? eyePill;
+  final bool hideEnquiries;
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +249,7 @@ class TabHeaderFrame extends StatelessWidget {
             onSettings: onSettings,
             settingsOnly: settingsOnly,
             eyePill: eyePill,
+            hideEnquiries: hideEnquiries,
           ),
           Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: child)),
         ],
@@ -257,8 +261,12 @@ class TabHeaderFrame extends StatelessWidget {
 /// Home and the 2nd tab ONLY: pinned deep blue header, page as a rounded sheet on the Trips-tab gradient.
 class BlueTabFrame extends StatelessWidget {
   const BlueTabFrame(
-      {super.key, required this.title, required this.child, this.subtitle, this.subtitleChild, this.headerBottom, this.overlap, this.onSettings, this.bellOnly = false, this.hideEnquiries = false})
-      : assert(subtitle == null || subtitleChild == null);
+      {super.key,
+    this.title, required this.child, this.subtitle, this.subtitleChild, this.headerBottom,
+    this.searchRow,
+    this.overlap, this.onSettings, this.bellOnly = false, this.hideEnquiries = false})
+      : assert(subtitle == null || subtitleChild == null),
+       assert(title != null || searchRow != null);
 
   static const Key headerKey = ValueKey('blue_header');
   static const Key sheetKey = ValueKey('blue_sheet');
@@ -266,11 +274,15 @@ class BlueTabFrame extends StatelessWidget {
   /// Room under the overlapping card so the sheet does not cut its shadow.
   static double get _overlapShadow => DS.s(14);
 
-  final String title;
+  /// Null only with [searchRow], which takes the place of the title line.
+  final String? title;
   final String? subtitle;
   final Widget? subtitleChild;
 
   final Widget? headerBottom;
+
+  /// Home: this search field and the bell on ONE row instead of the title line and [headerBottom].
+  final Widget? searchRow;
 
   /// A card that sits half on the blue header and half on the sheet.
   final Widget? overlap;
@@ -316,9 +328,44 @@ class BlueTabFrame extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TabHeader(
-                      title: title, subtitle: subtitle, subtitleChild: subtitleChild, color: Colors.transparent, onSettings: onSettings, onDark: true, bellOnly: bellOnly, hideEnquiries: hideEnquiries),
+                  if (searchRow case final row?)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: MediaQuery.paddingOf(context).top,
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          top: _u(10),
+                          right: _u(18),
+                          bottom: DS.gv(20),
+                        ),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              maxWidth: AppFrame.tabletMaxWidth,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(child: row),
+                                SizedBox(width: _u(10)),
+                                const TabHeaderIcons(
+                                  onDark: true,
+                                  bellOnly: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    TabHeader(
+                      title: title!,
+                      subtitle: subtitle, subtitleChild: subtitleChild, color: Colors.transparent, onSettings: onSettings, onDark: true, bellOnly: bellOnly, hideEnquiries: hideEnquiries),
                   ?headerBottom,
+                  ],
                   if (overlap case final card?) Padding(padding: EdgeInsets.only(bottom: _overlapShadow), child: card),
                 ],
               ),

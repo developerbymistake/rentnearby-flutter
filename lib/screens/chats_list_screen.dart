@@ -16,6 +16,8 @@ import '../features/social/c/chat/chats_inbox_widgets.dart';
 import '../features/social/c/chat/chats_strings.dart';
 import '../features/social/c/chat/dm_room_screen.dart' show ChatConnectionStrip;
 import '../features/social/c/chat/models/chat_models.dart';
+import '../features/social/c/chat/official/official_chat_controller.dart';
+import '../features/social/c/chat/official/official_chat_row.dart';
 import '../features/social/c/chat/rooms_controller.dart';
 import '../features/social/c/chat/social_room_rows.dart';
 import '../features/social/c/social_bindings_c.dart';
@@ -55,6 +57,9 @@ class _ChatsListScreenState extends State<ChatsListScreen>
 
   RoomsController? get _rooms => _socialRooms();
 
+  OfficialChatController? get _official =>
+      _rooms == null ? null : OfficialChatController.maybe;
+
   static RoomsController? _socialRooms() {
     if (!Get.isRegistered<AuthController>()) return null;
     final auth = Get.find<AuthController>();
@@ -76,7 +81,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       _workers.add(ever<int>(Get.find<AuthController>().tabIndex, (i) {
         if (i == AppTabs.chats) {
           _rooms?.reloadForOpen();
-        } else {
+            unawaited(_official?.load());
+          } else {
           _closeSearchNow();
         }
       }));
@@ -91,6 +97,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     final rooms = _rooms;
     unawaited(rooms?.hydrate());
     rooms?.reloadForOpen();
+    unawaited(_official?.load());
   }
 
   void _bindStale() {
@@ -193,6 +200,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _shown) {
       _rooms?.reloadForOpen();
+      unawaited(_official?.load());
     }
   }
 
@@ -351,8 +359,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         final u = rooms.unread.value;
         return ChatFilterChips(
           selected: _filter,
-          unread: u.people + u.trips,
-          onTap: _onFilter,
+          unread: u.people + u.trips + u.official,
+      onTap: _onFilter,
         );
       });
 
@@ -402,7 +410,19 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           }
         }
 
-        Future<void> refresh() => Future.wait([rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests)]);
+        Future<void> refresh() => Future.wait([rooms.load(RoomBucket.people), rooms.load(RoomBucket.trips), rooms.load(RoomBucket.requests),
+      ?_official?.load(),
+    ]);
+
+    final latest = _official?.latest;
+    final officialShown =
+        _official != null &&
+        _applied.q.isEmpty &&
+        (filter == ChatFilter.all ||
+            (filter == ChatFilter.unread && rooms.unread.value.official > 0));
+    final official = officialShown
+        ? OfficialChatRow(latest: latest, unread: rooms.unread.value.official)
+        : null;
 
         if (_serverGap()) _queueServerSync();
         // Unread only in Requests: say so, so a badge never meets a list with nothing unread.
@@ -411,13 +431,17 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         final banner = requestsUnread > 0 ? ChatUnreadBanner(label: ChatsStrings.unreadInRequests(requestsUnread), onTap: () => Get.toNamed(AppRoutes.chatRequests)) : null;
 
         if (people.isEmpty && trips.isEmpty) {
-          if (pending || states.any(_waiting) || lists.any((l) => l.revalidating.value)) return _buildShimmer();
+          if (pending || states.any(_waiting) || lists.any((l) => l.revalidating.value)) return _buildShimmer(head: official);
           // Never say "no chats" while a list that feeds this filter did not load.
           final down = states.where(_down).toList();
-          if (down.isNotEmpty) return _buildRoomsError(rooms, offline: down.isNotEmpty && down.first == RoomsLoad.offline);
+          if (down.isNotEmpty) return _buildRoomsError(rooms, offline: down.isNotEmpty && down.first == RoomsLoad.offline,
+          head: official,
+        );
           // The server still holds more: never an empty line yet.
-          if (hasMore) return moreFailed ? _buildMoreRow(retry) : _buildShimmer();
+          if (hasMore) return moreFailed ? _buildMoreRow(retry, head: official) : _buildShimmer(head: official);
           if (_applied.q.isNotEmpty) return _buildNoMatches();
+      if (official != null)
+        return _buildOfficialOnly(official, refresh, banner: banner);
           final line = switch (filter) {
             ChatFilter.all => ChatsStrings.noChats,
             ChatFilter.unread => ChatsStrings.noUnread,
@@ -426,7 +450,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
           };
           return _buildEmpty(line, refresh, banner: banner);
         }
-        if (pending) return _buildShimmer();
+        if (pending) return _buildShimmer(head: official);
         final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
         final entries = <(DateTime, Widget)>[
           for (var i = 0; i < people.length; i++) (people[i].lastMessageAt ?? epoch, KeyedSubtree(key: ValueKey('room_${people[i].roomId}'), child: SocialPersonRoomRow(room: people[i], index: i))),
@@ -434,7 +458,8 @@ class _ChatsListScreenState extends State<ChatsListScreen>
         ]..sort((a, b) => b.$1.compareTo(a.$1));
         final tail = loadingMore || moreFailed;
         final fab = DS.s(NewChatFab.height + 22);
-        final head = banner == null ? 0 : 1;
+        final heads = [?official, ?banner];
+    final head = heads.length;
         return RefreshIndicator(
           color: _tone.g2,
           backgroundColor: DesignColors.surface,
@@ -445,7 +470,7 @@ class _ChatsListScreenState extends State<ChatsListScreen>
             padding: EdgeInsets.only(bottom: DS.s(KitMetrics.gutter) + fab + _bottomInset(context)),
             itemCount: head + entries.length + (tail ? 1 : 0),
             itemBuilder: (_, i) {
-              if (i < head) return banner!;
+              if (i < head) return heads[i];
               final n = i - head;
               if (n >= entries.length) return loadingMore ? _buildLoadMoreSpinner() : _buildRetryRow(retry);
               return EntranceOnce(key: entries[n].$2.key, index: n < 6 ? n : 6, child: entries[n].$2);
@@ -457,10 +482,13 @@ class _ChatsListScreenState extends State<ChatsListScreen>
   // A tab sits above the bottom bar: the dock inset replaces the system inset.
   double _bottomInset(BuildContext context) => widget.asTab ? OverlayInsets.dock(context) : AppInsets.bottomViewPadding(context);
 
-  Widget _buildRoomsError(RoomsController? rooms, {required bool offline}) => ListView(
+  Widget _buildRoomsError(RoomsController? rooms, {required bool offline,
+    Widget? head,
+  }) => ListView(
         physics: const NeverScrollableScrollPhysics(),
         children: [
-          StateCard.error(
+      ?head,
+      StateCard.error(
             title: offline ? SocialStrings.offline : SocialStrings.failed,
             actionLabel: SocialStrings.retry,
             onAction: () {
@@ -468,7 +496,23 @@ class _ChatsListScreenState extends State<ChatsListScreen>
             },
           ),
         ],
-      );
+  );
+
+  // The pinned Bakhli chat is the whole list: no "No chats yet." line.
+  Widget _buildOfficialOnly(
+    Widget official,
+    Future<void> Function() onRefresh, {
+    Widget? banner,
+  }) => RefreshIndicator(
+    color: _tone.g2,
+    backgroundColor: DesignColors.surface,
+    onRefresh: onRefresh,
+    child: ListView(
+      key: const ValueKey('chats_official_only'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [official, ?banner],
+    ),
+  );
 
   Widget _buildEmpty(String line, Future<void> Function() onRefresh, {Widget? banner}) => RefreshIndicator(
         color: _tone.g2,
@@ -526,10 +570,10 @@ class _ChatsListScreenState extends State<ChatsListScreen>
       );
 
   // Nothing loaded matches and a next page failed: only the retry link, never a "no matches" claim.
-  Widget _buildMoreRow(VoidCallback onTap) => ListView(
+  Widget _buildMoreRow(VoidCallback onTap, {Widget? head}) => ListView(
         controller: _scrollCtrl,
         physics: const AlwaysScrollableScrollPhysics(),
-        children: [Gap.v(24), _buildRetryRow(onTap)],
+        children: [?head, Gap.v(24), _buildRetryRow(onTap)],
       );
 
   Widget _buildNoMatches() => ListView(
@@ -539,9 +583,10 @@ class _ChatsListScreenState extends State<ChatsListScreen>
     ],
   );
 
-  Widget _buildShimmer() => ListView.builder(
+  Widget _buildShimmer({Widget? head}) => ListView.builder(
     physics: const NeverScrollableScrollPhysics(),
-    itemCount: 6,
-    itemBuilder: (_, i) => const SocialChatCardSkeleton(),
+    itemCount: 6 + (head == null ? 0 : 1),
+    itemBuilder: (_, i) =>
+        head != null && i == 0 ? head : const SocialChatCardSkeleton(),
   );
 }

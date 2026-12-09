@@ -51,8 +51,8 @@ Widget _bar(ShellKind kind) => Scaffold(
 const _longPlace = 'in Pithoragarh and the very long district name that never fits';
 
 Widget _header() => TabHeaderFrame(
-      title: 'Around You',
-      subtitle: null,
+      title: "What's Happening",
+  subtitle: null,
       color: Colors.white,
       subtitleChild: Row(children: [
         Container(key: const ValueKey('pin_dot'), width: 8, height: 8, color: Colors.green),
@@ -302,7 +302,7 @@ void main() {
         await pumpPhone(t, Scaffold(body: _header()), size: const Size(320, 640), textScale: scale);
         expect(t.takeException(), isNull);
         expect(find.byKey(const ValueKey('pin_dot')), findsOneWidget);
-        final title = t.getBottomLeft(find.text('Around You')).dy;
+        final title = t.getBottomLeft(find.text("What's Happening")).dy;
         expect(t.getTopLeft(find.text(_longPlace)).dy, greaterThanOrEqualTo(title));
         final p = t.renderObject<RenderParagraph>(find.text(_longPlace));
         expect(p.maxLines, 1);

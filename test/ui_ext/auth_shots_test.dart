@@ -6,7 +6,6 @@ import 'package:bakhli/config/error_messages.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
-import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/models/role_model.dart';
@@ -277,7 +276,6 @@ void main() {
       await _tapText(t, BasicDetailsStrings.button);
       expect(find.text(BasicDetailsStrings.title), findsOneWidget);
       await _snap(t, 'bd_empty');
-      Get.find<ProfilePhotoController>().localPath.value = 'missing_photo.jpg';
       await OnboardingWalk.basicName(t, 'Rahul Sharma');
       FocusManager.instance.primaryFocus?.unfocus();
       await _snap(t, 'bd_filled');

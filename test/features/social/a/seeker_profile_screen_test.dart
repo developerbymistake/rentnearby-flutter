@@ -14,6 +14,7 @@ import 'package:bakhli/features/outings/models/outing_models.dart' show OutingKi
 import 'package:bakhli/features/outings/outing_route_names.dart';
 import 'package:bakhli/features/plan_limits/item_limit_models.dart';
 import 'package:bakhli/features/profile_views/profile_views_pill.dart';
+import 'package:bakhli/features/social/a/profile/profile_nudge_card.dart';
 import 'package:bakhli/features/social/a/profile/profile_sections.dart';
 import 'package:bakhli/features/social/a/profile/profile_strings.dart';
 import 'package:bakhli/features/social/a/profile/seeker_profile_screen.dart';
@@ -22,6 +23,7 @@ import 'package:bakhli/features/social/shared/social_models.dart';
 import 'package:bakhli/features/social/shared/widgets/travel_level_widgets.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/screens/profile_screen.dart';
+import 'package:bakhli/widgets/verified_tick.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,19 +65,13 @@ void main() {
   setUp(Get.reset);
   tearDown(Get.reset);
 
-  test('age from birth month and year', () {
-    expect(SeekerProfileScreen.ageOf(5, 2001, DateTime(2026, 12, 2)), 25);
-    expect(SeekerProfileScreen.ageOf(12, 2001, DateTime(2026, 11, 2)), 24);
-    expect(SeekerProfileScreen.ageOf(0, 0), isNull);
-  });
-
-  testWidgets('P1: cover with eye pill and gear, name and age, level chip, stats card, completion card, Plus banner; no LevelPanelCard', (t) async {
+  testWidgets('P1: cover with eye pill and gear, name only, level chip, stats card, completion card, Plus banner; no LevelPanelCard', (t) async {
     await putMe(installServer());
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
     expect(find.byKey(SeekerProfileScreen.coverKey), findsOneWidget);
     expect(find.byType(ProfileViewsPill), findsOneWidget);
     expect(find.byKey(SeekerProfileScreen.settingsKey), findsOneWidget);
-    expect(find.textContaining('Neha Bisht, '), findsOneWidget);
+    expect(find.text('Neha Bisht'), findsOneWidget);
     expect(find.byType(LevelChip), findsOneWidget);
     expect(find.byKey(SeekerProfileScreen.editKey), findsOneWidget);
     expect(find.byKey(ProfileProgressCard.barKey), findsOneWidget);
@@ -104,11 +100,11 @@ void main() {
     expect(find.descendant(of: find.byKey(ProfileTiles.friendsKey), matching: find.text('12')), findsOneWidget);
     expect(find.descendant(of: find.byKey(ProfileTiles.ridesKey), matching: find.text('2')), findsOneWidget);
     expect(find.descendant(of: find.byKey(ProfileTiles.ridesKey), matching: find.text(ProfileStrings.ridesStat)), findsOneWidget);
-    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myRidesKey), matching: find.text(ProfileStrings.myRides)), findsOneWidget);
-    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myRidesKey), matching: find.text('2 rides')), findsOneWidget);
+    expect(find.text('My Rides'),
+        findsNothing,
+        reason: 'N-22: the three door tiles are gone',
+      );
     final lefts = [for (final k in [ProfileTiles.tripsKey, ProfileTiles.eventsKey, ProfileTiles.ridesKey, ProfileTiles.friendsKey]) t.getRect(find.byKey(k)).left];
-    final doors = [for (final k in [SeekerProfileScreen.myTripsKey, SeekerProfileScreen.myEventsKey, SeekerProfileScreen.myRidesKey]) t.getRect(find.byKey(k)).left];
-    expect(doors, orderedEquals([...doors]..sort()));
     expect(lefts, orderedEquals([...lefts]..sort()));
     expect(find.descendant(of: find.byKey(ProfileTiles.tilesKey), matching: find.text('Requests')), findsNothing);
     expect(find.byType(ProfileTile), findsNWidgets(4));
@@ -117,10 +113,7 @@ void main() {
       (ProfileTiles.eventsKey, 'MY OUTINGS ${OutingKind.event.wire}'),
       (ProfileTiles.ridesKey, 'MY OUTINGS ${OutingKind.ride.wire}'),
       (ProfileTiles.friendsKey, 'FRIENDS'),
-      (SeekerProfileScreen.myTripsKey, 'MY OUTINGS ${OutingKind.plan.wire}'),
-      (SeekerProfileScreen.myEventsKey, 'MY OUTINGS ${OutingKind.event.wire}'),
-      (SeekerProfileScreen.myRidesKey, 'MY OUTINGS ${OutingKind.ride.wire}'),
-    ]) {
+      ]) {
       await t.tap(find.byKey(key));
       await settle(t);
       expect(find.text(page), findsOneWidget);
@@ -133,7 +126,7 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('F-10: the eye button is a white 46 pill with the 28 eye art, the number (99+) and its semantics label', (t) async {
+  testWidgets('F-10: the eye button is a white 46 pill with the 21 eye art, the number (99+) and its semantics label', (t) async {
     final handle = t.ensureSemantics();
     await putMe(installServer(), me: meJson(profileViews: 150));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
@@ -142,7 +135,7 @@ void main() {
     expect((t.widget<Container>(box).decoration! as BoxDecoration).color, DesignColors.surface);
     final art = t.widget<Image>(find.descendant(of: box, matching: find.byType(Image)));
     expect((art.image as AssetImage).assetName, ListingArt.profileViews);
-    expect((art.width, art.height), (HeaderButton3D.art, HeaderButton3D.art));
+    expect((art.width, art.height), (HeaderButton3D.art * 0.75, HeaderButton3D.art * 0.75));
     expect(find.descendant(of: box, matching: find.text('99+')), findsOneWidget);
     expect(find.byIcon(Icons.visibility_rounded), findsNothing);
     expect(find.bySemanticsLabel(ProfileViewsStrings.pillLabel(150)), findsOneWidget);
@@ -199,21 +192,20 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('G7: Trips stat and My Trips tile count plans created AND joined (joined 3, made 0 -> 3)', (t) async {
+  testWidgets('G7: the Trips stat counts plans created AND joined (joined 3, made 0 -> 3)', (t) async {
     await putMe(installServer(), me: meJson(plansUsed: 0, eventsUsed: 0, joinedPlans: 3));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
     expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('3')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myTripsKey), matching: find.text(ProfileStrings.plans(3))), findsOneWidget);
-    expect(find.descendant(of: find.byKey(SeekerProfileScreen.myEventsKey), matching: find.text(ProfileStrings.events(0))), findsOneWidget);
-    await drain(t);
+      await drain(t);
   });
 
-  testWidgets('G7: Trips is plans only; events are counted on the My Events tile', (t) async {
+  testWidgets('G7: Trips and Events stats count what I made plus what I joined', (t) async {
     await putMe(installServer(), me: meJson(plansUsed: 2, eventsUsed: 1, joinedPlans: 3, joinedEvents: 2));
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
     expect(find.descendant(of: find.byKey(ProfileTiles.tripsKey), matching: find.text('5')), findsOneWidget);
-    expect(find.text(ProfileStrings.plans(5)), findsOneWidget);
-    expect(find.text(ProfileStrings.events(3)), findsOneWidget);
+    expect(find.descendant(
+          of: find.byKey(ProfileTiles.eventsKey),
+          matching: find.text('3')), findsOneWidget);
     await drain(t);
   });
 
@@ -226,7 +218,6 @@ void main() {
     expect(c.withChatUnread(ChatUnread.zero).joinedEvents, 2);
     expect(SeekerProfileScreen.tripsCount(SeekerItemLimits.unknown, c), 4, reason: 'unknown limits: joined still counts');
     expect(SeekerProfileScreen.eventsCount(SeekerItemLimits.unknown, c), 2);
-    expect((ProfileStrings.plans(1), ProfileStrings.events(1)), ('1 plan', '1 event'));
   });
 
   testWidgets('completion % comes from the real fields (photo, About, Interests, Skills, home city)', (t) async {
@@ -259,14 +250,13 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('P2 / P2+: username row, the two tiles, MORE (Travel levels, Jobs as today; My Reports is in Settings); Sent, Journeys and Chats are gone', (t) async {
+  testWidgets('P2 / P2+: username row, MORE (Travel levels, Jobs), Plus banner last; no door tiles; My Reports is in Settings; Sent, Journeys and Chats are gone', (t) async {
     await putMe(installServer());
     await pumpSocial(t, const SeekerProfileScreen(), size: _tall, pages: _pages);
-    expect(find.text(ProfileStrings.myTrips), findsOneWidget);
-    expect(find.text(ProfileStrings.myEvents), findsOneWidget);
-    expect(find.text(ProfileStrings.plans(3)), findsOneWidget);
-    expect(find.text(ProfileStrings.events(1)), findsOneWidget);
-    expect(find.text(ProfileStrings.myReports), findsNothing);
+      for (final door in ['My Trips', 'My Events', 'My Rides']) {
+        expect(find.text(door), findsNothing, reason: door);
+      }
+      expect(find.text(ProfileStrings.myReports), findsNothing);
     expect(find.text(ProfileStrings.more), findsOneWidget);
     for (final gone in ['ACTIVITY', 'Sent requests', 'My Journeys', 'Chats']) {
       expect(find.text(gone), findsNothing, reason: gone);
@@ -277,8 +267,9 @@ void main() {
     expect(find.descendant(of: row, matching: find.text(BuddyStrings.myUsername)), findsOneWidget);
     expect(t.widget<BuddyRoundButton>(find.byKey(SeekerProfileScreen.copyKey)).onTap, isNotNull);
     expect(t.getRect(row).top, greaterThan(t.getRect(find.byKey(ProfileProgressCard.cardKey)).bottom));
-    expect(t.getRect(find.byKey(SeekerProfileScreen.myTripsKey)).top, greaterThan(t.getRect(row).bottom));
-    expect(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.myTripsKey)).bottom));
+    expect(t.getRect(find.byKey(SeekerProfileScreen.moreKey)).top,
+        greaterThanOrEqualTo(t.getRect(row).bottom));
+    expect(t.getRect(find.byKey(SeekerProfileScreen.plusKey)).top, greaterThan(t.getRect(find.byKey(SeekerProfileScreen.moreKey)).bottom));
     await t.tap(find.byKey(SeekerProfileScreen.levelsKey));
     await settle(t);
     expect(find.text('LEVELS'), findsOneWidget);
@@ -338,4 +329,195 @@ void main() {
       });
     }
   }
+
+  testWidgets(
+    'APP-20..22, APP-55: name only (no age), smaller eye, flat username row, nudge card only for a short profile',
+    (t) async {
+      final me = meJson();
+      me['photoCount'] = 3;
+      (me['profile'] as Map)['languages'] = ['Hindi'];
+      await putMe(installServer(), me: me);
+      await pumpSocial(
+        t,
+        const SeekerProfileScreen(),
+        size: _tall,
+        pages: _pages,
+      );
+      expect(
+        t.widget<Text>(find.byKey(ProfileHeroCard.nameKey)).data,
+        isNot(contains(',')),
+      );
+      final eye = t.widget<Image>(
+        find.descendant(
+          of: find.byKey(ProfileViewsPill.pillKey),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(eye.width, closeTo(DS.s(21, scaled: false), 0.01));
+      final box =
+          t
+                  .widget<Container>(
+                    find.byKey(SeekerProfileScreen.usernameKey),
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(box.boxShadow, isNull);
+      expect(find.byKey(ProfileNudgeCard.cardKey), findsNothing);
+      await drain(t);
+    },
+  );
+
+  for (final (photos, langs) in [
+    (1, ['Hindi']),
+    (3, <String>[]),
+    (0, <String>[]),
+  ]) {
+    testWidgets(
+      'APP-55: nudge card shows with $photos photos and ${langs.length} languages, sits under the completion card and opens Edit profile',
+      (t) async {
+        final me = meJson();
+        me['photoCount'] = photos;
+        (me['profile'] as Map)['languages'] = langs;
+        await putMe(installServer(), me: me);
+        await pumpSocial(
+          t,
+          const SeekerProfileScreen(),
+          size: _tall,
+          pages: _pages,
+        );
+        expect(find.byKey(ProfileNudgeCard.cardKey), findsOneWidget);
+        expect(find.text(ProfileStrings.nudgeTitle), findsOneWidget);
+        expect(
+          t.getRect(find.byKey(ProfileNudgeCard.cardKey)).top,
+          greaterThanOrEqualTo(
+            t.getRect(find.byKey(ProfileProgressCard.cardKey)).bottom,
+          ),
+        );
+        expect(
+          t.getRect(find.byKey(SeekerProfileScreen.usernameKey)).top,
+          greaterThan(t.getRect(find.byKey(ProfileNudgeCard.cardKey)).bottom),
+        );
+        await t.tap(find.byKey(ProfileNudgeCard.addKey));
+        await settle(t);
+        expect(
+          find.byKey(ProfileNudgeCard.cardKey),
+          findsNothing,
+          reason: 'Edit profile page opened',
+        );
+        await drain(t);
+      },
+    );
+  }
+
+  testWidgets(
+    'APP-17: the photo weight counts from 2 photos (photoCount), not from the Main url',
+    (t) async {
+      for (final (photos, percent) in [(1, 30), (2, 55), (3, 55)]) {
+        final me = meJson(about: '', skills: const [], homeCity: null);
+        me['photoCount'] = photos;
+        await putMe(installServer(), me: me);
+        await pumpSocial(
+          t,
+          const SeekerProfileScreen(),
+          size: _tall,
+          pages: _pages,
+        );
+        expect(
+          find.text(ProfileStrings.completeLabel(percent)),
+          findsOneWidget,
+          reason: '$photos photos',
+        );
+        await drain(t);
+        Get.reset();
+        putSeeker();
+      }
+    },
+  );
+
+  testWidgets(
+    'APP-24, APP-31: the own cover shows the tick only when /social/me says Verified; applyFaceStatus follows at once',
+    (t) async {
+      final me = meJson();
+      me['faceStatus'] = 'Verified';
+      await putMe(installServer(), me: me);
+      await pumpSocial(
+        t,
+        const SeekerProfileScreen(),
+        size: _tall,
+        pages: _pages,
+      );
+      expect(find.byKey(VerifiedTick.tickKey), findsOneWidget);
+      SocialMeController.to.applyFaceStatus('Rejected');
+      expect(
+        SocialMeController.to.faceVerified,
+        isFalse,
+        reason: 'follows at once; /social/me confirms it after',
+      );
+      await t.pump();
+      expect(find.byKey(VerifiedTick.tickKey), findsNothing);
+      await drain(t);
+    },
+  );
+
+  test(
+    'APP-30: SocialMe, SocialPerson and UserModel read faceStatus and verified; absent means not verified',
+    () {
+      expect(
+        SocialMe.fromJson({'faceStatus': 'Verified'}).faceVerified,
+        isTrue,
+      );
+      expect(SocialMe.fromJson({'faceStatus': 'Review'}).faceVerified, isFalse);
+      expect(SocialMe.fromJson(const {}).faceStatus, 'None');
+      expect(
+        SocialPerson.fromJson({
+          'userId': 'u',
+          'name': 'A',
+          'verified': true,
+        }).verified,
+        isTrue,
+      );
+      expect(
+        SocialPerson.fromJson({'userId': 'u', 'name': 'A'}).verified,
+        isFalse,
+      );
+      expect(
+        SocialMe.fromJson({
+          'faceStatus': 'Verified',
+        }).copyWith(chatUnread: ChatUnread.zero).faceVerified,
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'APP-55: the nudge is needed for fewer than 2 photos or no language only',
+    () {
+      expect(ProfileNudgeCard.needed(languages: 1, photos: 2), isFalse);
+      expect(ProfileNudgeCard.needed(languages: 0, photos: 2), isTrue);
+      expect(ProfileNudgeCard.needed(languages: 3, photos: 1), isTrue);
+      expect(ProfileNudgeCard.needed(languages: 0, photos: 0), isTrue);
+    },
+  );
+
+  test(
+    'APP-55: /social/me reads photoCount and languages; an older answer has neither',
+    () {
+      final old = SocialMe.fromJson({
+        'profile': {'userId': 'u', 'name': 'A'},
+      });
+      expect(old.photoCount, isNull);
+      expect(old.profile!.languages, isEmpty);
+      final now = SocialMe.fromJson({
+        'photoCount': 2,
+        'profile': {
+          'userId': 'u',
+          'name': 'A',
+          'languages': ['Hindi', 'Odia'],
+        },
+      });
+      expect(now.photoCount, 2);
+      expect(now.profile!.languages, ['Hindi', 'Odia']);
+      expect(now.copyWith(plus: PlusState.none).photoCount, 2);
+    },
+  );
 }

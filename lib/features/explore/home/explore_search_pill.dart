@@ -8,7 +8,10 @@ import 'explore_strings.dart';
 
 /// S1: the fixed search strip under the Explore header (mock `.sb2`), shown in every state; a tap opens the search page.
 class ExploreSearchPill extends StatelessWidget {
-  const ExploreSearchPill({super.key, this.onTap});
+  const ExploreSearchPill({super.key, this.onTap, this.inRow = false});
+
+  /// Sits left of the bell on the header row: fills the room it is given, 18 from the left edge.
+  final bool inRow;
 
   /// Null = `ExploreNav.openSearch()`.
   final VoidCallback? onTap;
@@ -17,6 +20,16 @@ class ExploreSearchPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (inRow) {
+      return PlaceSearchBarView(
+        key: pillKey,
+        compact: true,
+        hint: ExploreStrings.searchHint,
+        art: TravelIcon.search,
+        margin: EdgeInsets.only(left: DS.s(18)),
+        onTap: onTap ?? () => ExploreNav.openSearch(),
+      );
+    }
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(

@@ -1,6 +1,6 @@
 // New copy of the What's Happening tab only (A5 section 6.1); every other text reuses an existing string.
 abstract final class HappeningStrings {
-  static const String title = 'Around You';
+  static const String title = "What's Happening";
   static String inPlace(String name) => 'in $name';
   static const String teleportTitle = 'Teleport Anywhere';
   static const String teleportLine = 'Explore travellers & events in any district';

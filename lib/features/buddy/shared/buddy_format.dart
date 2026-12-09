@@ -70,6 +70,12 @@ abstract final class BuddyFormat {
     return '$hour:${m.toString().padLeft(2, '0')} $suffix';
   }
 
+  static String? clockOf(DateTime? at) {
+    if (at == null) return null;
+    final l = at.toLocal();
+    return time12('${l.hour}:${l.minute}');
+  }
+
   static String plural(int n, String one, String many) => '$n ${n == 1 ? one : many}';
 
   static String expiresIn(DateTime? at, {DateTime? now}) {

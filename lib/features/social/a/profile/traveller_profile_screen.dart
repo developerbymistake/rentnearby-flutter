@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 
 import '../../../../config/error_messages.dart';
 import '../../../../widgets/profile_avatar.dart';
+import '../../../../widgets/verified_tick.dart';
+import '../../../../design/extra/ext_details.dart' show DetailPhotoDots;
+import '../../../outings/page/sections/outing_fab.dart' show FabMorph;
 import '../../../../design/design.dart';
 import '../../../buddy/buddies/models/buddy_models.dart';
 import '../../../buddy/shared/widgets/buddy_page.dart';
@@ -31,7 +34,8 @@ class TravellerProfileScreen extends StatefulWidget {
   static const Key backKey = ValueKey('traveller_back');
   static const Key topBarKey = ValueKey('traveller_top_bar');
   static const Key photoKey = ValueKey('traveller_photo');
-  static const Key nameKey = ValueKey('traveller_name_age');
+  static const Key dotsKey = ValueKey('traveller_photo_dots');
+  static const Key nameKey = ValueKey('traveller_name');
   static const Key privateKey = ValueKey('traveller_private_note');
   static const Key fabKey = ValueKey('traveller_friend_button');
 
@@ -45,9 +49,28 @@ class TravellerProfileScreen extends StatefulWidget {
 class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
   late final String _tag = 'traveller-${widget.userId}-${identityHashCode(this)}';
   late final TravellerProfileController c = Get.put(TravellerProfileController(userId: widget.userId), tag: _tag);
+  final _scroll = ScrollController();
+  final _pages = PageController();
+  final _page = ValueNotifier<int>(0);
+  final _round = ValueNotifier<bool>(false);
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    final round = _scroll.hasClients && _scroll.offset > DS.s(24);
+    if (_round.value != round) _round.value = round;
+  }
 
   @override
   void dispose() {
+    _scroll.dispose();
+    _pages.dispose();
+    _page.dispose();
+    _round.dispose();
     Get.delete<TravellerProfileController>(tag: _tag);
     super.dispose();
   }
@@ -88,21 +111,64 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
         ),
       );
 
+  List<String?> _urls(TravellerProfile p) => p.photos.length > 1
+      ? p.photos
+      : [p.photos.firstOrNull ?? p.person.photoUrl];
+
   Widget _photo(TravellerProfile p) {
     final h = TravellerProfileScreen.photoHeight(context);
+    final urls = _urls(p);
+    final many = urls.length > 1;
     return SizedBox(
       key: TravellerProfileScreen.photoKey,
       height: h,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          PersonPhoto(seed: p.person.userId, initial: p.person.initial, photoUrl: p.person.photoUrl),
-          if (ProfileAvatar.usable(p.person.photoUrl) != null) const DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade)),
+          PageView.builder(
+            controller: _pages,
+            physics: many
+                ? const PageScrollPhysics(parent: ClampingScrollPhysics())
+                : const NeverScrollableScrollPhysics(),
+            itemCount: urls.length,
+            onPageChanged: (i) => _page.value = i,
+            itemBuilder: (_, i) {
+              final photo = PersonPhoto(seed: p.person.userId, initial: p.person.initial, photoUrl: urls[i],
+              );
+              return many
+                  ? Semantics(
+                      label: ProfileStrings.photoOf(i + 1, urls.length),
+                      image: true,
+                      child: photo,
+                    )
+                  : photo;
+            },
+          ),
+          if (urls.any((u) => ProfileAvatar.usable(u) != null))
+            const IgnorePointer(
+              child: DecoratedBox(decoration: BoxDecoration(gradient: ProfileLook.photoShade),
+              )),
           Positioned(
             left: DS.s(20),
             right: DS.s(20),
             bottom: DS.s(62),
-            child: Row(
+            child: IgnorePointer(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (many)
+                    ExcludeSemantics(
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _page,
+                        builder: (_, i, _) => DetailPhotoDots(
+                          key: TravellerProfileScreen.dotsKey,
+                          count: urls.length,
+                          index: i,
+                        ),
+                      ),
+                    ),
+                  if (many) Gap.v(12),
+                  Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Flexible(
@@ -118,8 +184,15 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
                     ),
                   ),
                 ),
-                if (p.plus) ...[Gap.h(6), PlusCrown(show: p.plus, size: 26)],
+                if (p.verified) ...[
+                        Gap.h(6),
+                        const VerifiedTick(size: 22),
+                      ],
+                      if (p.plus) ...[Gap.h(6), PlusCrown(show: p.plus, size: 26)],
               ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -159,6 +232,7 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
         child: Stack(
           children: [
             SingleChildScrollView(
+              controller: _scroll,
               padding: EdgeInsets.only(bottom: fabRoom),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,7 +245,9 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
                       decoration: BoxDecoration(color: ListingPalette.indigo.page, borderRadius: DS.br(const BorderRadius.vertical(top: Radius.circular(30)))),
                       child: p.privateLocked
                           ? _privateNote(p)
-                          : ProfileChipsSection(about: p.about, homeCity: p.person.homeCity, interests: p.interests, skills: p.skills),
+                          : ProfileChipsSection(about: p.about, homeCity: p.person.homeCity, interests: p.interests, skills: p.skills,
+                              languages: p.languages,
+                            ),
                     ),
                   ),
                 ],
@@ -182,13 +258,18 @@ class _TravellerProfileScreenState extends State<TravellerProfileScreen> {
               left: DS.s(20),
               right: DS.s(20),
               bottom: DS.s(28) + MediaQuery.paddingOf(context).bottom,
-              child: Center(
-                child: FriendButton(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _round,
+                builder: (_, round, _) => FabMorph(
+                  round: round,
+                  child: FriendButton(
                   key: TravellerProfileScreen.fabKey,
                   userId: p.person.userId,
                   state: p.friend,
-                  name: p.person.name,
+                    round: round,
+                    name: p.person.name,
                   photoUrl: p.person.photoUrl,
+                  ),
                 ),
               ),
             ),

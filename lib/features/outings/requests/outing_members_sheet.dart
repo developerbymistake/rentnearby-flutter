@@ -219,7 +219,8 @@ class _OutingMembersSheetState extends State<OutingMembersSheet> {
           initial: m.initial,
           seed: id ?? m.name,
           photoUrl: m.photoUrl,
-          title: PersonLines.title(m.name, m.age),
+          title: PersonLines.title(m.name),
+          verified: m.verified,
           sub: sub,
           onTap: opens ? () => SocialNav.openTraveller(id) : null,
           trailing: m.isAdmin

@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
+import '../../../widgets/verified_tick.dart';
 import '../../buddy/shared/widgets/buddy_avatar.dart';
 import '../models/outing_models.dart';
 
 /// Row looks of the mock: `.rqc` (tinted, requests sheet 11), `.frw` (white card, V1 and N1b), `.mrow3` (plain, members C2 / C3).
 enum PersonRowLook { tinted, card, plain, flat }
 
-/// Text of a person line: "Aman, 26" and the home city with the active line.
+/// Text of a person line: the name only (age is never shown) and the home city with the active line.
 abstract final class PersonLines {
-  static String title(String name, int? age) {
-    final first = name.trim();
-    return age == null || age <= 0 ? first : '$first, $age';
-  }
+  static String title(String name) => name.trim();
 
   static String sub(PersonLite p) => [if ((p.homeCity ?? '').isNotEmpty) p.homeCity!, if ((p.activeLine ?? '').isNotEmpty) p.activeLine!].join(', ');
 }
@@ -33,7 +31,10 @@ class OutingPersonRow extends StatelessWidget {
     this.onTap,
     this.semanticsLabel,
     this.below,
+    this.verified = false,
   });
+
+  final bool verified;
 
   /// Full width actions under the person; only the person above them opens [onTap].
   final Widget? below;
@@ -64,11 +65,22 @@ class OutingPersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wrap = trailing != null && wraps(context);
+    final name = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0));
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
+        if (verified)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: name),
+              Gap.h(6),
+              const VerifiedTick(size: 16),
+            ],
+          )
+        else
+          name,
         if ((sub ?? '').isNotEmpty) Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
         if (chips.isNotEmpty) ...[Gap.v(4), Wrap(spacing: DS.s(6), runSpacing: DS.s(4), children: chips)],
       ],

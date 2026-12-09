@@ -222,7 +222,7 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
             initial: p.initial,
             seed: p.userId,
             photoUrl: p.photoUrl,
-            title: PersonLines.title(p.name, p.age),
+            title: PersonLines.title(p.name),
             sub: p.homeCity,
             onTap: c.canInvite ? () => _tap(c) : null,
             trailing: state == null ? _check(on) : OutingRowChip(label: state),

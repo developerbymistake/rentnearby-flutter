@@ -21,6 +21,22 @@ void main() {
     expect(SocialCatalogData.fromJson(null).interests, isEmpty);
     expect(MyProfile.fromJson(const {}).messagePolicy, 'Everyone');
     expect(TravellerProfile.fromJson(const {}).privateLocked, isFalse);
+    final p = TravellerProfile.fromJson(const {
+      'photos': [
+        {'position': 1, 'url': 'https://x.test/1.jpg'},
+        {'position': 2, 'url': ''},
+        {'position': 3, 'url': 'https://x.test/3.jpg'},
+      ],
+      'verified': true,
+      'languages': ['Hindi'],
+    });
+    expect(p.photos, ['https://x.test/1.jpg', 'https://x.test/3.jpg']);
+    expect(p.verified, isTrue);
+    expect(p.languages, ['Hindi']);
+    final none = TravellerProfile.fromJson(const {});
+    expect(none.photos, isEmpty);
+    expect(none.verified, isFalse);
+    expect(none.languages, isNull);
     expect(SocialMe.fromJson(const {}).profile, isNull);
   });
 

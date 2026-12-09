@@ -9,11 +9,15 @@ const _helper = 'lib/utils/photo_upload/app_photo_pick.dart';
 const _callers = {
   'lib/features/stay_owner/quotation/data/quote_api.dart',
   'lib/controllers/profile_photo_controller.dart',
+  'lib/controllers/user_photos_controller.dart',
   'lib/features/stay/setup/stay_basic_details_screen.dart',
   'lib/features/stay/setup/stay_repository.dart',
   'lib/features/taxi/setup/taxi_photo_pick.dart',
   'lib/features/taxi/setup/taxi_repository.dart',
 };
+
+// Camera frames held in memory (face check), not picked photos: no path to hand to AppPhotoPick.
+const _cameraFrames = 'lib/features/face/face_api.dart';
 
 List<(String, String)> _lib() => Directory('lib')
     .listSync(recursive: true)
@@ -29,7 +33,7 @@ void main() {
     const banned = ['ImagePicker(', '.pickImage(', '.pickMultiImage(', 'MultipartFile.from', 'ImageCropper('];
     final bad = [
       for (final (path, src) in files)
-        if (!path.startsWith(_helperDir))
+        if (!path.startsWith(_helperDir) && path != _cameraFrames)
           for (final b in banned)
             if (src.contains(b)) '$path uses $b',
     ];
@@ -66,7 +70,7 @@ void main() {
     final upload = RegExp(r'ApiService\.(postFormData|putFormData)\(');
     final bad = [
       for (final (path, src) in files)
-        if (upload.hasMatch(src) && !src.contains('AppPhotoPick.multipart(')) path,
+        if (path != _cameraFrames && upload.hasMatch(src) && !src.contains('AppPhotoPick.multipart(')) path,
     ];
     expect(bad, isEmpty);
   });
@@ -86,8 +90,10 @@ void main() {
     const uploaders = {
     'lib/features/stay_owner/quotation/data/quote_api.dart',
       'lib/controllers/profile_photo_controller.dart',
+      'lib/controllers/user_photos_controller.dart',
       'lib/features/stay/setup/stay_repository.dart',
       'lib/features/taxi/setup/taxi_repository.dart',
+      _cameraFrames,
     };
     final real = {for (final (path, src) in files) if (src.contains('FormData.fromMap(') || src.contains('FormData()')) path};
     expect(real, uploaders);
@@ -107,7 +113,11 @@ void main() {
       'lib/features/taxi/setup/taxi_vehicle_screen.dart': ('TaxiPhotoPick.pick(', 'TaxiPhotoPick.reject('),
       'lib/features/taxi_driver/hub/taxi_display_photo_action.dart': ('TaxiPhotoPick.pick(', 'TaxiPhotoPick.reject('),
       'lib/utils/photo_upload/profile_photo_pick.dart': ('AppPhotoPick.pickOne(', 'AppPhotoPick.accept('),
-    };
+        'lib/utils/photo_upload/slot_photo_pick.dart': (
+          'AppPhotoPick.pick',
+          'AppPhotoPick.accept(',
+        ),
+      };
     sites.forEach((path, rule) {
       final src = File(path).readAsStringSync();
       final picks = rule.$1.allMatches(src).toList();

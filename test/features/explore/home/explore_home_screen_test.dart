@@ -95,8 +95,22 @@ void main() {
       expect(ys[i], greaterThan(ys[i - 1]), reason: _titles[i]);
     }
     expect(find.byType(HomeHeroCarousel), findsNothing);
-    expect(find.text('Hi, Rahul'), findsOneWidget);
-    expect(find.text('Where to next?'), findsOneWidget);
+    expect(find.text('Hi, Rahul'), findsNothing);
+    expect(find.text('Where to next?'), findsNothing);
+    expect(
+      t.getRect(find.byKey(ExploreSearchPill.pillKey)).center.dy,
+      closeTo(
+        t
+            .getRect(
+              find.byWidgetPredicate(
+                (w) => w is RoundIconButton3D && w.asset == ListingArt.bell,
+              ),
+            )
+            .center
+            .dy,
+        DS.s(6),
+      ),
+    );
     expect(find.text('Search plans, events or places'), findsOneWidget);
     expect(t.takeException(), isNull);
     await drain(t);

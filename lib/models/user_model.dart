@@ -27,6 +27,14 @@ class UserModel {
   final bool profileCompleted;
   final String? gender;
 
+  final List<String> photos;
+  final bool photosKnown;
+
+  final String faceStatus;
+
+  static const int minPhotos = 2;
+  static const String faceVerified = 'Verified';
+
   UserModel({
     required this.id,
     required this.phoneNumber,
@@ -53,6 +61,9 @@ class UserModel {
     this.profilePhotoRemoved = false,
     this.profileCompleted = true,
     this.gender,
+    this.photos = const [],
+    this.photosKnown = false,
+    this.faceStatus = 'None',
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
@@ -81,7 +92,14 @@ class UserModel {
         profilePhotoRemoved: json['profilePhotoRemoved'] == true,
         profileCompleted: json['profileCompleted'] as bool? ?? true,
         gender: usernameOf(json['gender']),
-      );
+    photos: [
+      for (final e
+          in (json['photos'] is List ? json['photos'] as List : const []))
+        if (e is Map && usernameOf(e['url']) != null) usernameOf(e['url'])!,
+    ],
+    photosKnown: json['photos'] is List,
+    faceStatus: usernameOf(json['faceStatus']) ?? 'None',
+  );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -108,7 +126,13 @@ class UserModel {
         'profilePhotoRemoved': profilePhotoRemoved,
         'profileCompleted': profileCompleted,
         'gender': gender,
-      };
+    if (photosKnown)
+      'photos': [
+        for (var i = 0; i < photos.length; i++)
+          {'position': i + 1, 'url': photos[i]},
+      ],
+    'faceStatus': faceStatus,
+  };
 
   static String? usernameOf(Object? raw) {
     final v = raw is String ? raw.trim() : '';
@@ -119,6 +143,14 @@ class UserModel {
 
   // Only a picture the admin removed must be replaced; a new user who never added one is not asked (optional since 2026-11-24).
   bool get needsProfilePhoto => photoKnown && profilePhotoUrl == null && profilePhotoRemoved;
+
+  bool get lacksPhotos =>
+      role == UserRoleKeys.seeker &&
+      profileCompleted &&
+      photosKnown &&
+      photos.length < minPhotos;
+
+  bool get verified => faceStatus == faceVerified;
 
   bool get hasPendingRoleRequest => roleRequestStatus == RoleRequestStatus.pending;
 

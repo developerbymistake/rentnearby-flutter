@@ -16,10 +16,13 @@ class ProfileViewsPill extends StatelessWidget {
   static const Key pillKey = ValueKey('profile_views_pill');
   static const Key boxKey = ValueKey('profile_views_pill_box');
 
+  /// The eye art at three quarters of the header icon art; the pill and the gear keep their size.
+  static const double _eyeShare = 0.75;
+
   @override
   Widget build(BuildContext context) {
     final height = DS.s(HeaderButton3D.size, scaled: false);
-    final art = DS.s(HeaderButton3D.art, scaled: false);
+    final art = DS.s(HeaderButton3D.art * _eyeShare, scaled: false);
     return Obx(() {
       final n = SocialMeController.maybe?.counts.profileViews ?? 0;
       return Tap3D(

@@ -14,6 +14,7 @@ import '../models/notification_model.dart';
 import 'hub_link.dart';
 import 'notification_service.dart';
 import 'trip_push_sync.dart';
+import '../features/face/face_push.dart';
 
 class TaxiRequestSignal {
   final String requestId;
@@ -153,12 +154,13 @@ class NotificationHubService extends GetxService implements TaxiRequestRealtime 
       final hubArgs = NotificationModel.parseArguments(data['actionArguments']);
       TripPushSync.onPush(data['type'] as String?, data['actionRoute'] as String?, hubArgs);
       OwnerPushSync.onPush(NotificationTypeKeys.toWire(data['type'] as String?), data['actionRoute'] as String?, hubArgs);
+      FacePush.onPush(data['type'] as String?);
       if (data['type'] == NotificationTypeKeys.roleRequestApproved) {
         Get.find<AuthController>().forceLogout(reason: LogoutReason.roleChanged);
       } else if (data['type'] == NotificationTypeKeys.roleRequestRejected) {
         Get.find<AuthController>().refreshProfile();
       } else if (data['type'] == NotificationTypeKeys.profilePhotoRemoved) {
-        Get.find<AuthController>().refreshProfile();
+        Get.find<AuthController>().onPhotosRemovedNotice();
       } else if (NotificationTypeKeys.refreshesStayStatus(data['type'])) {
         StayStatusSync.onReviewResult();
       } else if (NotificationTypeKeys.refreshesTaxiStatus(data['type'])) {

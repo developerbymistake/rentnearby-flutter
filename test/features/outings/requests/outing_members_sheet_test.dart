@@ -6,6 +6,7 @@ import 'package:bakhli/features/outings/requests/banned_members_screen.dart';
 import 'package:bakhli/features/outings/requests/outing_members_sheet.dart';
 import 'package:bakhli/features/outings/requests/person_row.dart';
 import 'package:bakhli/features/outings/requests/requests_strings.dart';
+import 'package:bakhli/widgets/verified_tick.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -13,7 +14,9 @@ import 'package:get/get.dart';
 import '../../../support/five_sizes.dart';
 import 'requests_test_kit.dart';
 
-Map<String, dynamic> member(String? id, String name, {String role = 'member', String friend = 'none', int? age = 26, String? city = 'Delhi'}) => {
+Map<String, dynamic> member(String? id, String name, {String role = 'member', String friend = 'none', int? age = 26, String? city = 'Delhi',
+  bool? verified,
+}) => {
       'userId': id,
       'name': name,
       'photoUrl': null,
@@ -23,7 +26,8 @@ Map<String, dynamic> member(String? id, String name, {String role = 'member', St
       'friend': {'state': friend},
       'age': age,
       'homeCity': city,
-    };
+  if (verified != null) 'verified': verified,
+};
 
 final ownerOuting = Outing.parse({
   ...sample('outing_card_owner.json'),
@@ -40,7 +44,7 @@ void main() {
     kit.t.when('GET', OutingPaths.members(tripId), (_) => envelope({
           'items': [
             member('u-dev', 'Dev', role: 'admin', friend: 'self', age: null, city: null),
-            member('u-aman', 'Aman', age: 26, city: 'Delhi'),
+            member('u-aman', 'Aman', age: 26, city: 'Delhi', verified: true),
             member('u-riya', 'Riya', age: 24, city: 'Noida'),
             member(null, 'Traveller', age: null, city: null),
           ],
@@ -72,6 +76,31 @@ void main() {
     expect(find.byKey(OutingMembersSheet.removeKey('u-dev')), findsNothing);
     expect(find.text('Traveller'), findsOneWidget);
     expect(find.text(OutingStrings.remove), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'D-8 and N-23: a verified member shows the blue tick, others none; age is never shown',
+    (t) async {
+      await pumpRequests(t, host());
+      await openHost(t);
+      expect(find.byKey(VerifiedTick.tickKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(OutingMembersSheet.rowKey('u-aman')),
+          matching: find.byKey(VerifiedTick.tickKey),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(OutingMembersSheet.rowKey('u-riya')),
+          matching: find.byKey(VerifiedTick.tickKey),
+        ),
+        findsNothing,
+      );
+      expect(find.text('Aman'), findsOneWidget);
+      expect(find.textContaining('26'), findsNothing);
   });
 
   testWidgets('a plan on a spot shows the spot and the city in the header line', (t) async {
@@ -112,7 +141,7 @@ void main() {
     await t.tap(find.byKey(OutingMembersSheet.removeKey('u-aman')));
     await pumpToast(t, const Duration(milliseconds: 400));
     expect(kit.callsTo('DELETE', OutingPaths.member(tripId, 'u-aman')).length, 1);
-    expect(find.text('Aman, 26'), findsNothing);
+    expect(find.text('Aman'), findsNothing);
     expect(find.text(RequestsStrings.removed), findsOneWidget);
     await drainToasts(t);
   });
@@ -123,7 +152,7 @@ void main() {
     await openHost(t);
     await t.tap(find.byKey(OutingMembersSheet.removeKey('u-aman')));
     await pumpToast(t, const Duration(milliseconds: 400));
-    expect(find.text('Aman, 26'), findsOneWidget);
+    expect(find.text('Aman'), findsOneWidget);
     expect(find.text(ErrorMessages.serverUnavailable), findsOneWidget);
     await drainToasts(t);
   });
@@ -152,7 +181,7 @@ void main() {
       kit.t.when('GET', OutingPaths.banned(tripId), (_) => envelope({'items': [sample('banned_member.json')], 'nextCursor': null}));
       kit.t.when('DELETE', OutingPaths.unban(tripId, '33333333-3333-4333-8333-333333333333'), (_) => envelope(null));
       await pumpRequests(t, banned());
-      expect(find.text('Kabir Joshi, 31'), findsOneWidget);
+      expect(find.text('Kabir Joshi'), findsOneWidget);
       expect(find.text(OutingStrings.removedOn('1 Dec')), findsOneWidget);
       await t.tap(find.byKey(BannedMembersScreen.unbanKey('33333333-3333-4333-8333-333333333333')));
       await pumpToast(t);
@@ -167,7 +196,7 @@ void main() {
       await pumpRequests(t, banned());
       await t.tap(find.byKey(BannedMembersScreen.unbanKey('33333333-3333-4333-8333-333333333333')));
       await pumpToast(t);
-      expect(find.text('Kabir Joshi, 31'), findsOneWidget);
+      expect(find.text('Kabir Joshi'), findsOneWidget);
       expect(find.text(OutingStrings.failed), findsOneWidget);
       await drainToasts(t);
     });

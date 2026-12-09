@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../../config/app_routes.dart';
 import '../../../../design/design.dart';
+import '../../../../widgets/verified_tick.dart';
 import '../../../../widgets/empty_section_line.dart';
 import '../../../friends/widgets/plus_crown.dart';
 import '../../../owner_core/plan/plan_card_state.dart';
@@ -133,26 +134,26 @@ class LevelChip extends StatelessWidget {
 BoxDecoration _whiteCard(double radius, [List<BoxShadow>? shadow]) =>
     BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(radius), boxShadow: shadow ?? ProfileLook.cardShadow);
 
-/// Option A cover: the photo across the width, [actions] top right, name, age and the level chip bottom left.
+/// Option A cover: the photo across the width, [actions] top right, name and the level chip bottom left.
 class ProfileHeroCard extends StatelessWidget {
   const ProfileHeroCard({
     super.key,
     required this.name,
-    required this.age,
     required this.level,
     required this.photo,
     required this.actions,
     this.crown = false,
+    this.verified = false,
   });
 
   final String name;
-  final int? age;
   final int level;
   final Widget photo;
   final Widget actions;
   final bool crown;
+  final bool verified;
 
-  static const Key nameKey = ValueKey('profile_name_age');
+  static const Key nameKey = ValueKey('profile_name');
 
   static double height() => DS.s(ProfileLook.coverHeight, scaled: false);
 
@@ -177,13 +178,18 @@ class ProfileHeroCard extends StatelessWidget {
                     Flexible(
                       child: Semantics(
                         header: true,
-                        child: Text(ProfileStrings.nameAge(name, age),
-                            key: nameKey,
+                        child: Text(
+                          name,
+                          key: nameKey,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: Ink3D.text(22, FontWeight.w700, DesignColors.onPrimary, height: 1.2, letterSpacing: 0).copyWith(shadows: ProfileLook.coverTextShadow)),
                       ),
                     ),
+                    if (verified) ...[
+                      Gap.h(6),
+                      const VerifiedTick(size: 22, onCover: true),
+                    ],
                     if (crown) ...[Gap.h(6), PlusCrown(show: crown, size: 22)],
                   ],
                 ),
@@ -432,49 +438,6 @@ class _ProfilePlusBannerState extends State<ProfilePlusBanner> {
   }
 }
 
-/// One of the two tiles side by side (My Trips, My Events).
-class ProfileDoorTile extends StatelessWidget {
-  const ProfileDoorTile({super.key, required this.art, required this.title, required this.line, required this.gradient, required this.onTap});
-
-  final String art;
-  final String title;
-  final String? line;
-  final Gradient gradient;
-  final VoidCallback onTap;
-
-  static Widget _oneLine(String text, TextStyle style) =>
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(text, maxLines: 1, softWrap: false, style: style));
-
-  @override
-  Widget build(BuildContext context) {
-    final sub = line;
-    return Semantics(
-      button: true,
-      label: sub == null ? title : '$title, $sub',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Tap3D(
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          padding: DS.all(13),
-          decoration: BoxDecoration(gradient: gradient, borderRadius: DS.circular(24), boxShadow: ProfileLook.cardShadow),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Art3D(asset: art, size: 54, shadowBlur: 4, shadowOffset: const Offset(3, 5)),
-              Gap.v(8),
-              _oneLine(title, Ink3D.text(15.5, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-              if (sub != null) _oneLine(sub, Ink3D.text(12, FontWeight.w400, Ink3D.sub, letterSpacing: 0)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The dark Plus card (mock `.plusb`): crown art over the left edge, gold title, a white line and an optional gold button.
 class ProfilePlusCard extends StatelessWidget {
   const ProfilePlusCard({super.key, required this.title, required this.line, this.action, required this.onTap, this.margin});
@@ -566,16 +529,20 @@ class RequestLimitBanner extends StatelessWidget {
 
 /// About, Interests and Skills of another person (P4a-P4c, mock `.c5`): white cards with plain chips.
 class ProfileChipsSection extends StatelessWidget {
-  const ProfileChipsSection({super.key, required this.about, required this.homeCity, required this.interests, required this.skills});
+  const ProfileChipsSection({super.key, required this.about, required this.homeCity, required this.interests, required this.skills,
+    this.languages,
+  });
 
   final String about;
   final String? homeCity;
   final List<String> interests;
   final List<String> skills;
+  final List<String>? languages;
 
   static const Key aboutKey = ValueKey('profile_about_card');
   static const Key interestsKey = ValueKey('profile_interests_card');
   static const Key skillsKey = ValueKey('profile_skills_card');
+  static const Key languagesKey = ValueKey('profile_languages_card');
 
   static Widget chips(List<String> items) => Wrap(
         spacing: DS.gh(8),
@@ -622,6 +589,12 @@ class ProfileChipsSection extends StatelessWidget {
         ]),
         _card(interestsKey, ProfileStrings.interests, [interests.isEmpty ? none(ProfileStrings.noInterests) : chips(interests)]),
         _card(skillsKey, ProfileStrings.skills, [skills.isEmpty ? none(ProfileStrings.noSkills) : chips(skills)]),
+        if (languages != null)
+          _card(languagesKey, ProfileStrings.languages, [
+            languages!.isEmpty
+                ? none(ProfileStrings.noLanguages)
+                : chips(languages!),
+          ]),
       ],
     );
   }

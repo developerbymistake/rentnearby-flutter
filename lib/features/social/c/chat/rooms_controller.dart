@@ -507,7 +507,8 @@ class RoomsController extends GetxController {
       trips: bucket == RoomBucket.trips ? less(u.trips) : u.trips,
       requests: bucket == RoomBucket.requests ? less(u.requests) : u.requests,
       total: less(u.total),
-    ));
+        official: u.official,
+      ));
   }
 
   void applyRead(String roomId, int seq, {int? roomUnread}) {
@@ -602,6 +603,7 @@ class RoomsController extends GetxController {
       trips: bucket == RoomBucket.trips ? v : u.trips,
       requests: bucket == RoomBucket.requests ? v : u.requests,
       total: total < 0 ? 0 : total,
+      official: u.official,
     );
   }
 
@@ -655,6 +657,24 @@ class RoomsController extends GetxController {
     return null;
   }
 
+  /// The official chat was read: its count leaves the badge at once, the server totals replace it when they arrive.
+  void applyOfficialRead([ChatUnread? server]) {
+    if (server != null) {
+      _onServerUnread(server);
+      return;
+    }
+    final u = unread.value;
+    if (u.official == 0) return;
+    _setUnread(
+      ChatUnread(
+        people: u.people,
+        trips: u.trips,
+        requests: u.requests,
+        total: u.total - u.official < 0 ? 0 : u.total - u.official,
+      ),
+    );
+  }
+
   void removeRoom(String roomId) {
     for (final list in [...all, ..._found]) {
       _drop(list, roomId);
@@ -685,6 +705,8 @@ class RoomsController extends GetxController {
         clear();
       case DmReconnectedEvent():
         _reloadLoaded(jitter: true);
+      case DmOfficialChatEvent():
+        unawaited(SocialMeController.maybe?.refreshQuiet());
     }
   }
 

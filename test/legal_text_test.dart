@@ -8,7 +8,7 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: PrivacyPolicyScreen()));
     await t.pump();
     expect(find.text('Privacy Policy'), findsWidgets);
-    expect(find.text('Last updated: December 2, 2026'), findsOneWidget);
+    expect(find.text('Last updated: December 10, 2026'), findsOneWidget);
     expect(find.textContaining('Draft', skipOffstage: false), findsNothing);
     expect(find.textContaining('lawyer', skipOffstage: false), findsNothing);
     expect(find.text('© 2026 Bakhli. All rights reserved.'), findsOneWidget);
@@ -19,7 +19,7 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: TermsOfServiceScreen()));
     await t.pump();
     expect(find.text('Terms of Service'), findsWidgets);
-    expect(find.text('Last updated: December 2, 2026'), findsOneWidget);
+    expect(find.text('Last updated: December 10, 2026'), findsOneWidget);
     expect(find.textContaining('Draft', skipOffstage: false), findsNothing);
     expect(find.textContaining('lawyer', skipOffstage: false), findsNothing);
     expect(find.text('© 2026 Bakhli. All rights reserved.'), findsOneWidget);

@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/location_controller.dart';
+import '../../../../controllers/user_photos_controller.dart';
 import '../../../../models/city_model.dart';
 import '../../../buddy/shared/buddy_result.dart';
 import '../../shared/data/social_me_api.dart';
@@ -9,6 +10,7 @@ import '../../shared/social_error_types.dart';
 import '../../shared/social_me_controller.dart';
 import '../../shared/social_strings.dart';
 import '../edit/home_city_sheet.dart';
+import '../photos/photos_strings.dart';
 import '../social_strings_a.dart';
 
 abstract final class SocialCatalogDefaults {
@@ -19,6 +21,36 @@ abstract final class SocialCatalogDefaults {
     'Weekend trekker. Happy to share a cab.',
     'Slow travel, local food, early mornings.',
   ];
+}
+
+abstract final class SocialLanguages {
+  static const List<String> all = [
+    'Hindi',
+    'English',
+    'Punjabi',
+    'Gujarati',
+    'Marathi',
+    'Bengali',
+    'Tamil',
+    'Telugu',
+    'Kannada',
+    'Malayalam',
+    'Odia',
+    'Assamese',
+    'Nepali',
+  ];
+  static const int min = 1;
+  static const int max = 5;
+
+  static bool countOk(int n) => n >= min && n <= max;
+
+  static List<String> normalize(Iterable<String> picked) {
+    final chosen = picked.toSet();
+    return [
+      for (final l in all)
+        if (chosen.contains(l)) l,
+    ].take(max).toList();
+  }
 }
 
 abstract final class ProfileRules {
@@ -42,19 +74,28 @@ abstract final class ProfileRules {
 }
 
 class OnboardingController extends GetxController {
-  OnboardingController({SocialMeApi api = const SocialMeApi(), DateTime Function()? clock})
+  OnboardingController({SocialMeApi api = const SocialMeApi(), DateTime Function()? clock,
+    UserPhotosController? photos,
+  })
       : _api = api,
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now,
+       photos = photos ?? UserPhotosController();
 
-  static const int stepCount = 2;
+  static const int stepCount = 3;
+  static const int photosStep = 2;
+
+  /// Step 3 (bar segment 5): the 2 to 3 photos, uploaded before the profile is saved.
+  final UserPhotosController photos;
 
   final SocialMeApi _api;
   final DateTime Function() _clock;
 
   final step = 0.obs;
+  final _photosSaved = false.obs;
   final gender = RxnString();
   final birthMonth = RxnInt();
   final birthYear = RxnInt();
+  final languages = <String>[].obs;
   final about = ''.obs;
   final submitting = false.obs;
   final error = RxnString();
@@ -105,26 +146,42 @@ class OnboardingController extends GetxController {
     homeState.value = null;
   }
 
-  bool get step1Ok => gender.value != null && birthMonth.value != null && birthYear.value != null;
+  bool get languagesOk => SocialLanguages.countOk(languages.length);
+
+  void setLanguages(Iterable<String> picked) {
+    languages.assignAll(SocialLanguages.normalize(picked));
+  }
+
+  bool get step1Ok => gender.value != null && birthMonth.value != null && birthYear.value != null &&
+      languagesOk;
 
   bool get _aboutOk => about.value.trim().length >= ProfileRules.aboutMin && about.value.trim().length <= ProfileRules.aboutMax;
 
   bool get step2Ok => _aboutOk;
 
-  bool get canNext => step.value == 0 ? step1Ok : step2Ok;
+  bool get photosOk => photos.ready || (_photosSaved.value && !photos.changed);
+
+  bool get canNext => switch (step.value) {
+    0 => step1Ok,
+    1 => step2Ok,
+    _ => photosOk,
+  };
 
   String? get missingHint {
     if (canNext) return null;
     if (step.value == 0) {
-      return SocialStringsA.step1Missing(name: false, gender: gender.value == null, birth: birthMonth.value == null || birthYear.value == null);
+      return SocialStringsA.step1Missing(name: false, gender: gender.value == null, birth: birthMonth.value == null || birthYear.value == null,
+        languages: !languagesOk,
+      );
     }
-    return SocialStringsA.writeAbout;
+    return step.value == 1 ? SocialStringsA.writeAbout : PhotosStrings.hint;
   }
 
   bool next() {
     if (!canNext || step.value >= stepCount - 1) return false;
     step.value++;
     error.value = null;
+    if (step.value == photosStep && !photos.loaded.value) photos.load();
     return true;
   }
 
@@ -140,16 +197,21 @@ class OnboardingController extends GetxController {
         'gender': gender.value,
         'birthMonth': birthMonth.value,
         'birthYear': birthYear.value,
-        'about': about.value.trim(),
+        'languages': languages.toList(),
+    'about': about.value.trim(),
         'homeCityName': ?homeCity.value,
         'homeStateName': ?homeState.value,
       };
 
   Future<bool> finish() async {
-    if (!step1Ok || !step2Ok || submitting.value) return false;
+    if (!step1Ok || !step2Ok || !photosOk || submitting.value) return false;
     submitting.value = true;
     error.value = null;
     try {
+      if (!_photosSaved.value || photos.changed) {
+        if (!await photos.save()) return false;
+        _photosSaved.value = true;
+      }
       return await _save();
     } finally {
       submitting.value = false;
@@ -165,6 +227,12 @@ class OnboardingController extends GetxController {
         auth.markProfileCompleted(gender: value.gender.isEmpty ? (gender.value ?? '') : value.gender);
         SocialMeController.maybe?.refreshQuiet();
         return true;
+      case BuddyRefused(:final type, :final message)
+          when type == SocialErrorTypes.photosRequired:
+        _photosSaved.value = false;
+        step.value = photosStep;
+        await photos.load();
+        error.value = message ?? SocialStrings.failed;
       case BuddyRefused(:final type, :final message):
         // A retry after a lost answer: the profile was already saved.
         if (type == SocialErrorTypes.identityLocked) {

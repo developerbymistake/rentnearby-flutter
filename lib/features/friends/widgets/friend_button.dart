@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../design/design.dart';
+import '../../outings/outing_look.dart';
 import '../../social/a/profile/profile_look.dart';
 import '../../social/shared/social_nav.dart';
 import '../controllers/friend_actions.dart';
@@ -20,6 +21,7 @@ class FriendButton extends StatefulWidget {
     required this.userId,
     required this.state,
     this.compact = false,
+    this.round = false,
     this.name = '',
     this.photoUrl,
     this.source = FriendRequestSource.profile,
@@ -28,6 +30,9 @@ class FriendButton extends StatefulWidget {
   final String userId;
   final FriendState state;
   final bool compact;
+
+  /// Icon-only 58 dp button (the profile after a little scroll); the label is only spoken.
+  final bool round;
   final String name;
   final String? photoUrl;
   final FriendRequestSource source;
@@ -110,6 +115,40 @@ class _FriendButtonState extends State<FriendButton> {
       FriendStateKind.received => Icons.check_rounded,
       _ => Icons.person_add_alt_1_rounded,
     };
+    if (widget.round) {
+      final size = DS.s(OutingLook.fabRound);
+      return Tap3D(
+        tapKey: key,
+        label: label,
+        exclude: true,
+        onTap: off || busy ? null : () => _tap(s),
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: off ? null : tone.gradient,
+            color: off ? ProfileLook.pendingFill : null,
+            boxShadow: off ? null : ProfileLook.fabGlow(tone),
+          ),
+          child: busy && !off
+              ? SizedBox(
+                  width: DS.s(22),
+                  height: DS.s(22),
+                  child: const CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: Colors.white,
+                  ),
+                )
+              : Icon(
+                  icon,
+                  size: DS.s(24),
+                  color: off ? ProfileLook.pendingInk : Colors.white,
+                ),
+        ),
+      );
+    }
     if (widget.compact && s.state == FriendStateKind.friends) {
       return WhitePillButton(key: key, tone: tone, label: label, onTap: () => _tap(s), height: height, fontSize: font, expand: false);
     }

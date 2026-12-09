@@ -1,7 +1,6 @@
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/basic_details_strings.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
-import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
@@ -11,6 +10,8 @@ import 'package:bakhli/screens/basic_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+
+import '../support/keyboard_probe.dart';
 
 import '../support/onboarding_walk.dart';
 import '../support/owner_fakes.dart';
@@ -68,7 +69,6 @@ void _setup() {
   _auth = _Auth();
   Get.put<AuthController>(_auth);
   _auth.signupUsername.value = _username;
-  Get.put(ProfilePhotoController(pick: (_) async => null, offline: () async => false));
 }
 
 final _pages = [
@@ -116,11 +116,12 @@ void main() {
       expect(find.text(BasicDetailsStrings.button), findsOneWidget);
       expect(find.text('${BasicDetailsStrings.fullName} *'), findsOneWidget, reason: 'required field');
       final bar = t.widget<OnbProgressBar>(find.byType(OnbProgressBar));
-      expect((bar.count, bar.index), (ObLook.travellerSegments, ObLook.segBasic), reason: 'O4: thin bar, first of 4 segments');
+      expect((bar.count, bar.index), (ObLook.travellerSegments, ObLook.segBasic), reason: 'thin bar, first of 5 segments');
       expect(find.textContaining('Step '), findsNothing);
       expect(find.byKey(OnbHeader.backKey), findsOneWidget, reason: 'back to login until the account exists');
-      expect(find.byType(OnboardingPhotoAvatar), findsOneWidget);
-      expect(find.byKey(OnboardingPhotoLead.skipKey), findsOneWidget);
+      expect(find.byKey(OnbShell.artKey), findsOneWidget,
+          reason: 'hero art like the role step',
+        );
       expect(find.text(AuthVerifiedRow.verifiedLabel), findsOneWidget);
       expect(find.text('+91 $_phone'), findsOneWidget);
       expect(find.byKey(BasicDetailsScreen.usernameRowKey), findsOneWidget);
@@ -135,7 +136,31 @@ void main() {
     testWidgets('keyboard per frame: Get Started rides the keyboard, the caret stays visible ($size, $scale)', (t) async {
       _setup();
       await _open(t, size: size, scale: scale);
-      await probePageKeyboardFrames(t, header: find.byKey(OnbHeader.backKey), stepBar: find.byType(OnbProgressBar), cta: OnboardingWalk.finish, field: find.byKey(OnboardingWalk.basicNameKey));
+      await probePageKeyboardFrames(t, header: find.byKey(OnbHeader.backKey), stepBar: find.byType(OnbProgressBar), cta: OnboardingWalk.finish, field: find.byKey(OnboardingWalk.basicNameKey),
+        );
+        await _drain(t);
+      },
+    );
+  }
+
+  for (final size in const [pageProbeSize, Size(360, 640)]) {
+    testWidgets(
+      'keyboard per frame: the art and the sheet keep their top ($size)',
+      (t) async {
+        _setup();
+        await _open(t, size: size);
+        final hasArt = find.byKey(OnbShell.artKey).evaluate().isNotEmpty;
+        final art = hasArt ? t.getTopLeft(find.byKey(OnbShell.artKey)).dy : 0.0;
+        final sheet = t.getTopLeft(find.byKey(OnbShell.sheetKey)).dy;
+        await t.showKeyboard(find.byKey(OnboardingWalk.basicNameKey));
+        await animateKeyboardInset(
+          t,
+          onFrame: (_) {
+            if (hasArt)
+              expect(t.getTopLeft(find.byKey(OnbShell.artKey)).dy, art);
+            expect(t.getTopLeft(find.byKey(OnbShell.sheetKey)).dy, sheet);
+          },
+        );
       await _drain(t);
     });
   }
@@ -203,27 +228,5 @@ void main() {
     expect(find.byType(BasicDetailsScreen), findsNothing);
     expect(find.text('page ${AppRoutes.login}'), findsOneWidget);
     await _drain(t);
-  });
-
-  testWidgets('O4: Skip on the photo row drops a picked photo and moves to the name', (t) async {
-    _setup();
-    final photo = Get.find<ProfilePhotoController>();
-    await _open(t, size: pageProbeSize, scale: pageProbeTextScale);
-    photo.localPath.value = 'picked.jpg';
-    await t.pump();
-    await t.tap(find.byKey(OnboardingPhotoLead.skipKey));
-    await t.pump();
-    expect(photo.localPath.value, isNull);
-    await _drain(t);
-  });
-
-  testWidgets('skip after a failed photo drops the failed photo', (t) async {
-    _setup();
-    final photo = Get.find<ProfilePhotoController>();
-    photo.localPath.value = 'missing.jpg';
-    photo.failed.value = true;
-    photo.discard();
-    expect(photo.localPath.value, isNull);
-    expect(photo.failed.value, isFalse);
   });
 }

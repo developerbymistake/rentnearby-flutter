@@ -39,10 +39,13 @@ void main() {
       AppRoutes.settings,
       AppRoutes.notificationSettings,
       AppRoutes.editProfile,
+      AppRoutes.yourPhotos,
       AppRoutes.traveller,
       AppRoutes.dmRoom,
       AppRoutes.chatRequests,
+      AppRoutes.officialChat,
       AppRoutes.travelLevels,
+      AppRoutes.faceVerify,
     };
     final want = {
       for (final p in tripPages) p.name,

@@ -23,6 +23,16 @@ void main() {
     });
     expect(buddyPages.length, names.length);
     expect(AppRoutes.tabKeyForRoute(AppRoutes.tripExpenses), isNull);
+    },
+  );
+
+  test(
+    'the official chat push route (backend OfficialChatRules.PushRoute) is the registered, traveller-only chat page',
+    () {
+      expect(AppRoutes.officialChat, '/official-chat');
+      expect(AppRoutes.isRegistered('/official-chat'), isTrue);
+      expect(AppRoutes.travellerOnly, contains('/official-chat'));
+      expect(AppRoutes.liveTarget('/official-chat')!.route, '/official-chat');
   });
 
   test('a deleted trip push opens My Trips, never the deleted page', () {

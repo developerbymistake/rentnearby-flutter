@@ -2,22 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../../../../config/profile_photo_strings.dart';
+import '../../../../config/app_routes.dart';
 import '../../../../controllers/auth_controller.dart';
-import '../../../../controllers/profile_photo_controller.dart';
+import '../../../../controllers/user_photos_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../utils/app_toast.dart';
 import '../../../../widgets/profile_photo_circle.dart';
 import '../../../buddy/shared/widgets/buddy_bottom_bar.dart';
 import '../../../buddy/shared/widgets/buddy_page.dart';
 import '../../shared/social_formats.dart';
+import '../../shared/social_me_controller.dart';
 import '../../shared/social_models.dart';
 import '../../shared/social_strings.dart';
+import '../onboarding/onboarding_languages.dart';
+import '../photos/photos_strings.dart';
 import '../profile/profile_completion.dart';
 import '../profile/profile_look.dart';
 import '../profile/profile_sections.dart';
 import '../profile/profile_strings.dart';
-import '../profile/seeker_profile_screen.dart';
 import '../social_strings_a.dart';
 import 'edit_profile_controller.dart';
 import 'edit_profile_sheets.dart';
@@ -29,14 +31,15 @@ class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
   static const Key saveKey = ValueKey('edit_save');
-  static const Key removePhotoKey = ValueKey('edit_remove_photo');
   static const Key changePhotoKey = ValueKey('edit_change_photo');
+  static const Key photosKey = ValueKey('edit_row_photos');
   static const Key nameKey = ValueKey('edit_row_name');
   static const Key genderKey = ValueKey('edit_row_gender');
   static const Key homeKey = ValueKey('edit_row_home');
   static const Key aboutKey = ValueKey('edit_row_about');
   static const Key interestsKey = ValueKey('edit_row_interests');
   static const Key skillsKey = ValueKey('edit_row_skills');
+  static const Key languagesKey = ValueKey('edit_row_languages');
   static const Key ringKey = ValueKey('edit_ring');
   static const Key coverKey = ValueKey('edit_cover');
 
@@ -47,15 +50,26 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late final String _tag = 'edit-profile-${identityHashCode(this)}';
   late final EditProfileController c = Get.put(EditProfileController(), tag: _tag);
+  late final UserPhotosController _photos = Get.put(
+    UserPhotosController(),
+    tag: _tag,
+  );
 
   final ValueNotifier<bool> _scrolled = ValueNotifier(false);
 
   static const Color _progress = Color(0xFF34D399);
 
   @override
+  void initState() {
+    super.initState();
+    _photos.load();
+  }
+
+  @override
   void dispose() {
     _scrolled.dispose();
     Get.delete<EditProfileController>(tag: _tag);
+    Get.delete<UserPhotosController>(tag: _tag);
     super.dispose();
   }
 
@@ -68,6 +82,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } else {
       AppToast.error(error);
     }
+  }
+
+  bool _photosOpen = false;
+
+  Future<void> _openPhotos() async {
+    if (_photosOpen) return;
+    _photosOpen = true;
+    try {
+      await Get.toNamed(AppRoutes.yourPhotos);
+    } finally {
+      _photosOpen = false;
+    }
+    if (mounted) _photos.load();
+  }
+
+  Future<void> _pickLanguages() async {
+    final picked = await LanguagesSheet.pick(
+      context,
+      selected: c.languages.toList(),
+    );
+    if (picked != null) c.setLanguages(picked);
   }
 
   Future<void> _pickHome() async {
@@ -147,7 +182,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Widget _cover(MyProfile p, double top) {
-    final photo = ProfilePhotoController.ensure();
     final auth = Get.find<AuthController>();
     final size = DS.s(118);
     final ring = DS.s(4);
@@ -158,9 +192,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Padding(
           padding: EdgeInsets.fromLTRB(DS.s(16), top + OnbLook.headerGap, DS.s(16), DS.s(20)),
           child: Obx(() {
-            final busy = photo.busy.value;
-            final failed = photo.failed.value && photo.localPath.value != null;
-            final hasPhoto = auth.user.value?.profilePhotoUrl != null;
+            final hasPhoto = ProfileCompletion.hasPhotos(
+              _photos.loaded.value
+                  ? _photos.count
+                  : SocialMeController.maybe?.me.value?.photoCount,
+            );
             final percent = ProfileCompletion.percent(ProfileCompletion.filled(
               hasPhoto: hasPhoto,
               about: c.about.value,
@@ -168,7 +204,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               skills: c.skills.length,
               homeCity: c.homeCity.value,
             ));
-            final tapPhoto = busy ? null : () => failed ? photo.retryChange() : photo.change(context);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -178,7 +213,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Padding(
                       padding: EdgeInsets.only(top: DS.gv(18)),
                       child: Tap3D(
-                        onTap: tapPhoto,
+                        onTap: _openPhotos,
                         label: ProfileStrings.changePhoto,
                         exclude: true,
                         child: SizedBox.square(
@@ -192,12 +227,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 child: ProfilePhotoCircle(
                                   size: size - 2 * ring,
                                   url: auth.user.value?.profilePhotoUrl,
-                                  localPath: busy ? photo.localPath.value : null,
-                                  placeholderPath: photo.placeholderPath,
-                                  busy: busy,
-                                  failed: failed,
                                   ring: false,
-                                  failColor: ListingTone.coral.g1,
                                   fallback: ColoredBox(
                                     color: BrightCard.pairs[2].end,
                                     child: Center(child: Text(p.initial, style: Ink3D.text(36, FontWeight.w700, DesignColors.onPrimary, letterSpacing: 0))),
@@ -235,8 +265,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   alignment: WrapAlignment.center,
                   spacing: DS.gh(18),
                   children: [
-                    _link(ProfileStrings.changePhoto, busy ? null : () => photo.change(context), key: EditProfileScreen.changePhotoKey),
-                    if (hasPhoto) _link(ProfilePhotoStrings.remove, busy ? null : photo.remove, key: EditProfileScreen.removePhotoKey),
+                    _link(ProfileStrings.changePhoto,
+                      _openPhotos,
+                      key: EditProfileScreen.changePhotoKey,
+                    ),
                   ],
                 ),
                 Gap.v(6),
@@ -284,7 +316,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
 
   Widget _form(MyProfile p, double top) {
-    final age = SeekerProfileScreen.ageOf(p.birthMonth, p.birthYear);
     return Obx(() {
       final home = c.homeCity.value;
       final about = c.about.value.trim();
@@ -309,8 +340,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               EditRow(
                 key: EditProfileScreen.genderKey,
                 label: ProfileStrings.genderBirth,
-                value: age == null ? p.gender : '${p.gender}, $age',
-                locked: true,
+                value: p.gender,
+                  locked: true,
                 onTap: () => AppToast.info(ProfileStrings.lockedNote),
               ),
               line,
@@ -325,7 +356,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ],
           )),
-          _card(EditSection(
+          _card(
+            Obx(
+              () => EditRow(
+                key: EditProfileScreen.photosKey,
+                label: PhotosStrings.photosRow,
+                required: true,
+                value: _photos.loaded.value
+                    ? PhotosStrings.rowValue(_photos.count)
+                    : null,
+                note: PhotosStrings.shownNote,
+                onTap: _openPhotos,
+              ),
+            ),
+          ),
+          _card(
+            EditSection(
             key: EditProfileScreen.aboutKey,
             title: ProfileStrings.aboutYou,
             required: true,
@@ -333,7 +379,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             placeholder: ProfileStrings.aboutHint,
             gain: ProfileCompletion.weight[ProfileField.about]!,
             onTap: () => EditProfileSheets.about(context, c),
-          )),
+            ),
+          ),
+          _card(
+            EditSection(
+              key: EditProfileScreen.languagesKey,
+              title: SocialStringsA.languages,
+              required: true,
+              chips: c.languages.toList(),
+              placeholder: SocialStringsA.languagesPrompt,
+              note: c.languages.isEmpty
+                  ? SocialStringsA.languagesNeeded
+                  : SocialStringsA.languagesShown,
+              onTap: _pickLanguages,
+            )),
           _card(EditSection(
             key: EditProfileScreen.interestsKey,
             title: ProfileStrings.interestsRow,
@@ -438,8 +497,9 @@ class EditSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.placeholder,
-    required this.gain,
     required this.onTap,
+    this.gain,
+    this.note,
     this.value,
     this.chips = const [],
     this.required = false,
@@ -447,7 +507,10 @@ class EditSection extends StatelessWidget {
 
   final String title;
   final String placeholder;
-  final int gain;
+
+  /// Null = the field adds nothing to the completion bar, so no +% pill.
+  final int? gain;
+  final String? note;
   final String? value;
   final List<String> chips;
   final bool required;
@@ -489,8 +552,8 @@ class EditSection extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(child: Text('+ $placeholder', style: Ink3D.text(13, FontWeight.w700, ProfileLook.tagInk, letterSpacing: 0))),
-                      Gap.h(8),
-                      _gainPill(gain),
+                      if (gain != null) ...[Gap.h(8),
+                      _gainPill(gain!)],
                     ],
                   ),
                 ),
@@ -499,6 +562,20 @@ class EditSection extends StatelessWidget {
               Text(text, style: Ink3D.text(14.5, FontWeight.w400, Ink3D.sub, height: 1.5, letterSpacing: 0))
             else
               ProfileChipsSection.chips(chips),
+            if (note != null)
+              Padding(
+                padding: EdgeInsets.only(top: DS.s(6)),
+                child: Text(
+                  note!,
+                  style: Ink3D.text(
+                    11.5,
+                    FontWeight.w400,
+                    Ink3D.grey,
+                    height: 1.35,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

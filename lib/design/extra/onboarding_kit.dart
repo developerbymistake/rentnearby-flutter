@@ -205,7 +205,8 @@ class OnbShell extends StatelessWidget {
         artHeight = 0,
         haloSize = 0,
         heroTop = 0,
-        avatarSize = 0;
+       holdForKeyboard = false,
+       avatarSize = 0;
 
   /// Tall top with art on a halo (login, OTP; the role page passes a shorter [heroTop] and smaller art).
   const OnbShell.hero({
@@ -229,11 +230,12 @@ class OnbShell extends StatelessWidget {
     this.artHeight = 230,
     this.haloSize = 250,
     this.heroTop = OnbLook.heroTop,
+    this.holdForKeyboard = false,
   })  : _top = _OnbTop.hero,
         avatar = null,
         avatarSize = 0;
 
-  /// [avatar] sits half over the sheet edge (basic details); [lead] goes under it, above the title.
+  /// Kept for a later screen (no screen uses it today, only its test). [avatar] sits half over the sheet edge (basic details); [lead] goes under it, above the title.
   const OnbShell.avatar({
     super.key,
     required Widget this.avatar,
@@ -257,7 +259,8 @@ class OnbShell extends StatelessWidget {
         art = null,
         artHeight = 0,
         haloSize = 0,
-        heroTop = 0;
+       holdForKeyboard = false,
+       heroTop = 0;
 
   final _OnbTop _top;
   final Widget body;
@@ -279,6 +282,7 @@ class OnbShell extends StatelessWidget {
   final double artHeight;
   final double haloSize;
   final double heroTop;
+  final bool holdForKeyboard;
   final Widget? avatar;
   final double avatarSize;
 
@@ -289,6 +293,8 @@ class OnbShell extends StatelessWidget {
   static const Key avatarKey = ValueKey('onb_avatar');
 
   static const double _sheetRoom = 300;
+  static const double _heldRoom = 140;
+  static const double _keyboardShare = 0.45;
   static const double _artFloor = 70;
   static const double _artFade = 40;
   static const double _avatarFull = 500;
@@ -300,6 +306,7 @@ class OnbShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foot = footer;
+    final held = holdForKeyboard ? FlowKeyboard.inset(context) : 0.0;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
@@ -320,7 +327,12 @@ class OnbShell extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(child: KeyboardShield(child: LayoutBuilder(builder: _page))),
+                        Expanded(child: KeyboardShield(child: LayoutBuilder(builder: (c, box) => _ClosedHeight(
+                                box: box,
+                                held: held,
+                                builder: (height) => _page(c, box, height),
+                              ),
+                            ))),
                         KeyboardDock(
                           safeArea: false,
                           child: DecoratedBox(
@@ -341,7 +353,7 @@ class OnbShell extends StatelessWidget {
     );
   }
 
-  Widget _page(BuildContext context, BoxConstraints box) {
+  Widget _page(BuildContext context, BoxConstraints box, double height) {
     final safe = MediaQuery.paddingOf(context).top;
     final headerBottom = OnbHeader.bottomOf(context);
     final minTop = _header ? headerBottom + 12 : safe + 12;
@@ -353,7 +365,15 @@ class OnbShell extends StatelessWidget {
     final avatarBox = DS.s(avatarSize) * room;
     final top = switch (_top) {
       _OnbTop.avatar => minTop + math.max(0.0, safe + _avatarTop - minTop) * room,
-      _OnbTop.hero => math.max(minTop, math.min(heroTop, box.maxHeight - DS.s(_sheetRoom))),
+      // Taken from the keyboard-closed height only, so the art and sheet never move when the keyboard opens.
+      _OnbTop.hero => math.max(minTop, math.min(
+          math.min(heroTop, height - DS.s(_sheetRoom)),
+          holdForKeyboard
+              ? height -
+                    MediaQuery.sizeOf(context).height * _keyboardShare -
+                    DS.s(_heldRoom)
+              : double.infinity,
+        )),
       _OnbTop.short => math.max(minTop, math.min(shortTop, box.maxHeight - DS.s(_sheetRoom))),
     };
     final radius = Radius.circular(DS.radius(_top == _OnbTop.hero ? OnbLook.heroSheetRadius : OnbLook.sheetRadius));
@@ -484,6 +504,32 @@ class OnbShell extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _ClosedHeight extends StatefulWidget {
+  const _ClosedHeight({
+    required this.box,
+    required this.held,
+    required this.builder,
+  });
+
+  final BoxConstraints box;
+  final double held;
+  final Widget Function(double height) builder;
+
+  @override
+  State<_ClosedHeight> createState() => _ClosedHeightState();
+}
+
+class _ClosedHeightState extends State<_ClosedHeight> {
+  double? _closed;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.held <= 0 || _closed == null)
+      _closed = widget.box.maxHeight + widget.held;
+    return widget.builder(_closed!);
   }
 }
 

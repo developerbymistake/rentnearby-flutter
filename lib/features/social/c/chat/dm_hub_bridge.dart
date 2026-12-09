@@ -84,6 +84,12 @@ class DmSessionEndedEvent extends DmEvent {
   final String reason;
 }
 
+class DmOfficialChatEvent extends DmEvent {
+  const DmOfficialChatEvent(this.seq);
+
+  final int seq;
+}
+
 class DmReconnectedEvent extends DmEvent {
   const DmReconnectedEvent();
 }
@@ -153,6 +159,7 @@ class DmHubBridge implements DmTransport {
   static const int maxRefusedReads = 6;
   static const List<String> _events = [
     'DmMessage', 'DmRead', 'DmRoomChanged', 'DmRoomSettings', 'DmUnread', 'SessionEnded', 'DmSelfRead', 'DmRoomRefresh', 'DmResync',
+    'OfficialChat',
   ];
 
   final Duration readDebounce;
@@ -235,7 +242,9 @@ class DmHubBridge implements DmTransport {
         'DmUnread': (m) => DmUnreadEvent(ChatUnread.fromJson(m)),
         'SessionEnded': (m) => DmSessionEndedEvent(BuddyJson.str(m['reason'])),
         'DmSelfRead': (m) => DmSelfReadEvent(roomId: BuddyJson.str(m['roomId']), seq: BuddyJson.integer(m['seq']), unread: BuddyJson.integer(m['unread'])),
-        'DmRoomRefresh': (m) => DmRoomRefreshEvent(roomId: BuddyJson.str(m['roomId']), tripId: BuddyJson.strOrNull(m['tripId'])),
+        'DmRoomRefresh': (m) => DmRoomRefreshEvent(roomId: BuddyJson.str(m['roomId']), tripId: BuddyJson.strOrNull(m['tripId']),
+    ),
+    'OfficialChat': (m) => DmOfficialChatEvent(BuddyJson.integer(m['seq'])),
         'DmResync': (m) => DmResyncEvent(reason: BuddyJson.str(m['reason']), retryAfterMs: BuddyJson.intOrNull(m['retryAfterMs'])),
       };
 

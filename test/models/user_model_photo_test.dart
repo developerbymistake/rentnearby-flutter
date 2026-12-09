@@ -64,4 +64,75 @@ void main() {
     expect(u.photoKnown, isFalse);
     expect(u.needsProfilePhoto, isFalse);
   });
+
+  group(
+    'admin removed a photo: fewer than 2 left opens the Photos page (APP-12, APP-30)',
+    () {
+      Map<String, dynamic> traveller(
+        int photos, {
+        String role = 'SEEKER',
+        bool completed = true,
+        Map<String, dynamic> extra = const {},
+      }) => _json({
+        'role': role,
+        'profileCompleted': completed,
+        'profilePhotoUrl': photos == 0 ? null : 'https://x/1.jpg',
+        'photos': [
+          for (var i = 0; i < photos; i++)
+            {'position': i + 1, 'url': 'https://x/${i + 1}.jpg'},
+        ],
+        ...extra,
+      });
+
+      test(
+        'a finished traveller with 1 photo lacks photos (nudge), with 2 or 3 does not; the page is not forced by the count',
+        () {
+          expect(UserModel.fromJson(traveller(1)).lacksPhotos, isTrue);
+          expect(UserModel.fromJson(traveller(1)).needsProfilePhoto, isFalse);
+          expect(UserModel.fromJson(traveller(2)).lacksPhotos, isFalse);
+          expect(UserModel.fromJson(traveller(3)).lacksPhotos, isFalse);
+        },
+      );
+
+      test(
+        'never gated mid-onboarding, for an owner, or when the server sent no photo list',
+        () {
+          expect(
+            UserModel.fromJson(
+              traveller(0, completed: false),
+            ).needsProfilePhoto,
+            isFalse,
+          );
+          expect(
+            UserModel.fromJson(
+              traveller(0, role: 'STAY_OWNER'),
+            ).needsProfilePhoto,
+            isFalse,
+          );
+          expect(
+            UserModel.fromJson(
+              _json({
+                'role': 'SEEKER',
+                'profileCompleted': true,
+                'profilePhotoUrl': 'https://x/1.jpg',
+              }),
+            ).needsProfilePhoto,
+            isFalse,
+          );
+        },
+      );
+
+      test('photos and faceStatus are read and survive the stored copy', () {
+        final u = UserModel.fromJson(
+          UserModel.fromJson(
+            traveller(2, extra: {'faceStatus': 'Verified'}),
+          ).toJson(),
+        );
+        expect(u.photos, ['https://x/1.jpg', 'https://x/2.jpg']);
+        expect(u.photosKnown, isTrue);
+        expect(u.verified, isTrue);
+        expect(UserModel.fromJson(_json()).faceStatus, 'None');
+      });
+    },
+  );
 }

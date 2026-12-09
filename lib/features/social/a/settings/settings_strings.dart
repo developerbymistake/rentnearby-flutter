@@ -37,7 +37,7 @@ abstract final class SettingsStrings {
   static const String everyone = 'Everyone';
   static const String friendsOnly = 'Friends only';
   static const String everyoneProfileLine = 'Anyone on Bakhli can see your full profile.';
-  static const String friendsProfileLine = 'Others see only your photo, name and age.';
+  static const String friendsProfileLine = 'Others see only your photo and name.';
   static const String everyoneMessageLine = 'New people land in Requests first';
   static const String save = 'Save';
   static const String saved = 'Saved';

@@ -31,19 +31,19 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('11: two rows with name, age, city, active line, chips and the footer line', (t) async {
+  testWidgets('11: two rows with name, city, active line, chips and the footer line', (t) async {
     kit.t.when('GET', OutingPaths.joinRequests(tripId), (_) => page(twoRows));
     await pumpRequests(t, host());
     await openHost(t);
     expect(find.text(OutingStrings.pendingRequests(2)), findsOneWidget);
-    expect(find.text('Aman, 26'), findsOneWidget);
+    expect(find.text('Aman'), findsOneWidget);
     expect(find.text('Delhi, active today'), findsOneWidget);
     expect(find.text(OutingStrings.viaLink), findsOneWidget);
     expect(find.text(OutingStrings.friendsTitle), findsOneWidget);
     expect(find.text(OutingStrings.acceptedJoinChat), findsOneWidget);
     expect(find.byKey(PendingRequestsSheet.acceptKey('r1')), findsOneWidget);
     final accept = t.getRect(find.byKey(PendingRequestsSheet.acceptKey('r1')));
-    expect(accept.top, greaterThan(t.getRect(find.text('Aman, 26')).bottom), reason: 'the buttons sit under the person');
+    expect(accept.top, greaterThan(t.getRect(find.text('Aman')).bottom), reason: 'the buttons sit under the person');
     expect(accept.left, greaterThan(t.getRect(find.byKey(PendingRequestsSheet.declineKey('r1'))).left));
   });
 
@@ -80,7 +80,7 @@ void main() {
     await openHost(t);
     await t.tap(find.byKey(PendingRequestsSheet.acceptKey('r1')));
     await pumpToast(t, const Duration(milliseconds: 400));
-    expect(find.text('Aman, 26'), findsOneWidget);
+    expect(find.text('Aman'), findsOneWidget);
     expect(find.text(RequestsStrings.noSeatsToast), findsOneWidget);
     expect(find.text(OutingStrings.pendingRequests(2)), findsOneWidget);
     await drainToasts(t);
@@ -113,7 +113,7 @@ void main() {
     fail = false;
     await t.tap(find.text(OutingStrings.retry));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Aman, 26'), findsOneWidget);
+    expect(find.text('Aman'), findsOneWidget);
   });
 
   group('ST1: rows at 7 sizes x text 1.0 / 1.3 (buttons wrap under the name)', () {
@@ -122,7 +122,7 @@ void main() {
       await openHost(t);
       expect(t.takeException(), isNull);
       final accept = t.getRect(find.byKey(PendingRequestsSheet.acceptKey('r1')));
-      final name = t.getRect(find.text('Aman, 26'));
+      final name = t.getRect(find.text('Aman'));
       if (size.width < 360 || scale > 1.15) {
         expect(accept.top, greaterThan(name.bottom), reason: 'buttons wrap under the name');
       }

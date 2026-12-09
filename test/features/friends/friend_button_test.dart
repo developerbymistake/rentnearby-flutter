@@ -6,6 +6,7 @@ import 'package:bakhli/features/friends/friends_strings.dart';
 import 'package:bakhli/features/friends/models/friend_models.dart';
 import 'package:bakhli/features/friends/widgets/friend_button.dart';
 import 'package:bakhli/features/friends/widgets/friend_limit_sheet.dart';
+import 'package:bakhli/design/design.dart';
 import 'package:bakhli/design/extra/pill_buttons_3d.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:flutter/material.dart';
@@ -20,10 +21,14 @@ import 'friends_test_kit.dart';
 
 const _id = '33333333-3333-4333-8333-333333333333';
 
-Widget _host({FriendState state = FriendState.none, bool twice = false, bool compact = false}) => Scaffold(
+Widget _host({FriendState state = FriendState.none, bool twice = false, bool compact = false,
+  bool round = false,
+}) => Scaffold(
       body: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          FriendButton(userId: _id, state: state, name: 'Kabir Joshi', compact: compact),
+          FriendButton(userId: _id, state: state, name: 'Kabir Joshi', compact: compact,
+          round: round,
+        ),
           if (twice) FriendButton(key: const ValueKey('second'), userId: _id, state: state, name: 'Kabir Joshi', compact: true),
         ]),
       ),
@@ -34,6 +39,41 @@ void main() {
   setUpAll(initSocialTestStorage);
   setUp(Get.reset);
   tearDown(Get.reset);
+
+  testWidgets(
+    'N-41: the round form is icon only (58 dp), keeps the label for screen readers and taps like the pill',
+    (t) async {
+      final tr = installFriends();
+      tr.when(
+        'POST',
+        OutingPaths.friendRequests,
+        (_) => envelope(sample('friend_request_created.json')),
+      );
+      await pumpSocial(t, _host(round: true));
+      expect(find.text(FriendsStrings.addFriend), findsNothing);
+      expect(t.getSize(find.byKey(FriendButton.addKey)).width, DS.s(58));
+      expect(find.bySemanticsLabel(FriendsStrings.addFriend), findsOneWidget);
+      await t.tap(find.byKey(FriendButton.addKey));
+      await settle(t);
+      expect(find.byIcon(Icons.hourglass_top_rounded), findsOneWidget);
+      await drain(t);
+    },
+  );
+
+  testWidgets('N-41: round Request pending is not tappable', (t) async {
+    await pumpSocial(
+      t,
+      _host(
+        round: true,
+        state: const FriendState(
+          state: FriendStateKind.requested,
+          requestId: 'r1',
+        ),
+      ),
+    );
+    expect(t.getSize(find.byKey(FriendButton.pendingKey)).width, DS.s(58));
+    expect(find.byIcon(Icons.hourglass_top_rounded), findsOneWidget);
+  });
 
   test('labels of the states (P4a-P4c, received)', () {
     expect(FriendButton.labelOf(FriendStateKind.none), FriendsStrings.addFriend);

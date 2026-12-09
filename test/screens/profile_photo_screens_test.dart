@@ -11,8 +11,6 @@ import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
-import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
-import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/taxi_driver/home/taxi_driver_home_controller.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/models/user_model.dart';
@@ -21,7 +19,7 @@ import 'package:bakhli/screens/profile_photo_screen.dart';
 import 'package:bakhli/screens/profile_screen.dart';
 import 'package:bakhli/utils/app_toast.dart';
 import 'package:bakhli/widgets/profile_photo_circle.dart';
-import 'package:dio/dio.dart' show DioException, DioExceptionType, RequestOptions, Response;
+import 'package:dio/dio.dart' show DioException, DioExceptionType, RequestOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart' hide Response;
@@ -134,11 +132,6 @@ class _Photo {
 
 late _Auth _auth;
 
-DioException _refused(int status) => DioException(
-      requestOptions: RequestOptions(path: ProfilePhotoController.path),
-      response: Response(requestOptions: RequestOptions(path: ProfilePhotoController.path), statusCode: status, data: const {}),
-    );
-
 DioException _timeout() =>
     DioException(requestOptions: RequestOptions(path: ProfilePhotoController.path), type: DioExceptionType.sendTimeout);
 
@@ -225,36 +218,24 @@ void main() {
   tearDown(Get.reset);
 
   group('basic details (new user)', () {
-    testWidgets('the photo circle is the first block, above the phone row', (t) async {
-      _setup();
-      _Photo().put();
-      await _openBasicDetails(t);
-      expect(t.getTopLeft(find.byType(OnboardingPhotoAvatar)).dy, lessThan(t.getTopLeft(find.textContaining('+91')).dy));
-      expect(find.text(SocialStringsA.addPhoto), findsOneWidget);
-      expect(find.text(SocialStringsA.addPhotoWhy), findsOneWidget);
-      final circle = t.getRect(find.byType(ProfilePhotoCircle));
-      expect(t.getTopLeft(find.text(SocialStringsA.addPhoto)).dy, greaterThan(circle.bottom), reason: 'copy sits under the circle');
-    });
-
-    testWidgets('Get Started without a photo: account created, no upload, no red ring', (t) async {
+    testWidgets('no photo block on the page; Get Started creates the account and leaves through postLoginRoute', (t) async {
       _setup();
       final p = _Photo()..put();
       await _openBasicDetails(t);
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
+        expect(find.text('Add a photo'), findsNothing);
+        expect(find.byKey(ProfilePhotoCircle.localKey), findsNothing);
+        await OnboardingWalk.basicName(t, 'Rahul Mehra');
       await _tap(t, find.text(BasicDetailsStrings.button));
+        await t.pumpAndSettle();
       expect(_auth.created, ['Rahul Mehra']);
       expect(p.sent, isEmpty);
       expect(find.text('done page'), findsOneWidget);
-      await _drain(t);
-    });
+      });
 
-    testWidgets('photo picked, no name: Get Started stays off and nothing is created', (t) async {
+    testWidgets('no name: Get Started stays off and nothing is created', (t) async {
       _setup();
-      final p = _Photo()..put();
+      _Photo().put();
       await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      expect(p.picks, 1);
-      expect(find.byKey(ProfilePhotoCircle.localKey), findsOneWidget);
       expect(t.widget<OnbPrimaryButton>(OnboardingWalk.finish).enabled, isFalse);
       await _tap(t, OnboardingWalk.finish);
       expect(find.text(BasicDetailsStrings.title), findsOneWidget);
@@ -262,144 +243,14 @@ void main() {
       await _drain(t);
     });
 
-    testWidgets('create ok + upload fails: Try again repeats only the upload', (t) async {
-      _setup();
-      final p = _Photo()
-        ..fail = true
-        ..put();
-      await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      await _tap(t, find.text(BasicDetailsStrings.button));
-      expect(_auth.created, ['Rahul Mehra']);
-      expect(p.sent, hasLength(1));
-      expect(find.text(ProfilePhotoStrings.tryAgain), findsOneWidget);
-      expect(find.text('done page'), findsNothing);
-
-      p.fail = false;
-      await _tap(t, find.text(ProfilePhotoStrings.tryAgain));
-      await t.pumpAndSettle();
-      expect(_auth.created, ['Rahul Mehra']);
-      expect(p.sent, hasLength(2));
-      expect(find.text('done page'), findsOneWidget);
-    });
-
-    testWidgets('create ok + upload keeps failing: Skip for now leaves without the photo', (t) async {
-      _setup();
-      final p = _Photo()
-        ..fail = true
-        ..put();
-      await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      expect(find.text(SocialStringsA.skipForNow), findsNothing);
-      await _tap(t, find.text(BasicDetailsStrings.button));
-      expect(find.text(ProfilePhotoStrings.tryAgain), findsOneWidget);
-      expect(find.text(SocialStringsA.skipForNow), findsOneWidget);
-      await _tap(t, find.text(SocialStringsA.skipForNow));
-      await t.pumpAndSettle();
-      expect(_auth.created, ['Rahul Mehra']);
-      expect(p.sent, hasLength(1));
-      expect(find.text('done page'), findsOneWidget);
-    });
-
-    testWidgets('create ok + server refuses the file (415): the circle opens the picker again, then the new file is sent', (t) async {
-      _setup();
-      final p = _Photo()
-        ..error = _refused(415)
-        ..put();
-      await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      await _tap(t, find.text(BasicDetailsStrings.button));
-      expect(p.sent, hasLength(1));
-      expect(find.text(ProfilePhotoStrings.tryAgain), findsOneWidget);
-      await _drain(t);
-      p.error = null;
-      expect(find.byKey(ProfilePhotoCircle.retryKey), findsNothing);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      expect(p.picks, 2);
-      expect(p.sent, hasLength(1));
-      await _tap(t, OnboardingWalk.finish);
-      await t.pumpAndSettle();
-      expect(_auth.created, ['Rahul Mehra']);
-      expect(p.sent, hasLength(2));
-      expect(find.text('done page'), findsOneWidget);
-    });
-
-    testWidgets('create ok + time-out: Try again sends the same file (no picker)', (t) async {
-      _setup();
-      final p = _Photo()
-        ..error = _timeout()
-        ..put();
-      await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      await _tap(t, find.text(BasicDetailsStrings.button));
-      expect(find.text(ProfilePhotoStrings.tryAgain), findsOneWidget);
-      p.error = null;
-      await _tap(t, find.text(ProfilePhotoStrings.tryAgain));
-      await t.pumpAndSettle();
-      expect(p.picks, 1);
-      expect(p.sent, hasLength(2));
-      expect(_auth.created, ['Rahul Mehra']);
-      expect(find.text('done page'), findsOneWidget);
-    });
-
-    testWidgets('create fails: no upload, still on the page', (t) async {
+    testWidgets('create fails: still on the page', (t) async {
       _setup().createOk = false;
-      final p = _Photo()..put();
+      _Photo().put();
       await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
       await OnboardingWalk.basicName(t, 'Rahul Mehra');
       await _tap(t, find.text(BasicDetailsStrings.button));
       expect(_auth.created, ['Rahul Mehra']);
-      expect(p.sent, isEmpty);
       expect(find.text(BasicDetailsStrings.button), findsOneWidget);
-    });
-
-    testWidgets('both ok: leaves through postLoginRoute', (t) async {
-      _setup();
-      final p = _Photo()..put();
-      await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      await _tap(t, find.text(BasicDetailsStrings.button));
-      await t.pumpAndSettle();
-      expect(p.sent, hasLength(1));
-      expect(find.text('done page'), findsOneWidget);
-    });
-
-    testWidgets('offline on Get Started: toast only, nothing sent', (t) async {
-      _setup();
-      final p = _Photo()..put();
-      await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      p.offline = true;
-      await _tap(t, find.text(BasicDetailsStrings.button));
-      expect(find.text(ProfilePhotoStrings.offline), findsOneWidget);
-      expect(_auth.created, isEmpty);
-      expect(p.sent, isEmpty);
-      await _drain(t);
-    });
-
-    testWidgets('uploading shows a loading button and no Try again', (t) async {
-      _setup();
-      final p = _Photo()
-        ..hold = Completer()
-        ..put();
-      await _openBasicDetails(t);
-      await _tap(t, find.bySemanticsLabel(ProfilePhotoStrings.semProfilePhoto));
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      await _tap(t, find.text(BasicDetailsStrings.button));
-      expect(t.widget<OnbPrimaryButton>(OnboardingWalk.finish).loading, isTrue);
-      expect(find.text(ProfilePhotoStrings.tryAgain), findsNothing);
-      p.hold!.complete({
-        'data': {'id': 'u1', 'phoneNumber': '1', 'createdAt': '2026-11-22T10:00:00Z', 'profilePhotoUrl': 'https://x/a.jpg'},
-      });
-      await t.pumpAndSettle();
-      expect(find.text('done page'), findsOneWidget);
     });
   });
 

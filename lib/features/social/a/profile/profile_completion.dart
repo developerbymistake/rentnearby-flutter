@@ -1,9 +1,14 @@
+import '../../../../controllers/user_photos_controller.dart';
+
 /// Profile completion of the ring (P1, P3) from the real fields. Name, gender and birth date are always set after
 /// onboarding (the base); every other field adds its weight once it is filled.
 enum ProfileField { photo, about, interests, skills, homeCity }
 
 abstract final class ProfileCompletion {
   static const int base = 20;
+
+  /// The photo weight counts from [UserPhotosController.min] photos; unknown counts as none.
+  static bool hasPhotos(int? count) => (count ?? 0) >= UserPhotosController.min;
 
   static const Map<ProfileField, int> weight = {
     ProfileField.photo: 25,

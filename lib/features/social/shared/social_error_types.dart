@@ -1,5 +1,6 @@
 abstract final class SocialErrorTypes {
   static const String profileRequired = 'ProfileRequired';
+  static const String photosRequired = 'PhotosRequired';
   static const String socialOnHold = 'SocialOnHold';
   static const String under18 = 'Under18';
   static const String identityLocked = 'IdentityLocked';
@@ -80,4 +81,5 @@ abstract final class SocialErrorTypes {
   static const String friendDailyLimit = 'FriendDailyLimit';
   static const String feedbackTooSoon = 'FeedbackTooSoon';
   static const String cityCatalogUnavailable = 'CityCatalogUnavailable';
+  static const String faceVerifyRequired = 'FaceVerifyRequired';
 }

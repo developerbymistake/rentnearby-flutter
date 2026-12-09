@@ -21,6 +21,7 @@ class EditProfileController extends GetxController {
   final about = ''.obs;
   final interests = <String>[].obs;
   final skills = <String>[].obs;
+  final languages = <String>[].obs;
   final homeCity = RxnString();
   final homeState = RxnString();
   final nameLockedUntil = Rxn<DateTime>();
@@ -76,6 +77,7 @@ class EditProfileController extends GetxController {
     about.value = p.about;
     interests.assignAll(p.interests);
     skills.assignAll(p.skills);
+    languages.assignAll(p.languages);
     homeCity.value = p.homeCity;
     homeState.value = p.homeState;
     nameLockedUntil.value = p.nameLockedAt(DateTime.now()) ? p.nameChangeAllowedAt : null;
@@ -106,6 +108,8 @@ class EditProfileController extends GetxController {
       if (about.value.trim() != p.about) 'about': about.value.trim(),
       if (!_sameList(interests, p.interests)) 'interests': interests.toList(),
       if (!_sameList(skills, p.skills)) 'skills': skills.toList(),
+      if (!_sameList([...languages]..sort(), [...p.languages]..sort()))
+        'languages': languages.toList(),
       if ((homeCity.value ?? '') != (p.homeCity ?? '') || (homeState.value ?? '') != (p.homeState ?? '')) ...{
         'homeCityName': homeCity.value,
         'homeStateName': homeState.value,
@@ -130,13 +134,23 @@ class EditProfileController extends GetxController {
       name.value.trim().length <= ProfileRules.nameMax &&
       aboutValid &&
       ProfileRules.listOk(interests.length, ProfileRules.interestsMin, ProfileRules.interestsMax) &&
-      ProfileRules.listOk(skills.length, ProfileRules.skillsMin, ProfileRules.skillsMax);
+      ProfileRules.listOk(skills.length, ProfileRules.skillsMin, ProfileRules.skillsMax) &&
+      languagesValid;
+
+  // An older profile may have no language yet: it can still save its other edits until the user touches Languages.
+  bool get languagesValid =>
+      SocialLanguages.countOk(languages.length) ||
+      (languages.isEmpty && (original.value?.languages.isEmpty ?? false));
 
   bool get canSave => !saving.value && changeCount > 0 && valid;
 
   void toggleInterest(String v) {
     if (interests.remove(v)) return;
     if (interests.length < ProfileRules.interestsMax) interests.add(v);
+  }
+
+  void setLanguages(Iterable<String> picked) {
+    languages.assignAll(SocialLanguages.normalize(picked));
   }
 
   void toggleSkill(String v) {
@@ -154,6 +168,8 @@ class EditProfileController extends GetxController {
     if (edits['about'] is String) about.value = edits['about'] as String;
     if (edits['interests'] is List) interests.assignAll((edits['interests'] as List).cast<String>());
     if (edits['skills'] is List) skills.assignAll((edits['skills'] as List).cast<String>());
+    if (edits['languages'] is List)
+      languages.assignAll((edits['languages'] as List).cast<String>());
     if (edits.containsKey('homeCityName')) {
       homeCity.value = edits['homeCityName'] as String?;
       homeState.value = edits['homeStateName'] as String?;
