@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 
 /// Hash helpers that must match the server (FaceRules.FrameBundleHash and FaceRules.IntegrityRequestHash).
@@ -69,14 +70,20 @@ class IntegrityBridge {
           .invokeMethod<String>(_request, args)
           .timeout(_timeout);
       if (token == null || token.isEmpty || token.length > maxTokenChars)
-        return null;
+        return _none('badToken length=${token?.length}');
       return token;
     } on MissingPluginException {
-      return null;
-    } on PlatformException {
-      return null;
+      return _none('missingPlugin');
+    } on PlatformException catch (e) {
+      // The native side sends the Play Integrity error number as the message; any other text is not logged.
+      return _none('platform ${e.code} error=${int.tryParse(e.message ?? '')}');
     } on TimeoutException {
-      return null;
+      return _none('timeout seconds=${_timeout.inSeconds}');
     }
+  }
+
+  String? _none(String why) {
+    debugPrint('face.fail integrity $why project=${_cloudProject > 0}');
+    return null;
   }
 }

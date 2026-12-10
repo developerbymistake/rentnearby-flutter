@@ -47,7 +47,16 @@ abstract final class FaceStrings {
   static const problemDark = 'Too dark, find more light';
   static const problemBright = 'Too bright, move away from the light';
   static const problemFar = 'Move a little closer';
+  static const problemClose = 'Move back a little';
+  static const problemSeveral = 'Only one person in the picture';
   static const closeLabel = 'Close';
+  static const holdStill = 'Hold still';
+  static String blinkCount(int done, int of) => '$done of $of';
+
+  static const timedOutTitle = 'Time ran out';
+  static const timedOutSub = 'We did not catch the last step.';
+  static const tipSlow = 'Turn slowly and keep your eyes on the screen';
+  static const tipTick = 'Hold until you see the green tick';
 
   static const checkingTitle = 'Checking... please wait';
   static const checkingSub =

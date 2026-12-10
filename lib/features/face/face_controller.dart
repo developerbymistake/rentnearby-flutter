@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:get/get.dart';
 
 import '../../config/app_routes.dart';
@@ -38,6 +38,9 @@ enum FacePhase {
   limited,
   unavailable,
   cameraProblem,
+
+  /// The phone's own time limit ended the capture; nothing was sent and nothing was rejected.
+  timedOut,
 }
 
 typedef FaceTokenSource =
@@ -119,6 +122,14 @@ class FaceController extends GetxController {
 
   FaceSession? get session => _session;
 
+  /// Last failed step, for the device log only: the screen never says which step failed (N-52). No ids, tokens or places.
+  String? lastFailure;
+
+  void _note(String failure) {
+    lastFailure = failure;
+    debugPrint('face.fail $failure');
+  }
+
   FaceCaptureSession newCapture() => _capture(_session!.steps);
 
   static void _meStatus(String status) =>
@@ -153,7 +164,7 @@ class FaceController extends GetxController {
       _fromStatus(value, entry: true);
       return;
     }
-    await _fail(r, retry: open);
+    await _fail(r, step: 'status', retry: open);
   }
 
   /// Photos come before any permission. Shown once: coming back without them leaves the flow.
@@ -187,7 +198,7 @@ class FaceController extends GetxController {
         _set(FacePhase.explainer);
       } else {
         // No verdict: the check could not run.
-        _unavailable();
+        _unavailable('status noVerdict');
       }
     } else {
       _set(s.triesLeft < 1 ? FacePhase.triesUsed : FacePhase.explainer);
@@ -276,7 +287,7 @@ class FaceController extends GetxController {
       _set(FacePhase.camera);
       return;
     }
-    await _fail(r, retry: _openSession);
+    await _fail(r, step: 'session', retry: _openSession);
   }
 
   Future<void> onCaptured(FaceCaptureOutcome outcome) async {
@@ -288,9 +299,10 @@ class FaceController extends GetxController {
       case FaceCaptureEnd.cameraFailed:
         await _cameraFailed();
       case FaceCaptureEnd.timeout:
-        _set(FacePhase.failed);
+        _note('capture timeout');
+        _set(FacePhase.timedOut);
       case FaceCaptureEnd.tooLarge:
-        _unavailable();
+        _unavailable('capture tooLarge');
     }
   }
 
@@ -306,14 +318,15 @@ class FaceController extends GetxController {
     _set(FacePhase.cameraProblem);
   }
 
-  void _unavailable([Future<void> Function()? retry]) {
-    _retry = retry ?? start;
+  void _unavailable(String failure) {
+    _note(failure);
+    _retry = start;
     _set(FacePhase.unavailable);
   }
 
   Future<void> _send(FaceCapture capture) async {
     final s = _session;
-    if (s == null) return _unavailable();
+    if (s == null) return _unavailable('send noSession');
     _held = capture;
     _set(FacePhase.sending);
     var fix = await _fix;
@@ -326,11 +339,13 @@ class FaceController extends GetxController {
       );
     }
     final integrity = await _token(s.integrityNonce, capture.frames);
-    if (integrity == null) return _unavailable();
+    if (integrity == null) return _unavailable('integrity noToken');
     final deviceId = await device.deviceId();
     if (_sessionClock.elapsed > _nonceBudget) {
       _held = null;
-      return _unavailable();
+      return _unavailable(
+        'send nonceBudget seconds=${_sessionClock.elapsed.inSeconds}',
+      );
     }
     _held = null;
     _upload = FaceUpload(
@@ -353,7 +368,7 @@ class FaceController extends GetxController {
 
   Future<void> _post() async {
     final up = _upload;
-    if (up == null) return _unavailable();
+    if (up == null) return _unavailable('upload nothingHeld');
     _set(FacePhase.sending);
     final r = await api.sendFrames(up);
     if (r case BuddyOk<String>(:final value)) {
@@ -365,10 +380,10 @@ class FaceController extends GetxController {
     // The same key is safe to send again while the server could not take it.
     switch (FaceFail.of(r)) {
       case FaceFail.offline || FaceFail.busy || FaceFail.server:
-        await _fail(r, retry: _post);
+        await _fail(r, step: 'upload', retry: _post);
       default:
         _upload = null;
-        await _fail(r, retry: start);
+        await _fail(r, step: 'upload', retry: start);
     }
   }
 
@@ -437,7 +452,7 @@ class FaceController extends GetxController {
         if (c.triesLeft < 1) {
           _set(FacePhase.triesUsed);
         } else {
-          _unavailable();
+          _unavailable('check tryAgain');
         }
     }
     return true;
@@ -478,9 +493,11 @@ class FaceController extends GetxController {
 
   Future<void> _fail(
     BuddyResult<Object?> r, {
+    required String step,
     required Future<void> Function() retry,
   }) async {
     _retry = retry;
+    _note('$step ${_describe(r)}');
     switch (FaceFail.of(r)) {
       case FaceFail.offline:
         _set(FacePhase.offline);
@@ -513,14 +530,27 @@ class FaceController extends GetxController {
     if (r case BuddyOk<FaceStatusInfo>(:final value)) {
       _fromStatus(value);
     } else {
+      _note('refresh ${_describe(r)}');
       _set(FacePhase.unavailable);
     }
   }
 
+  /// Server type and HTTP status only: an error message can carry a URL with ids.
+  static String _describe(BuddyResult<Object?> r) => switch (r) {
+    BuddyRefused(:final type, :final statusCode) =>
+      'http=$statusCode type=$type',
+    BuddyFailed(:final statusCode, :final type) =>
+      'failed http=$statusCode type=$type',
+    BuddyOffline(:final slow) => 'offline slow=$slow',
+    BuddyOk() => 'ok',
+  };
+
   Future<void> tryAgain() async {
     final retry = _retry;
     _retry = null;
-    if (phase.value == FacePhase.failed || retry == null) {
+    if (phase.value == FacePhase.failed ||
+        phase.value == FacePhase.timedOut ||
+        retry == null) {
       await start();
     } else {
       await retry();

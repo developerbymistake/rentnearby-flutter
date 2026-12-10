@@ -158,6 +158,12 @@ class _FaceFlowScreenState extends State<FaceFlowScreen>
             onSecondary: _c.exit,
           ),
         );
+      case FacePhase.timedOut:
+        return FaceResultScreen(
+          kind: FaceResultKind.timedOut,
+          onPrimary: _c.tryAgain,
+          onSecondary: _c.exit,
+        );
       case FacePhase.triesUsed:
         return Obx(
           () => FaceResultScreen(
