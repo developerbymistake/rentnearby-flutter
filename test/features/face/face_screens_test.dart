@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/face/face_access_screen.dart';
+import 'package:bakhli/features/face/face_camera_overlay.dart';
 import 'package:bakhli/features/face/face_camera_screen.dart';
 import 'package:bakhli/features/face/face_capture.dart';
 import 'package:bakhli/features/face/face_challenge.dart';
@@ -11,6 +13,7 @@ import 'package:bakhli/features/face/face_controller.dart';
 import 'package:bakhli/features/face/face_device.dart';
 import 'package:bakhli/features/face/face_explainer_screen.dart';
 import 'package:bakhli/features/face/face_flow_screen.dart';
+import 'package:bakhli/features/face/face_head_hint.dart';
 import 'package:bakhli/features/face/face_models.dart';
 import 'package:bakhli/features/face/face_result_screen.dart';
 import 'package:bakhli/features/face/face_screen_kit.dart';
@@ -263,6 +266,36 @@ void main() {
       expect(FaceStrings.failedSub(0), contains('1 try left'));
     });
 
+    testWidgets(
+      'time ran out: two tips, Try again and Not now, no step named, no tries line',
+      (t) async {
+        var again = 0;
+        var later = 0;
+        await show(
+          t,
+          FaceResultScreen(
+            kind: FaceResultKind.timedOut,
+            onPrimary: () => again++,
+            onSecondary: () => later++,
+          ),
+        );
+        for (final x in [
+          FaceStrings.timedOutTitle,
+          FaceStrings.timedOutSub,
+          FaceStrings.tipSlow,
+          FaceStrings.tipTick,
+          FaceStrings.notNow,
+        ]) {
+          expect(find.text(x), findsOneWidget);
+        }
+        expect(find.textContaining('turn your head'), findsNothing);
+        expect(find.textContaining('tries'), findsNothing);
+        await t.tap(find.byKey(FaceLook.primaryKey));
+        await t.tap(find.byKey(FaceLook.secondaryKey));
+        expect([again, later], [1, 1]);
+      },
+    );
+
     for (final e in <FaceResultKind, List<String>>{
       FaceResultKind.verified: [
         FaceStrings.verifiedTitle,
@@ -312,8 +345,12 @@ void main() {
   });
 
   group('camera screen', () {
+    FaceOutlinePainter outline(WidgetTester t) =>
+        t.widget<CustomPaint>(find.byKey(FaceCameraScreen.ringKey)).painter!
+            as FaceOutlinePainter;
+
     testWidgets(
-      'prompt, step dots, timer; the ring is white until a step passes, then green; the problem line appears after it lasted',
+      'loading until the first reading; then prompt, 4 parts, timer; the problem line replaces the head after it lasted',
       (t) async {
         final source = FakeSource();
         var now = 0;
@@ -332,24 +369,20 @@ void main() {
           ),
         );
         await t.pump();
-        Color ring() =>
-            ((t.widget(find.byKey(FaceCameraScreen.ringKey)) as Container)
-                        .decoration!
-                    as BoxDecoration)
-                .border!
-                .top
-                .color;
-        expect(
-          find.byKey(FaceCameraScreen.promptKey),
-          findsNothing,
-          reason: 'nothing until the first reading',
-        );
+        expect(find.byKey(FaceCameraScreen.promptKey), findsNothing);
+        expect(find.byKey(FaceCameraScreen.loadingKey), findsOneWidget);
         source.out.add(sample(now += 50));
         await t.pump();
         await t.pump();
+        expect(find.byKey(FaceCameraScreen.loadingKey), findsNothing);
         expect(find.text(FaceStrings.lookStraight), findsOneWidget);
-        expect(ring(), Colors.white);
+        expect(outline(t).done, isFalse);
         expect(find.byKey(FaceCameraScreen.timerKey), findsOneWidget);
+        expect(find.byType(FaceHeadHint), findsOneWidget);
+        expect(
+          t.widget<OnbProgressBar>(find.byType(OnbProgressBar)).count,
+          4,
+        );
         source.out.add(sample(now += 1000, brightness: 10));
         await t.pump();
         await t.pump();
@@ -357,10 +390,134 @@ void main() {
         await t.pump();
         await t.pump();
         expect(find.text(FaceStrings.problemDark), findsOneWidget);
+        expect(find.byType(FaceHeadHint), findsNothing);
+        final handle = t.ensureSemantics();
+        expect(
+          t.getSemantics(find.byKey(FaceCameraScreen.promptKey)),
+          isSemantics(isLiveRegion: true),
+        );
+        expect(
+          t.getSemantics(find.byKey(FaceCameraScreen.problemKey)),
+          isSemantics(isLiveRegion: true),
+        );
+        handle.dispose();
         expect(outcome, isNull);
         await t.pumpWidget(const SizedBox.shrink());
       },
     );
+
+    testWidgets('the preview is built once, whatever the cues do', (t) async {
+      final source = FakeSource();
+      var now = 0;
+      await show(
+        t,
+        FaceCameraScreen(
+          capture: FaceCaptureSession(
+            steps: [FaceStep.blink, FaceStep.turnLeft],
+            source: source,
+            nowMs: () => now,
+          ),
+          onOutcome: (_) {},
+          onClose: () {},
+        ),
+      );
+      await t.pump();
+      for (var i = 0; i < 30; i++) {
+        source.out.add(sample(now += 20, yaw: i.isEven ? 20 : -20));
+        await t.pump();
+      }
+      expect(source.previews, 1);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets(
+      'green outline, tick and one haptic only once a picture was returned',
+      (t) async {
+        final source = FakeSource();
+        var now = 0;
+        var taps = 0;
+        await show(
+          t,
+          FaceCameraScreen(
+            capture: FaceCaptureSession(
+              steps: [FaceStep.blink, FaceStep.turnLeft],
+              source: source,
+              nowMs: () => now,
+            ),
+            onOutcome: (_) {},
+            onClose: () {},
+            haptic: () async => taps++,
+          ),
+        );
+        await t.pump();
+        source.hold = Completer<void>();
+        for (var i = 0; i < 30 && source.pictures == 0; i++) {
+          source.out.add(sample(now += 50));
+          await t.pump();
+        }
+        expect(source.pictures, 1);
+        await t.pump();
+        expect(find.text(FaceStrings.holdStill), findsOneWidget);
+        expect(outline(t).done, isFalse);
+        expect(find.byKey(FaceCameraScreen.tickKey), findsNothing);
+        expect(taps, 0);
+        source.hold!.complete();
+        await t.pump();
+        await t.pump();
+        expect(outline(t).done, isTrue);
+        expect(find.byKey(FaceCameraScreen.tickKey), findsOneWidget);
+        expect(find.byKey(FaceCameraScreen.timerKey), findsNothing);
+        expect(find.text(FaceStrings.blink), findsOneWidget);
+        expect(taps, 1);
+        source.out.add(sample(now += 2000));
+        await t.pump();
+        await t.pump();
+        expect(find.text('0 of 2'), findsOneWidget);
+        expect(taps, 1);
+        await t.pumpWidget(const SizedBox.shrink());
+      },
+    );
+
+    testWidgets('the head loops, and keeps still with reduced motion', (
+      t,
+    ) async {
+      for (final reduced in [false, true]) {
+        await t.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: reduced),
+            child: const Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(
+                child: FaceHeadHint(prompt: FacePrompt.turnLeft, height: 100),
+              ),
+            ),
+          ),
+        );
+        final loop = t
+            .state<FaceHeadHintState>(find.byType(FaceHeadHint))
+            .loop;
+        expect(loop.isAnimating, !reduced);
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    test('directions follow the mirrored preview', () {
+      expect(FaceCameraLook.screenSide(FacePrompt.turnLeft), -1);
+      expect(FaceCameraLook.screenSide(FacePrompt.turnRight), 1);
+      expect(
+        FaceCameraLook.screenSide(FacePrompt.turnLeft, mirrored: false),
+        1,
+      );
+      expect(FaceCameraLook.screenSide(FacePrompt.blink), 0);
+      expect(
+        FaceHeadPainter(prompt: FacePrompt.turnLeft).faceDx,
+        lessThan(0),
+      );
+      expect(
+        FaceHeadPainter(prompt: FacePrompt.turnRight).faceDx,
+        greaterThan(0),
+      );
+    });
 
     testWidgets(
       'leaving the screen cancels the capture and closes the camera',
@@ -383,10 +540,14 @@ void main() {
       },
     );
 
-    for (final size in const [Size(360, 640), Size(411, 890)]) {
+    for (final size in const [Size(320, 640), Size(411, 890)]) {
       testWidgets(
-        'the circle is 85% of the width and clears the prompt at $size',
+        'the drawn outline is the guide the core checks, below the prompt, at $size',
         (t) async {
+          final lines = <String>[];
+          final old = debugPrint;
+          debugPrint = (m, {wrapWidth}) => lines.add('$m');
+          addTearDown(() => debugPrint = old);
           final source = FakeSource();
           await pumpPhone(
             t,
@@ -406,7 +567,20 @@ void main() {
           source.out.add(sample(50));
           await t.pump();
           await t.pump();
-          final ring = t.getRect(find.byKey(FaceCameraScreen.ringKey));
+          final guide = FaceGuide.of(
+            size,
+            minTop: phoneTopInset + DS.s(140),
+          );
+          expect(outline(t).rect, guide.rect);
+          final drawn = faceOutlinePath(guide.rect).getBounds();
+          for (final d in [
+            drawn.left - guide.rect.left,
+            drawn.top - guide.rect.top,
+            drawn.right - guide.rect.right,
+            drawn.bottom - guide.rect.bottom,
+          ]) {
+            expect(d, closeTo(0, 0.01));
+          }
           final chip = t.getRect(
             find
                 .ancestor(
@@ -415,11 +589,10 @@ void main() {
                 )
                 .first,
           );
-          expect(ring.width, closeTo(size.width * 0.85, 0.5));
-          expect(ring.height, closeTo(ring.width, 0.5));
-          expect(chip.bottom, lessThanOrEqualTo(ring.top));
-          expect(ring.bottom, lessThan(size.height));
+          expect(chip.bottom, lessThanOrEqualTo(guide.rect.top));
           await t.pumpWidget(const SizedBox.shrink());
+          debugPrint = old;
+          expect(lines.join('\n'), contains('guide=screen'));
         },
       );
     }
@@ -550,6 +723,19 @@ void main() {
         expect(source.stopped, isTrue);
       },
     );
+
+    testWidgets('a capture that runs out of time shows Time ran out', (
+      t,
+    ) async {
+      final r = Rig();
+      await open(t, r);
+      await r.controller.onCaptured(
+        const FaceCaptureOutcome(FaceCaptureEnd.timeout),
+      );
+      await t.pump();
+      expect(find.text(FaceStrings.timedOutTitle), findsOneWidget);
+      expect(find.text(FaceStrings.failedTitle), findsNothing);
+    });
 
     testWidgets(
       'a push that opens the page cold needs no controller registered first',

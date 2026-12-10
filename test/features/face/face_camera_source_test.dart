@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:bakhli/features/face/face_camera_source.dart';
@@ -24,37 +25,83 @@ FaceMesh mesh(List<FaceMeshPoint> points) => FaceMesh(
 );
 
 void main() {
+  test('one face gives turn, eyes and position of the upright frame', () {
+    final s = CameraFaceSource.sampleOf(
+      [face(240, yaw: 18, leftEye: 0.8, rightEye: 0.6)],
+      tMs: 7,
+      width: 480,
+      height: 720,
+      brightness: 100,
+    );
+    expect(s.hasFace, isTrue);
+    expect(s.yaw, 18);
+    expect(s.eyeOpen, closeTo(0.7, 1e-9));
+    expect(s.faceRatio, 0.5);
+    expect(s.centerX, 0.5);
+    expect(s.centerY, closeTo(320 / 720, 1e-9));
+  });
+
   test(
-    'one face gives turn, eyes and position of the upright frame',
+    'no face, two faces or no angle is no face; unknown eyes are marked',
     () {
-      final s = CameraFaceSource.sampleOf(
-        [face(240, yaw: 18, leftEye: 0.8, rightEye: 0.6)],
-        tMs: 7,
+      FaceSample of(List<Face> f) => CameraFaceSource.sampleOf(
+        f,
+        tMs: 0,
         width: 480,
         height: 720,
         brightness: 100,
       );
-      expect(s.hasFace, isTrue);
-      expect(s.yaw, 18);
-      expect(s.eyeOpen, closeTo(0.7, 1e-9));
-      expect(s.faceRatio, 0.5);
-      expect(s.centerX, 0.5);
-      expect(s.centerY, closeTo(320 / 720, 1e-9));
+      expect(of(const []).hasFace, isFalse);
+      expect(of([face(240), face(100)]).hasFace, isFalse);
+      expect(of([face(100, yaw: null)]).hasFace, isFalse);
+      expect(of([face(100)]).eyeOpen, lessThan(0));
     },
   );
 
-  test('no face, two faces or no angle is no face; unknown eyes are marked', () {
-    FaceSample of(List<Face> f) => CameraFaceSource.sampleOf(
-      f,
+  test('the sample carries the frame shape, face count and tracking', () {
+    final s = CameraFaceSource.sampleOf(
+      [face(240), face(100)],
       tMs: 0,
       width: 480,
       height: 720,
       brightness: 100,
     );
-    expect(of(const []).hasFace, isFalse);
-    expect(of([face(240), face(100)]).hasFace, isFalse);
-    expect(of([face(100, yaw: null)]).hasFace, isFalse);
-    expect(of([face(100)]).eyeOpen, lessThan(0));
+    expect(s.faces, 2);
+    expect(s.aspect, closeTo(2 / 3, 1e-9));
+  });
+
+  test('the light is read from the same area in the sensor buffer', () {
+    const box = Rect.fromLTRB(0.1, 0.2, 0.4, 0.7);
+    expect(CameraFaceSource.rawRegion(box, 0), box);
+    Offset upright(Offset raw, int rotation) => switch (rotation) {
+      90 => Offset(1 - raw.dy, raw.dx),
+      180 => Offset(1 - raw.dx, 1 - raw.dy),
+      _ => Offset(raw.dy, 1 - raw.dx),
+    };
+    for (final rotation in [90, 180, 270]) {
+      final raw = CameraFaceSource.rawRegion(box, rotation);
+      final back = Rect.fromPoints(
+        upright(raw.topLeft, rotation),
+        upright(raw.bottomRight, rotation),
+      );
+      expect(back.left, closeTo(box.left, 1e-9), reason: '$rotation');
+      expect(back.top, closeTo(box.top, 1e-9), reason: '$rotation');
+      expect(back.right, closeTo(box.right, 1e-9), reason: '$rotation');
+      expect(back.bottom, closeTo(box.bottom, 1e-9), reason: '$rotation');
+    }
+    final plane = Uint8List(8 * 4);
+    for (var y = 0; y < 4; y++) {
+      plane.fillRange(y * 8 + 4, y * 8 + 8, 200);
+    }
+    double read(Rect region) => CameraFaceSource.lumaOf(
+      plane,
+      width: 8,
+      height: 4,
+      bytesPerRow: 8,
+      region: region,
+    );
+    expect(read(const Rect.fromLTRB(0.5, 0, 1, 1)), 200);
+    expect(read(const Rect.fromLTRB(0, 0, 0.5, 1)), 0);
   });
 
   test('the mesh points keep the depth ratio the server reads', () {

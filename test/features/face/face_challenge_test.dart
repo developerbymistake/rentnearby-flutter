@@ -1,24 +1,48 @@
+import 'dart:ui';
+
 import 'package:bakhli/features/face/face_challenge.dart';
 import 'package:bakhli/features/face/face_models.dart';
 import 'package:bakhli/features/face/face_tuning.dart';
+import 'package:bakhli/features/face/integrity_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 FaceSample sample(
   int t, {
   double yaw = 0,
   double eye = 0.95,
-  double ratio = 0.5,
+  double ratio = 0.4,
   double brightness = 128,
   bool face = true,
+  double x = 0.5,
+  double y = 0.404,
+  int faces = 0,
+  int? id,
 }) => face
     ? FaceSample(
         tMs: t,
         yaw: yaw,
         eyeOpen: eye,
         faceRatio: ratio,
+        faceHeightRatio: ratio * 0.75,
+        centerX: x,
+        centerY: y,
         brightness: brightness,
+        trackingId: id,
       )
-    : FaceSample.none(t, brightness: brightness);
+    : FaceSample.none(t, brightness: brightness, faces: faces);
+
+/// Two clean blinks from [t]; returns the time after.
+int blinkTwice(FaceChallengeRunner r, int t) {
+  for (var i = 0; i < 2; i++) {
+    for (var k = 0; k < 3; k++) {
+      r.update(sample(t += 50, eye: 0.1));
+    }
+    for (var k = 0; k < 3; k++) {
+      r.update(sample(t += 50, eye: 0.95));
+    }
+  }
+  return t;
+}
 
 /// Feeds samples every [stepMs] from [from] for [ms] and answers any capture request at once. Returns the time after.
 int feed(
@@ -73,28 +97,34 @@ void main() {
   });
 
   test(
-    'two blinks pass a blink step; the ring turns green and one timing is kept',
+    'a passed blink step says hold still, not captured; green only when the picture is taken',
     () {
       final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
-      final taken = <FaceCaptureTag>[];
-      var t = feed(r, 0, 1500, (t) => sample(t), taken: taken);
+      var t = feed(r, 0, 1500, (t) => sample(t));
       expect(r.update(sample(t)).prompt, FacePrompt.blink);
-      for (var i = 0; i < 2; i++) {
-        for (var k = 0; k < 3; k++) {
-          r.update(sample(t += 50, eye: 0.1));
-        }
-        for (var k = 0; k < 3; k++) {
-          r.update(sample(t += 50, eye: 0.95));
-        }
-      }
-      expect(r.update(sample(t += 50)).ringGreen, isTrue);
-      t = feed(r, t, 2000, (t) => sample(t), taken: taken);
-      expect(taken, [FaceCaptureTag.neutral, FaceCaptureTag.step]);
+      t = blinkTwice(r, t);
+      var cue = r.update(sample(t += 50));
+      expect(cue.state, FaceCueState.holdStill);
+      expect(cue.ringGreen, isFalse);
+      expect(cue.captured, 1);
       expect(r.stepTimingsMs, hasLength(1));
       expect(
         r.stepTimingsMs.single,
         inInclusiveRange(FaceTuning.minStepMs, FaceTuning.maxStepMs),
       );
+      FaceCaptureTag? tag;
+      while (tag == null) {
+        cue = r.update(sample(t += 50));
+        tag = r.takeRequest();
+        expect(cue.ringGreen, isFalse);
+      }
+      expect(tag, FaceCaptureTag.step);
+      r.captured(t);
+      cue = r.cueAt(t);
+      expect(cue.state, FaceCueState.captured);
+      expect(cue.ringGreen, isTrue);
+      expect(cue.captured, 2);
+      expect(r.stepTimingsMs, hasLength(1));
     },
   );
 
@@ -216,52 +246,222 @@ void main() {
     expect(r.succeeded, isFalse);
   });
 
-  test('the problem line shows only after it lasted, and goes when fixed', () {
-    final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
-    expect(r.update(sample(0, brightness: 20)).problem, isNull);
+  test(
+    'a hint appears after it lasted, changes only to a cause that lasted, and goes after a short good time',
+    () {
+      final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
+      var t = 0;
+      FaceProblem? run(int ms, FaceSample Function(int t) make) {
+        FaceProblem? last;
+        for (final end = t + ms; t < end;) {
+          last = r.update(make(t += 100)).problem;
+        }
+        return last;
+      }
+
+      FaceSample dark(int t) => sample(t, brightness: 20);
+      FaceSample bright(int t) => sample(t, brightness: 250);
+      expect(r.update(dark(t)).problem, isNull);
+      expect(run(900, dark), FaceProblem.dark);
+      expect(run(100, bright), FaceProblem.dark);
+      expect(run(100, dark), FaceProblem.dark);
+      expect(run(700, bright), FaceProblem.bright);
+      expect(run(100, (t) => sample(t)), FaceProblem.bright);
+      expect(run(400, (t) => sample(t)), isNull);
+      expect(run(100, dark), isNull);
+    },
+  );
+
+  test('each cause has its own hint, light before a missing face', () {
+    FaceProblem? hint(FaceSample Function(int t) make) {
+      final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
+      r.update(make(0));
+      return r.update(make(1000)).problem;
+    }
+
     expect(
-      r
-          .update(
-            sample(
-              FaceTuning.problemDelay.inMilliseconds + 100,
-              brightness: 20,
-            ),
-          )
-          .problem,
+      hint((t) => sample(t, face: false, brightness: 20)),
       FaceProblem.dark,
     );
+    expect(hint((t) => sample(t, face: false)), FaceProblem.face);
+    expect(hint((t) => sample(t, face: false, faces: 2)), FaceProblem.several);
+    expect(hint((t) => sample(t, ratio: 0.2)), FaceProblem.far);
+    expect(hint((t) => sample(t, ratio: 0.55)), FaceProblem.close);
+    expect(hint((t) => sample(t, x: 0.75)), FaceProblem.outside);
+    expect(hint((t) => sample(t, y: 0.7)), FaceProblem.outside);
+    expect(hint((t) => sample(t)), isNull);
+  });
+
+  test('a face outside the outline takes no picture', () {
+    final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
+    final taken = <FaceCaptureTag>[];
+    feed(r, 0, 3000, (t) => sample(t, x: 0.75), taken: taken);
+    expect(taken, isEmpty);
+  });
+
+  test('the outline and the face size limits fit on every screen shape', () {
+    for (final view in const [
+      Size(360, 640),
+      Size(360, 780),
+      Size(360, 860),
+      Size(800, 1280),
+    ]) {
+      final guide = FaceGuide.of(view, minTop: 130);
+      for (final aspect in [9 / 16, 2 / 3, 3 / 4]) {
+        final frame = guide.frameInView(aspect);
+        final min = guide.minRatio(aspect);
+        final max =
+            guide.rect.width * FaceTuning.maxFaceWidthFill / frame.width;
+        expect(max, greaterThan(min * 1.15), reason: '$view $aspect');
+        expect(min, greaterThanOrEqualTo(0.28), reason: 'server needs 0.25');
+        FaceSample at(double ratio) => FaceSample(
+          tMs: 0,
+          faceRatio: ratio,
+          faceHeightRatio: ratio * aspect,
+          aspect: aspect,
+          centerY: (guide.rect.center.dy - frame.top) / frame.height,
+        );
+        expect(guide.placement(at((min + max) / 2)), isNull);
+        final inFrame = guide.inFrame(aspect);
+        expect(inFrame.width, greaterThan(0.2));
+        expect(inFrame.center.dx, closeTo(0.5, 0.001));
+      }
+    }
+  });
+
+  test('the preview is mirrored: left in the frame is right on the screen', () {
+    final guide = FaceGuide.nominal;
+    final face = guide.faceInView(sample(0, x: 0.3));
+    expect(face.center.dx, greaterThan(guide.view.width / 2));
+  });
+
+  test('one bad head angle neither passes a turn nor breaks it', () {
+    final r = FaceChallengeRunner([FaceStep.turnLeft, FaceStep.blink]);
+    var t = feed(r, 0, 1500, (t) => sample(t));
+    for (var k = 0; k < 20; k++) {
+      r.update(sample(t += 50, yaw: k % 5 == 4 ? 60 : 0));
+    }
+    expect(r.stepTimingsMs, isEmpty);
+    var cue = r.update(sample(t += 50, yaw: 0));
+    expect(cue.turnProgress, 0);
+    for (var k = 0; k < 3; k++) {
+      cue = r.update(sample(t += 50, yaw: FaceTuning.turnDegrees / 2));
+    }
+    expect(cue.turnProgress, closeTo(0.5, 0.001));
+    for (var k = 0; k < 3; k++) {
+      cue = r.update(sample(t += 50, yaw: 35));
+    }
+    expect(cue.turnProgress, 1);
+    expect(cue.state, FaceCueState.holdStill);
+  });
+
+  test('the blink count is shown while blinking', () {
+    final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
+    var t = feed(r, 0, 1500, (t) => sample(t));
+    r.update(sample(t += 50, eye: 0.1));
+    expect(r.update(sample(t += 50, eye: 0.95)).blinks, 1);
+  });
+
+  test('a head that turns back before the picture is asked to turn again', () {
+    final r = FaceChallengeRunner([FaceStep.turnLeft, FaceStep.blink]);
+    var t = feed(r, 0, 1500, (t) => sample(t));
+    var cue = r.update(sample(t));
+    while (cue.state != FaceCueState.holdStill) {
+      cue = r.update(sample(t += 50, yaw: 35));
+    }
+    final frozen = cue.secondsLeft;
+    final passed = t;
+    while (t - passed < FaceTuning.holdTimeout.inMilliseconds + 500) {
+      cue = r.update(sample(t += 100));
+    }
+    expect(r.done, isFalse);
+    expect(cue.state, FaceCueState.doing);
+    expect(cue.prompt, FacePrompt.turnLeft);
+    expect(r.stepTimingsMs, isEmpty);
+    expect(cue.secondsLeft, greaterThan(0));
+    expect(cue.secondsLeft, lessThanOrEqualTo(frozen));
+    final taken = <FaceCaptureTag>[];
+    feed(r, t + 50, 1500, (t) => sample(t, yaw: 35), taken: taken);
+    expect(taken, [FaceCaptureTag.step]);
+    expect(r.stepTimingsMs, hasLength(1));
+  });
+
+  test(
+    'after a pass the step timer stops and the hold has its own deadline',
+    () {
+      final r = FaceChallengeRunner([FaceStep.turnLeft, FaceStep.blink]);
+      var t = feed(r, 0, 1500, (t) => sample(t));
+      FaceCue cue = r.update(sample(t));
+      while (cue.state != FaceCueState.holdStill) {
+        cue = r.update(sample(t += 50, yaw: 35));
+      }
+      final frozen = cue.secondsLeft;
+      final passed = t;
+      while (!r.done) {
+        cue = r.update(sample(t += 100, face: false));
+        expect(cue.secondsLeft, frozen);
+        expect(r.takeRequest(), isNull);
+      }
+      expect(r.failure, FaceRunFailure.timeout);
+      expect(
+        t - passed,
+        inInclusiveRange(
+          FaceTuning.holdTimeout.inMilliseconds,
+          FaceTuning.holdTimeout.inMilliseconds + 100,
+        ),
+      );
+    },
+  );
+
+  test('a slow failed picture does not use up the hold deadline', () {
+    final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
+    var t = 0;
+    FaceCaptureTag? tag;
+    while (tag == null) {
+      r.update(sample(t += 50));
+      tag = r.takeRequest();
+    }
+    r.captureFailed();
+    t +=
+        FaceTuning.holdTimeout.inMilliseconds +
+        FaceTuning.preStepTimeout.inMilliseconds;
+    r.update(sample(t));
+    expect(r.done, isFalse);
+  });
+
+  test('retried pictures cannot stretch a run past its overall limit', () {
+    final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
+    var t = 0;
+    while (r.takeRequest() == null) {
+      r.update(sample(t += 50));
+    }
+    r.captureFailed();
+    r.update(sample(FaceTuning.captureLimit.inMilliseconds + 100));
+    expect(r.failure, FaceRunFailure.timeout);
+  });
+
+  test('a different tracked face starts the step again', () {
+    final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
+    var t = feed(r, 0, 1500, (t) => sample(t, id: 1));
+    r.update(sample(t += 50, eye: 0.1, id: 1));
+    expect(r.update(sample(t += 50, id: 1)).blinks, 1);
+    expect(r.update(sample(t += 50, id: 2)).blinks, 0);
+    t = blinkTwice(r, t);
+    expect(r.stepTimingsMs, hasLength(1));
+    final cue = r.update(sample(t += 50, id: 3));
+    expect(r.stepTimingsMs, isEmpty);
+    expect(cue.state, isNot(FaceCueState.holdStill));
+  });
+
+  test('the capture limit leaves the nonce enough time for the token', () {
+    final pictures = FaceTuning.pictureTimeout * 4;
+    final stages = FaceTuning.preStepTimeout * 2 + FaceTuning.stepTimeout * 2;
+    expect(FaceTuning.captureLimit, greaterThanOrEqualTo(stages + pictures));
     expect(
-      r
-          .update(
-            sample(
-              FaceTuning.problemDelay.inMilliseconds + 200,
-              brightness: 250,
-            ),
-          )
-          .problem,
-      FaceProblem.bright,
-    );
-    expect(
-      r
-          .update(
-            sample(FaceTuning.problemDelay.inMilliseconds + 300, ratio: 0.1),
-          )
-          .problem,
-      FaceProblem.far,
-      reason: 'the picture stayed bad, only the cause changed',
-    );
-    expect(
-      r.update(sample(FaceTuning.problemDelay.inMilliseconds + 400)).problem,
-      isNull,
-    );
-    expect(
-      r
-          .update(
-            sample(FaceTuning.problemDelay.inMilliseconds + 500, ratio: 0.1),
-          )
-          .problem,
-      isNull,
-      reason: 'a fixed picture restarts the delay',
+      FaceTuning.captureLimit +
+          IntegrityBridge.defaultTimeout +
+          FaceTuning.noSampleLimit,
+      lessThanOrEqualTo(FaceTuning.nonceBudget),
     );
   });
 

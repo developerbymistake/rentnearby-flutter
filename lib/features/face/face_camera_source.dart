@@ -11,7 +11,7 @@ import 'face_capture.dart';
 import 'face_challenge.dart';
 
 /// Live frames go to the ML Kit face detector (turn, blink, position); each taken picture goes once to the face mesh.
-class CameraFaceSource implements FaceFrameSource {
+class CameraFaceSource implements FaceFrameSource, FaceRegionMeter {
   static const ResolutionPreset preset = ResolutionPreset
       .medium; // to measure: picture size against the 1 MiB total
 
@@ -37,6 +37,13 @@ class CameraFaceSource implements FaceFrameSource {
   final Stopwatch _clock = Stopwatch();
   bool _processing = false;
   bool _stopped = false;
+  bool _sizesLogged = false;
+
+  /// Used until the session knows the frame shape: the middle of the picture.
+  Rect _meterRegion = const Rect.fromLTRB(0.2, 0.2, 0.8, 0.7);
+
+  @override
+  set meterRegion(Rect region) => _meterRegion = region;
 
   @override
   Stream<FaceSample> get samples => _out.stream;
@@ -61,6 +68,7 @@ class CameraFaceSource implements FaceFrameSource {
       _detector = FaceDetector(
         options: FaceDetectorOptions(
           enableClassification: true,
+          enableTracking: true,
           minFaceSize: 0.2,
           // For a steadier head angle; on a slow phone check that blinks are still seen.
           performanceMode: FaceDetectorMode.accurate,
@@ -105,7 +113,7 @@ class CameraFaceSource implements FaceFrameSource {
       // The camera plugin delivers NV21 as one tightly packed plane.
       if (image.planes.length != 1) return;
       final bytes = image.planes.first.bytes;
-      final brightness = _luma(bytes, image.width * image.height);
+      final watch = Stopwatch()..start();
       final faces = await detector.processImage(
         InputImage.fromBytes(
           bytes: bytes,
@@ -117,17 +125,42 @@ class CameraFaceSource implements FaceFrameSource {
           ),
         ),
       );
+      final detectorMs = watch.elapsedMilliseconds;
       if (_stopped || _out.isClosed) return;
       final sideways =
           rotation == InputImageRotation.rotation90deg ||
           rotation == InputImageRotation.rotation270deg;
+      final width = (sideways ? image.height : image.width).toDouble();
+      final height = (sideways ? image.width : image.height).toDouble();
+      if (!_sizesLogged) {
+        _sizesLogged = true;
+        debugPrint(
+          'face.camera frame=${image.width}x${image.height}'
+          ' rotation=${rotation.rawValue} preview=${_controller?.value.previewSize}',
+        );
+      }
+      final area = faces.length == 1
+          ? Rect.fromLTRB(
+              faces.single.boundingBox.left / width,
+              faces.single.boundingBox.top / height,
+              faces.single.boundingBox.right / width,
+              faces.single.boundingBox.bottom / height,
+            )
+          : _meterRegion;
       _out.add(
         sampleOf(
           faces,
           tMs: _clock.elapsedMilliseconds,
-          width: (sideways ? image.height : image.width).toDouble(),
-          height: (sideways ? image.width : image.height).toDouble(),
-          brightness: brightness,
+          width: width,
+          height: height,
+          brightness: lumaOf(
+            bytes,
+            width: image.width,
+            height: image.height,
+            bytesPerRow: image.planes.first.bytesPerRow,
+            region: rawRegion(area, rotation.rawValue),
+          ),
+          detectorMs: detectorMs,
         ),
       );
     } catch (_) {
@@ -144,11 +177,19 @@ class CameraFaceSource implements FaceFrameSource {
     required double width,
     required double height,
     required double brightness,
+    int? detectorMs,
   }) {
-    if (faces.length != 1) return FaceSample.none(tMs, brightness: brightness);
+    FaceSample none() => FaceSample.none(
+      tMs,
+      brightness: brightness,
+      aspect: width / height,
+      faces: faces.length,
+      detectorMs: detectorMs,
+    );
+    if (faces.length != 1) return none();
     final face = faces.single;
     final yaw = face.headEulerAngleY;
-    if (yaw == null) return FaceSample.none(tMs, brightness: brightness);
+    if (yaw == null) return none();
     final left = face.leftEyeOpenProbability;
     final right = face.rightEyeOpenProbability;
     return FaceSample(
@@ -158,7 +199,11 @@ class CameraFaceSource implements FaceFrameSource {
       faceRatio: face.boundingBox.width / width,
       centerX: face.boundingBox.center.dx / width,
       centerY: face.boundingBox.center.dy / height,
+      faceHeightRatio: face.boundingBox.height / height,
+      aspect: width / height,
       brightness: brightness,
+      trackingId: face.trackingId,
+      detectorMs: detectorMs,
     );
   }
 
@@ -191,16 +236,57 @@ class CameraFaceSource implements FaceFrameSource {
         : FacePose(nose: nose, left: a, right: b);
   }
 
-  double _luma(Uint8List bytes, int pixels) {
-    final end = pixels < bytes.length ? pixels : bytes.length;
-    if (end <= 0) return 128;
+  /// An upright 0..1 rectangle as it lies in the sensor buffer, which is turned [rotation] degrees clockwise to stand upright.
+  @visibleForTesting
+  static Rect rawRegion(Rect upright, int rotation) => switch (rotation) {
+    90 => Rect.fromLTRB(
+      upright.top,
+      1 - upright.right,
+      upright.bottom,
+      1 - upright.left,
+    ),
+    180 => Rect.fromLTRB(
+      1 - upright.right,
+      1 - upright.bottom,
+      1 - upright.left,
+      1 - upright.top,
+    ),
+    270 => Rect.fromLTRB(
+      1 - upright.bottom,
+      upright.left,
+      1 - upright.top,
+      upright.right,
+    ),
+    _ => upright,
+  };
+
+  /// Mean luma of [region] of the Y plane, from at most about 100 x 100 points.
+  @visibleForTesting
+  static double lumaOf(
+    Uint8List bytes, {
+    required int width,
+    required int height,
+    required int bytesPerRow,
+    required Rect region,
+  }) {
+    final stride = bytesPerRow >= width ? bytesPerRow : width;
+    final x0 = (region.left * width).floor().clamp(0, width);
+    final x1 = (region.right * width).ceil().clamp(0, width);
+    final y0 = (region.top * height).floor().clamp(0, height);
+    final y1 = (region.bottom * height).ceil().clamp(0, height);
+    final dx = (x1 - x0) > 50 ? (x1 - x0) ~/ 50 : 1;
+    final dy = (y1 - y0) > 50 ? (y1 - y0) ~/ 50 : 1;
     var sum = 0;
     var n = 0;
-    for (var i = 0; i < end; i += 97) {
-      sum += bytes[i];
-      n++;
+    for (var y = y0; y < y1; y += dy) {
+      for (var x = x0; x < x1; x += dx) {
+        final i = y * stride + x;
+        if (i >= bytes.length) break;
+        sum += bytes[i];
+        n++;
+      }
     }
-    return sum / n;
+    return n == 0 ? 128 : sum / n;
   }
 
   @override

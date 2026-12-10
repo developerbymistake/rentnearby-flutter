@@ -27,6 +27,10 @@ class FakeSource implements FaceFrameSource {
   int failPictures = 0;
   int? noMeshAt;
   bool stopped = false;
+  int previews = 0;
+
+  /// While set, a picture is not returned until it completes.
+  Completer<void>? hold;
 
   @override
   Future<bool> start() async => startOk;
@@ -37,6 +41,7 @@ class FakeSource implements FaceFrameSource {
   @override
   Future<FacePicture?> takePicture() async {
     pictures++;
+    await hold?.future;
     if (failPictures > 0) {
       failPictures--;
       return null;
@@ -48,10 +53,20 @@ class FakeSource implements FaceFrameSource {
   }
 
   @override
-  Widget buildPreview() => const SizedBox.shrink();
+  Widget buildPreview() {
+    previews++;
+    return const SizedBox.shrink();
+  }
 
   @override
   Future<void> stop() async => stopped = true;
+}
+
+class MeteredSource extends FakeSource implements FaceRegionMeter {
+  Rect? region;
+
+  @override
+  set meterRegion(Rect value) => region = value;
 }
 
 class Rig {
@@ -183,6 +198,46 @@ void main() {
     },
   );
 
+  test('captured is told only once the picture really came back', () async {
+    final rig = Rig();
+    final seen = <FaceCue>[];
+    await pumpEventQueue();
+    rig.session.cue.addListener(() => seen.add(rig.session.cue.value!));
+    await rig.emit((t) => sample(t), 1500);
+    final green = seen.indexWhere((c) => c.ringGreen);
+    expect(green, greaterThan(0));
+    expect(seen[green - 1].state, FaceCueState.holdStill);
+    expect(seen[green - 1].captured, 0);
+    expect(seen[green].captured, 1);
+    expect(rig.source.pictures, 1);
+    await rig.session.dispose();
+  });
+
+  test(
+    'the outline the screen draws reaches the checks and the light reading',
+    () async {
+      final source = MeteredSource();
+      var now = 0;
+      final session = FaceCaptureSession(
+        steps: [FaceStep.blink, FaceStep.turnLeft],
+        source: source,
+        nowMs: () => now,
+      );
+      unawaited(session.run());
+      await pumpEventQueue();
+      final low = FaceGuide.of(const Size(360, 780), minTop: 300);
+      session.setGuide(low);
+      for (final y in [0.404, 0.404]) {
+        now += 1000;
+        source.out.add(sample(now, y: y));
+        await pumpEventQueue();
+      }
+      expect(source.region, low.inFrame(0.75));
+      expect(session.cue.value!.problem, FaceProblem.outside);
+      await session.dispose();
+    },
+  );
+
   test('cancel ends at once and further readings are ignored', () async {
     final rig = Rig();
     await pumpEventQueue();
@@ -204,27 +259,47 @@ void main() {
   });
 
   group('a camera that goes quiet', () {
-    test('no reading ever arrives: the capture ends with a timeout', () async {
+    test('no reading ever arrives: the camera is reported as failed', () async {
       final r = Rig(noSampleLimit: const Duration(milliseconds: 80));
       expect(
         (await r.outcome.timeout(const Duration(seconds: 3))).end,
-        FaceCaptureEnd.timeout,
+        FaceCaptureEnd.cameraFailed,
       );
       await r.session.dispose();
     });
 
     test(
-      'the stream stops after some readings: the capture ends with a timeout',
+      'the stream stops after some readings: the camera is reported as failed',
       () async {
         final r = Rig(noSampleLimit: const Duration(milliseconds: 80));
         await r.emit((t) => sample(t), 100);
         expect(
           (await r.outcome.timeout(const Duration(seconds: 3))).end,
-          FaceCaptureEnd.timeout,
+          FaceCaptureEnd.cameraFailed,
         );
         await r.session.dispose();
       },
     );
+
+    test('a quiet stream during a slow picture does not end the run', () async {
+      final r = Rig(noSampleLimit: const Duration(milliseconds: 80));
+      final hold = r.source.hold = Completer<void>();
+      await r.emit((t) => sample(t), 1500);
+      expect(r.source.pictures, 1);
+      var ended = false;
+      unawaited(r.outcome.then((_) => ended = true));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(ended, isFalse);
+      hold.complete();
+      await r.session.dispose();
+    });
+
+    test('cancelled while the camera is still opening stays cancelled', () async {
+      final r = Rig(noSampleLimit: const Duration(milliseconds: 80));
+      r.session.cancel();
+      expect((await r.outcome).end, FaceCaptureEnd.cancelled);
+      await r.session.dispose();
+    });
 
     test('the stream closes: the camera is reported as failed', () async {
       final r = Rig();

@@ -63,19 +63,24 @@ void main() {
       },
     );
 
-    test('busy, switched off and too many tries are different screens', () async {
-      final cases = <BuddyResult<FaceStatusInfo>, FacePhase>{
-        refused('FaceBusy', 503): FacePhase.busy,
-        refused('FaceDisabled', 503): FacePhase.unavailable,
-        refused('TooManyRequests', 429): FacePhase.limited,
-        const BuddyFailed(message: 'x', statusCode: 502): FacePhase.unavailable,
-      };
-      for (final e in cases.entries) {
-        final r = Rig()..api.lastStatus = e.key;
-        await r.controller.open();
-        expect(r.phase, e.value, reason: '${e.key}');
-      }
-    });
+    test(
+      'busy, switched off and too many tries are different screens',
+      () async {
+        final cases = <BuddyResult<FaceStatusInfo>, FacePhase>{
+          refused('FaceBusy', 503): FacePhase.busy,
+          refused('FaceDisabled', 503): FacePhase.unavailable,
+          refused('TooManyRequests', 429): FacePhase.limited,
+          const BuddyFailed(message: 'x', statusCode: 502):
+              FacePhase.unavailable,
+        };
+        for (final e in cases.entries) {
+          final r = Rig()..api.lastStatus = e.key;
+          await r.controller.open();
+          expect(r.phase, e.value, reason: '${e.key}');
+          expect(r.controller.lastFailure, startsWith('status '));
+        }
+      },
+    );
   });
 
   group('start (access, then the session, before the camera)', () {
@@ -339,6 +344,7 @@ void main() {
           FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
         );
         expect(r.phase, FacePhase.unavailable);
+        expect(r.controller.lastFailure, 'integrity noToken');
         expect(r.api.uploads, isEmpty);
         r = Rig()..device.position = null;
         await atCamera(rig: r);
@@ -357,20 +363,28 @@ void main() {
       },
     );
 
-    test(
-      'a capture that ended without pictures sends nothing',
-      () async {
-        for (final e in {
-          FaceCaptureEnd.timeout: FacePhase.failed,
-          FaceCaptureEnd.tooLarge: FacePhase.unavailable,
-        }.entries) {
-          final r = await atCamera();
-          await r.controller.onCaptured(FaceCaptureOutcome(e.key));
-          expect(r.phase, e.value, reason: '${e.key}');
-          expect(r.api.uploads, isEmpty);
-        }
-      },
-    );
+    test('Try again after the time ran out opens a new session', () async {
+      final r = await atCamera();
+      await r.controller.onCaptured(
+        const FaceCaptureOutcome(FaceCaptureEnd.timeout),
+      );
+      expect(r.phase, FacePhase.timedOut);
+      await r.controller.tryAgain();
+      expect(r.phase, FacePhase.camera);
+      expect(r.api.sessionCalls, 2);
+    });
+
+    test('a capture that ended without pictures sends nothing', () async {
+      for (final e in {
+        FaceCaptureEnd.timeout: FacePhase.timedOut,
+        FaceCaptureEnd.tooLarge: FacePhase.unavailable,
+      }.entries) {
+        final r = await atCamera();
+        await r.controller.onCaptured(FaceCaptureOutcome(e.key));
+        expect(r.phase, e.value, reason: '${e.key}');
+        expect(r.api.uploads, isEmpty);
+      }
+    });
 
     test(
       'a camera that cannot open with permission given is a camera problem, not a permission screen',
@@ -404,6 +418,7 @@ void main() {
         FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
       );
       expect(r.phase, FacePhase.unavailable);
+      expect(r.controller.lastFailure, startsWith('send nonceBudget'));
       expect(r.api.uploads, isEmpty);
     });
 
@@ -722,29 +737,35 @@ void main() {
       expect(r.phase, FacePhase.camera);
     });
 
-    test('back from turning GPS on asks the camera that was never asked', () async {
-      final r = Rig()
-        ..device.gps = false
-        ..device.camera = FaceAccess.denied;
-      await r.controller.start();
-      expect(r.device.cameraAsked, isEmpty);
-      r.device.gps = true;
-      r.controller.onResumed();
-      await settle();
-      expect(r.device.cameraAsked, [true]);
-      expect(r.phase, FacePhase.cameraNeeded);
-    });
+    test(
+      'back from turning GPS on asks the camera that was never asked',
+      () async {
+        final r = Rig()
+          ..device.gps = false
+          ..device.camera = FaceAccess.denied;
+        await r.controller.start();
+        expect(r.device.cameraAsked, isEmpty);
+        r.device.gps = true;
+        r.controller.onResumed();
+        await settle();
+        expect(r.device.cameraAsked, [true]);
+        expect(r.phase, FacePhase.cameraNeeded);
+      },
+    );
 
-    test('a camera that fails because access was taken away shows Settings', () async {
-      final r = Rig();
-      await r.controller.start();
-      r.device.camera = FaceAccess.denied;
-      await r.controller.onCaptured(
-        const FaceCaptureOutcome(FaceCaptureEnd.cameraFailed),
-      );
-      expect(r.phase, FacePhase.cameraNeeded);
-      expect(r.controller.accessBlocked.value, isTrue);
-    });
+    test(
+      'a camera that fails because access was taken away shows Settings',
+      () async {
+        final r = Rig();
+        await r.controller.start();
+        r.device.camera = FaceAccess.denied;
+        await r.controller.onCaptured(
+          const FaceCaptureOutcome(FaceCaptureEnd.cameraFailed),
+        );
+        expect(r.phase, FacePhase.cameraNeeded);
+        expect(r.controller.accessBlocked.value, isTrue);
+      },
+    );
   });
 
   group('held pictures', () {
@@ -799,23 +820,31 @@ void main() {
   });
 
   group('photos first', () {
-    test('below 2 photos the photos page comes before any permission', () async {
-      final r = Rig()..api.lastStatus = BuddyOk(statusOf('None', photos: 1));
-      r.afterPhotos = () async =>
-          r.api.lastStatus = BuddyOk(statusOf('None'));
-      await r.controller.open();
-      expect(r.photosOpened, 1);
-      expect(r.device.asked, isEmpty);
-      expect(r.phase, FacePhase.explainer);
-    });
+    test(
+      'below 2 photos the photos page comes before any permission',
+      () async {
+        final r = Rig()..api.lastStatus = BuddyOk(statusOf('None', photos: 1));
+        r.afterPhotos = () async =>
+            r.api.lastStatus = BuddyOk(statusOf('None'));
+        await r.controller.open();
+        expect(r.photosOpened, 1);
+        expect(r.device.asked, isEmpty);
+        expect(r.phase, FacePhase.explainer);
+      },
+    );
 
-    test('an answer without a photo count never forces the photos page', () async {
-      final r = Rig()
-        ..api.lastStatus = BuddyOk(FaceStatusInfo.fromJson({'status': 'None', 'triesLeft': 3}));
-      await r.controller.open();
-      expect(r.photosOpened, 0);
-      expect(r.phase, FacePhase.explainer);
-    });
+    test(
+      'an answer without a photo count never forces the photos page',
+      () async {
+        final r = Rig()
+          ..api.lastStatus = BuddyOk(
+            FaceStatusInfo.fromJson({'status': 'None', 'triesLeft': 3}),
+          );
+        await r.controller.open();
+        expect(r.photosOpened, 0);
+        expect(r.phase, FacePhase.explainer);
+      },
+    );
 
     test('coming back without them leaves the flow, never a loop', () async {
       final r = Rig()..api.lastStatus = BuddyOk(statusOf('None', photos: 0));

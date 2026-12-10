@@ -10,6 +10,7 @@ enum FaceResultKind {
   verified,
   review,
   failed,
+  timedOut,
   triesUsed,
   busy,
   limited,
@@ -99,6 +100,37 @@ class FaceResultScreen extends StatelessWidget {
             onTap: onPrimary,
             link: FaceSecondButton(
               label: FaceStrings.cancel,
+              onTap: onSecondary ?? () {},
+            ),
+          ),
+        );
+      case FaceResultKind.timedOut:
+        return FaceHero(
+          art: ListingArt.alarmClock,
+          title: FaceStrings.timedOutTitle,
+          sub: FaceStrings.timedOutSub,
+          body: Padding(
+            padding: EdgeInsets.only(top: DS.s(18)),
+            child: const OnbGroupCard(
+              children: [
+                FaceTipRow(
+                  art: ListingArt.bulb,
+                  title: FaceStrings.tipSlow,
+                  compact: true,
+                ),
+                FaceTipRow(
+                  art: ListingArt.camera,
+                  title: FaceStrings.tipTick,
+                  compact: true,
+                ),
+              ],
+            ),
+          ),
+          footer: OnbBottom(
+            label: FaceStrings.tryAgain,
+            onTap: onPrimary,
+            link: FaceSecondButton(
+              label: FaceStrings.notNow,
               onTap: onSecondary ?? () {},
             ),
           ),

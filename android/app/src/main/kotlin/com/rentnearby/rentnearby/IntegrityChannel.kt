@@ -1,6 +1,7 @@
 package com.rentnearby.rentnearby
 
 import android.content.Context
+import android.util.Log
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityServiceException
 import com.google.android.play.core.integrity.IntegrityTokenRequest
@@ -34,8 +35,13 @@ class IntegrityChannel private constructor(context: Context, messenger: BinaryMe
             }.build()
             IntegrityManagerFactory.create(app).requestIntegrityToken(request)
                 .addOnSuccessListener { result.success(it.token()) }
-                .addOnFailureListener { result.error(UNAVAILABLE, (it as? IntegrityServiceException)?.errorCode?.toString(), null) }
+                .addOnFailureListener {
+                    val code = (it as? IntegrityServiceException)?.errorCode?.toString()
+                    Log.w(TAG, "request failed: ${code ?: it.javaClass.simpleName}")
+                    result.error(UNAVAILABLE, code, null)
+                }
         } catch (e: Exception) {
+            Log.w(TAG, "request not started: ${e.javaClass.simpleName}")
             result.error(UNAVAILABLE, null, null)
         }
     }
@@ -43,6 +49,7 @@ class IntegrityChannel private constructor(context: Context, messenger: BinaryMe
     fun dispose() = channel.setMethodCallHandler(null)
 
     companion object {
+        private const val TAG = "BakhliIntegrity"
         private const val CHANNEL = "bakhli/integrity"
         private const val REQUEST = "requestToken"
         private const val BAD_ARGS = "bad_args"

@@ -4,6 +4,24 @@ abstract final class FaceTuning {
   static const int minStepMs = 450; // server StepMinMs is 300
   static const int maxStepMs = 19000; // server StepMaxMs is 20000
   static const Duration holdStill = Duration(milliseconds: 450);
+
+  /// From a passed step (or the first picture request of a still stage) to the picture; the step timer is stopped meanwhile. Not measured.
+  static const Duration holdTimeout = Duration(seconds: 5);
+
+  /// A passed turn is asked again once the head has been back for this long without a picture. Not measured.
+  static const Duration turnLostDelay = Duration(milliseconds: 800);
+
+  /// One takePicture including its mesh read (mesh limit 3 s). Not measured.
+  static const Duration pictureTimeout = Duration(seconds: 6);
+
+  /// The whole capture from the first reading, so slow or retried pictures leave time for the integrity token (20 s limit).
+  static const Duration captureLimit = Duration(seconds: 75);
+  static const Duration captureFlash = Duration(milliseconds: 900);
+
+  /// The last tick stays visible this long before the camera screen is left.
+  static const Duration lastTickHold = Duration(milliseconds: 500);
+  static const Duration problemSwitch = Duration(milliseconds: 500);
+  static const Duration problemClear = Duration(milliseconds: 300);
   static const Duration problemDelay = Duration(milliseconds: 800);
   static const Duration captureGap = Duration(milliseconds: 250);
   static const Duration noSampleLimit = Duration(seconds: 5);
@@ -17,6 +35,9 @@ abstract final class FaceTuning {
   static const double turnDegrees = 25; // server MinYawSpan 0.15 on the picture
   static const int stillSamples = 4;
 
+  /// Head angle = median of this many readings, so one bad frame neither passes nor breaks a step.
+  static const int yawWindow = 3;
+
   /// ML Kit Euler Y is positive when the face turns to the image's right; in the unmirrored front camera image that is the user's own left.
   static const double userLeftSign = 1;
 
@@ -26,10 +47,30 @@ abstract final class FaceTuning {
   static const double minOpenEye = 0.4;
 
   static const double minFaceRatio = 0.34; // server MinFaceEdgeRatio is 0.25
-  static const double centerX = 0.5;
-  static const double centerY = 0.45;
-  static const double centerSlackX = 0.22;
-  static const double centerSlackY = 0.28;
+
+  /// A narrow guide lowers [minFaceRatio] so that a face can still fit, never below this.
+  static const double minFaceRatioFloor = 0.28;
+
+  /// The visible outline, as parts of the screen (mock face_camera_mock.html, frames A-D).
+  static const double guideWidth = 0.68;
+  static const double guideAspect = 1.27; // height / width
+  static const double guideCentreY = 0.404;
+  static const double guideMaxHeight = 0.45;
+  static const double nominalViewWidth = 360;
+  static const double nominalViewHeight = 780;
+
+  /// Face against the guide, as parts of the guide's size. None of these is measured on a phone.
+  static const double centreSlack = 0.18;
+  static const double edgeSlack = 0.08;
+  static const double maxFaceWidthFill = 1.05;
+  static const double maxFaceHeightFill = 1.0;
+  static const double minFaceFill = 0.75;
+
+  /// Limits widen by this once a face is accepted, so a face on the border does not flicker.
+  static const double looseFactor = 1.35;
+
+  /// CameraX mirrors the front preview (camera_android_camerax rotated_preview); ML Kit boxes are unmirrored.
+  static const bool previewMirrored = true;
   static const double minBrightness = 55; // server 45
   static const double maxBrightness = 220; // server 230
 
