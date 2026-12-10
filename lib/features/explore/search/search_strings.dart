@@ -21,8 +21,6 @@ abstract final class SearchStrings {
   static const String clearSearch = 'Clear search';
 
   // Place search groups and the "Near <City>" section.
-  static const String cities = 'Cities';
-  static const String places = 'Places';
   static const String placesFailed = "Couldn't load places.";
   static String nearCity(String city) => 'Near $city';
   static String placeNearCity(String place, String city) => '$place · near $city';

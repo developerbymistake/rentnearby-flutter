@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../buddy_live.dart';
@@ -6,7 +7,7 @@ import '../ledger_deps.dart';
 import '../models/ledger_models.dart';
 import 'trip_balances_controller.dart';
 
-class MoneySummaryController extends GetxController {
+class MoneySummaryController extends GetxController with WidgetsBindingObserver {
   MoneySummaryController(this.tripId);
 
   final String tripId;
@@ -14,6 +15,7 @@ class MoneySummaryController extends GetxController {
   final Rx<LedgerLoad> status = LedgerLoad.loading.obs;
   Future<void>? _loading;
   Worker? _live;
+  Worker? _gone;
 
   static final Map<String, int> _users = {};
 
@@ -41,13 +43,24 @@ class MoneySummaryController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     _live = ever(BuddyLive.expenses(tripId), (_) => reloadFresh());
+    _gone = ever<String?>(BuddyLive.goneTrip, (id) {
+      if (id == tripId) reloadFresh();
+    });
     reload();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) reload();
+  }
+
+  @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     _live?.dispose();
+    _gone?.dispose();
     super.onClose();
   }
 

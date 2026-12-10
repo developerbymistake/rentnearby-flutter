@@ -133,8 +133,8 @@ class OutingPlacesController extends GetxController {
   }
 
   /// D2 drag inside one day: [from] / [to] are positions in that day's list (reorderable-list convention).
-  void reorderInDay(int day, int from, int to) {
-    final same = [for (var k = 0; k < items.length; k++) if ((items[k].day ?? 1) == day) k];
+  void reorderInDay(int day, int from, int to, {int days = maxDays}) {
+    final same = [for (var k = 0; k < items.length; k++) if (dayIn(items[k], days) == day) k];
     if (from < 0 || from >= same.length) return;
     final target = to > from ? to - 1 : to;
     if (target == from || target < 0 || target >= same.length) return;
@@ -143,34 +143,34 @@ class OutingPlacesController extends GetxController {
     order.insert(target, p);
     final next = List<OutingPlace>.of(items);
     for (var n = 0; n < same.length; n++) {
-      next[same[n]] = order[n].day == null ? order[n].withDay(day) : order[n];
+      next[same[n]] = order[n].withDay(day);
     }
-    items.assignAll([for (final q in next) q.day == null ? q.withDay(1) : q]);
+    items.assignAll([for (final q in next) _dated(q, days)]);
     _touch(idle: false);
   }
 
   /// D2: moves one place inside its day (by +1 / -1 among that day's places).
-  void moveInDay(String spotId, int by) {
+  void moveInDay(String spotId, int by, {int days = maxDays}) {
     final i = items.indexWhere((p) => p.spotId == spotId);
     if (i < 0) return;
-    final day = items[i].day ?? 1;
-    final same = [for (var k = 0; k < items.length; k++) if ((items[k].day ?? 1) == day) k];
+    final day = dayIn(items[i], days);
+    final same = [for (var k = 0; k < items.length; k++) if (dayIn(items[k], days) == day) k];
     final at = same.indexOf(i);
     final to = at + by;
     if (to < 0 || to >= same.length) return;
     final j = same[to];
     final a = items[i], b = items[j];
-    items[i] = b;
-    items[j] = a;
+    items[i] = _dated(b, days);
+    items[j] = _dated(a, days);
     _touch(idle: false);
   }
 
   /// D2: every place gets an explicit day on the first board change (a day-less place counts as Day 1).
-  void moveToDay(String spotId, int day) {
+  void moveToDay(String spotId, int day, {int days = maxDays}) {
     if (day < 1 || day > maxDays) return;
     final i = items.indexWhere((p) => p.spotId == spotId);
     if (i < 0) return;
-    final next = [for (final p in items) p.day == null ? p.withDay(1) : p];
+    final next = [for (final p in items) _dated(p, days)];
     final moved = next.removeAt(i).withDay(day);
     final lastOfDay = next.lastIndexWhere((p) => (p.day ?? 1) == day);
     next.insert(lastOfDay < 0 ? next.length : lastOfDay + 1, moved);
@@ -178,7 +178,15 @@ class OutingPlacesController extends GetxController {
     _touch(idle: false);
   }
 
-  List<OutingPlace> ofDay(int day) => [for (final p in items) if ((p.day ?? 1) == day) p];
+  /// A place with no day, or a day past the plan's last date (dates were shortened), counts as the first.
+  static int dayIn(OutingPlace p, int days) {
+    final d = p.day ?? 1;
+    return d > days ? 1 : d;
+  }
+
+  static OutingPlace _dated(OutingPlace p, int days) => p.day == dayIn(p, days) ? p : p.withDay(dayIn(p, days));
+
+  List<OutingPlace> ofDay(int day, {int days = maxDays}) => [for (final p in items) if (dayIn(p, days) == day) p];
 
   int get dayCount {
     var n = 1;

@@ -1,6 +1,8 @@
 
-import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/owner_core/onboarding/owner_city_search.dart';
+import 'package:bakhli/features/outings/create/create_strings.dart';
+import 'package:bakhli/features/map_howto/pin_howto.dart';
+import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' show LatLng;
@@ -776,5 +778,41 @@ void main() {
       await probePageKeyboardFrames(t, header: find.byKey(TaxiWizardKeys.back), stepBar: find.byType(OnbProgressBar), cta: find.byKey(OnbBottom.buttonKey), field: field);
       await _close(t);
     });
+  });
+
+  testWidgets('edit map page: no how-to box', (t) async {
+    PinHowToHost.disabled = false;
+    addTearDown(() => PinHowToHost.disabled = true);
+    _setUp(setupTaxi(status: TaxiStatus.approved, step1: true, identity: true, everApproved: true, plateUrl: 'https://x/plate.jpg'));
+    await t.pumpWidget(const SizedBox.shrink());
+    await pumpPhone(t, const TaxiVehicleScreen(), size: const Size(392, 1500), toastHost: true);
+    await _settle(t);
+    for (var i = 0; i < 2; i++) {
+      await _next(t);
+    }
+    expect(find.byType(StayCitySearchBar), findsOneWidget, reason: 'on the map page');
+    expect(find.byType(PinHowTo), findsNothing);
+    await _close(t);
+  });
+
+  testWidgets('signup map page: the how-to box opens; Back closes the box only, then leaves the step', (t) async {
+    PinHowToHost.disabled = false;
+    addTearDown(() => PinHowToHost.disabled = true);
+    _setUp(_ready());
+    await _open(t);
+    for (var i = 0; i < 8 && find.byType(PinHowTo).evaluate().isEmpty; i++) {
+      await t.binding.handlePopRoute();
+      await _settle(t);
+    }
+    expect(find.text(PinHowTo.title), findsOneWidget);
+    expect(find.text(CreateStrings.howtoTaxi), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await _settle(t);
+    expect(find.text(PinHowTo.title), findsNothing);
+    expect(find.byType(StayCitySearchBar), findsOneWidget, reason: 'still on the map page');
+    await t.binding.handlePopRoute();
+    await _settle(t);
+    expect(find.byType(StayCitySearchBar), findsNothing);
+    await _close(t);
   });
 }

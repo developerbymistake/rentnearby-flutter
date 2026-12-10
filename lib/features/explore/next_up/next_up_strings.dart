@@ -16,6 +16,13 @@ abstract final class NextUpStrings {
   static const String add = 'Add';
   static const String settleUp = 'Settle up';
 
+  static const String ready = 'ready';
+  static const String needsYou = 'needs you';
+  static const String nextStep = 'Next step';
+  static const String localTaxi = 'Local taxi';
+  static const String fold = 'Fold';
+  static const String unfold = 'Unfold';
+
   static const String notPicked = 'Not picked yet';
   static const String waitingReply = 'Waiting for reply';
   static const String replyReceived = 'Reply received';
@@ -36,6 +43,10 @@ abstract final class NextUpStrings {
   static String inDays(int n) => n == 1 ? tomorrow : 'In $n days';
   static String dayOf(int day, int total) => 'Day $day of $total';
   static String bookedBy(String? name) => name == null || name.trim().isEmpty ? booked : '${name.trim()} · booked';
+  static String stayIn(String city) => city.trim().isEmpty ? stay : 'Stay in ${city.trim()}';
+  static String nextUp(String title) => 'Next: $title';
+  static String stepsDone(int total) => total == 1 ? 'step done' : 'steps done';
+  static String stepsCount(int done, int total) => '$done of $total';
   static String waiting(int n) => '$n waiting';
   static String going(int n) => '$n going';
 

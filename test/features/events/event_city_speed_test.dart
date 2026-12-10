@@ -2,7 +2,7 @@ import 'package:bakhli/features/events/event_city_step.dart';
 import 'package:bakhli/features/events/event_location_gate.dart';
 import 'package:bakhli/features/outings/create/outing_create_screen.dart';
 import 'package:bakhli/features/outings/create/steps/city_step.dart';
-import 'package:bakhli/features/outings/create/steps/name_step.dart';
+import 'package:bakhli/features/events/event_pin_step.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
@@ -143,7 +143,7 @@ void main() {
       expect(first, findsOneWidget, reason: 'Tvillage 123 is the first T');
       await tester.tap(first);
       await tester.pumpAndSettle();
-      expect(find.byKey(NameStep.fieldKey), findsOneWidget);
+      expect(find.byType(EventPinStep), findsOneWidget);
     });
 
     testWidgets('a long name makes only its own row taller', (tester) async {

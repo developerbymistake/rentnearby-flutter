@@ -67,10 +67,9 @@ final List<Map<String, dynamic>> mockEvents = [
   simCard('e2', kind: 'event', title: 'Lake clean-up walk', goingCount: 7, seatsLeft: 13),
 ];
 
-OutingDraft _planAt(OutingDraft d) => d.copyWith(step: 2, city: simCity, title: 'Nainital trip', dateMode: OutingDateMode.exact, start: DateTime(2026, 12, 6), end: DateTime(2026, 12, 8), seats: 6);
+OutingDraft _planAt(OutingDraft d) => d.copyWith(step: 1, city: simCity, title: 'Nainital trip', dateMode: OutingDateMode.exact, start: DateTime(2026, 12, 6), end: DateTime(2026, 12, 8), seats: 6);
 
 final simPlanExact = CreateFrame('4a', OutingKind.plan, draft: _planAt);
-final simPlanRough = CreateFrame('4b', OutingKind.plan, draft: (d) => _planAt(d).copyWith(dateMode: OutingDateMode.rough, months: 2));
 final simEvent = CreateFrame(
   'E4a',
   OutingKind.event,
@@ -78,6 +77,10 @@ final simEvent = CreateFrame(
     step: 2,
     city: simCity,
     title: 'Sunday lake clean-up',
+    meetPlace: 'Mall Road, Tallital, Nainital',
+    meetArea: 'Nainital',
+    meetPoint: const GeoPoint(latitude: 29.3919, longitude: 79.4542),
+    meetLandmark: 'In front of the boat club gate',
     eventDate: DateTime(2026, 12, 7),
     eventMinutes: 18 * 60,
     seats: 11,

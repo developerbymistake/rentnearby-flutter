@@ -24,19 +24,18 @@ void main() {
   tearDown(Get.reset);
 
   group('ride steps (DECISIONS create flow, OWNER_POINTS 10-19)', () {
-    test('seven steps: meet, destination, name, date+time+riders, who, visibility, about; no gate, no Roughly/Exact', () async {
+    test('six steps: meet, destination, date+time+riders, who, visibility, about; no gate, no Roughly/Exact', () async {
       final c = await CreateRig(OutingKind.ride).ready();
       expect(c.steps, [
         OutingStepId.meet,
         OutingStepId.city,
-        OutingStepId.name,
         OutingStepId.dateTime,
         OutingStepId.who,
         OutingStepId.visibility,
         OutingStepId.about,
       ]);
       expect(c.steps, isNot(contains(OutingStepId.when)));
-      expect(c.steps, isNot(contains(OutingStepId.size)));
+      expect(c.steps, isNot(contains(OutingStepId.name)));
       expect(c.steps, isNot(contains(OutingStepId.place)));
       expect(c.draft.value.seats, 11, reason: 'riders default to the most, as an event');
       expect(c.draft.value.visibility, OutingVisibility.public, reason: 'Public preselected');
@@ -100,7 +99,6 @@ void main() {
       c.pickSpot(nainital, const OutingSpot(spotId: 's-1', name: 'Naina Peak'));
       expect(c.draft.value.spot!.spotId, 's-1');
       c.next();
-      expect(c.nameText.text, 'Nainital trip', reason: 'ride frame 2 suggests the plan name');
     });
 
     test('date, time and riders on one step; too soon is refused; the About uses ONE date and the start time', () async {
@@ -243,7 +241,7 @@ void main() {
 
     test('a stored draft with a broken or foreign meeting point opens at the meet step', () async {
       final rig = CreateRig(OutingKind.ride);
-      final d = rideDraft(OutingDraft.fresh(OutingKind.ride), 5).toStore()..['meetPoint'] = {'latitude': 51.5, 'longitude': -0.12};
+      final d = rideDraft(OutingDraft.fresh(OutingKind.ride), 4).toStore()..['meetPoint'] = {'latitude': 51.5, 'longitude': -0.12};
       await rig.drafts.save(OutingKind.ride, d);
       final c = await rig.ready();
       expect(c.draft.value.hasMeetPlace, isFalse);
@@ -251,9 +249,8 @@ void main() {
       expect(c.draft.value.city!.key, nainitalCity.key, reason: 'later answers stay');
     });
 
-    test('an event or plan draft never carries meeting point fields', () {
-      final e = OutingDraft.fresh(OutingKind.event).toStore();
-      expect(e.keys.where((k) => k.startsWith('meet')), isEmpty);
+    test('a plan draft never carries meeting point fields', () {
+      expect(OutingDraft.fresh(OutingKind.plan).toStore().keys.where((k) => k.startsWith('meet')), isEmpty);
       final plan = OutingDraft.fromStore({...OutingDraft.fresh(OutingKind.plan).toStore(), 'meetPlace': 'X', 'meetPoint': {'latitude': 29.0, 'longitude': 79.0}}, OutingKind.plan)!;
       expect(plan.hasMeetPlace, isFalse);
     });

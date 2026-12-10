@@ -6,8 +6,12 @@ import 'package:get/get.dart';
 import '../../../config/app_tabs.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../navigation/traveller_gate.dart';
+import '../../buddy/buddy_live.dart';
+import '../../buddy/shared/buddy_json.dart';
+import '../../outings/data/outing_cache.dart';
 import '../../outings/data/outing_errors.dart';
 import '../../outings/data/outing_repository.dart';
+import '../../social/shared/social_live.dart';
 import '../../trip/travel_find.dart';
 import '../../trip/utils/trip_enquiry_rules.dart';
 import 'next_up_models.dart';
@@ -16,8 +20,9 @@ import 'next_up_repository.dart';
 typedef NextUpTabs = ({bool stays, bool taxi});
 
 class NextUpController extends GetxController with WidgetsBindingObserver {
-  NextUpController({OutingRepository? repository, DateTime Function()? clock, this.userIdOf, NextUpTabs Function()? tabs})
+  NextUpController({OutingRepository? repository, DateTime Function()? clock, this.userIdOf, NextUpTabs Function()? tabs, OutingBox? box})
       : _repository = repository,
+        _box = box ?? GetStorageOutingBox('GetStorage'),
         _clock = clock ?? DateTime.now,
         _tabs = tabs;
 
@@ -29,12 +34,20 @@ class NextUpController extends GetxController with WidgetsBindingObserver {
 
   static const Duration pushDebounce = Duration(milliseconds: 600);
 
+  static String storageKey(String userId) => 'next_up_$userId';
+
   final OutingRepository? _repository;
   final DateTime Function() _clock;
   final NextUpTabs Function()? _tabs;
+  final OutingBox _box;
   final String? Function()? userIdOf;
 
   final items = <NextUpItem>[].obs;
+  final _folds = <String, bool>{}.obs;
+
+  bool isFolded(String tripId, int at) => _folds[tripId] ?? at > 0;
+
+  void toggleFold(String tripId, int at) => _folds[tripId] = !isFolded(tripId, at);
 
   NextUpFeed? _held;
   OutingRepository? _listened;
@@ -72,6 +85,9 @@ class NextUpController extends GetxController with WidgetsBindingObserver {
       }));
       _workers.add(ever(auth.user, (_) => _onUser()));
     }
+    for (final signal in [BuddyLive.homeCard, BuddyLive.sharedTrips, SocialLive.joinRequests]) {
+      _workers.add(ever<int>(signal, (_) => _onPush()));
+    }
   }
 
   @override
@@ -104,6 +120,9 @@ class NextUpController extends GetxController with WidgetsBindingObserver {
   void _onUser() {
     final id = _userId;
     if (id == _loadedFor) return;
+    final old = _loadedFor;
+    if (old != null) _box.remove(storageKey(old)).ignore();
+    _folds.clear();
     _loadedFor = id;
     _reset();
     if (id != null && _opened) unawaited(load());
@@ -123,9 +142,27 @@ class NextUpController extends GetxController with WidgetsBindingObserver {
     if (changed) items.assignAll(feed?.items ?? const <NextUpItem>[]);
   }
 
-  void _dropOldDay() {
+  void _paintSaved() {
+    final id = _userId;
+    if (_held != null || id == null) return;
+    try {
+      final raw = BuddyJson.mapOrNull(_box.read(storageKey(id)));
+      if (raw != null) _show(NextUpFeed.fromJson(raw));
+    } catch (_) {}
+  }
+
+  void _save(NextUpFeed feed) {
+    final id = _userId, raw = feed.raw;
+    if (id == null || raw == null) return;
+    _box.write(storageKey(id), raw).ignore();
+  }
+
+  void _ageHeld() {
     final held = _held;
-    if (held != null && held.asOf != TripEnquiryRules.todayIst(_clock().toUtc())) _show(null);
+    final asOf = held?.asOf;
+    if (held == null || asOf == null) return;
+    final today = TripEnquiryRules.todayIst(_clock().toUtc());
+    if (asOf.isBefore(today)) _show(held.on(today));
   }
 
   Future<void> load() {
@@ -135,7 +172,8 @@ class NextUpController extends GetxController with WidgetsBindingObserver {
       _reset();
       return Future<void>.value();
     }
-    _dropOldDay();
+    _paintSaved();
+    _ageHeld();
     final running = _running;
     if (running != null) {
       _again = true;
@@ -154,7 +192,10 @@ class NextUpController extends GetxController with WidgetsBindingObserver {
         try {
           final r = await NextUpRepository.read(_repo);
           if (generation != _generation) return;
-          if (r case OutingOk<NextUpFeed>(:final value)) _show(value);
+          if (r case OutingOk<NextUpFeed>(:final value)) {
+            _show(value);
+            _save(value);
+          }
         } catch (_) {
           if (generation != _generation) return;
         }

@@ -7,13 +7,15 @@ import '../../controllers/outing_places_controller.dart';
 import '../../models/outing_models.dart';
 import '../../outing_look.dart';
 import '../../outing_strings.dart';
+import '../../places/outing_days_board.dart';
 import '../../places/outing_places_list.dart';
+import 'outing_itinerary.dart';
 import 'outing_section_card.dart';
 
 /// Places of a plan (frames 10b empty, 13 with places): numbered list, "+ Add" and "+ Add a day (optional)" for the
 /// owner; members read the list. Off (no pills, no handle) while the plan is locked or read-only.
 class OutingPlacesCard extends StatelessWidget {
-  const OutingPlacesCard({super.key, required this.places, required this.kind, required this.canEdit, required this.onAdd, required this.onDays});
+  const OutingPlacesCard({super.key, required this.places, required this.kind, required this.canEdit, required this.onAdd, required this.onDays, this.when});
 
   final OutingPlacesController places;
   final OutingKind kind;
@@ -21,6 +23,8 @@ class OutingPlacesCard extends StatelessWidget {
   final VoidCallback onAdd;
   /// Null for a ride: it has one date, so no day labels.
   final VoidCallback? onDays;
+
+  final OutingWhen? when;
 
   static const Key cardKey = ValueKey('outing_places_card');
   static const Key addKey = ValueKey('outing_places_add');
@@ -51,21 +55,45 @@ class OutingPlacesCard extends StatelessWidget {
         if (items.isEmpty && st == PlacesLoad.failed) {
           return StateCard.error(title: places.loadError ?? OutingStrings.failed, actionLabel: OutingStrings.retry, onAction: () => places.load(force: true), padding: EdgeInsets.zero);
         }
-        if (items.isEmpty) return const _EmptyPlaces(key: emptyKey);
+        final byDate = when is OutingExact && onDays != null;
+        final daysRow = canEdit && onDays != null && (byDate || items.isNotEmpty)
+            ? _AddDayRow(key: daysKey, tone: tone, label: byDate ? OutingStrings.planByDate : OutingStrings.addDay, onTap: onDays!)
+            : null;
+        if (items.isEmpty) {
+          if (daysRow == null) return const _EmptyPlaces(key: emptyKey);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [const _EmptyPlaces(key: emptyKey), Gap.v(12), daysRow]);
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            OutingPlacesList(
-              places: items,
-              tone: tone,
-              onReorder: canEdit ? places.reorder : null,
-              onReorderEnd: canEdit ? places.flush : null,
-            ),
-            if (canEdit && onDays != null) _AddDayRow(key: daysKey, tone: tone, onTap: onDays!),
+            if (byDate)
+              for (var d = 1; d <= OutingDaysBoard.maxDaysFor(when); d++) _date(d, tone)
+            else
+              OutingPlacesList(
+                places: items,
+                tone: tone,
+                onReorder: canEdit ? places.reorder : null,
+                onReorderEnd: canEdit ? places.flush : null,
+              ),
+            if (byDate) Gap.v(10),
+            ?daysRow,
           ],
         );
       }),
+    );
+  }
+
+  Widget _date(int day, ListingTone tone) {
+    final start = (when! as OutingExact).start;
+    return OutingItineraryDay(
+      date: DateTime(start.year, start.month, start.day + day - 1),
+      places: places.ofDay(day, days: OutingDaysBoard.maxDaysFor(when)),
+      tone: tone,
+      first: day == 1,
+      last: day == OutingDaysBoard.maxDaysFor(when),
+      onReorder: canEdit ? (from, to) => places.reorderInDay(day, from, to, days: OutingDaysBoard.maxDaysFor(when)) : null,
+      onReorderEnd: canEdit ? places.flush : null,
     );
   }
 }
@@ -90,14 +118,15 @@ class _EmptyPlaces extends StatelessWidget {
 
 /// Dashed "+ Add a day (optional)" row (mock `.dayb`) = the existing dashed add row look.
 class _AddDayRow extends StatelessWidget {
-  const _AddDayRow({super.key, required this.tone, required this.onTap});
+  const _AddDayRow({super.key, required this.tone, required this.label, required this.onTap});
 
   final ListingTone tone;
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: DS.gapInsets(t: 4),
-        child: DashedAddRow3D(label: OutingStrings.addDay, tone: tone, onTap: onTap, margin: EdgeInsets.zero),
+        child: DashedAddRow3D(label: label, tone: tone, onTap: onTap, margin: EdgeInsets.zero),
       );
 }

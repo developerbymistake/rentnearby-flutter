@@ -9,21 +9,25 @@ import '../expense_strings.dart';
 import '../models/expense_models.dart';
 
 class ExpenseRow extends StatelessWidget {
-  const ExpenseRow({super.key, required this.item, required this.payerLabel, this.onTap, this.extras, this.first = false});
+  const ExpenseRow({super.key, required this.item, required this.payerLabel, this.onTap, this.extras, this.first = false, this.line, this.shareText, this.addedBy});
 
   final ExpenseItem item;
   final String payerLabel;
   final VoidCallback? onTap;
   final Widget? extras;
   final bool first;
+  final String? line;
+  final String? shareText;
+  final String? addedBy;
 
   @override
   Widget build(BuildContext context) {
     final tags = [
+      if (addedBy != null) ExpenseStrings.addedBy(addedBy!),
       if (item.edited) ExpenseStrings.tagEdited,
       if (item.bookingCancelled) ExpenseStrings.tagBookingCancelled,
     ];
-    final mine = item.myShare > 0;
+    final mine = shareText == null && item.myShare > 0;
     final row = Container(
       constraints: BoxConstraints(minHeight: DS.s(72)),
       padding: DS.sym(h: 14, v: 12),
@@ -40,7 +44,7 @@ class ExpenseRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                    Text(ExpenseStrings.paidShared(payerLabel, item.sharedBy),
+                    Text(line ?? ExpenseStrings.paidShared(payerLabel, item.sharedBy),
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
                     if (tags.isNotEmpty)
                       Padding(
@@ -55,7 +59,7 @@ class ExpenseRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(BuddyFormat.rupees(item.amount), style: Ink3D.text(15, FontWeight.w700, Ink3D.title, letterSpacing: 0)),
-                  Text(ExpenseStrings.yourShare(item.myShare),
+                  Text(shareText ?? ExpenseStrings.yourShare(item.myShare),
                       style: Ink3D.text(11.5, mine ? FontWeight.w600 : FontWeight.w400, mine ? BuddyLook.indigoText : Ink3D.grey, letterSpacing: 0)),
                 ],
               ),

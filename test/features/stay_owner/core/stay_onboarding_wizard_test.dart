@@ -1,3 +1,6 @@
+import 'package:bakhli/features/owner_core/onboarding/owner_city_search.dart';
+import 'package:bakhli/features/outings/create/create_strings.dart';
+import 'package:bakhli/features/map_howto/pin_howto.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/design/design.dart';
@@ -533,6 +536,27 @@ void main() {
     expect(_bar(1), findsOneWidget);
     await probePageKeyboardFrames(t, header: find.byIcon(Icons.more_vert_rounded), stepBar: find.byType(OnbProgressBar), cta: find.byKey(OnbBottom.buttonKey), field: find.byType(TextField).first);
     expect(_bar(1), findsOneWidget, reason: 'the step bar stays with the keyboard');
+    await _close(t);
+  });
+
+  testWidgets('signup map page: the how-to box opens; Back closes the box only, then leaves the step', (t) async {
+    PinHowToHost.disabled = false;
+    addTearDown(() => PinHowToHost.disabled = true);
+    setupFor(stayModel(draftJson(step1: true)));
+    await _open(t);
+    for (var i = 0; i < 8 && find.byType(PinHowTo).evaluate().isEmpty; i++) {
+      await t.binding.handlePopRoute();
+      await _settle(t);
+    }
+    expect(find.text(PinHowTo.title), findsOneWidget);
+    expect(find.text(CreateStrings.howtoStay), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await _settle(t);
+    expect(find.text(PinHowTo.title), findsNothing);
+    expect(find.byType(StayCitySearchBar), findsOneWidget, reason: 'still on the map page');
+    await t.binding.handlePopRoute();
+    await _settle(t);
+    expect(find.byType(StayCitySearchBar), findsNothing);
     await _close(t);
   });
 }

@@ -14,6 +14,8 @@ import '../controllers/auth_controller.dart';
 import '../controllers/home_controller.dart';
 import '../controllers/plan_controller.dart';
 import '../controllers/tab_config_controller.dart';
+import '../features/buddy/buddy_live.dart';
+import '../features/buddy/expenses/controllers/trip_expenses_controller.dart';
 import '../features/friends/screens/friends_screen.dart';
 import '../features/social/c/chat/open_room_tracker.dart';
 import '../features/social/c/chat/sync/chat_sync_coordinator.dart';
@@ -452,6 +454,7 @@ class NotificationService extends GetxService {
     AppRoutes.taxiRequests,
     AppRoutes.taxiBookings,
     AppRoutes.tripExpenses,
+    AppRoutes.tripExpenseRequests,
     AppRoutes.stayCalendar,
     AppRoutes.staySpecialPrices,
     AppRoutes.stayPlanVisible,
@@ -649,6 +652,12 @@ class NotificationService extends GetxService {
 
   static void _bumpSocial(String route, Map<String, dynamic>? args) {
     switch (route) {
+      case AppRoutes.tripExpenses || AppRoutes.tripExpenseRequests:
+        final id = args?['tripId']?.toString();
+        if (id == null || id.isEmpty) return;
+        BuddyLive.expenses(id).value++;
+        final tab = args?['tab'];
+        if (route == AppRoutes.tripExpenses && tab != null) TripExpensesController.maybeOf(id)?.tab.value = tab == 'balances' ? 1 : 0;
       case OutingRouteNames.page:
         final id = args?[OutingRouteArgs.tripId]?.toString();
         if (id == null || id.isEmpty) return;
@@ -682,7 +691,8 @@ class NotificationService extends GetxService {
     final current = Get.arguments;
     final open = current is Map ? current : const <String, dynamic>{};
     if (route == OutingRouteNames.myOutings && _outingKindOf(args) != _outingKindOf(open)) return false;
-    for (final key in const ['tripId', 'day', 'tab']) {
+    // The expenses page switches its own tab, so a different tab is still this screen.
+    for (final key in ['tripId', 'day', if (route != AppRoutes.tripExpenses) 'tab']) {
       final want = args?[key];
       if (want == null) continue;
       final have = open[key];

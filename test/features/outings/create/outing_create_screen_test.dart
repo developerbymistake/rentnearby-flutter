@@ -71,17 +71,6 @@ void main() {
       onScreen(tester, find.byKey(RangeCalendarPage.noteKey), size);
     });
 
-    testSevenSizes('frame R1 (months sheet)', () => frame('4').screen(), check: (tester, size, scale) async {
-      await tester.pump(const Duration(milliseconds: 50));
-      // On the smallest size the row starts below the fold of the scrollable body.
-      await tester.ensureVisible(find.byKey(WhenStep.monthsKey));
-      await tester.pump();
-      await tester.tap(find.byKey(WhenStep.monthsKey));
-      await tester.pumpAndSettle();
-      onScreen(tester, find.byKey(MonthsSheet.chipKey(4)), size);
-      onScreen(tester, find.byKey(MonthsSheet.saveKey), size);
-    });
-
     for (final (id, base, kind) in const [('9', '8', OutingKind.plan), ('E9', 'E8', OutingKind.event)]) {
       testSevenSizes('frame $id (created dialog)', () => frame(base).screen(), check: (tester, size, scale) async {
         await tester.pump(const Duration(milliseconds: 50));
@@ -95,7 +84,7 @@ void main() {
   });
 
   group('keyboard: header, step bar and question stay; the CTA rides the inset; the caret stays above it (KB1)', () {
-    for (final id in ['1', '2', '8']) {
+    for (final id in ['1', '8']) {
       for (final (size, scale) in createProbeSizes) {
         testWidgets('frame $id at ${sizeLabel(size)} @$scale', (tester) async {
           await pumpAtSize(tester, frame(id).screen(), size, textScale: scale);
@@ -146,18 +135,8 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('Name: the tips hide while typing and come back after (rule 4)', (tester) async {
-    await pumpAtSize(tester, frame('2').screen(), const Size(360, 800));
-    expect(find.byKey(NameStep.tipsKey), findsOneWidget);
-    await tester.showKeyboard(find.byKey(NameStep.fieldKey));
-    await animateKeyboardInset(tester, to: probeInset);
-    expect(find.byKey(NameStep.tipsKey), findsNothing);
-    await animateKeyboardInset(tester, from: probeInset, to: 0);
-    expect(find.byKey(NameStep.tipsKey), findsOneWidget);
-  });
-
   testWidgets('Name: 20 keystrokes rebuild the step bar 0 times and turn the CTA on from the text only (R-M25)', (tester) async {
-    await pumpAtSize(tester, frame('2').screen(), const Size(360, 800));
+    await pumpAtSize(tester, frame('8').screen(), const Size(360, 800));
     final field = find.byKey(NameStep.fieldKey);
     await tester.enterText(field, '');
     await tester.pump();
@@ -174,23 +153,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   });
 
-  testWidgets('semantics: step k of 7, radio states and the slider value', (tester) async {
+  testWidgets('semantics: step k of 5, radio states and the slider value', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpAtSize(tester, frame('7').screen(), const Size(360, 800));
-    expect(find.bySemanticsLabel('Step 6 of 7'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 4 of 5'), findsOneWidget);
     final pub = tester.getSemantics(find.byKey(VisibilityStep.cardKey(OutingVisibility.public)));
     expect(pub.hasFlag(SemanticsFlag.isSelected), isTrue);
     for (final v in OutingVisibility.values) {
       expect(find.byKey(VisibilityStep.cardKey(v)), findsOneWidget, reason: 'three choices (RC-4)');
     }
     await pumpAtSize(tester, frame('5').screen(), const Size(360, 800));
-    expect(find.bySemanticsLabel('Step 4 of 7'), findsOneWidget);
+    expect(find.bySemanticsLabel('Step 2 of 5'), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.value == '6 People'), findsOneWidget);
     handle.dispose();
   });
 
   testWidgets('visibility: Public is preselected; a tap picks another of three', (tester) async {
-    final f = CreateFrame('7x', OutingKind.plan, draft: (d) => frame('6').draft!(d).copyWith(step: 5));
+    final f = CreateFrame('7x', OutingKind.plan, draft: (d) => frame('6').draft!(d).copyWith(step: 3));
     final r = f.rig();
     await pumpAtSize(tester, f.screen(r), const Size(360, 800));
     expect(tester.widget<ChoiceRadioCard>(find.descendant(of: find.byKey(VisibilityStep.cardKey(OutingVisibility.public)), matching: find.byType(ChoiceRadioCard), matchRoot: true)).selected, isTrue);
@@ -276,20 +255,19 @@ void main() {
     expect(find.text(CreateStrings.womenPaused), findsNothing);
   });
 
-  testWidgets('When: the toggle switches Roughly / Exact; the months sheet saves (R1)', (tester) async {
-    await pumpAtSize(tester, frame('4').screen(), const Size(360, 800));
-    expect(find.text(OutingStrings.roughInfo(2)), findsOneWidget);
-    await tester.tap(find.byKey(WhenStep.monthsKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(MonthsSheet.chipKey(4)));
-    await tester.pump();
-    await tester.tap(find.byKey(MonthsSheet.saveKey));
-    await tester.pumpAndSettle();
-    expect(find.text(OutingStrings.roughInfo(4)), findsOneWidget);
-    await tester.tap(find.text(OutingStrings.exactDate));
-    await tester.pump();
+  testWidgets('When: date and people on one page; Continue waits for the dates', (tester) async {
+    await pumpAtSize(tester, frame('3').screen(), const Size(360, 640));
+    expect(find.text(CreateStrings.whenSub), findsOneWidget);
     expect(find.byKey(WhenStep.datesKey), findsOneWidget);
-    expect(find.text(OutingStrings.thisWeekend), findsOneWidget);
+    expect(find.byType(GlossyCountSlider), findsOneWidget);
+    expect(find.text(OutingStrings.roughly), findsNothing);
+    expect(find.text(OutingStrings.thisWeekend), findsNothing);
+    expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isFalse);
+    await tester.ensureVisible(find.byType(Slider));
+    await tester.pump();
+    expect(tester.getRect(find.byType(Slider)).bottom, lessThanOrEqualTo(tester.getRect(find.byKey(FlowCta.nextKey)).top));
+    await pumpAtSize(tester, frame('5').screen(), const Size(360, 800));
+    expect(tester.widget<GradientPillButton>(find.byKey(FlowCta.nextKey)).enabled, isTrue);
   });
 
   testWidgets('City: Ready cities only, a pick enables Continue; no result shows one calm line (EM1)', (tester) async {
@@ -306,17 +284,17 @@ void main() {
 
   group('the three return paths of the shell', () {
     testWidgets('header back walks back a step, then leaves the flow on the first step', (tester) async {
-      await pumpAtSize(tester, frame('2').screen(), const Size(360, 800));
+      await pumpAtSize(tester, frame('3').screen(), const Size(360, 800));
       await tester.tap(find.byKey(FlowHeader.backKey));
       await tester.pump();
       expect(find.byKey(CityStep.searchKey), findsOneWidget);
     });
 
     testWidgets('system back walks back a step (PopScope)', (tester) async {
-      await pumpAtSize(tester, frame('5').screen(), const Size(360, 800));
+      await pumpAtSize(tester, frame('6').screen(), const Size(360, 800));
       await tester.binding.handlePopRoute();
       await tester.pump();
-      expect(find.byKey(WhenStep.toggleKey), findsOneWidget);
+      expect(find.byKey(WhenStep.datesKey), findsOneWidget);
     });
 
     testWidgets('a pushed page (the range calendar) returns to the same step with the range', (tester) async {

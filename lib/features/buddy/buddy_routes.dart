@@ -4,6 +4,7 @@ import '../../config/app_routes.dart';
 import '../../design/design.dart';
 import 'buddies/screens/blocked_people_screen.dart';
 import 'expenses/screens/expense_detail_screen.dart';
+import 'expenses/screens/expense_requests_screen.dart';
 import 'expenses/screens/trip_expenses_screen.dart';
 import 'ledger/screens/money_summary_screen.dart';
 import 'ledger/screens/settle_up_screen.dart';
@@ -49,6 +50,7 @@ final List<GetPage<dynamic>> buddyPages = [
       day: BuddyArgs.number(a, 'day'),
     );
   }),
+  _page(AppRoutes.tripExpenseRequests, () => ExpenseRequestsScreen(tripId: BuddyArgs.text(BuddyArgs.current, 'tripId'))),
   _page(AppRoutes.tripExpense, () {
     final a = BuddyArgs.current;
     return ExpenseDetailScreen(tripId: BuddyArgs.text(a, 'tripId'), expenseId: BuddyArgs.text(a, 'expenseId'));

@@ -46,15 +46,21 @@ class OutingPlaces {
 /// `DistrictCitiesDto` from `POST /trips/cities/district`: the live catalog cities inside the district of the device
 /// point; no district = no cities.
 class DistrictCities {
-  const DistrictCities({this.district, this.items = const []});
+  const DistrictCities({this.district, this.districtId, this.items = const []});
 
   final String? district;
+
+  /// Absent when [district] is.
+  final String? districtId;
   final List<TripCityModel> items;
 
   bool get found => district != null && items.isNotEmpty;
 
   factory DistrictCities.fromJson(Map<String, dynamic> j) =>
-      DistrictCities(district: BuddyJson.strOrNull(j['district']), items: BuddyJson.list(j['items'], TripCityModel.fromJson));
+      DistrictCities(
+          district: BuddyJson.strOrNull(j['district']),
+          districtId: BuddyJson.strOrNull(j['districtId']),
+          items: BuddyJson.list(j['items'], TripCityModel.fromJson));
 }
 
 /// `NearestCityDto` from `POST /trips/cities/nearest`.

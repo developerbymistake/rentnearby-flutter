@@ -6,12 +6,16 @@ import '../../outings/outing_look.dart';
 import '../../outings/page/outing_page_strings.dart';
 import '../../outings/page/sections/outing_facts_card.dart';
 import '../../outings/page/sections/outing_section_card.dart';
+import '../../outings/outing_strings.dart';
 import '../ride_strings.dart';
 import 'ride_page_strings.dart';
 
 /// Tap on "Meet at ...": where all riders meet, the landmark, and the point in the phone's map app.
 class RideMeetSheet extends StatelessWidget {
-  const RideMeetSheet({super.key, required this.meet, this.openMap = OutingMapLink.open});
+  const RideMeetSheet({super.key, required this.meet, this.openMap = OutingMapLink.open, this.event = false});
+
+  /// An event's pin: "Location" in the event tone.
+  final bool event;
 
   final OutingMeet meet;
   final Future<void> Function(GeoPoint point) openMap;
@@ -20,19 +24,19 @@ class RideMeetSheet extends StatelessWidget {
   static const Key landmarkKey = ValueKey('ride_meet_landmark');
   static const Key mapKey = ValueKey('ride_meet_open_map');
 
-  static Future<void> show(BuildContext context, OutingMeet meet, {Future<void> Function(GeoPoint point)? openMap}) =>
-      Sheet3D.show<void>(context, builder: (_) => RideMeetSheet(meet: meet, openMap: openMap ?? OutingMapLink.open));
+  static Future<void> show(BuildContext context, OutingMeet meet, {Future<void> Function(GeoPoint point)? openMap, bool event = false}) =>
+      Sheet3D.show<void>(context, builder: (_) => RideMeetSheet(meet: meet, openMap: openMap ?? OutingMapLink.open, event: event));
 
   @override
   Widget build(BuildContext context) {
-    final tone = OutingLook.ride;
+    final tone = event ? OutingLook.event : OutingLook.ride;
     final detail = meet.detail?.trim() ?? '';
     final style = OutingFactRow.valueStyle;
     final sub = Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0);
     return Sheet3D(
       key: sheetKey,
       tone: tone,
-      title: RideStrings.meetTitle,
+      title: event ? OutingStrings.location : RideStrings.meetTitle,
       size: SheetSize.hug,
       footer: GradientPillButton(
         key: mapKey,

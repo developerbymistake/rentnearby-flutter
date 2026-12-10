@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
+import '../../../../utils/search_merge.dart';
 import '../../../../widgets/empty_section_line.dart';
 import '../../../explore/search/place_index_store.dart';
 import '../../../explore/search/place_search_logic.dart';
@@ -95,32 +96,23 @@ class _CityStepState extends State<CityStep> {
         );
       });
 
-  Widget _heading(String text) => Padding(
-        padding: DS.gapInsets(l: 2, t: 20, r: 2, b: 11),
-        child: Semantics(header: true, child: Text(text, style: Ink3D.text(16, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
+  Widget _skeleton(int rows) => Container(
+        decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(FlowLook.rowRadius), boxShadow: FlowLook.cardIdle()),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [for (var i = 0; i < rows; i++) const SkeletonListRow()]),
       );
-
-  Widget _noneLine(String text) => EmptySectionLine(text, padding: DS.gapInsets(l: 2, r: 2, b: 12));
-
-  bool get _found => _logic.items.isNotEmpty || _places.places.any((h) => h.place.spotId != null);
 
   List<Widget> _list() {
     final items = _logic.items;
     // Only a spot with an id can be planned on; an older index has none.
     final spots = [for (final h in _places.places) if (h.place.spotId != null) h];
-    final index = _places.index;
     final lookingUp = !_logic.browsing && _places.wantsPlaces;
-    final failed = lookingUp && index.state == PlaceIndexState.failed && _logic.load == CityPickerLoad.done;
-    final searching = lookingUp && index.state == PlaceIndexState.loading;
+    final state = lookingUp ? _places.index.state : null;
+    final failed = state == PlaceIndexState.failed && _logic.load == CityPickerLoad.done;
+    final searching = state == PlaceIndexState.loading;
     if (items.isEmpty && spots.isEmpty && !failed) {
       if (_logic.load == CityPickerLoad.loading || (searching && _logic.load == CityPickerLoad.done)) {
-        return [
-          Container(
-            decoration: BoxDecoration(color: DesignColors.surface, borderRadius: DS.circular(FlowLook.rowRadius), boxShadow: FlowLook.cardIdle()),
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: [for (var i = 0; i < 4; i++) const SkeletonListRow()]),
-          ),
-        ];
+        return [_skeleton(4)];
       }
       if (_logic.load == CityPickerLoad.failed) {
         return [
@@ -138,23 +130,24 @@ class _CityStepState extends State<CityStep> {
       return [StateCard3D(tone: tone, art: ListingArt.compass, layout: StateLayout.plain, title: OutingStrings.noCityTitle, message: OutingStrings.noCityLine)];
     }
     if (_logic.browsing) return [for (final c in items) _row(c)];
-    final canSpot = lookingUp && index.places.any((p) => p.spotId != null);
+    final merged = mergeSearch<TripCityModel, PlaceHit>(
+      _logic.query,
+      cities: items,
+      cityName: (c) => c.name,
+      cityDistrict: (c) => c.districtName,
+      places: spots,
+      placeName: (h) => h.place.name,
+    );
     return [
-      _heading(SearchStrings.cities),
-      for (final c in items) _row(c),
-      if (items.isEmpty && _logic.load == CityPickerLoad.done) _noneLine(OutingStrings.noCityTitle),
-      if (failed) ...[
-        _heading(SearchStrings.places),
+      for (final r in merged) r is TripCityModel ? _row(r) : _spotRow(r as PlaceHit),
+      if (failed)
         Wrap(
           spacing: DS.gh(10),
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [Text(SearchStrings.placesFailed, style: EmptySectionLine.style), TextLink(label: OutingStrings.retry, onTap: _places.retryPlaces)],
-        ),
-      ] else if (canSpot) ...[
-        _heading(SearchStrings.places),
-        for (final h in spots) _spotRow(h),
-        if (spots.isEmpty) _noneLine(OutingStrings.noPlaceTitle),
-      ],
+        )
+      else if (searching && spots.isEmpty)
+        _skeleton(1),
     ];
   }
 
@@ -172,7 +165,7 @@ class _CityStepState extends State<CityStep> {
           action: TextInputAction.search,
           onSubmitted: _logic.search,
         ),
-        if (popular) TipsTitle(_ride ? RideStrings.popularDestinations : OutingStrings.popular) else if (_logic.browsing || !_found) Gap.v(16),
+        if (popular) TipsTitle(_ride ? RideStrings.popularDestinations : OutingStrings.popular) else Gap.v(16),
         ..._list(),
       ],
     );

@@ -15,6 +15,7 @@ import 'package:bakhli/features/buddy/expenses/widgets/amount_pad.dart';
 import 'package:bakhli/features/buddy/expenses/widgets/expense_day_list.dart';
 import 'package:bakhli/features/buddy/expenses/widgets/expense_delete_dialog.dart';
 import 'package:bakhli/features/buddy/expenses/widgets/expense_sheet.dart';
+import 'package:bakhli/features/buddy/expenses/widgets/request_block.dart';
 import 'package:bakhli/features/buddy/expenses/widgets/expense_suggestion_card.dart';
 import 'package:bakhli/features/buddy/expenses/widgets/late_joiner_sheet.dart';
 import 'package:bakhli/features/buddy/expenses/widgets/share_earlier_sheet.dart';
@@ -165,10 +166,11 @@ void main() {
       expect(_sheet.category.value, ExpenseCategory.stay);
     });
 
-    _tw('viewer empty: view only, owner line, no add button', (t) async {
+    _tw('viewer empty: requests button, owner line, no add button', (t) async {
       registerFakes(list: BuddyOk(viewerEmpty()));
       await _pump(t, TripExpensesScreen(tripId: tripId, initial: viewerEmpty()));
-      expect(find.byType(ViewOnlyChip), findsOneWidget);
+      expect(find.byType(ViewOnlyChip), findsNothing);
+      expect(find.byType(ExpenseRequestsButton), findsOneWidget);
       expect(find.text('Rahul has not added any expense yet'), findsOneWidget);
       expect(find.byKey(TripExpensesScreen.addKey), findsNothing);
       expect(find.text('Uttarakhand Hills Trip · by Rahul'), findsOneWidget);
@@ -325,9 +327,11 @@ void main() {
       expect(find.text('Add expense'), findsNothing);
     });
 
-    _tw('close with typed data asks first', (t) async {
+    _tw('close with typed data asks first, the open pad closes before that', (t) async {
       await open(t);
       await _keys(t, '5');
+      await _tap(t, find.byKey(ExpenseSheet.closeKey));
+      expect(find.byType(AmountPad), findsNothing);
       await _tap(t, find.byKey(ExpenseSheet.closeKey));
       expect(find.text('Discard this expense?'), findsOneWidget);
       await _tap(t, find.text('Keep editing'));
@@ -373,13 +377,17 @@ void main() {
       expect(_sheet.category.value, ExpenseCategory.other);
       expect(_sheet.hasTyped, isFalse);
       await _tap(t, find.byKey(ExpenseSheet.closeKey));
+      await _tap(t, find.byKey(ExpenseSheet.closeKey));
       expect(find.text('Discard this expense?'), findsNothing);
       expect(find.byType(ExpenseSheet), findsNothing);
     });
 
-    _tw('system back asks before dropping typed data', (t) async {
+    _tw('system back closes the pad, then asks before dropping typed data', (t) async {
       await open(t);
       await _keys(t, '5');
+      await t.binding.handlePopRoute();
+      await _settle(t);
+      expect(find.byType(AmountPad), findsNothing);
       await t.binding.handlePopRoute();
       await _settle(t);
       expect(find.text('Discard this expense?'), findsOneWidget);

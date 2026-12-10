@@ -7,6 +7,7 @@ abstract final class BuddyLive {
   static final RxInt notices = 0.obs;
   static final RxInt sharedTrips = 0.obs;
   static final RxInt blocks = 0.obs;
+  static final RxInt homeCard = 0.obs;
   static final Rx<String?> goneTrip = Rx<String?>(null);
   static final Map<String, RxInt> _tripView = {};
   static final Map<String, RxInt> _expenses = {};
@@ -22,6 +23,15 @@ abstract final class BuddyLive {
   }
 
   static int? knownBalancesVersion(String tripId) => _balancesVersion[tripId];
+
+  // The same trip can go twice (removed, joined again, removed): listeners must hear both.
+  static void markGone(String tripId) {
+    if (goneTrip.value == tripId) {
+      goneTrip.refresh();
+    } else {
+      goneTrip.value = tripId;
+    }
+  }
 
   static void onResume() {
     buddies.value++;
@@ -48,6 +58,8 @@ abstract final class BuddyWireTypes {
   static const String tripPaymentReceived = 'trip_payment_received';
   static const String tripPaymentWithdrawn = 'trip_payment_withdrawn';
   static const String tripPaymentNotReceived = 'trip_payment_not_received';
+  static const String tripExpenseRequest = 'trip_expense_request';
+  static const String tripExpenseRequestRejected = 'trip_expense_request_rejected';
 
   static const Set<String> all = {
     buddyRequestReceived,
@@ -63,6 +75,8 @@ abstract final class BuddyWireTypes {
     tripPaymentReceived,
     tripPaymentWithdrawn,
     tripPaymentNotReceived,
+    tripExpenseRequest,
+    tripExpenseRequestRejected,
   };
 
   static const Set<String> money = {
@@ -72,6 +86,8 @@ abstract final class BuddyWireTypes {
     tripPaymentReceived,
     tripPaymentWithdrawn,
     tripPaymentNotReceived,
+    tripExpenseRequest,
+    tripExpenseRequestRejected,
   };
 }
 
@@ -168,8 +184,9 @@ abstract final class BuddyPushSync {
       BuddyLive.expenses(id).value++;
     }
     for (final id in _gone) {
-      BuddyLive.goneTrip.value = id;
+      BuddyLive.markGone(id);
     }
+    if (_views.isNotEmpty || _expenses.isNotEmpty || _gone.isNotEmpty) BuddyLive.homeCard.value++;
     _buddies = _notices = _shared = false;
     _views.clear();
     _expenses.clear();

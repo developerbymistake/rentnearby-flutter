@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:bakhli/features/explore/explore_route_names.dart';
 import 'package:bakhli/features/explore/home/explore_plans_list_controller.dart';
 import 'package:bakhli/features/explore/search/place_index_store.dart';
-import 'package:bakhli/features/explore/search/search_strings.dart';
 import 'package:bakhli/features/outings/controllers/outing_create_controller.dart';
 import 'package:bakhli/features/outings/create/outing_create_screen.dart';
 import 'package:bakhli/features/outings/create/outing_draft.dart';
@@ -118,13 +117,14 @@ void main() {
       expect(find.text(OutingStrings.popular), findsOneWidget);
 
       await _type(tester, 'nain');
-      expect(find.text(SearchStrings.cities), findsOneWidget);
+      expect(find.text('Cities'), findsNothing);
       expect(find.byKey(CityStep.rowKey(nainital.cityKey)), findsOneWidget);
-      expect(find.text(SearchStrings.places), findsOneWidget);
+      expect(find.text('Places'), findsNothing);
       expect(find.byKey(CityStep.spotKey('s-naina')), findsOneWidget);
       expect(find.text('Naina Old Row'), findsNothing);
       expect(find.text('Nainital · Uttarakhand'), findsNWidgets(2));
       expect(_nextEnabled(tester), isFalse);
+      expect(tester.getTopLeft(find.byKey(CityStep.rowKey(nainital.cityKey))).dy, lessThan(tester.getTopLeft(find.byKey(CityStep.spotKey('s-naina'))).dy));
       bool selected(Key key) => tester.widget<TallRow>(find.byKey(key)).selected;
 
       await tester.tap(find.byKey(CityStep.spotKey('s-naina')));
@@ -149,11 +149,10 @@ void main() {
       await pumpAtSize(tester, frame('1').screen(), const Size(320, 568), textScale: 1.3);
       await _type(tester, 'peak');
       expect(find.byKey(CityStep.spotKey('s-peak')), findsOneWidget);
-      expect(find.text(OutingStrings.noCityTitle), findsOneWidget);
+      expect(find.text(OutingStrings.noCityTitle), findsNothing);
       await _type(tester, 'zzzz');
       expect(find.byKey(CityStep.spotKey('s-peak')), findsNothing);
       expect(find.text(OutingStrings.noCityTitle), findsOneWidget);
-      expect(find.text(SearchStrings.places), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -164,7 +163,7 @@ void main() {
       await pumpAtSize(tester, frame('1').screen(), const Size(360, 800));
       await _type(tester, 'nain');
       expect(find.byKey(CityStep.rowKey(nainital.cityKey)), findsOneWidget);
-      expect(find.text(SearchStrings.places), findsNothing);
+      expect(find.byKey(CityStep.spotKey('s-peak')), findsNothing);
     });
 
     test('submit sends spotId; a refused spot goes back to the first step to pick again', () async {
@@ -173,7 +172,7 @@ void main() {
       c.pickSpot(nainital, const OutingSpot(spotId: 's-naina', name: 'Naina Devi Temple'));
       c.nameText.text = 'Nainital trip';
       c.commitText();
-      c.setMonths(2);
+      c.setRange(DateTime(2026, 12, 6), DateTime(2026, 12, 8));
       c.setVisibility(OutingVisibility.public);
       rig.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 400, 'InvalidPlan', {'field': 'spotId'}));
       c.goTo(OutingStepId.about);

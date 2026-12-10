@@ -2,6 +2,7 @@ import 'package:bakhli/controllers/home_controller.dart';
 import 'package:bakhli/features/explore/home/explore_home_controller.dart';
 import 'package:bakhli/features/explore/next_up/next_up_controller.dart';
 import 'package:bakhli/features/explore/next_up/next_up_rail.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
@@ -76,20 +77,12 @@ void main() {
         TripCityCatalog.to.seedForTest(const []);
         kit.transport.when('GET', OutingPaths.explore, (_) => envelope(clean(exploreHomeJson())));
         kit.transport.when('GET', nextUpPath, (_) => envelope(feedJson(f.value)));
-        Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true)));
+        Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true), box: MemoryOutingBox()));
         Get.put<ExploreHomeController>(ExploreHomeController(repository: kit.repo, clock: () => kit.now, userIdOf: () => kit.user));
         await pumpPhone(t, const Scaffold(extendBody: true, body: HomeScreen()), size: s.size, textScale: s.text, toastHost: true);
         await settle(t);
         expect(find.byKey(NextUpRail.railKey), findsOneWidget);
         await frameShot(t, 'goldens/${f.key}', s);
-        if (f.value.length > 1) {
-          final rail = find.descendant(of: find.byKey(NextUpRail.railKey), matching: find.byType(SingleChildScrollView));
-          for (var i = 2; i <= f.value.length; i++) {
-            await t.drag(rail, Offset(-s.size.width * 0.7, 0));
-            await settle(t);
-            await frameShot(t, 'goldens/${f.key}', s, extra: 'card$i');
-          }
-        }
         await drain(t);
       });
     }
@@ -101,7 +94,7 @@ void main() {
     TripCityCatalog.to.seedForTest(const []);
     kit.transport.when('GET', OutingPaths.explore, (_) => envelope(clean(exploreHomeJson())));
     kit.transport.when('GET', nextUpPath, (_) => envelope(feedJson(const [])));
-    Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true)));
+    Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true), box: MemoryOutingBox()));
     Get.put<ExploreHomeController>(ExploreHomeController(repository: kit.repo, clock: () => kit.now, userIdOf: () => kit.user));
     await pumpPhone(t, const Scaffold(extendBody: true, body: HomeScreen()), size: phone392.size, toastHost: true);
     await settle(t);
@@ -116,7 +109,7 @@ void main() {
     TripCityCatalog.to.seedForTest(const []);
     kit.transport.when('GET', OutingPaths.explore, (_) => throw refusal(OutingPaths.explore, 500, 'ServerError'));
     kit.transport.when('GET', nextUpPath, (_) => envelope(feedJson(_frames['TR_B2']!)));
-    Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true)));
+    Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true), box: MemoryOutingBox()));
     Get.put<ExploreHomeController>(ExploreHomeController(repository: kit.repo, clock: () => kit.now, userIdOf: () => kit.user));
     await pumpPhone(t, const Scaffold(extendBody: true, body: HomeScreen()), toastHost: true);
     await settle(t);

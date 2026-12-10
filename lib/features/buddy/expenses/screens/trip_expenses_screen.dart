@@ -18,6 +18,7 @@ import '../../shared/widgets/money_chrome.dart';
 import '../../shared/widgets/segment_tabs.dart';
 import '../../shared/widgets/small_pill.dart';
 import '../../shared/widgets/view_only_chip.dart';
+import '../../buddy_limits.dart';
 import '../controllers/expense_sheet_controller.dart';
 import '../controllers/share_earlier_controller.dart';
 import '../controllers/trip_expenses_controller.dart';
@@ -31,12 +32,14 @@ import '../widgets/expense_owner_hero.dart';
 import '../widgets/expense_sheet.dart';
 import '../widgets/expense_suggestion_card.dart';
 import '../widgets/late_joiner_sheet.dart';
+import '../widgets/request_block.dart';
 import '../widgets/share_earlier_sheet.dart';
 
 class TripExpensesScreen extends StatefulWidget {
   const TripExpensesScreen({super.key, required this.tripId, this.tab, this.day, this.initial});
 
   static const Key addKey = ValueKey('expenses_add');
+  static const Key sendKey = ValueKey('expenses_send_request');
   static const Key menuKey = ValueKey('expenses_menu');
   static const Key retryKey = ValueKey('expenses_retry');
 
@@ -56,7 +59,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
   @override
   void initState() {
     super.initState();
-    c = Get.put(TripExpensesController(widget.tripId, initial: widget.initial), tag: widget.tripId);
+    c = TripExpensesController.acquire(widget.tripId, initial: widget.initial);
     if (widget.tab == 'balances') c.tab.value = 1;
     _ready = ever<ExpenseList?>(c.list, (_) => _afterLoad());
     if (widget.initial != null) WidgetsBinding.instance.addPostFrameCallback((_) => _afterLoad());
@@ -66,7 +69,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
   @override
   void dispose() {
     _ready?.dispose();
-    Get.delete<TripExpensesController>(tag: widget.tripId);
+    TripExpensesController.release(widget.tripId);
     super.dispose();
   }
 
@@ -103,6 +106,23 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
         break;
     }
     _changed();
+  }
+
+  Future<void> _openSend() async {
+    final l = c.list.value;
+    if (l == null || !c.canSend || l.requestCount >= BuddyLimits.maxWaitingRequests) return;
+    final setup = ExpenseSheetSetup.request(l, day: widget.day);
+    final end = await ExpenseSheet.show(context, setup);
+    if (!mounted || end == null) return;
+    if (end == SheetSaveEnd.sent) _snack(ExpenseStrings.sentTo(setup.requestTo!));
+    if (end == SheetSaveEnd.closeFrozen) ExpenseDeps.toast(ExpenseStrings.frozenToast);
+    if (end == SheetSaveEnd.closeLimit) ExpenseDeps.toast(ExpenseStrings.limitLine);
+    await c.reload();
+  }
+
+  Future<void> _openRequests() async {
+    await ExpenseDeps.openRequests(widget.tripId);
+    if (mounted) await c.reload();
   }
 
   // Every money view of the trip (list, balances, summary) reloads after a write.
@@ -155,17 +175,20 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
         }
         return BuddyPage(
           title: ExpenseStrings.title,
-          header: MoneyHeader(title: ExpenseStrings.title, subtitle: c.headerLine(), trailing: [l.isOwner ? _menu(l) : const ViewOnlyChip(onLight: true)]),
+          header: MoneyHeader(title: ExpenseStrings.title, subtitle: c.headerLine(), trailing: [
+            if (l.isOpen && !l.isFormer) ExpenseRequestsButton(count: l.requestCount, onTap: _openRequests),
+            if (l.isOwner) _menu(l) else if (!l.isOpen || l.isFormer) const ViewOnlyChip(onLight: true),
+          ]),
           scroll: false,
           body: RefreshIndicator(
-            onRefresh: c.reload,
+            onRefresh: c.refreshAll,
             child: ListView(
               padding: DS.insets(b: 20),
               physics: const AlwaysScrollableScrollPhysics(),
               children: _content(l),
             ),
           ),
-          bottomBar: c.canAdd ? _bar(l) : null,
+          bottomBar: c.canAdd ? _bar(l) : (c.canSend ? _requestBar(l) : null),
         );
       });
 
@@ -204,7 +227,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
           pendingSpent: waitingCreates.fold(0, (a, p) => a + p.shown.amount) + editDiff.spent,
           pendingShare: waitingCreates.fold(0, (a, p) => a + p.shown.myShare) + editDiff.myShare,
         )
-      else
+      else if (l.totals.expenseCount > 0)
         ViewerMoneyCard(tripId: widget.tripId),
       if (!empty)
         SegmentTabs(
@@ -267,16 +290,30 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
         ),
       );
 
-  Widget _bar(ExpenseList l) {
+  Widget _bar(ExpenseList l) => _pillBar(
+        key: TripExpensesScreen.addKey,
+        label: ExpenseStrings.addExpense,
+        offLine: l.limitReached ? ExpenseStrings.limitLine : null,
+        onTap: () => _openAdd(day: widget.day),
+      );
+
+  Widget _requestBar(ExpenseList l) => _pillBar(
+        key: TripExpensesScreen.sendKey,
+        label: ExpenseStrings.sendToOwner(ExpenseStrings.firstName(l.ownerName)),
+        offLine: l.requestCount >= BuddyLimits.maxWaitingRequests ? ExpenseStrings.requestsFull : null,
+        onTap: _openSend,
+      );
+
+  Widget _pillBar({required Key key, required String label, required String? offLine, required VoidCallback onTap}) {
     final pill = GradientPillButton(
-      key: TripExpensesScreen.addKey,
+      key: key,
       tone: BuddyLook.indigo,
-      label: ExpenseStrings.addExpense,
-      enabled: !l.limitReached,
+      label: label,
+      enabled: offLine == null,
       offColor: ExpenseLook.pillDisabled,
-      onTap: () => _openAdd(day: widget.day),
+      onTap: onTap,
     );
-    if (!l.limitReached) return BuddyBottomBar(children: [pill]);
+    if (offLine == null) return BuddyBottomBar(children: [pill]);
     return BuddyBottomBar(children: [
       Column(
         mainAxisSize: MainAxisSize.min,
@@ -288,7 +325,7 @@ class _TripExpensesScreenState extends State<TripExpensesScreen> {
               children: [
                 Image.asset(ExpenseLook.dividers, width: DS.s(30)),
                 Gap.h(10),
-                Expanded(child: Text(ExpenseStrings.limitLine, style: Ink3D.text(12.5, FontWeight.w600, BuddyLook.subText, height: 1.4, letterSpacing: 0))),
+                Expanded(child: Text(offLine, style: Ink3D.text(12.5, FontWeight.w600, BuddyLook.subText, height: 1.4, letterSpacing: 0))),
               ],
             ),
           ),

@@ -10,11 +10,12 @@ import '../../events/event_date_time_step.dart';
 import '../../events/event_city_step.dart';
 import '../../events/event_location_gate.dart';
 import '../../events/event_location_step.dart';
+import '../../events/event_pin_step.dart';
 import '../../face/face_gate.dart';
 import '../../face/face_gate_strings.dart';
+import '../../map_howto/pin_howto.dart';
 import '../../rides/create/ride_meet_step.dart';
 import '../../rides/ride_strings.dart';
-import '../../trip/widgets/hub/hub_art.dart';
 import '../controllers/outing_create_controller.dart';
 import '../data/outing_errors.dart';
 import '../models/outing_models.dart';
@@ -23,13 +24,12 @@ import '../outing_nav.dart';
 import '../outing_route_names.dart';
 import '../outing_strings.dart';
 import 'create_limits.dart';
+import 'create_strings.dart';
 import 'outing_created_dialog.dart';
 import 'similar/similar_outings_check.dart';
 import 'similar/similar_outings_sheet.dart';
 import 'steps/about_step.dart';
 import 'steps/city_step.dart';
-import 'steps/name_step.dart';
-import 'steps/size_step.dart';
 import 'steps/visibility_step.dart';
 import 'steps/when_step.dart';
 import 'steps/who_step.dart';
@@ -47,15 +47,12 @@ class OutingCreateScreen extends StatefulWidget {
   static String artOf(OutingStepId id, OutingKind kind) => switch (id) {
         OutingStepId.meet => ListingArt.roundPushpin,
         OutingStepId.city => ListingArt.compass,
-        OutingStepId.place => ListingArt.roundPushpin,
-        // Ride frame 2 draws the plan suitcase.
-        OutingStepId.name => kind == OutingKind.ride ? ListingArt.luggage : OutingLook.art(kind),
+        OutingStepId.place || OutingStepId.pin => ListingArt.roundPushpin,
         OutingStepId.when => ListingArt.calendar,
         OutingStepId.dateTime => ListingArt.alarmClock,
-        OutingStepId.size => HubArt.buddies,
         OutingStepId.who => ListingArt.shield,
         OutingStepId.visibility => ListingArt.locked,
-        OutingStepId.about => ListingArt.memo,
+        OutingStepId.name || OutingStepId.about => ListingArt.memo,
       };
 
   @override
@@ -146,6 +143,8 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
         AppToast.error(OutingStrings.genderToast(kind, g == JoinGender.anyone ? JoinGender.women : g));
       case OutingInvalidField(:final type) when type == OutingErrorTypes.textNotAllowed:
         AppToast.error(OutingStrings.textNotAllowed);
+      case OutingInvalidField(field: 'meet') when c.isEvent:
+        AppToast.error(CreateStrings.pinRefused(c.area.district));
       case OutingInvalidField() || OutingDatesRefused():
         // A step check made on the phone has no server refusal: it only jumps to the step.
         if (f.refusal != null) _say(f);
@@ -188,56 +187,34 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
       OutingStepId.city when ride => q(RideStrings.destinationTitle, RideStrings.destinationSub),
       OutingStepId.city => q(OutingStrings.whereTitle, OutingStrings.whereSub),
       OutingStepId.place => q(OutingStrings.eventWhereTitle, OutingStrings.eventWhereSub(c.area.district ?? '')),
-      OutingStepId.name when kind == OutingKind.event => Obx(() {
-          final city = c.city?.name;
-          return QuestionBlock(
-            title: OutingStrings.nameTitle(kind),
-            sub: OutingStrings.nameSub(kind),
-            subSpans: city == null
-                ? null
-                : [
-                    const TextSpan(text: OutingStrings.eventNameSubLead),
-                    TextSpan(text: '\u{1F4CD} $city', style: TextStyle(fontWeight: FontWeight.w700, color: ListingTone.indigo.text)),
-                  ],
-            art: art,
-            tone: tone,
-          );
-        }),
-      OutingStepId.name => q(OutingStrings.nameTitle(kind), OutingStrings.nameSub(kind)),
-      OutingStepId.when => Obx(() => q(OutingStrings.whenTitle(c.city?.name ?? ''), OutingStrings.whenSub)),
+      // The pin step draws its own sheet, as the meeting point does.
+      OutingStepId.pin => q(OutingStrings.eventWhereTitle, ''),
+      OutingStepId.when => Obx(() => q(OutingStrings.whenTitle(c.city?.name ?? ''), CreateStrings.whenSub)),
       OutingStepId.dateTime when ride => q(RideStrings.whenTitle, RideStrings.whenSub),
       OutingStepId.dateTime => q(OutingStrings.eventWhenTitle, OutingStrings.eventWhenSub),
-      OutingStepId.size => q(OutingStrings.seatsTitle, OutingStrings.seatsSub(kind)),
       OutingStepId.who => q(OutingStrings.whoTitle, OutingStrings.whoSub(kind)),
       OutingStepId.visibility => q(OutingStrings.visibilityTitle, OutingStrings.visibilitySub(kind)),
-      OutingStepId.about => q(OutingStrings.aboutTitle(kind), OutingStrings.aboutSub),
+      OutingStepId.name || OutingStepId.about => q(OutingStrings.aboutTitle(kind), OutingStrings.aboutSub),
     };
   }
 
   Widget _body(OutingStepId id) => switch (id) {
-        OutingStepId.meet => const SizedBox.shrink(),
+        OutingStepId.meet || OutingStepId.pin => const SizedBox.shrink(),
         OutingStepId.city => CityStep(c: c),
         OutingStepId.place => EventCityStep(c: c),
-        OutingStepId.name => NameStep(c: c),
         OutingStepId.when => WhenStep(c: c),
         OutingStepId.dateTime when kind == OutingKind.ride => EventDateTimeStep(c: c, tone: tone, countLabel: RideStrings.riders),
         OutingStepId.dateTime => EventDateTimeStep(c: c),
-        OutingStepId.size => SizeStep(c: c),
         OutingStepId.who => WhoStep(c: c),
         OutingStepId.visibility => VisibilityStep(c: c),
-        OutingStepId.about => AboutStep(c: c),
+        OutingStepId.name || OutingStepId.about => AboutStep(c: c),
       };
 
   Widget _footer(OutingStepId id) {
     switch (id) {
-      case OutingStepId.place || OutingStepId.meet:
+      case OutingStepId.place || OutingStepId.meet || OutingStepId.pin:
         return const SizedBox.shrink();
-      case OutingStepId.name:
-        return ValueListenableBuilder<TextEditingValue>(
-          valueListenable: c.nameText,
-          builder: (_, v, _) => FlowCta(label: OutingStrings.next, tone: tone, onNext: OutingCreateController.titleValid(v.text) ? c.next : null),
-        );
-      case OutingStepId.about:
+      case OutingStepId.name || OutingStepId.about:
         return AboutFooter(c: c, onCreate: _create);
       case OutingStepId.when || OutingStepId.dateTime:
         return Obx(() => FlowCta(label: OutingStrings.next, tone: tone, loading: _similar.checking.value, onNext: c.canContinue(id) ? _nextOrSimilar : null));
@@ -259,10 +236,13 @@ class _OutingCreateScreenState extends State<OutingCreateScreen> {
     return PopScope(
       canPop: c.step.value == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) c.back();
+        // Back with the how-to box open closes the box only.
+        if (!didPop && !PinHowTo.isOpen) c.back();
       },
       child: id == OutingStepId.meet
           ? RideMeetStep(key: const ValueKey('step_meet'), c: c, onBack: _back)
+          : id == OutingStepId.pin
+          ? EventPinStep(key: const ValueKey('step_pin'), c: c, onBack: _back)
           : CreateFlowScaffold(
               key: ValueKey('create_${kind.wire}'),
               tone: tone,

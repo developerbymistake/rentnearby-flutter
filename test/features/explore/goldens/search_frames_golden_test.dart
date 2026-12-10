@@ -199,7 +199,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.widget<TextField>(find.byKey(PlaceSearchPage.fieldKey)).controller!.text, 'nai', reason: 'the typed text stays in the field');
         expect(find.byKey(PlaceSearchPage.rowKey(nainital.cityKey)), findsOneWidget);
-        expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
         expect(find.byKey(PlaceSearchPage.rowKey(closed.cityKey)), findsNothing, reason: 'a not Ready city never shows');
         final header = tester.getRect(find.byKey(PlaceSearchPage.headerKey));
         final field = tester.getRect(find.byKey(PlaceSearchPage.fieldKey));
@@ -214,19 +213,17 @@ void main() {
     }
   });
 
-  group('S3 groups, one of them empty', () {
+  group('S3 one list: only places, only cities', () {
     for (final s in scrollSizes) {
       testWidgets('S3 groups at $s', (tester) async {
         await pumpPhone(tester, _Opener(PlaceSearchPage(catalog: FakeCatalog(cities), index: memoryIndex(spots: spotRows))), size: s.size, textScale: s.text);
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
-        for (final (typed, frame, line) in [('lake', 'no_city', PlaceSearchPage.noCitiesKey), ('manali', 'no_place', PlaceSearchPage.noPlacesKey)]) {
+        for (final (typed, frame) in [('lake', 'no_city'), ('manali', 'no_place')]) {
           await tester.enterText(find.byKey(PlaceSearchPage.fieldKey), typed);
           await tester.pump(const Duration(milliseconds: 350));
           await tester.pumpAndSettle();
-          expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
-          expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
-          expect(find.byKey(line), findsOneWidget);
+          expect(find.byType(TallRow), findsWidgets);
           // The row art is decoded before the shot, whatever ran before.
           await tester.runAsync(() async {
             for (final e in find.byType(Image).evaluate().toList()) {

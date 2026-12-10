@@ -134,9 +134,9 @@ void main() {
       expect(rows.map((r) => r.kind), [NextUpRowKind.stay]);
     });
 
-    test('member upcoming: own stay, chat, spend; no taxi', () {
+    test('member upcoming: own stay and chat; no taxi, no expenses before the start', () {
       final rows = NextUpRules.rows(itemOf(_rideItem(role: 'member')), staysOn: true, taxiOn: true);
-      expect(rows.map((r) => r.kind), [NextUpRowKind.stay, NextUpRowKind.chat, NextUpRowKind.expenses]);
+      expect(rows.map((r) => r.kind), [NextUpRowKind.stay, NextUpRowKind.chat]);
     });
 
     test('running: expenses and chat (as a plan)', () {

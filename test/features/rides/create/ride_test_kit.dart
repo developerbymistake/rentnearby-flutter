@@ -1,3 +1,4 @@
+import 'package:bakhli/features/map_howto/pin_howto.dart';
 import 'package:bakhli/features/outings/controllers/outing_create_controller.dart';
 import 'package:bakhli/features/outings/create/outing_create_screen.dart';
 import 'package:bakhli/features/outings/create/outing_draft.dart';
@@ -70,6 +71,7 @@ class RideFakeMap extends MapLibrePlatform {
 MapLibrePlatform Function()? _realMap;
 
 void installRideFakeMap() {
+  PinHowToHost.disabled = true;
   _realMap ??= MapLibrePlatform.createInstance;
   RideFakeMap.maps.clear();
   MapLibrePlatform.createInstance = () {
@@ -81,6 +83,7 @@ void installRideFakeMap() {
 }
 
 void removeRideFakeMap() {
+  PinHowToHost.disabled = false;
   final real = _realMap;
   if (real != null) MapLibrePlatform.createInstance = real;
   RideMeetStep.userPointOverride = null;
@@ -97,7 +100,7 @@ PlaceResult boatClub() => PlaceResult(
 
 const nainitalCity = OutingCity(key: 210000001, name: 'Nainital', state: 'Uttarakhand');
 
-/// The ride draft of each mock frame: step 0 meet_b ... step 6 frame 8.
+/// The ride draft of each mock frame: step 0 meet_b ... step 5 frame 8.
 OutingDraft rideDraft(OutingDraft d, int step) => d.copyWith(
       step: step,
       meetPlace: 'Tallital Boat Club',
@@ -107,8 +110,8 @@ OutingDraft rideDraft(OutingDraft d, int step) => d.copyWith(
       meetLandmark: 'In front of the boat club gate',
       city: step > 1 ? nainitalCity : null,
       title: step > 1 ? 'Nainital trip' : '',
-      eventDate: step > 2 ? DateTime(2026, 12, 7) : null,
-      eventMinutes: step > 2 ? 18 * 60 : null,
+      eventDate: step > 1 ? DateTime(2026, 12, 7) : null,
+      eventMinutes: step > 1 ? 18 * 60 : null,
       seats: 11,
     );
 
@@ -141,11 +144,10 @@ const List<RideFrame> rideFrames = [
   RideFrame('meet_empty', 0, empty: true),
   RideFrame('meet_b', 0),
   RideFrame('1', 1),
-  RideFrame('2', 2),
-  RideFrame('when', 3),
-  RideFrame('who', 4),
-  RideFrame('7', 5),
-  RideFrame('8', 6),
+  RideFrame('when', 2),
+  RideFrame('who', 3),
+  RideFrame('7', 4),
+  RideFrame('8', 5),
 ];
 
 RideFrame rideFrame(String id) => rideFrames.firstWhere((f) => f.id == id);
@@ -157,7 +159,6 @@ Future<OutingCreateController> rideThroughAbout(CreateRig rig) async {
   c.landmarkText.text = 'In front of the boat club gate';
   c.next();
   c.pickCity(nainital);
-  c.next();
   c.next();
   c.setEventDate(DateTime(2026, 12, 7));
   c.next();

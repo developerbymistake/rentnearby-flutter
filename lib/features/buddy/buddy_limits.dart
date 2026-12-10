@@ -26,6 +26,8 @@ abstract final class BuddyLimits {
   static const int expensesPage = 100;
   static const int noticesPage = 30;
   static const int historyMax = 50;
+  static const int maxWaitingRequests = 3;
+  static const int rejectReasonMax = 120;
   static const int usernameDigits = 8;
   static const String usernamePrefix = 'Bakhli#';
 }

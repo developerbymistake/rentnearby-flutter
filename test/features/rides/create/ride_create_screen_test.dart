@@ -2,7 +2,6 @@ import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/events/event_date_time_step.dart';
 import 'package:bakhli/features/outings/create/create_strings.dart';
 import 'package:bakhli/features/outings/create/outing_created_dialog.dart';
-import 'package:bakhli/features/outings/create/steps/about_step.dart';
 import 'package:bakhli/features/outings/create/steps/city_step.dart';
 import 'package:bakhli/features/outings/create/steps/visibility_step.dart';
 import 'package:bakhli/features/outings/create/steps/who_step.dart';
@@ -69,7 +68,7 @@ void main() {
       expect(find.textContaining(RideStrings.landmark), findsOneWidget);
       expect(find.text('In front of the boat club gate'), findsOneWidget);
       expect(find.byType(OnbProgressBar), findsOneWidget);
-      expect(tester.widget<OnbProgressBar>(find.byType(OnbProgressBar)).count, 7);
+      expect(tester.widget<OnbProgressBar>(find.byType(OnbProgressBar)).count, 6);
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
       await tester.pump();
       expect(RideFakeMap.maps.last.images, contains(RideMeetStep.pinImage));
@@ -221,17 +220,6 @@ void main() {
   });
 
   group('the other ride steps use the mock words', () {
-    testWidgets('name (frame 2): Name your Bike Ride, riders line, plan suitcase', (tester) async {
-      await pumpPhone(tester, rideFrame('2').screen());
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text(RideStrings.createHeader), findsOneWidget);
-      expect(find.text(OutingStrings.nameTitle(OutingKind.ride)), findsOneWidget);
-      expect(find.text(RideStrings.nameSub), findsOneWidget);
-      expect(find.text('Nainital trip'), findsOneWidget);
-      final art = find.descendant(of: find.byKey(const ValueKey('q_name')), matching: find.byType(Image));
-      expect((tester.widget<Image>(art.first).image as AssetImage).assetName, ListingArt.luggage);
-    });
-
     testWidgets('when: date, time and riders on one page; no quick picks; riders never missing', (tester) async {
       await pumpPhone(tester, rideFrame('when').screen());
       await tester.pump(const Duration(milliseconds: 50));
@@ -264,7 +252,7 @@ void main() {
     });
 
     testWidgets('a man with Plus still cannot pick Women', (tester) async {
-      await pumpPhone(tester, const RideFrame('who_plus', 4, plus: true).screen(), toastHost: true);
+      await pumpPhone(tester, const RideFrame('who_plus', 3, plus: true).screen(), toastHost: true);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.byKey(WhoStep.cardKey(JoinGender.women)));
       await pumpToast(tester);
@@ -286,16 +274,16 @@ void main() {
       expect(pub.selected, isTrue);
     });
 
-    testWidgets('about (frame 8): ride chips, one date, Create Bike Ride; created dialog words (frame 9)', (tester) async {
+    testWidgets('name and About (frame 8): both filled, no chips, one date, Create Bike Ride; created dialog words (frame 9)', (tester) async {
       final f = rideFrame('8');
       final r = f.rig();
       await pumpPhone(tester, f.screen(r), toastHost: true);
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text(RideStrings.aboutTitle), findsOneWidget);
-      expect(find.text(RideStrings.tapToAdd), findsOneWidget);
-      expect(find.text(RideStrings.writeChips[0]), findsOneWidget);
-      expect(find.text(RideStrings.writeChips[1]), findsOneWidget);
-      expect(find.byKey(AboutFooter.chipKey(2)), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is FieldLabel && w.text == 'Bike Ride name' && w.requiredMark), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is FieldLabel && w.text == 'About your ride' && w.requiredMark), findsOneWidget);
+      expect(find.text('Nainital trip'), findsOneWidget);
+      expect(find.text(RideStrings.writeChips[0]), findsNothing);
       expect(find.text("Going to Nainital, Dec 7, 6:00 PM. 11 seats for friends. Open to anyone. Let's share the ride and the costs."), findsOneWidget);
       expect(find.text(RideStrings.createHeader), findsNWidgets(2), reason: 'header and the CTA');
       await tester.tap(find.byKey(FlowCta.nextKey));

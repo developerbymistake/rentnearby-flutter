@@ -20,7 +20,7 @@ class OutingDraft {
     this.spot,
     this.title = '',
     this.titleEdited = false,
-    this.dateMode = OutingDateMode.rough,
+    this.dateMode = OutingDateMode.exact,
     this.start,
     this.end,
     this.months = OutingRules.windowMonthsDefault,
@@ -66,7 +66,7 @@ class OutingDraft {
   final bool aboutEdited;
   final List<String> usedChips;
 
-  /// Ride meeting point: the Photon place, its district and state, the pin and the typed landmark.
+  /// Ride meeting point or event pin: the Photon place, its district and state, the pin and the typed landmark.
   final String? meetPlace;
   final String? meetArea;
   final String? meetState;
@@ -202,7 +202,7 @@ class OutingDraft {
         'about': about,
         'aboutEdited': aboutEdited,
         'usedChips': usedChips,
-        if (isRide) ...{
+        if (kind.isTimed) ...{
           'meetPlace': meetPlace,
           'meetArea': meetArea,
           'meetState': meetState,
@@ -232,7 +232,6 @@ class OutingDraft {
       spot: kind.hasDestination && c != null ? OutingSpot.fromJson(j['spot']) : null,
       title: BuddyJson.str(j['title']),
       titleEdited: BuddyJson.boolean(j['titleEdited']),
-      dateMode: j['dateMode'] == OutingDateMode.exact.name ? OutingDateMode.exact : OutingDateMode.rough,
       start: BuddyJson.date(j['start']),
       end: BuddyJson.date(j['end']),
       months: BuddyJson.integer(j['months'], OutingRules.windowMonthsDefault).clamp(OutingRules.windowMonthsMin, OutingRules.windowMonthsMax),
@@ -244,11 +243,11 @@ class OutingDraft {
       about: BuddyJson.str(j['about']),
       aboutEdited: BuddyJson.boolean(j['aboutEdited']),
       usedChips: BuddyJson.strings(j['usedChips']),
-      meetPlace: kind == OutingKind.ride && meetPoint != null && meetPlace.isNotEmpty ? meetPlace : null,
+      meetPlace: kind.isTimed && meetPoint != null && meetPlace.isNotEmpty ? meetPlace : null,
       meetArea: BuddyJson.strOrNull(j['meetArea']),
       meetState: BuddyJson.strOrNull(j['meetState']),
-      meetPoint: kind == OutingKind.ride && meetPlace.isNotEmpty ? meetPoint : null,
-      meetLandmark: kind == OutingKind.ride ? BuddyJson.str(j['meetLandmark']) : '',
+      meetPoint: kind.isTimed && meetPlace.isNotEmpty ? meetPoint : null,
+      meetLandmark: kind.isTimed ? BuddyJson.str(j['meetLandmark']) : '',
     );
   }
 }

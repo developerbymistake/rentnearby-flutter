@@ -75,12 +75,13 @@ class OnbBlue extends StatelessWidget {
 }
 
 class OnbHeaderButton extends StatelessWidget {
-  const OnbHeaderButton({super.key, required this.icon, required this.label, required this.onTap, this.tapKey});
+  const OnbHeaderButton({super.key, required this.icon, required this.label, required this.onTap, this.tapKey, this.color = OnbLook.navy});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final Key? tapKey;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Tap3D(
@@ -92,7 +93,7 @@ class OnbHeaderButton extends StatelessWidget {
           width: HeaderButton3D.size,
           height: HeaderButton3D.size,
           decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: Ink3D.whiteBtn),
-          child: Icon(icon, size: icon == Icons.more_vert_rounded ? 24 : HeaderButton3D.art, color: OnbLook.navy),
+          child: Icon(icon, size: icon == Icons.more_vert_rounded ? 24 : HeaderButton3D.art, color: color),
         ),
       );
 }

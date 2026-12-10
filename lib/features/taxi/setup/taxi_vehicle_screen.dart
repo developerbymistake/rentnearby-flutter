@@ -1,4 +1,6 @@
 import 'dart:io';
+import '../../map_howto/pin_howto.dart';
+import '../../outings/create/create_strings.dart';
 import 'dart:math' as math;
 import 'package:animations/animations.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -1076,7 +1078,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _onBack();
+        if (!didPop && !PinHowTo.isOpen) _onBack();
       },
       child: Stack(children: [
         if (widget.onboarding)
@@ -1992,6 +1994,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
                 ]),
               ),
             ),
+            Positioned.fill(child: PinHowToHost(line: CreateStrings.howtoTaxi, tone: ListingTone.indigo)),
           ]),
         ),
       ),

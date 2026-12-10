@@ -77,6 +77,14 @@ abstract final class NoticeStrings {
   static const String lockedLine = 'Subscribe again to unlock them, or delete some';
   static const String startsRow = 'Your plan starts soon';
   static const String startsLine = 'Check who is going and say hello';
+  static String requestsTitle(String? actor, int count) {
+    final what = count == 1 ? 'an expense' : '$count expenses';
+    if (actor != null) return '$actor sent $what to check';
+    return count == 1 ? '1 expense to check' : '$count expenses to check';
+  }
+
+  static String requestsBody(String trip) => '$trip. Accept or reject them.';
+
   static const String expensesRow = 'Trip expenses changed';
   static const String expensesLine = 'Open expenses to see the update';
 

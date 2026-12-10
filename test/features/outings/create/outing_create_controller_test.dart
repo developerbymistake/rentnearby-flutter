@@ -1,7 +1,6 @@
 import 'package:bakhli/features/events/event_location_gate.dart';
 import 'package:bakhli/features/outings/controllers/outing_create_controller.dart';
 import 'package:bakhli/features/outings/create/outing_draft.dart';
-import 'package:bakhli/features/outings/create/plan_quick_picks.dart';
 import 'package:bakhli/features/outings/create/who_rule.dart';
 import 'package:bakhli/features/outings/data/outing_errors.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
@@ -18,15 +17,17 @@ Future<OutingCreateController> planThroughAbout(CreateRig rig) async {
   final c = await rig.ready();
   c.pickCity(nainital);
   c.next();
-  c.next();
-  c.setDateMode(OutingDateMode.rough);
-  c.setMonths(2);
-  c.next();
+  c.setRange(DateTime(2026, 12, 6), DateTime(2026, 12, 8));
   c.next();
   c.next();
   c.setVisibility(OutingVisibility.public);
   c.next();
   return c;
+}
+
+void pinEvent(OutingCreateController c) {
+  c.pickMeetPlace(name: 'Mall Road, Tallital, Nainital', district: 'Nainital', point: const GeoPoint(latitude: 29.2183, longitude: 79.513));
+  c.landmarkText.text = 'In front of the boat club gate';
 }
 
 void main() {
@@ -37,9 +38,9 @@ void main() {
   tearDown(Get.reset);
 
   group('plan flow', () {
-    test('seven steps in the mock order; Continue needs each answer', () async {
+    test('five steps in the mock order; Continue needs each answer', () async {
       final c = await CreateRig(OutingKind.plan).ready();
-      expect(c.steps, [OutingStepId.city, OutingStepId.name, OutingStepId.when, OutingStepId.size, OutingStepId.who, OutingStepId.visibility, OutingStepId.about]);
+      expect(c.steps, [OutingStepId.city, OutingStepId.when, OutingStepId.who, OutingStepId.visibility, OutingStepId.about]);
       expect(c.canContinue(OutingStepId.city), isFalse);
       c.next();
       expect(c.step.value, 0, reason: 'no city, no next');
@@ -47,27 +48,17 @@ void main() {
       expect(c.canContinue(OutingStepId.city), isFalse, reason: 'a not-ready city cannot be picked');
       c.pickCity(nainital);
       c.next();
-      expect(c.stepId, OutingStepId.name);
-      expect(c.nameText.text, 'Nainital trip', reason: 'suggested name');
-      c.nameText.text = 'ab';
-      expect(c.canContinue(OutingStepId.name), isFalse);
-      c.nameText.text = 'Nainital with friends';
-      c.next();
-      expect(c.draft.value.title, 'Nainital with friends');
       expect(c.stepId, OutingStepId.when);
-      c.setDateMode(OutingDateMode.exact);
-      expect(c.canContinue(OutingStepId.when), isFalse);
-      c.quickRange(PlanQuickPicks.weekendId);
-      expect(c.canContinue(OutingStepId.when), isTrue);
+      expect(c.canContinue(OutingStepId.when), isFalse, reason: 'exact dates only');
       c.setRange(DateTime(2026, 12, 6), DateTime(2026, 12, 14));
       expect(c.canContinue(OutingStepId.when), isFalse, reason: 'more than 5 nights');
       c.setRange(DateTime(2026, 12, 6), DateTime(2026, 12, 8));
-      c.next();
       expect(c.draft.value.seats, 6);
       c.setSeats(60);
-      expect(c.draft.value.seats, 6, reason: '1..50 only');
+      expect(c.draft.value.seats, 6, reason: '1..11 only');
       c.setSeats(9);
       c.next();
+      expect(c.stepId, OutingStepId.who);
       c.next();
       expect(c.stepId, OutingStepId.visibility);
       expect(c.draft.value.visibility, OutingVisibility.public, reason: 'Public is preselected');
@@ -75,7 +66,15 @@ void main() {
       c.setVisibility(OutingVisibility.friends);
       c.next();
       expect(c.stepId, OutingStepId.about);
+      expect(c.nameText.text, 'Nainital trip', reason: 'suggested name');
       expect(c.aboutText.text, "Going to Nainital, Dec 6 – Dec 8. 9 seats for friends. Open to anyone. Let's share the ride and the costs.");
+      c.nameText.text = 'ab';
+      expect(c.canContinue(OutingStepId.about), isFalse, reason: 'name too short');
+      c.nameText.text = 'Nainital with friends';
+      c.aboutText.text = '   ';
+      expect(c.canContinue(OutingStepId.about), isFalse, reason: 'About is required');
+      c.aboutText.text = 'Lake and momos';
+      expect(c.canContinue(OutingStepId.about), isTrue);
     });
 
     test('back walks the steps and returns false on the first one', () async {
@@ -89,8 +88,7 @@ void main() {
 
     test('the About is regenerated from the answers until the user edits it', () async {
       final c = await planThroughAbout(CreateRig(OutingKind.plan));
-      expect(c.aboutText.text, startsWith('Going to Nainital within 2 months.'));
-      c.back();
+      expect(c.aboutText.text, startsWith('Going to Nainital, Dec 6 – Dec 8.'));
       c.back();
       c.back();
       c.pickWho(JoinGender.men);
@@ -104,23 +102,12 @@ void main() {
       expect(c.aboutText.text, 'My own words');
     });
 
-    test('write lines go in at the caret once, within 500 characters', () async {
-      final c = await planThroughAbout(CreateRig(OutingKind.plan));
-      c.aboutText.text = 'Hi';
-      c.insertChip('What you like doing on a trip');
-      expect(c.aboutText.text, 'Hi\nWhat you like doing on a trip: ');
-      expect(c.draft.value.usedChips, ['What you like doing on a trip']);
-      c.insertChip('What you like doing on a trip');
-      expect(c.aboutText.text, 'Hi\nWhat you like doing on a trip: ', reason: 'a chip is used once');
-      c.aboutText.text = 'x' * 499;
-      c.insertChip('How you plan to share costs');
-      expect(c.aboutText.text.length, 499, reason: 'over 500 is not added');
-    });
-
     test('text reaches the draft after 500 ms idle, not per keystroke', () async {
       final c = await CreateRig(OutingKind.plan).ready();
       c.pickCity(nainital);
       c.next();
+      c.setRange(DateTime(2026, 12, 6), DateTime(2026, 12, 8));
+      c.goTo(OutingStepId.about);
       c.nameText.text = 'Hills';
       expect(c.draft.value.title, 'Nainital trip');
       await Future<void>.delayed(const Duration(milliseconds: 600));
@@ -136,7 +123,7 @@ void main() {
       final post = rig.server.calls.where((x) => x.method == 'POST' && x.path == OutingPaths.trips).single;
       expect(post.body!['kind'], 'plan');
       expect(post.body!['cityKey'], nainital.cityKey);
-      expect(post.body!['when'], {'mode': 'rough', 'months': 2});
+      expect(post.body!['when'], {'mode': 'exact', 'startDate': '2026-12-06', 'endDate': '2026-12-08'});
       expect(post.body!['visibility'], 'public');
       expect(post.body!['joinGender'], 'A');
       expect(post.body!['clientTripId'], c.draft.value.clientTripId);
@@ -186,7 +173,7 @@ void main() {
       rig.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 400, 'InvalidPlan', {'field': 'title'}));
       c.goTo(OutingStepId.about);
       await c.submit();
-      expect(c.stepId, OutingStepId.name);
+      expect(c.stepId, OutingStepId.about);
 
       rig.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 400, 'TextNotAllowed', {'field': 'about', 'reason': 'contact'}));
       c.goTo(OutingStepId.about);
@@ -195,6 +182,11 @@ void main() {
       expect(c.fieldError.value, OutingStepId.about);
       c.aboutText.text = 'clean';
       expect(c.fieldError.value, isNull, reason: 'typing clears the server line');
+
+      rig.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 400, 'TextNotAllowed', {'field': 'title', 'reason': 'contact'}));
+      await c.submit();
+      expect(c.stepId, OutingStepId.about);
+      expect(c.fieldError.value, OutingStepId.name, reason: 'the line sits under the name field');
     });
 
     testWidgets('offline submit keeps the draft and the id (retries ride out the network backoff)', (tester) async {
@@ -229,7 +221,7 @@ void main() {
 
     test('a restored step whose earlier answer is gone opens at that earlier step', () async {
       final rig = CreateRig(OutingKind.plan);
-      final d = OutingDraft.fresh(OutingKind.plan).copyWith(step: 5, title: 'Nainital trip', visibility: OutingVisibility.public);
+      final d = OutingDraft.fresh(OutingKind.plan).copyWith(step: 3, title: 'Nainital trip', visibility: OutingVisibility.public);
       await rig.drafts.save(OutingKind.plan, d.toStore());
       final c = await rig.ready();
       expect(c.stepId, OutingStepId.city, reason: 'no city yet');
@@ -255,7 +247,7 @@ void main() {
   });
 
   group('event flow', () {
-    test('location gate first, then place, name, date and time ... (RC-3 order)', () async {
+    test('location gate first, then place, pin, date and time ... (RC-3 order)', () async {
       final rig = CreateRig(OutingKind.event);
       final c = await rig.ready();
       expect(c.gateState.value, EventGateState.ready);
@@ -263,7 +255,7 @@ void main() {
       expect(c.area.district, 'Nainital');
       expect(c.area.items.map((e) => e.name), ['Nainital', 'Haldwani']);
       expect(rig.savedEventCities, hasLength(1));
-      expect(c.steps, [OutingStepId.place, OutingStepId.name, OutingStepId.dateTime, OutingStepId.who, OutingStepId.visibility, OutingStepId.about]);
+      expect(c.steps, [OutingStepId.place, OutingStepId.pin, OutingStepId.dateTime, OutingStepId.who, OutingStepId.visibility, OutingStepId.about]);
     });
 
     test('a first visit waits on the intro; Allow lists the district cities', () async {
@@ -286,7 +278,9 @@ void main() {
       c.pickVenue(haldwani);
       expect(c.canContinue(OutingStepId.place), isTrue);
       c.next();
-      c.nameText.text = 'Sunday lake clean-up';
+      expect(c.stepId, OutingStepId.pin);
+      expect(c.canContinue(OutingStepId.pin), isFalse);
+      pinEvent(c);
       c.next();
       expect(c.stepId, OutingStepId.dateTime);
       c.setEventDate(DateTime(2026, 12, 7));
@@ -296,6 +290,9 @@ void main() {
       c.next();
       c.setVisibility(OutingVisibility.private);
       c.next();
+      expect(c.aboutText.text, isEmpty);
+      c.nameText.text = 'Sunday lake clean-up';
+      await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(c.aboutText.text, 'Sunday lake clean-up on Dec 7 at 6:00 PM, Haldwani. 11 places. Open to anyone.');
       expect(await c.submit(), isA<OutingCreated>());
       final body = rig.server.calls.lastWhere((x) => x.path == OutingPaths.trips).body!;
@@ -306,6 +303,55 @@ void main() {
       expect(body.containsKey('placeRef'), isFalse);
       expect(DateTime.parse(body['eventAt'] as String).toUtc(), DateTime.utc(2026, 12, 7, 12, 30));
       expect(body['devicePoint'], {'latitude': 29.3919, 'longitude': 79.4542});
+      expect(body['meet'], {
+        'name': 'Mall Road, Tallital, Nainital',
+        'detail': 'Nainital district',
+        'landmark': 'In front of the boat club gate',
+        'latitude': 29.2183,
+        'longitude': 79.513,
+      });
+    });
+
+    test('another city drops the pin and the landmark; the same city keeps them', () async {
+      final c = await CreateRig(OutingKind.event).ready();
+      c.pickVenue(nainital);
+      pinEvent(c);
+      c.commitText();
+      c.pickVenue(nainital);
+      expect(c.draft.value.meetPoint, isNotNull);
+      c.pickVenue(haldwani);
+      expect(c.draft.value.meetPoint, isNull);
+      expect(c.draft.value.meetLandmark, isEmpty);
+      expect(c.landmarkText.text, isEmpty);
+    });
+
+    test('an event draft keeps its pin; a server refusal on meet goes to the pin step and drops the pin', () async {
+      final rig = CreateRig(OutingKind.event);
+      final c = await rig.ready();
+      c.pickVenue(nainital);
+      pinEvent(c);
+      c.commitText();
+      final stored = OutingDraft.fromStore(c.draft.value.toStore(), OutingKind.event)!;
+      expect((stored.meetName, stored.meetLandmark), ('Mall Road, Tallital, Nainital', 'In front of the boat club gate'));
+      c.setEventDate(DateTime(2026, 12, 7));
+      c.nameText.text = 'Sunday lake clean-up';
+      c.goTo(OutingStepId.about);
+      rig.server.when('POST', OutingPaths.trips, (_) => throw refusal(OutingPaths.trips, 400, 'InvalidPlan', {'field': 'meet'}));
+      await c.submit();
+      expect(c.stepId, OutingStepId.pin);
+      expect(c.draft.value.meetPoint, isNull);
+      expect(c.landmarkText.text, 'In front of the boat club gate');
+    });
+
+    test('an old rough draft opens as exact dates: Continue waits for them', () async {
+      final rig = CreateRig(OutingKind.plan);
+      final old = OutingDraft.fresh(OutingKind.plan).copyWith(step: 4, city: const OutingCity(key: 210000001, name: 'Nainital'), title: 'Nainital trip').toStore()
+        ..['dateMode'] = 'rough';
+      await rig.drafts.save(OutingKind.plan, old);
+      final c = await rig.ready();
+      expect(c.draft.value.dateMode, OutingDateMode.exact);
+      expect(c.stepId, OutingStepId.when);
+      expect(c.canContinue(OutingStepId.when), isFalse);
     });
 
     test('PlaceOutsideCity at create clears the city and goes back to E2', () async {
@@ -314,7 +360,7 @@ void main() {
       final c = await rig.ready();
       c.pickVenue(nainital);
       c.next();
-      c.nameText.text = 'Sunday lake clean-up';
+      pinEvent(c);
       c.next();
       c.setEventDate(DateTime(2026, 12, 7));
       c.next();
@@ -322,6 +368,7 @@ void main() {
       c.next();
       c.setVisibility(OutingVisibility.private);
       c.next();
+      c.nameText.text = 'Sunday lake clean-up';
       final r = await c.submit();
       expect((r as OutingCreateRefused).failure, isA<OutingPlaceRefused>());
       expect(c.stepId, OutingStepId.place);

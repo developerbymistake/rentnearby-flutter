@@ -20,4 +20,25 @@ abstract final class CreateStrings {
   static const String searchTitle = 'Search location';
   static const String searchField = 'Search area, locality, landmark...';
   static String districtLine(String district) => '$district district';
+
+  // Date and people, name and About.
+  static const String whenSub = 'Date and people';
+  static String nameLabel(OutingKind k) => k == OutingKind.event ? OutingStrings.nameTitle(k) : OutingStrings.nameRow(k);
+  static String aboutLabel(OutingKind k) => switch (k) {
+        OutingKind.plan => 'About your trip',
+        OutingKind.event => 'About your event',
+        OutingKind.ride => 'About your ride',
+      };
+
+  // Pin steps.
+  static const String eventPinned = 'Pinned — tap inside your district to adjust';
+  static const String eventPinHint = 'Tap inside your district to pin your event';
+  static const String pinVerifyFailed = 'Could not verify the district for this location. Please try again.';
+  static String pinInside(String? district) =>
+      district == null ? 'You can only pin within your current district' : 'You can only pin within $district district';
+  static String pinRefused(String? district) => district == null ? 'Pin inside your district' : 'Pin inside $district district';
+  static const String howtoEvent = 'Tap the map where your event is';
+  static const String howtoRide = 'Tap the map where riders should meet';
+  static const String howtoStay = 'Tap the map where your stay is';
+  static const String howtoTaxi = 'Tap the map where your taxi is based';
 }

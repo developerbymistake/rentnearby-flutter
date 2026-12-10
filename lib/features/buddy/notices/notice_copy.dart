@@ -88,6 +88,10 @@ abstract final class NoticeCopy {
         );
     }
     if (!NoticeKinds.known(n.kind)) return null;
+    // This list carries the waiting count in `count`, not in `amount`.
+    if (n.kind == NoticeKinds.expenseRequests) {
+      return ofRow(NoticeRow(id: n.id, kind: n.kind, tripId: n.tripId, tripTitle: n.tripTitle, count: n.count), actorName: n.actorName);
+    }
     return ofRow(NoticeRow(id: n.id, kind: n.kind, tripId: n.tripId, tripTitle: n.tripTitle, placeName: n.tripCity, createdAt: n.updatedAt ?? n.createdAt, read: n.isRead, count: n.amount), actorName: n.actorName, actorPhotoUrl: n.actorPhotoUrl, actorId: n.actorUserId);
   }
 
@@ -187,6 +191,17 @@ abstract final class NoticeCopy {
         return plan(NoticeStrings.lockedRow, NoticeStrings.lockedLine, OutingRouteNames.myOutings, mine);
       case NoticeKinds.plansStarting:
         return plan(title == null ? NoticeStrings.startsRow : title, NoticeStrings.startsLine, pageRoute, page);
+      case NoticeKinds.expenseRequests:
+        final count = n.count ?? 1;
+        return NoticeView(
+          title: NoticeStrings.requestsTitle(fullName?.split(RegExp(r'\s+')).first, count < 1 ? 1 : count),
+          body: NoticeStrings.requestsBody(t),
+          tag: NoticeStrings.tagExpenses,
+          art: BuddyArt.moneyBag,
+          tone: NoticeTone.rose,
+          route: visible ? AppRoutes.tripExpenseRequests : null,
+          args: page,
+        );
       case NoticeKinds.paymentSaidPaid:
       case NoticeKinds.settleReminder:
       case NoticeKinds.paymentNotReceived:

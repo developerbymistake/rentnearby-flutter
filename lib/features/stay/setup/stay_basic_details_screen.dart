@@ -1,4 +1,6 @@
 import '../../../config/error_messages.dart';
+import '../../map_howto/pin_howto.dart';
+import '../../outings/create/create_strings.dart';
 import 'stay_page_header.dart';
 import 'stay_page_look.dart';
 import 'dart:io';
@@ -1162,7 +1164,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop || _busy) return;
+        if (didPop || _busy || PinHowTo.isOpen) return;
         _handleBack();
       },
       child: Stack(children: [
@@ -1488,6 +1490,8 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
             _pinCard(hint),
           ]),
         ),
+        // Signup only.
+        if (_onboarding) Positioned.fill(child: PinHowToHost(line: CreateStrings.howtoStay, tone: ListingTone.indigo)),
       ],
     );
   }

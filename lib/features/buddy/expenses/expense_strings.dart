@@ -163,6 +163,40 @@ abstract final class ExpenseStrings {
   static String hDeleted(String actor) => '$actor deleted this expense';
   static String arrow(String a, String b) => '$a → $b';
 
+  static const String requestsTitle = 'Requests';
+  static const String noRequests = 'No requests';
+  static String sendToOwner(String owner) => '+ Send expense to $owner';
+  static const String requestsFull = '3 requests are waiting. Withdraw one to send more.';
+  static const String paidTitle = 'Expense I paid';
+  static const String whoFor = 'Who was it for?';
+  static String sendTo(String owner) => 'Send to $owner';
+  static String checksFirst(String owner) => '$owner checks it before it is added';
+  static String sentTo(String owner) => 'Sent to $owner';
+  static const String alreadyTitle = 'Already added?';
+  static const String alreadyBody = 'This trip has an expense like yours.';
+  static const String addAnyway = 'Add anyway';
+  static String addedBy(String name) => 'Added by $name';
+  static const String notInTotal = 'Not in total';
+  static String memberRequestLine(int day, int n) => 'Day $day · Shared by $n';
+  static String ownerRequestLine(String name, int day, int n) => '$name paid · Day $day · For $n';
+  static String matchLine(int day, String payer) => 'Day $day · $payer';
+  static String looksLike(String title, int amount, int day) => 'Looks like: $title, ${BuddyFormat.rupees(amount)}, Day $day';
+  static String waitingFor(String owner) => 'Waiting for $owner';
+  static const String possibleDuplicate = 'Possible duplicate';
+  static const String notAccepted = 'Not accepted';
+  static String reasonLine(String owner, String reason) => '$owner: $reason';
+  static const String withdraw = 'Withdraw';
+  static const String reject = 'Reject';
+  static const String accept = 'Accept';
+  static const String rejectTitle = 'Reject this expense?';
+  static const String reasonHint = 'Reason (optional)';
+  static const String withdrawTitle = 'Withdraw this request?';
+  static const String keep = 'Keep';
+  static const String removeTitle = 'Remove this request?';
+  static const String remove = 'Remove';
+
+  static String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
+
   static String joinNames(List<String> names) {
     if (names.isEmpty) return '';
     if (names.length == 1) return names.first;

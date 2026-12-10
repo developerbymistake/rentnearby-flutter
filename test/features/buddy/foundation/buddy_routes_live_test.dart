@@ -14,6 +14,7 @@ void main() {
       AppRoutes.tripMyShare: '/trip-my-share',
       AppRoutes.tripExpenses: '/trip-expenses',
       AppRoutes.tripExpense: '/trip-expense',
+      AppRoutes.tripExpenseRequests: '/trip-expense-requests',
       AppRoutes.tripSettle: '/trip-settle',
       AppRoutes.tripMoneySummary: '/trip-money-summary',
     };

@@ -17,7 +17,7 @@ void main() {
       expect(e.visibility, OutingVisibility.public);
       expect(p.seats, 6);
       expect(e.seats, OutingRules.seatsMax);
-      expect(p.dateMode, OutingDateMode.rough);
+      expect(p.dateMode, OutingDateMode.exact);
       expect(p.months, OutingRules.windowMonthsDefault);
     });
 

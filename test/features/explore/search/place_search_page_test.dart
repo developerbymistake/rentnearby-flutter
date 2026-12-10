@@ -41,6 +41,14 @@ Future<void> _open(WidgetTester t, Widget page, {void Function(TripCityModel?)? 
   await t.pumpAndSettle();
 }
 
+/// The real city ranking (district matches included) over fixed rows.
+class TripSearchCatalog extends FakeCatalog {
+  TripSearchCatalog(super.cities);
+
+  @override
+  List<TripCityModel> search(String q) => TripCitySearch.filter(this.cities, q);
+}
+
 EditableText _editable(WidgetTester t) => t.widget<EditableText>(find.descendant(of: find.byKey(PlaceSearchPage.fieldKey), matching: find.byType(EditableText)));
 
 /// Pushes the page untyped (as the GetX route does) and records whatever it pops.
@@ -74,7 +82,7 @@ void main() {
   setUp(() => PlaceIndexStore.instance = memoryIndex());
   tearDown(Get.reset);
 
-  testWidgets('typing gives "Cities" and "Places"; a not Ready city hides its places; no request per key', (t) async {
+  testWidgets('typing gives one list without headings; a not Ready city hides its places; no request per key', (t) async {
     var asked = 0;
     final store = PlaceIndexStore(
       box: MemoryOutingBox(),
@@ -87,32 +95,34 @@ void main() {
     await _type(t, 'na');
     await _type(t, 'nai');
     await _type(t, 'nain');
-    expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
-    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
+    expect(find.text('Cities'), findsNothing);
+    expect(find.text('Places'), findsNothing);
     expect(find.byKey(PlaceSearchPage.spotKey(nainital.cityKey, 'Naini Lake')), findsOneWidget);
     expect(find.text('Nainital · Uttarakhand'), findsNWidgets(2));
     expect(find.byKey(PlaceSearchPage.spotKey(closed.cityKey, 'Nain Cave')), findsNothing);
     expect(asked, 1, reason: 'the index is asked once, never per key');
   });
 
-  testWidgets('one letter looks up no place; a group with no match keeps its heading and says so', (t) async {
+  testWidgets('one letter looks up no place; no match at all shows only the "Nothing found" card', (t) async {
     await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities), index: memoryIndex(spots: spotRows)));
     await _type(t, 'n');
-    expect(find.byKey(PlaceSearchPage.placesKey), findsNothing);
-    expect(find.byKey(PlaceSearchPage.noPlacesKey), findsNothing);
+    expect(find.byKey(PlaceSearchPage.spotKey(nainital.cityKey, 'Naini Lake')), findsNothing);
     await _type(t, 'lake');
-    expect(find.byKey(PlaceSearchPage.citiesKey), findsOneWidget);
-    expect(find.byKey(PlaceSearchPage.noCitiesKey), findsOneWidget);
-    expect(find.text(OutingStrings.noCityTitle), findsOneWidget);
-    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
-    expect(find.byKey(PlaceSearchPage.noPlacesKey), findsNothing);
+    expect(find.byKey(PlaceSearchPage.spotKey(nainital.cityKey, 'Naini Lake')), findsOneWidget);
+    expect(find.text(OutingStrings.noCityTitle), findsNothing);
     await _type(t, 'manali');
     expect(find.byKey(PlaceSearchPage.rowKey(manali.cityKey)), findsOneWidget);
-    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
-    expect(find.byKey(PlaceSearchPage.noPlacesKey), findsOneWidget);
-    expect(find.text(OutingStrings.noPlaceTitle), findsOneWidget);
     await _type(t, 'zzzz');
     expect(find.byKey(PlaceSearchPage.noMatchKey), findsOneWidget);
+  });
+
+  testWidgets('"kinnaur": the place named so sits above the cities that only lie in that district', (t) async {
+    const kalpa = TripCityModel(cityKey: 230000001, name: 'Kalpa', stateName: 'Himachal Pradesh', districtName: 'Kinnaur', latitude: 31.5, longitude: 78.2);
+    await _open(t, PlaceSearchPage(catalog: TripSearchCatalog(const [kalpa]), index: memoryIndex(spots: const [['Kinnaur Kailash', 230000001, 'mountain']])));
+    await _type(t, 'kinnaur');
+    final spot = t.getTopLeft(find.byKey(PlaceSearchPage.spotKey(kalpa.cityKey, 'Kinnaur Kailash')));
+    final city = t.getTopLeft(find.byKey(PlaceSearchPage.rowKey(kalpa.cityKey)));
+    expect(spot.dy, lessThan(city.dy));
   });
 
   testWidgets('a tap on a place pops its city as a SpotPick; a tap on a city still pops the city', (t) async {
@@ -131,12 +141,11 @@ void main() {
     expect(got, isA<TripCityModel>());
   });
 
-  testWidgets('the index failed with no copy: cities show, "Places" says so with Retry (320, large text)', (t) async {
+  testWidgets('the index failed with no copy: cities show, a line says so with Retry (320, large text)', (t) async {
     final store = memoryIndex(fail: true);
     await _open(t, PlaceSearchPage(catalog: FakeCatalog(cities), index: store), size: const Size(320, 640), scale: 1.3);
     await _type(t, 'nai');
     expect(find.byKey(PlaceSearchPage.rowKey(nainital.cityKey)), findsOneWidget);
-    expect(find.byKey(PlaceSearchPage.placesKey), findsOneWidget);
     expect(find.text(SearchStrings.placesFailed), findsOneWidget);
     expect(find.text(OutingStrings.retry), findsOneWidget);
     expect(t.takeException(), isNull);

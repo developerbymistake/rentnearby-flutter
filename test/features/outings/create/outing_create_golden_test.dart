@@ -58,13 +58,6 @@ void main() {
       await _shot(tester, 'R3', s);
     });
 
-    testWidgets('golden frame R1 ${sizeLabel(s)}', (tester) async {
-      await pumpAtSize(tester, frame('4').screen(), s);
-      await tester.tap(find.byKey(WhenStep.monthsKey));
-      await tester.pumpAndSettle();
-      await _shot(tester, 'R1', s);
-    });
-
     for (final (id, base, kind) in const [('9', '8', OutingKind.plan), ('E9', 'E8', OutingKind.event)]) {
       testWidgets('golden frame $id ${sizeLabel(s)}', (tester) async {
         await pumpAtSize(tester, frame(base).screen(), s);

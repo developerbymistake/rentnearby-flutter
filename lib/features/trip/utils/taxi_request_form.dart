@@ -188,7 +188,9 @@ class TaxiRequestForm {
 
   bool get canSend => block == TaxiFormBlock.none;
 
-  String get summary => switch (block) {
+  String get summary => summaryAt(DateTime.now().toUtc());
+
+  String summaryAt(DateTime nowUtc) => switch (blockAt(nowUtc)) {
         TaxiFormBlock.tooManyTravellers => TripStringsTaxiRequest.groupTooBig,
         TaxiFormBlock.noSection => TripStringsTaxiRequest.summaryNoSection,
         TaxiFormBlock.pickupUnavailable => TripStringsTaxiRequest.summaryNoPickup,

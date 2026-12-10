@@ -3,6 +3,7 @@ import 'package:bakhli/features/explore/next_up/next_up_card.dart';
 import 'package:bakhli/features/explore/next_up/next_up_controller.dart';
 import 'package:bakhli/features/explore/next_up/next_up_rail.dart';
 import 'package:bakhli/features/explore/next_up/next_up_rows.dart';
+import 'package:bakhli/features/outings/data/outing_cache.dart';
 import 'package:bakhli/features/outings/data/outing_paths.dart';
 import 'package:bakhli/features/outings/data/outing_repository.dart';
 import 'package:bakhli/features/outings/outing_route_names.dart';
@@ -29,6 +30,7 @@ final _routes = [
     AppRoutes.tripExpenses,
     AppRoutes.tripSettle,
     AppRoutes.tripMoneySummary,
+    AppRoutes.tripMyShare,
   ])
     GetPage<dynamic>(
       name: r,
@@ -62,7 +64,7 @@ void main() {
   Future<NextUpController> pump(WidgetTester t, List<Map<String, dynamic>> items, {Size size = const Size(392, 1400), double scale = 1.0}) async {
     putSeeker();
     kit.transport.when('GET', nextUpPath, (_) => envelope(feedJson(items)));
-    final c = Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true)));
+    final c = Get.put(NextUpController(repository: kit.repo, clock: nextUpNow, userIdOf: () => kit.user, tabs: () => (stays: true, taxi: true), box: MemoryOutingBox()));
     await pumpSocial(t, Scaffold(body: SingleChildScrollView(child: NextUpRail(controller: c))), size: size, textScale: scale, pages: _routes);
     await c.load();
     await settle(t);
@@ -94,11 +96,12 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('one card: no dots; header tap opens the trip page; Review opens the requests', (t) async {
+  testWidgets('one card: header tap opens the trip page; Review opens the requests', (t) async {
     await pump(t, [itemJson(more: {'stay': part('none'), 'taxi': part('none'), 'canRequestTaxi': true, 'joinRequests': 2})]);
-    expect(find.byKey(NextUpRail.dotsKey), findsNothing);
     expect(find.text('Nainital with friends'), findsOneWidget);
-    expect(find.text('In 15 days'), findsOneWidget);
+    expect(find.text('In 15 days · Dec 12 – Dec 14'), findsOneWidget);
+    expect(find.text('Stay in Nainital'), findsOneWidget);
+    expect(find.text('0 of 2'), findsOneWidget);
     await opens(t, () async {
       await t.tap(find.text('Nainital with friends'));
       await settle(t);
@@ -135,13 +138,13 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('member Find opens the city lists; chat and expenses open the trip ones', (t) async {
+  testWidgets('member Find opens the city lists; chat opens the trip one; no expenses before the start', (t) async {
     await pump(t, [itemJson(role: 'member')]);
     const city = {'cityName': 'Nainital', 'lat': 29.38, 'lng': 79.45};
     await opens(t, () => tapPill(t, ownerPlanId, NextUpRowKind.stay), AppRoutes.stayBrowse, city);
     await opens(t, () => tapPill(t, ownerPlanId, NextUpRowKind.taxi), AppRoutes.taxiBrowse, city);
     await opens(t, () => tapPill(t, ownerPlanId, NextUpRowKind.chat), AppRoutes.dmRoom, {'tripId': ownerPlanId});
-    await opens(t, () => tapPill(t, ownerPlanId, NextUpRowKind.expenses), AppRoutes.tripExpenses, {'tripId': ownerPlanId});
+    expect(find.byKey(NextUpCard.pillKey(ownerPlanId, NextUpRowKind.expenses)), findsNothing);
     await drain(t);
   });
 
@@ -157,24 +160,59 @@ void main() {
     await drain(t);
   });
 
-  testWidgets('several: sideways in the served order, the next one peeks, dots follow', (t) async {
+  testWidgets('running member: Expenses opens the trip expenses; no ring', (t) async {
+    await pump(t, [itemJson(role: 'member', phase: 'running')]);
+    expect(find.textContaining('%'), findsNothing);
+    await opens(t, () => tapPill(t, ownerPlanId, NextUpRowKind.expenses), AppRoutes.tripExpenses, {'tripId': ownerPlanId});
+    await drain(t);
+  });
+
+  testWidgets('former member: row and card open their share', (t) async {
+    await pump(t, [itemJson(role: 'member', phase: 'ended', more: {'former': true, 'money': money('owe', name: 'Aman')})]);
+    await opens(t, () => tapPill(t, ownerPlanId, NextUpRowKind.expenses), AppRoutes.tripMyShare, {'tripId': ownerPlanId});
+    await opens(t, () async {
+      await t.tap(find.text('Nainital with friends'));
+      await settle(t);
+    }, AppRoutes.tripMyShare, {'tripId': ownerPlanId});
+    await drain(t);
+  });
+
+  testWidgets('two cards stacked: the second folded; the arrow only folds', (t) async {
     await pump(t, [
-      itemJson(tripId: 'a', title: 'First'),
-      itemJson(tripId: 'b', title: 'Second', kind: 'event'),
+      itemJson(tripId: 'a', title: 'First', more: {'stay': part('none'), 'taxi': part('none')}),
+      itemJson(tripId: 'b', title: 'Second', more: {'stay': part('booked'), 'taxi': part('none')}),
       itemJson(tripId: 'c', title: 'Third'),
     ]);
     final first = t.getRect(find.byKey(NextUpCard.cardKey('a')));
     final second = t.getRect(find.byKey(NextUpCard.cardKey('b')));
-    expect(second.left, greaterThan(first.right));
-    expect(second.left, lessThan(392), reason: 'the next card is visible at the edge');
-    expect(find.byKey(NextUpRail.dotKey(0, on: true)), findsOneWidget);
-    await t.drag(find.byKey(NextUpCard.cardKey('a')), const Offset(-250, 0));
-    await t.pumpAndSettle();
-    expect(find.byKey(NextUpRail.dotKey(1, on: true)), findsOneWidget);
-    await t.drag(find.byKey(NextUpCard.cardKey('b')), const Offset(-250, 0));
-    await t.pumpAndSettle();
-    expect(find.byKey(NextUpRail.dotKey(2, on: true)), findsOneWidget);
-    expect(t.getRect(find.byKey(NextUpCard.cardKey('c'))).right, closeTo(392 - 18 * 0.9, 1));
+    expect(second.top, greaterThan(first.bottom));
+    expect((second.left, second.width), (first.left, first.width));
+    expect(find.byKey(NextUpCard.cardKey('c')), findsNothing);
+    expect(find.byKey(NextUpCard.pillKey('b', NextUpRowKind.stay)), findsNothing);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('In 15 days · Next: Local taxi'), findsOneWidget);
+    await t.tap(find.byKey(NextUpCard.foldKey('b')));
+    await settle(t);
+    expect(find.byKey(NextUpCard.pillKey('b', NextUpRowKind.stay)), findsOneWidget);
+    await t.tap(find.byKey(NextUpCard.foldKey('a')));
+    await settle(t);
+    expect(find.byKey(NextUpCard.pillKey('a', NextUpRowKind.stay)), findsNothing);
+    expect(_opened, isEmpty);
+    await drain(t);
+  });
+
+  testWidgets('the fold arrow takes a 48 dp tap, open and folded, without opening the trip', (t) async {
+    await pump(t, [itemJson(tripId: 'a'), itemJson(tripId: 'b')]);
+    for (final id in ['a', 'b']) {
+      final box = t.getRect(find.byKey(NextUpCard.foldKey(id)));
+      expect(box.width, greaterThanOrEqualTo(48));
+      expect(box.height, greaterThanOrEqualTo(48));
+      final wasFolded = find.byKey(NextUpCard.pillKey(id, NextUpRowKind.stay)).evaluate().isEmpty;
+      await t.tapAt(box.centerLeft + const Offset(2, 0));
+      await settle(t);
+      expect(find.byKey(NextUpCard.pillKey(id, NextUpRowKind.stay)).evaluate().isEmpty, !wasFolded);
+    }
+    expect(_opened, isEmpty);
     await drain(t);
   });
 
@@ -196,8 +234,11 @@ void main() {
       });
     }
 
-    testWidgets('sideways cards fit at ${size.width.toInt()} dp, text $scale', (t) async {
+    testWidgets('two stacked cards fit at ${size.width.toInt()} dp, text $scale', (t) async {
       await pump(t, [for (final (i, s) in states().values.indexed) {...s, 'tripId': 'n$i'}], size: size, scale: scale);
+      expect(t.takeException(), isNull);
+      await t.tap(find.byKey(NextUpCard.foldKey('n1')));
+      await settle(t);
       expect(t.takeException(), isNull);
       await drain(t);
     });

@@ -201,6 +201,7 @@ class ExpenseItem {
     this.linkId,
     this.bookingCancelled = false,
     this.createdAt,
+    this.addedByUserId,
   });
 
   final String id;
@@ -217,6 +218,7 @@ class ExpenseItem {
   final String? linkId;
   final bool bookingCancelled;
   final DateTime? createdAt;
+  final String? addedByUserId;
 
   factory ExpenseItem.fromJson(Map<String, dynamic> j) => ExpenseItem(
         id: BuddyJson.str(j['id']),
@@ -233,6 +235,7 @@ class ExpenseItem {
         linkId: BuddyJson.strOrNull(j['linkId']),
         bookingCancelled: BuddyJson.boolean(j['bookingCancelled']),
         createdAt: BuddyJson.time(j['createdAt']),
+        addedByUserId: BuddyJson.strOrNull(j['addedByUserId']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -250,6 +253,7 @@ class ExpenseItem {
         'linkId': linkId,
         'bookingCancelled': bookingCancelled,
         'createdAt': BuddyJson.timeText(createdAt),
+        'addedByUserId': ?addedByUserId,
       };
 }
 
@@ -277,6 +281,9 @@ class ExpenseList {
     this.latePrompt,
     required this.items,
     this.nextCursor,
+    this.isOpen = true,
+    this.canRequest = false,
+    this.requestCount = 0,
   });
 
   final String tripId;
@@ -301,6 +308,9 @@ class ExpenseList {
   final LatePrompt? latePrompt;
   final List<ExpenseItem> items;
   final String? nextCursor;
+  final bool isOpen;
+  final bool canRequest;
+  final int requestCount;
 
   bool get isFormer => role == 'Former';
   bool get isEmpty => totals.expenseCount == 0 && items.isEmpty;
@@ -330,6 +340,9 @@ class ExpenseList {
       latePrompt: late == null ? null : LatePrompt.fromJson(late),
       items: BuddyJson.list(j['items'], ExpenseItem.fromJson),
       nextCursor: BuddyJson.strOrNull(j['nextCursor']),
+      isOpen: BuddyJson.boolean(j['isOpen'], true),
+      canRequest: BuddyJson.boolean(j['canRequest']),
+      requestCount: BuddyJson.integer(j['requestCount']),
     );
   }
 
@@ -356,6 +369,9 @@ class ExpenseList {
         'latePrompt': latePrompt?.toJson(),
         'items': [for (final i in items) i.toJson()],
         'nextCursor': nextCursor,
+        'isOpen': isOpen,
+        'canRequest': canRequest,
+        'requestCount': requestCount,
       };
 }
 
@@ -397,6 +413,7 @@ class ExpenseDetail {
     this.updatedAt,
     required this.deleted,
     required this.shares,
+    this.addedByUserId,
   });
 
   final String id;
@@ -417,6 +434,7 @@ class ExpenseDetail {
   final DateTime? updatedAt;
   final bool deleted;
   final List<ExpenseShare> shares;
+  final String? addedByUserId;
 
   int shareOf(String userId) => shares.where((s) => s.userId == userId).fold(0, (a, s) => a + s.share);
 
@@ -441,6 +459,7 @@ class ExpenseDetail {
       updatedAt: BuddyJson.time(j['updatedAt']),
       deleted: BuddyJson.boolean(j['deleted']),
       shares: BuddyJson.list(j['shares'], ExpenseShare.fromJson),
+      addedByUserId: BuddyJson.strOrNull(j['addedByUserId']),
     );
   }
 }

@@ -56,6 +56,7 @@ class ExpenseDayList extends StatelessWidget {
       perDay.putIfAbsent(r.item.dayNumber, () => []).add(r);
     }
     final dayInfo = {for (final d in days) d.day: d};
+    final names = {for (final p in travellers) p.userId: ExpenseStrings.firstName(p.name)};
     final extraTotal = <int, int>{};
     for (final p in pending) {
       if (p.kind == PendingKind.create && !items.any((i) => i.id == p.expenseId)) {
@@ -83,6 +84,7 @@ class ExpenseDayList extends StatelessWidget {
                 item: list[i].item,
                 first: i == 0,
                 payerLabel: ExpenseRules.payerLabel(payerId: list[i].item.paidByUserId, travellers: travellers, callerIsOwner: callerIsOwner),
+                addedBy: names[list[i].item.addedByUserId],
                 onTap: onTap == null ? null : () => onTap!(list[i].item),
                 extras: list[i].pending == null || rowExtras == null ? null : rowExtras!(context, list[i].pending!),
               ),

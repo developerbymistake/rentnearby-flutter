@@ -21,6 +21,7 @@ enum NextUpAction {
   expenses,
   settleUp,
   moneySummary,
+  myShare,
 }
 
 class NextUpRow {
@@ -63,7 +64,8 @@ abstract final class NextUpRules {
   static String badge(NextUpItem i) {
     switch (i.phase) {
       case NextUpPhase.running:
-        return NextUpStrings.today;
+        // A ride held for its stay is past its ride date: "Today" would sit next to yesterday.
+        return i.isRide && (i.dayNumber ?? 1) > 1 ? '' : NextUpStrings.today;
       case NextUpPhase.ended:
         return NextUpStrings.settleUp;
       case NextUpPhase.upcoming:
@@ -92,17 +94,16 @@ abstract final class NextUpRules {
   static List<NextUpRow> rows(NextUpItem i, {required bool staysOn, required bool taxiOn}) {
     if (i.phase == NextUpPhase.ended) {
       final m = i.money;
-      return [if (m != null && m.state.open) _money(m)];
+      return [if (m != null && m.state.open) _money(m, former: i.former)];
     }
-    if (isSmall(i)) return const [];
     final stay = !i.isEvent && staysOn ? (i.isOwner ? _ownerStay(i.stay) : _ownStay) : null;
     final taxi = taxiOn && !i.isRide ? (i.isOwner ? _ownerTaxi(i) : _ownTaxi) : null;
     final chat = NextUpRow(NextUpRowKind.chat, NextUpStrings.going(i.goingCount), NextUpStrings.open, NextUpAction.chat);
-    final spend = i.isOwner ? _ownerSpend : _memberSpend;
+    final booked = [if (stay != null && stay.done) stay, if (taxi != null && taxi.done) taxi];
+    if (isSmall(i)) return [...booked, chat];
     if (i.phase == NextUpPhase.running) {
       if (i.isEvent) return [?taxi, chat];
-      // Mock order: the owner's card leads with Expenses (A5), a member's with Group chat (B4).
-      return i.isOwner ? [spend, chat] : [chat, spend];
+      return i.isOwner ? [_ownerSpend, chat, ...booked] : [chat, _memberSpend];
     }
     if (i.isOwner) {
       return [
@@ -111,7 +112,7 @@ abstract final class NextUpRules {
         if (i.joinRequests > 0) NextUpRow(NextUpRowKind.requests, NextUpStrings.waiting(i.joinRequests), NextUpStrings.review, NextUpAction.requests),
       ];
     }
-    return [?stay, ?taxi, chat, if (!i.isEvent) spend];
+    return [?stay, ?taxi, chat];
   }
 
   static const NextUpRow _ownStay = NextUpRow(NextUpRowKind.stay, NextUpStrings.ownRoom, NextUpStrings.find, NextUpAction.stayList);
@@ -151,8 +152,8 @@ abstract final class NextUpRules {
     );
   }
 
-  static NextUpRow _money(NextUpMoney m) {
-    final to = m.frozen ? NextUpAction.moneySummary : NextUpAction.settleUp;
+  static NextUpRow _money(NextUpMoney m, {required bool former}) {
+    final to = former ? NextUpAction.myShare : (m.frozen ? NextUpAction.moneySummary : NextUpAction.settleUp);
     return switch (m.state) {
       NextUpMoneyState.owe =>
         NextUpRow(NextUpRowKind.expenses, NextUpStrings.youOwe(m.name, m.amount), m.frozen ? NextUpStrings.view : NextUpStrings.settleUp, to),

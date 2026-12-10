@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../config/app_frame.dart';
 import '../../../design/design.dart';
 import '../../../utils/input_formatters.dart';
+import '../../../utils/search_merge.dart';
 import '../../../widgets/empty_section_line.dart';
 import '../../outings/create/steps/city_picker_logic.dart';
 import '../../outings/outing_look.dart';
@@ -17,7 +18,7 @@ import 'search_strings.dart';
 import 'search_widgets.dart';
 
 /// S3 place search: back, the field "Search for places..." and its X fixed on top, the popular catalog cities while empty;
-/// typing gives "Cities" and "Places" (spot names of the on-phone index, no request per key). A city pops with the
+/// typing gives one list of cities and places (spot names of the on-phone index, no request per key). A city pops with the
 /// `TripCityModel`, a place with a [SpotPick]. The page never resizes for the keyboard; only the list rides it
 /// ([KeyboardDock]); the field takes the focus once the route has slid in.
 class PlaceSearchPage extends StatefulWidget {
@@ -34,11 +35,7 @@ class PlaceSearchPage extends StatefulWidget {
   static const Key loadingKey = ValueKey('place_loading');
   static const Key failedKey = ValueKey('place_failed');
   static const Key noMatchKey = ValueKey('place_no_match');
-  static const Key citiesKey = ValueKey('place_cities_heading');
-  static const Key placesKey = ValueKey('place_places_heading');
   static const Key placesFailedKey = ValueKey('place_places_failed');
-  static const Key noCitiesKey = ValueKey('place_no_cities');
-  static const Key noPlacesKey = ValueKey('place_no_places');
 
   static Key spotKey(int cityKey, String name) => ValueKey('place_spot_${cityKey}_$name');
 
@@ -199,8 +196,7 @@ class _PlaceSearchPageState extends State<PlaceSearchPage> {
     );
   }
 
-  Widget _heading(String text, {Key? key}) => Padding(
-        key: key,
+  Widget _heading(String text) => Padding(
         padding: DS.gapInsets(l: 2, t: 6, r: 2, b: 11),
         child: Semantics(header: true, child: Text(text, style: Ink3D.text(16, FontWeight.w600, Ink3D.title, letterSpacing: 0))),
       );
@@ -257,7 +253,7 @@ class _PlaceSearchPageState extends State<PlaceSearchPage> {
     }
   }
 
-  // Both group headings stay while typing; an empty group says so under its heading. "Places" starts at two letters.
+  // Typing gives one list, best name match first, whether it is a city or a place.
   List<Widget Function()> _rows() {
     final cities = _logic.items;
     if (_logic.browsing) {
@@ -267,26 +263,22 @@ class _PlaceSearchPageState extends State<PlaceSearchPage> {
       ];
     }
     final places = _search.places;
-    final done = _logic.load == CityPickerLoad.done;
     final state = _search.wantsPlaces ? _search.index.state : null;
-    final failed = done && state == PlaceIndexState.failed;
+    final failed = _logic.load == CityPickerLoad.done && state == PlaceIndexState.failed;
     if (cities.isEmpty && places.isEmpty && !failed) return const [];
+    final merged = mergeSearch<TripCityModel, PlaceHit>(
+      _logic.query,
+      cities: cities,
+      cityName: (c) => c.name,
+      cityDistrict: (c) => c.districtName,
+      places: places,
+      placeName: (h) => h.place.name,
+    );
     return [
-      () => _heading(SearchStrings.cities, key: PlaceSearchPage.citiesKey),
-      for (final c in cities) () => _row(c),
-      if (cities.isEmpty && done) () => _noneLine(OutingStrings.noCityTitle, PlaceSearchPage.noCitiesKey),
-      if (state != null) () => _heading(SearchStrings.places, key: PlaceSearchPage.placesKey),
-      for (final p in places) () => _spotRow(p),
-      if (failed)
-        _placesFailed
-      else if (state == PlaceIndexState.loading && places.isEmpty)
-        _skeletonRow
-      else if (state == PlaceIndexState.ready && places.isEmpty && done)
-        () => _noneLine(OutingStrings.noPlaceTitle, PlaceSearchPage.noPlacesKey),
+      for (final r in merged) () => r is TripCityModel ? _row(r) : _spotRow(r as PlaceHit),
+      if (failed) _placesFailed else if (state == PlaceIndexState.loading && places.isEmpty) _skeletonRow,
     ];
   }
-
-  Widget _noneLine(String text, Key key) => EmptySectionLine(text, key: key, padding: DS.gapInsets(l: 2, r: 2, b: 10));
 
   // Nothing to list: cities loading or failed, places still coming, or no match.
   Widget _empty() {

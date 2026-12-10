@@ -436,6 +436,7 @@ class _OutingPageScreenState extends State<OutingPageScreen> {
     return OutingPlacesCard(
       places: places,
       kind: p.card.kind,
+      when: p.card.when,
       canEdit: _canEdit(p) && !c.offlineCopy.value,
       onAdd: () => OutingNav.openPlaces(widget.tripId),
       onDays: p.card.isRide ? null : () => OutingNav.openDays(widget.tripId),
@@ -555,7 +556,7 @@ class _HeaderSection extends StatelessWidget {
                     ),
                   ),
                   if (blocked) Padding(padding: DS.gapInsets(b: 14), child: PageSeams.lockedPageBanner(o)),
-                  OutingFactsCard(page: p, onEditDates: canDates ? onEditDates : null, onMeet: (m) => RideMeetSheet.show(context, m)),
+                  OutingFactsCard(page: p, onEditDates: canDates ? onEditDates : null, onMeet: (m) => RideMeetSheet.show(context, m, event: p.card.isEvent)),
                   if (p.isOwner && o.isLocked) Padding(padding: DS.gapInsets(b: 14), child: PageSeams.lockedPageActions(o, onDeleted)),
                   OutingDetailsCard(text: p.about.trim()),
                   if (o.isCompleted) OutingEndedNote(kind: o.kind, endedOn: OutingFormat.endedOn(o.when)),

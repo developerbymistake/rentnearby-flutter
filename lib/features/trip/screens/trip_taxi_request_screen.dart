@@ -543,7 +543,7 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
         if (_canNext(form)) return null;
         return places.drop.isEmpty ? TripStringsTaxiRequest.summaryNoDrop : TripStringsTaxiRequest.summaryChooseDrop;
       case TaxiRequestStep.car:
-        return form.canSend ? null : form.summary;
+        return form.blockAt(_c.nowUtc) == TaxiFormBlock.none ? null : form.summaryAt(_c.nowUtc);
     }
   }
 
@@ -551,7 +551,7 @@ class _TripTaxiRequestScreenState extends State<TripTaxiRequestScreen> {
     final last = _step == TaxiRequestStep.car;
     final sending = _c.isBusy(TaxiAction.send) || _c.isBusy(TaxiAction.cancelLegacy);
     final hint = _hint(form, places);
-    final enabled = last ? form.canSend && !_c.paused.value && !sending : _canNext(form);
+    final enabled = last ? form.blockAt(_c.nowUtc) == TaxiFormBlock.none && !_c.paused.value && !sending : _canNext(form);
     return FlowCta(
       tone: _tone,
       label: last ? TripStringsTaxiRequest.send : OutingStrings.next,

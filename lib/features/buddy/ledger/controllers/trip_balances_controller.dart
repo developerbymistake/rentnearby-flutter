@@ -34,6 +34,7 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
   Future<void>? _loading;
   bool _keepMarks = false;
   Worker? _live;
+  Worker? _gone;
 
   static final Map<String, int> _users = {};
 
@@ -63,6 +64,9 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     _live = ever(BuddyLive.expenses(tripId), (_) => reloadFresh());
+    _gone = ever<String?>(BuddyLive.goneTrip, (id) {
+      if (id == tripId) reloadFresh();
+    });
     reload();
   }
 
@@ -70,6 +74,7 @@ class TripBalancesController extends GetxController with WidgetsBindingObserver 
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
     _live?.dispose();
+    _gone?.dispose();
     earlier.value?.dispose();
     super.onClose();
   }

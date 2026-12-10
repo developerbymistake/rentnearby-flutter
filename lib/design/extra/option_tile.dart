@@ -165,11 +165,14 @@ class ChoicePill extends StatelessWidget {
     this.enabled = true,
     this.leadingArt,
     this.trailingIcon,
+    this.fill,
   });
 
   final ListingTone tone;
   final String label;
   final bool selected;
+
+  final Color? fill;
   final VoidCallback? onTap;
   final bool check;
   final String? leadingArt;
@@ -208,7 +211,7 @@ class ChoicePill extends StatelessWidget {
       padding: DS.sym(h: top == null ? 14 : 10, v: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(top == null ? h / 2 : DS.radius(20)),
-        color: selected ? null : (outlined ? Colors.white : Form3D.wash(tone, 0.11)),
+        color: selected ? null : fill ?? (outlined ? Colors.white : Form3D.wash(tone, 0.11)),
         gradient: selected ? tone.gradient : null,
         border: Border.all(color: outlined && !selected ? Form3D.outline : Colors.transparent, width: 1.5),
         boxShadow: selected && live ? DS.shadows([BoxShadow(color: tone.shadow, offset: const Offset(1.1, 3), blurRadius: 6)]) : null,

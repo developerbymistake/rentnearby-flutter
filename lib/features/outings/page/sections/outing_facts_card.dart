@@ -64,11 +64,12 @@ class OutingFactsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = page.card;
     final when = OutingFormat.factWhen(o);
-    final meet = o.isRide ? page.meet : null;
+    final meet = o.isRide || o.isEvent ? page.meet : null;
     final meetName = meet?.name ?? o.meetName;
     final place = o.isRide
         ? RideStrings.meetAt(meetName ?? o.cityLine)
-        : (o.isEvent ? (page.place?.name ?? o.placeName ?? o.city.name) : o.cityLine);
+        : (o.isEvent ? (meet?.name ?? page.place?.name ?? o.placeName ?? o.city.name) : o.cityLine);
+    final landmark = o.isEvent ? meet?.landmark : null;
     final point = meet?.point ?? page.point;
     final onPlace = meet != null && onMeet != null ? () => onMeet!(meet) : (point == null ? null : () => OutingMapLink.open(point));
     final rideTo = RideStrings.rideTo(o.cityLine);
@@ -96,7 +97,19 @@ class OutingFactsCard extends StatelessWidget {
             fill: OutingLook.factPlace,
             onTap: onPlace,
             semanticsLabel: onPlace == null ? place : '$place. ${OutingPageStrings.openMap}',
-            children: [Text(place, style: style)],
+            children: [
+              if (landmark == null)
+                Text(place, style: style)
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(place, style: style),
+                    Text(landmark, style: Ink3D.text(12.5, FontWeight.w400, Ink3D.grey, letterSpacing: 0)),
+                  ],
+                ),
+            ],
           ),
           if (o.isRide)
             OutingFactRow(

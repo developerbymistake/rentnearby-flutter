@@ -16,19 +16,23 @@ import '../../shared/widgets/check_line.dart';
 import '../../shared/widgets/money_name.dart';
 import '../../shared/widgets/small_pill.dart';
 import '../controllers/expense_sheet_controller.dart';
+import '../data/expense_requests_api.dart';
 import '../data/expense_write_gateway.dart';
 import '../data/expenses_api.dart';
+import '../expense_deps.dart';
 import '../expense_look.dart';
 import '../expense_rules.dart';
 import '../expense_strings.dart';
 import '../models/expense_models.dart';
+import '../models/expense_request_models.dart';
 import 'amount_pad.dart';
 import 'expense_form_parts.dart';
+import 'expense_row.dart';
 import 'payments_made_dialog.dart';
 import 'split_editor.dart';
 
 class ExpenseSheet extends StatefulWidget {
-  const ExpenseSheet({super.key, required this.setup, this.api, this.gateway});
+  const ExpenseSheet({super.key, required this.setup, this.api, this.gateway, this.requests});
 
   static const Key closeKey = ValueKey('expense_sheet_close');
   static const Key amountKey = ValueKey('expense_sheet_amount');
@@ -46,6 +50,7 @@ class ExpenseSheet extends StatefulWidget {
   final ExpenseSheetSetup setup;
   final ExpensesApi? api;
   final ExpenseWriteGateway? gateway;
+  final ExpenseRequestsApi? requests;
 
   @visibleForTesting
   static ExpenseSheetController? debugLast;
@@ -72,7 +77,7 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
   @override
   void initState() {
     super.initState();
-    c = Get.put(ExpenseSheetController(widget.setup, api: widget.api, gateway: widget.gateway), tag: _tag);
+    c = Get.put(ExpenseSheetController(widget.setup, api: widget.api, gateway: widget.gateway, requests: widget.requests), tag: _tag);
     ExpenseSheet.debugLast = c;
     _scroll();
     _workers = [
@@ -117,9 +122,14 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
         Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
       });
 
+  // Back (arrow or system) closes the number pad first.
   Future<void> _close() async {
     if (c.saving.value) return;
-    if (!c.isEdit && c.hasTyped) {
+    if (c.padOpen.value) {
+      c.blurPad();
+      return;
+    }
+    if (c.isEdit ? c.isDirty : c.hasTyped) {
       final discard = await BuddyConfirmBox.ask(
         context,
         art: ExpenseLook.warning,
@@ -134,8 +144,43 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     Navigator.of(context).pop();
   }
 
-  Future<void> _save({bool ack = false}) async {
-    final end = await c.save(ack: ack);
+  Future<bool> _askDuplicate(ExpenseMatch m) {
+    final paid = m.paidByUserId;
+    final p = paid == null ? null : c.person(paid);
+    final payer = p == null ? '' : (p.isMe ? ExpenseStrings.paidByYou : ExpenseStrings.paidBy(ExpenseStrings.firstName(p.name)));
+    return BuddyConfirmBox.ask(
+      context,
+      art: ExpenseLook.warning,
+      artInside: true,
+      title: ExpenseStrings.alreadyTitle,
+      body: ExpenseStrings.alreadyBody,
+      content: PlainCard(
+        padding: EdgeInsets.zero,
+        child: ExpenseRow(
+          item: ExpenseItem(
+            id: 'match',
+            title: m.title,
+            category: c.category.value ?? ExpenseCategory.other,
+            amount: m.amount,
+            dayNumber: m.dayNumber,
+            paidByUserId: paid ?? '',
+            sharedBy: 0,
+            myShare: 0,
+            version: 1,
+            edited: false,
+          ),
+          first: true,
+          payerLabel: '',
+          line: payer.isEmpty ? ExpenseStrings.dayChip(m.dayNumber) : ExpenseStrings.matchLine(m.dayNumber, payer),
+          shareText: '',
+        ),
+      ),
+      confirmLabel: ExpenseStrings.addAnyway,
+    );
+  }
+
+  Future<void> _save({bool ack = false, bool allowDuplicate = false}) async {
+    final end = await c.save(ack: ack, allowDuplicate: allowDuplicate);
     if (!mounted) return;
     switch (end) {
       case SheetSaveEnd.none:
@@ -143,6 +188,12 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
       case SheetSaveEnd.needsAck:
         final ok = await PaymentsMadeDialog.ask(context, c.ackNames);
         if (ok && mounted) await _save(ack: true);
+      case SheetSaveEnd.duplicate:
+        final again = await _askDuplicate(c.match!);
+        if (again && mounted) await _save(allowDuplicate: true);
+      case SheetSaveEnd.closeRefused:
+        ExpenseDeps.toast(c.closeLine ?? '');
+        Navigator.of(context).pop(end);
       default:
         Navigator.of(context).pop(end);
     }
@@ -215,7 +266,7 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
     );
   }
 
-  String get _title => c.isEdit ? ExpenseStrings.editTitle : ExpenseStrings.addTitle;
+  String get _title => c.setup.isRequest ? ExpenseStrings.paidTitle : (c.isEdit ? ExpenseStrings.editTitle : ExpenseStrings.addTitle);
 
   Widget _fitLine(String text, TextStyle style) => FittedBox(
         fit: BoxFit.scaleDown,
@@ -317,7 +368,7 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
         ),
         _card(2, done: true, title: ExpenseStrings.whichDay, children: [_links()]),
         _card(3, done: c.person(c.payer.value) != null, title: ExpenseStrings.paidByLabel, children: [_payer()]),
-        _card(4, done: _splitDone, title: ExpenseStrings.splitAmong, children: [SplitEditor(c: c, focusedKey: _focusedRow)]),
+        _card(4, done: _splitDone, title: c.setup.isRequest ? ExpenseStrings.whoFor : ExpenseStrings.splitAmong, children: [SplitEditor(c: c, focusedKey: _focusedRow)]),
         _note(),
       ],
     ];
@@ -524,11 +575,12 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
 
   Widget _payer() {
     final p = c.person(c.payer.value);
+    final fixed = c.setup.isRequest;
     return Tap3D(
       tapKey: ExpenseSheet.payerKey,
       label: ExpenseStrings.paidByLabel,
       exclude: true,
-      onTap: _pickPayer,
+      onTap: fixed ? null : _pickPayer,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: DS.s(44)),
         child: Row(
@@ -538,9 +590,11 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
               child: Text(p == null ? '' : (p.isMe ? ExpenseStrings.you(p.name) : p.name),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(15, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
             ),
-            Gap.h(8),
-            Text(ExpenseStrings.change, style: Ink3D.text(13, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
-            Icon(Icons.chevron_right_rounded, size: DS.s(20), color: DesignColors.brandNavy),
+            if (!fixed) ...[
+              Gap.h(8),
+              Text(ExpenseStrings.change, style: Ink3D.text(13, FontWeight.w700, DesignColors.brandNavy, letterSpacing: 0)),
+              Icon(Icons.chevron_right_rounded, size: DS.s(20), color: DesignColors.brandNavy),
+            ],
           ],
         ),
       ),
@@ -549,17 +603,18 @@ class _ExpenseSheetState extends State<ExpenseSheet> {
 
   Widget _bar({required bool withInset}) {
     final valid = c.valid;
+    final to = c.setup.requestTo;
     final pill = GradientPillButton(
       key: ExpenseSheet.saveKey,
       tone: BuddyLook.indigo,
-      label: c.isEdit ? ExpenseStrings.saveChanges : ExpenseStrings.saveExpense,
+      label: to != null ? ExpenseStrings.sendTo(to) : (c.isEdit ? ExpenseStrings.saveChanges : ExpenseStrings.saveExpense),
       enabled: valid,
       loading: c.saving.value,
       offColor: ExpenseLook.pillDisabled,
       onTap: _save,
     );
     final child = valid ? pill : GestureDetector(behavior: HitTestBehavior.opaque, onTap: _saveOff, child: pill);
-    final bar = BuddyBottomBar(children: [child]);
+    final bar = BuddyBottomBar(line: to == null ? null : ExpenseStrings.checksFirst(to), children: [child]);
     if (withInset) return bar;
     return MediaQuery.removePadding(context: context, removeBottom: true, child: bar);
   }

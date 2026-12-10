@@ -14,7 +14,6 @@ import '../../social/shared/social_me_controller.dart';
 import '../../trip/models/trip_city_model.dart';
 import '../../trip/utils/trip_name_rules.dart';
 import '../create/outing_draft.dart';
-import '../create/plan_quick_picks.dart';
 import '../create/who_rule.dart';
 import '../data/outing_draft_store.dart';
 import '../data/outing_errors.dart';
@@ -26,7 +25,7 @@ import '../outing_rules.dart';
 import '../outing_strings.dart';
 import '../../rides/create/ride_meet_rules.dart';
 
-enum OutingStepId { meet, city, place, name, when, dateTime, size, who, visibility, about }
+enum OutingStepId { meet, city, place, pin, name, when, dateTime, who, visibility, about }
 
 /// Creator facts the Who step needs; read inside `Obx` so a purchase unlocks Women in place.
 abstract class CreateFacts {
@@ -90,9 +89,31 @@ class OutingCreateBusy extends OutingCreateResult {
   const OutingCreateBusy();
 }
 
-/// One shell for plans, events and rides (the moved post wizard controller). Plan: city, name, when, size, who, visibility,
-/// about. Event: place (a city of the device district), name, dateTime, who, visibility, about, after the location gate.
-/// Ride: meet (Photon pin + landmark), city (destination), name, dateTime (date, time, riders), who, visibility, about.
+/// The base body carries `meet` for rides only.
+class EventPinBody extends CreateOutingBody {
+  const EventPinBody({
+    required super.clientTripId,
+    required super.title,
+    required super.about,
+    required super.seats,
+    required super.joinGender,
+    required super.visibility,
+    required super.eventAt,
+    required super.cityKey,
+    required super.devicePoint,
+    required this.pin,
+  }) : super.event();
+
+  final MeetPointBody pin;
+
+  @override
+  MeetPointBody get meet => pin;
+
+  @override
+  Map<String, dynamic> toJson() => {...super.toJson(), 'meet': pin.toJson()};
+}
+
+/// One shell for plans, events and rides; the step order is in [stepsFor].
 class OutingCreateController extends GetxController {
   OutingCreateController({
     required this.kind,
@@ -110,9 +131,9 @@ class OutingCreateController extends GetxController {
   static const Duration saveDelay = Duration(milliseconds: 300);
 
   static List<OutingStepId> stepsFor(OutingKind kind) => switch (kind) {
-        OutingKind.event => const [OutingStepId.place, OutingStepId.name, OutingStepId.dateTime, OutingStepId.who, OutingStepId.visibility, OutingStepId.about],
-        OutingKind.ride => const [OutingStepId.meet, OutingStepId.city, OutingStepId.name, OutingStepId.dateTime, OutingStepId.who, OutingStepId.visibility, OutingStepId.about],
-        OutingKind.plan => const [OutingStepId.city, OutingStepId.name, OutingStepId.when, OutingStepId.size, OutingStepId.who, OutingStepId.visibility, OutingStepId.about],
+        OutingKind.event => const [OutingStepId.place, OutingStepId.pin, OutingStepId.dateTime, OutingStepId.who, OutingStepId.visibility, OutingStepId.about],
+        OutingKind.ride => const [OutingStepId.meet, OutingStepId.city, OutingStepId.dateTime, OutingStepId.who, OutingStepId.visibility, OutingStepId.about],
+        OutingKind.plan => const [OutingStepId.city, OutingStepId.when, OutingStepId.who, OutingStepId.visibility, OutingStepId.about],
       };
 
   final OutingKind kind;
@@ -264,6 +285,15 @@ class OutingCreateController extends GetxController {
       aboutEdited: d.aboutEdited || (about != d.about && about != d.autoAbout()),
       meetLandmark: landmark,
     ));
+    if (isEvent && stepId == OutingStepId.about && title != d.title) _autoEventAbout();
+  }
+
+  void _autoEventAbout() {
+    final d = draft.value;
+    if (d.aboutEdited || d.title.trim().isEmpty) return;
+    final auto = d.autoAbout();
+    _setText(aboutText, auto);
+    _set(d.copyWith(about: auto));
   }
 
   void _setText(TextEditingController c, String text) {
@@ -274,17 +304,17 @@ class OutingCreateController extends GetxController {
   }
 
   void _enterStep() {
+    if (stepId != OutingStepId.about) return;
+    if (isEvent) return _autoEventAbout();
     final d = draft.value;
-    switch (stepId) {
-      case OutingStepId.name when !d.titleEdited && d.autoTitle.isNotEmpty:
-        _setText(nameText, d.autoTitle);
-        _set(d.copyWith(title: d.autoTitle));
-      case OutingStepId.about when !d.aboutEdited:
-        final auto = d.autoAbout();
-        _setText(aboutText, auto);
-        _set(d.copyWith(about: auto));
-      default:
-        break;
+    if (!d.titleEdited && d.autoTitle.isNotEmpty) {
+      _setText(nameText, d.autoTitle);
+      _set(d.copyWith(title: d.autoTitle));
+    }
+    if (!draft.value.aboutEdited) {
+      final auto = draft.value.autoAbout();
+      _setText(aboutText, auto);
+      _set(draft.value.copyWith(about: auto));
     }
   }
 
@@ -307,18 +337,22 @@ class OutingCreateController extends GetxController {
     final d = draft.value;
     final now = facts.now();
     return switch (id) {
-      OutingStepId.meet => meetReady(id == stepId ? landmarkText.text : d.meetLandmark),
+      OutingStepId.meet || OutingStepId.pin => meetReady(id == stepId ? landmarkText.text : d.meetLandmark),
       OutingStepId.city => d.city != null,
       OutingStepId.place => d.city != null,
       OutingStepId.name => titleValid(id == stepId ? nameText.text : d.title),
-      OutingStepId.when => d.whenReady(now.toLocal()),
+      OutingStepId.when => d.rangeValid(now.toLocal()) && OutingRules.isValidSeats(d.seats),
       OutingStepId.dateTime =>
         d.eventDate != null && d.eventMinutes != null && EventTimeRules.isValid(d.eventDate!, d.eventMinutes!, now) && OutingRules.isValidSeats(d.seats),
-      OutingStepId.size => OutingRules.isValidSeats(d.seats),
       OutingStepId.who => who.allows(d.joinGender) || !who.known,
       OutingStepId.visibility => d.visibility != null,
-      OutingStepId.about => (id == stepId ? aboutText.text : d.about).trim().length <= OutingRules.aboutMax,
+      OutingStepId.about => titleValid(id == stepId ? nameText.text : d.title) && aboutValid(id == stepId ? aboutText.text : d.about),
     };
+  }
+
+  static bool aboutValid(String raw) {
+    final t = raw.trim();
+    return t.isNotEmpty && t.length <= OutingRules.aboutMax;
   }
 
   void next() {
@@ -395,23 +429,20 @@ class OutingCreateController extends GetxController {
 
   // Step 1 (event): the city is the venue; a city without spots counts too.
 
-  void pickVenue(TripCityModel c) => _set(draft.value.copyWith(city: OutingCity(key: c.cityKey, name: c.name, state: c.stateName)));
+  void pickVenue(TripCityModel c) {
+    final changed = draft.value.city?.key != c.cityKey;
+    if (changed) _setText(landmarkText, '');
+    _set(draft.value.copyWith(
+      city: OutingCity(key: c.cityKey, name: c.name, state: c.stateName),
+      clearMeet: changed,
+      meetLandmark: changed ? '' : null,
+    ));
+  }
 
   // Step 3 (plan).
 
-  void setDateMode(OutingDateMode m) {
-    if (draft.value.dateMode != m) _set(draft.value.copyWith(dateMode: m));
-  }
-
   void setRange(DateTime start, DateTime end) =>
       _set(draft.value.copyWith(dateMode: OutingDateMode.exact, start: DateTime(start.year, start.month, start.day), end: DateTime(end.year, end.month, end.day)));
-
-  void quickRange(String id) {
-    final r = PlanQuickPicks.of(id, facts.now().toLocal());
-    setRange(r.start, r.end);
-  }
-
-  void setMonths(int n) => _set(draft.value.copyWith(dateMode: OutingDateMode.rough, months: n.clamp(OutingRules.windowMonthsMin, OutingRules.windowMonthsMax)));
 
   // Step 3 (event).
 
@@ -459,25 +490,6 @@ class OutingCreateController extends GetxController {
   // Step 6.
 
   void setVisibility(OutingVisibility v) => _set(draft.value.copyWith(visibility: v));
-
-  // Step 7.
-
-  /// Adds a write line at the caret (or the end), within the 500 limit; the chip goes after use.
-  void insertChip(String line) {
-    final d = draft.value;
-    if (d.usedChips.contains(line)) return;
-    final v = aboutText.value;
-    final text = v.text;
-    final at = v.selection.isValid ? v.selection.extentOffset.clamp(0, text.length) : text.length;
-    final before = text.substring(0, at);
-    final after = text.substring(at);
-    final lead = before.isEmpty || before.endsWith('\n') ? '' : '\n';
-    final insert = '$lead$line: ';
-    final next = '$before$insert$after';
-    if (next.length > OutingRules.aboutMax) return;
-    aboutText.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: before.length + insert.length));
-    _set(draft.value.copyWith(about: next, aboutEdited: true, usedChips: [...d.usedChips, line]));
-  }
 
   // Event location gate (E1, E1b, E1c).
 
@@ -553,8 +565,9 @@ class OutingCreateController extends GetxController {
     final m = d.eventMinutes;
     final venue = d.city;
     final point = _devicePoint;
-    if (day == null || m == null || venue == null || point == null) return null;
-    return CreateOutingBody.event(
+    final pin = d.meetPoint;
+    if (day == null || m == null || venue == null || point == null || pin == null || !d.hasMeetPlace) return null;
+    return EventPinBody(
       clientTripId: d.clientTripId,
       title: title,
       about: about,
@@ -564,6 +577,7 @@ class OutingCreateController extends GetxController {
       eventAt: EventTimeRules.eventAt(day, m),
       cityKey: venue.key,
       devicePoint: point,
+      pin: MeetPointBody(name: d.meetName, detail: d.meetDetail, landmark: RideMeetRules.clean(d.meetLandmark), point: pin),
     );
   }
 
@@ -607,7 +621,8 @@ class OutingCreateController extends GetxController {
   static const Map<String, OutingStepId> _fields = {
     'title': OutingStepId.name,
     'about': OutingStepId.about,
-    'seats': OutingStepId.size,
+    'seats': OutingStepId.dateTime,
+    'size': OutingStepId.dateTime,
     'joinGender': OutingStepId.who,
     'visibility': OutingStepId.visibility,
     'cityKey': OutingStepId.city,
@@ -629,10 +644,12 @@ class OutingCreateController extends GetxController {
         _set(draft.value.copyWith(joinGender: JoinGender.anyone));
         goTo(OutingStepId.who);
       case OutingInvalidField(:final field, :final type):
-        // An event has no city or size step: they live on the place and date steps.
         var id = _fields[field];
         if (isEvent && id == OutingStepId.city) id = OutingStepId.place;
-        if (kind.isTimed && id == OutingStepId.size) id = OutingStepId.dateTime;
+        if (isEvent && id == OutingStepId.meet) id = OutingStepId.pin;
+        if (!kind.isTimed && id == OutingStepId.dateTime) id = OutingStepId.when;
+        final shown = id;
+        if (id == OutingStepId.name) id = OutingStepId.about;
         if (id != null && steps.contains(id)) {
           if (field == 'spotId') _set(draft.value.copyWith(clearCity: true));
           // The place name came from the search: it is picked again, never typed.
@@ -640,7 +657,7 @@ class OutingCreateController extends GetxController {
           goTo(id);
           if (field != 'meet' && (type == OutingErrorTypes.textNotAllowed || type == OutingErrorTypes.textTooLong)) {
             fieldErrorLine = type == OutingErrorTypes.textTooLong ? ErrorMessages.textTooLong : OutingStrings.textNotAllowed;
-            fieldError.value = id;
+            fieldError.value = shown;
           }
         }
       case OutingPlaceRefused(:final type):

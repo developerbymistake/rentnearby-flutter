@@ -20,6 +20,7 @@ import '../../outings/outing_look.dart';
 import '../../outings/create/create_strings.dart';
 import '../../outings/models/outing_models.dart';
 import '../../outings/outing_rules.dart';
+import '../../map_howto/pin_howto.dart';
 import '../../owner_core/strings/owner_shared_strings.dart';
 import '../../stay/setup/stay_onboarding_strings.dart';
 import '../../stay/setup/stay_onboarding_widgets.dart';
@@ -419,6 +420,7 @@ class _RideMeetStepState extends State<RideMeetStep> {
                   ),
                 ),
               ),
+              Positioned.fill(child: PinHowToHost(line: CreateStrings.howtoRide, tone: _tone)),
             ],
           ),
         ),

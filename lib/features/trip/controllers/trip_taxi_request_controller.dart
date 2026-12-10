@@ -90,6 +90,8 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
 
   bool get isAttached => _attachedId != null;
 
+  DateTime get nowUtc => _now().toUtc();
+
   bool get backingOff => _backoffUntil != null && _now().isBefore(_backoffUntil!);
 
   TaxiResult<T> _waiting<T>() => TaxiRefused<T>(
@@ -184,7 +186,7 @@ class TripTaxiRequestController extends GetxController with WidgetsBindingObserv
   Future<TaxiResult<TaxiRequest>> _send() async {
     final f = form.value;
     final tripId = _tripId;
-    if (f == null || tripId == null || f.blockAt(_now().toUtc()) != TaxiFormBlock.none) return TaxiFailed(message: f?.summary ?? '');
+    if (f == null || tripId == null || f.blockAt(_now().toUtc()) != TaxiFormBlock.none) return TaxiFailed(message: f?.summaryAt(nowUtc) ?? '');
     final cid = _clientRequestId ??= _newClientId();
     final r = await _repo.create(tripId, f.toBody(cid));
     switch (r) {

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../../../design/design.dart';
 import '../controllers/outing_page_controller.dart';
+import '../create/outing_draft.dart';
 import '../controllers/outing_places_controller.dart';
 import '../data/outing_repository.dart';
 import '../models/outing_models.dart';
@@ -41,6 +42,9 @@ class OutingDaysBoard extends StatefulWidget {
     return OutingPlacesController.maxDays;
   }
 
+  static String dayLabel(OutingWhen? w, int day) =>
+      w is OutingExact ? CreateFormats.day(DateTime(w.start.year, w.start.month, w.start.day + day - 1)) : OutingStrings.day(day);
+
   @override
   State<OutingDaysBoard> createState() => _OutingDaysBoardState();
 }
@@ -72,7 +76,10 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
 
   int get _max => OutingDaysBoard.maxDaysFor(_when);
 
+  String _label(int day) => OutingDaysBoard.dayLabel(_when, day);
+
   int _days() {
+    if (_when is OutingExact) return _max;
     final n = _c.dayCount > _shown ? _c.dayCount : _shown;
     return n > _max ? _max : n;
   }
@@ -89,15 +96,15 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
   Future<void> _menu(OutingPlace p, String choice) async {
     switch (choice) {
       case 'up':
-        _c.moveInDay(p.spotId, -1);
+        _c.moveInDay(p.spotId, -1, days: _max);
       case 'down':
-        _c.moveInDay(p.spotId, 1);
+        _c.moveInDay(p.spotId, 1, days: _max);
       case 'remove':
-        final ok = await OutingRemovePlaceSheet.show(context, place: p, dayLabel: OutingStrings.day(_day));
+        final ok = await OutingRemovePlaceSheet.show(context, place: p, dayLabel: _label(_day));
         if (ok) _c.remove(p.spotId);
       default:
         final day = int.tryParse(choice);
-        if (day != null) _c.moveToDay(p.spotId, day);
+        if (day != null) _c.moveToDay(p.spotId, day, days: _max);
     }
   }
 
@@ -150,7 +157,7 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
     }
     final days = _days();
     if (_day > days) _day = days;
-    final ofDay = _c.ofDay(_day);
+    final ofDay = _c.ofDay(_day, days: _max);
     final rough = _when is! OutingExact;
     return ListView(
       padding: DS.gapInsets(b: 16),
@@ -166,7 +173,7 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
               for (var d = 1; d <= days; d++)
                 Padding(
                   padding: EdgeInsets.only(right: DS.gh(8)),
-                  child: ChoicePill(key: OutingDaysBoard.chipKey(d), tone: tone, label: OutingStrings.day(d), selected: d == _day, onTap: () => setState(() => _day = d)),
+                  child: ChoicePill(key: OutingDaysBoard.chipKey(d), tone: tone, fill: Colors.white, label: _label(d), selected: d == _day, onTap: () => setState(() => _day = d)),
                 ),
               if (days < _max)
                 Tap3D(
@@ -204,12 +211,13 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
               : OutingPlacesList(
                   places: ofDay,
                   tone: tone,
-                  onReorder: (from, to) => _c.reorderInDay(_day, from, to),
+                  onReorder: (from, to) => _c.reorderInDay(_day, from, to, days: _max),
                   onReorderEnd: _c.flush,
                   menuFor: (p, i) => _PlaceMenu(
                     key: OutingDaysBoard.menuKey(p.spotId),
                     day: _day,
                     days: days,
+                    labelFor: _label,
                     first: i == 0,
                     last: i == ofDay.length - 1,
                     onPick: (v) => _menu(p, v),
@@ -223,10 +231,11 @@ class _OutingDaysBoardState extends State<OutingDaysBoard> {
 
 /// Move to / Move up / Move down / Remove (mock `.pm` in D2).
 class _PlaceMenu extends StatelessWidget {
-  const _PlaceMenu({super.key, required this.day, required this.days, required this.first, required this.last, required this.onPick});
+  const _PlaceMenu({super.key, required this.day, required this.days, required this.labelFor, required this.first, required this.last, required this.onPick});
 
   final int day;
   final int days;
+  final String Function(int day) labelFor;
   final bool first;
   final bool last;
   final ValueChanged<String> onPick;
@@ -253,7 +262,7 @@ class _PlaceMenu extends StatelessWidget {
         onSelected: onPick,
         itemBuilder: (_) => [
           for (var d = 1; d <= days; d++)
-            if (d != day) _item('$d', Icons.arrow_forward_rounded, OutingStrings.moveToDay(d)),
+            if (d != day) _item('$d', Icons.arrow_forward_rounded, OutingStrings.moveTo(labelFor(d))),
           if (!first) _item('up', Icons.arrow_upward_rounded, OutingStrings.moveUp),
           if (!last) _item('down', Icons.arrow_downward_rounded, OutingStrings.moveDown),
           _item('remove', Icons.close_rounded, OutingStrings.remove, danger: true),

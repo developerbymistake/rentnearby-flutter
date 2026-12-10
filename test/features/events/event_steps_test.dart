@@ -5,9 +5,9 @@ import 'package:bakhli/features/events/event_city_step.dart';
 import 'package:bakhli/features/events/event_date_time_step.dart';
 import 'package:bakhli/features/events/event_location_gate.dart';
 import 'package:bakhli/features/events/event_location_step.dart';
+import 'package:bakhli/features/events/event_pin_step.dart';
+import 'package:bakhli/features/map_howto/pin_howto.dart';
 import 'package:bakhli/features/outings/create/outing_create_screen.dart';
-import 'package:bakhli/features/outings/create/steps/about_step.dart';
-import 'package:bakhli/features/outings/create/steps/name_step.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:bakhli/features/outings/outing_strings.dart';
 import 'package:flutter/material.dart';
@@ -162,7 +162,7 @@ void main() {
   });
 
   group('E2 city step', () {
-    testWidgets('Near you then A to Z, no Popular and no Next; a tap picks the city and opens the name step', (tester) async {
+    testWidgets('Near you then A to Z, no Popular and no Next; a tap picks the city and opens the pin step', (tester) async {
       final r = CreateRig(OutingKind.event);
       await pumpAtSize(tester, OutingCreateScreen(kind: OutingKind.event, controller: r.controller()), const Size(360, 800));
       expect(find.text(OutingStrings.nearYou), findsOneWidget);
@@ -171,9 +171,8 @@ void main() {
       expect(find.byKey(FlowCta.nextKey), findsNothing);
       await tester.tap(find.byKey(EventCityStep.rowKey(haldwani.cityKey)));
       await tester.pumpAndSettle();
-      expect(find.byKey(NameStep.fieldKey), findsOneWidget);
-      final sub = tester.widget<Text>(find.byKey(QuestionBlock.subKey));
-      expect(sub.textSpan!.toPlainText(), '${OutingStrings.eventNameSubLead}\u{1F4CD} Haldwani');
+      expect(find.byType(EventPinStep), findsOneWidget);
+      expect(find.byType(PinHowTo), findsOneWidget);
     });
   });
 
@@ -214,8 +213,8 @@ void main() {
     }
   });
 
-  group('event keyboard probes (E3, E8): header and step bar fixed, at 320x568, 320x640 and 360x800 @1.3', () {
-    for (final id in ['E3', 'E8']) {
+  group('event keyboard probes (E8): header and step bar fixed, at 320x568, 320x640 and 360x800 @1.3', () {
+    for (final id in ['E8']) {
       for (final (size, scale) in createProbeSizes) {
         testWidgets('frame $id at ${sizeLabel(size)} @$scale', (tester) async {
           await pumpAtSize(tester, frame(id).screen(), size, textScale: scale);
@@ -224,14 +223,6 @@ void main() {
         });
       }
     }
-  });
-
-  testWidgets('E8 has no write chips (the mock draws none); the plan About has them', (tester) async {
-    await pumpAtSize(tester, frame('E8').screen(), const Size(360, 800));
-    expect(find.byKey(AboutFooter.chipsKey), findsNothing);
-    expect(find.descendant(of: find.byKey(FlowCta.nextKey), matching: find.text(OutingStrings.createCta(OutingKind.event))), findsOneWidget);
-    await pumpAtSize(tester, frame('8').screen(), const Size(360, 800));
-    expect(find.byKey(AboutFooter.chipsKey), findsOneWidget);
   });
 
   test('gate states never leave the event flow without a city', () {

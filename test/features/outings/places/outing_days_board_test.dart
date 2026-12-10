@@ -55,16 +55,44 @@ void main() {
     expect(find.text('Naini Lake'), findsOneWidget);
   });
 
-  testWidgets('exact 3-day trip: no note, + Add day stops at Day 3', (tester) async {
+  testWidgets('exact 3-day trip: a chip for every date, no note, no + Add day', (tester) async {
     await pumpPhone(tester, _board(OutingExact(start: DateTime(2030, 12, 6), end: DateTime(2030, 12, 8))));
     await tester.pump();
     expect(find.byKey(OutingDaysBoard.roughNoteKey), findsNothing);
-    await tester.tap(find.byKey(OutingDaysBoard.addDayKey));
-    await tester.pump();
-    await tester.tap(find.byKey(OutingDaysBoard.addDayKey));
-    await tester.pump();
-    expect(find.byKey(OutingDaysBoard.chipKey(3)), findsOneWidget);
+    for (final label in ['Dec 6', 'Dec 7', 'Dec 8']) {
+      expect(find.text(label), findsOneWidget);
+    }
     expect(find.byKey(OutingDaysBoard.addDayKey), findsNothing);
+  });
+
+  testWidgets('exact dates: Move to and the remove sheet use the date', (tester) async {
+    await pumpPhone(tester, _board(OutingExact(start: DateTime(2030, 12, 31), end: DateTime(2031, 1, 1))));
+    await tester.pump();
+    await tester.tap(find.byKey(OutingDaysBoard.menuKey('snow')));
+    await tester.pumpAndSettle();
+    expect(find.text(OutingStrings.moveTo('Jan 1')), findsOneWidget);
+    await tester.tap(find.text(OutingStrings.remove));
+    await tester.pumpAndSettle();
+    expect(find.text('Dec 31'), findsNWidgets(2));
+  });
+
+  testWidgets('dates shortened: a place past the last date shows on the first date, nothing is lost', (tester) async {
+    t.when('GET', OutingPaths.places(tripId), (_) => envelope({
+          'version': 1,
+          'items': [
+            {'spotId': 'naini', 'name': 'Naini Lake', 'category': 'Lake', 'day': 2},
+            {'spotId': 'snow', 'name': 'Snow View Point', 'category': 'Viewpoint', 'day': 5},
+          ],
+        }));
+    await pumpPhone(tester, _board(OutingExact(start: DateTime(2030, 12, 6), end: DateTime(2030, 12, 7))));
+    await tester.pump();
+    expect(find.text('Snow View Point'), findsOneWidget);
+    await tester.tap(find.byKey(OutingDaysBoard.menuKey('snow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(OutingStrings.moveTo('Dec 7')));
+    await tester.pumpAndSettle();
+    final places = (_puts.last['places'] as List).cast<Map>();
+    expect(places.map((p) => p['day']), [2, 2]);
   });
 
   testWidgets('Move to Day 2 saves every place with a day and moves the place', (tester) async {
@@ -76,7 +104,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(OutingDaysBoard.menuKey('snow')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(OutingStrings.moveToDay(2)));
+    await tester.tap(find.text(OutingStrings.moveTo(OutingStrings.day(2))));
     await tester.pumpAndSettle();
     expect(_puts, isNotEmpty);
     final places = (_puts.last['places'] as List).cast<Map>();

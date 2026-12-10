@@ -1,3 +1,4 @@
+import 'package:bakhli/features/map_howto/pin_howto.dart';
 import 'package:bakhli/config/app_theme.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/design/design.dart';
@@ -111,6 +112,15 @@ void main() {
     PlanGate.debugPlan = null;
     Get.delete<TripCityCatalog>(force: true);
     resetOwnerTestState();
+  });
+
+  testWidgets('the edit page never shows the how-to box', (t) async {
+    PinHowToHost.disabled = false;
+    addTearDown(() => PinHowToHost.disabled = true);
+    _setup();
+    await _openLocation(t);
+    expect(find.byType(PinHowTo), findsNothing);
+    await _close(t);
   });
 
   testWidgets('map pin and address are one step; the district resolves on entry; Next goes to photos', (t) async {

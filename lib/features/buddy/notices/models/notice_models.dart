@@ -17,6 +17,7 @@ abstract final class NoticeKinds {
   static const String expensesChanged = 'ExpensesChanged';
   static const String expenseAdded = 'ExpenseAdded';
   static const String shareChanged = 'ShareChanged';
+  static const String expenseRequests = 'ExpenseRequests';
   static const String joinRequest = 'JoinRequest';
   static const String joinAccepted = 'JoinAccepted';
   static const String joinDeclined = 'JoinDeclined';
@@ -32,7 +33,7 @@ abstract final class NoticeKinds {
 
   static const List<String> social = [joinRequest, joinAccepted, joinDeclined, nearbyPosted, planHidden, linkJoined, friendJoined, friendPosted];
 
-  static const List<String> money = [paymentSaidPaid, settleReminder, paymentNotReceived, expensesChanged, expenseAdded, shareChanged];
+  static const List<String> money = [paymentSaidPaid, settleReminder, paymentNotReceived, expensesChanged, expenseAdded, shareChanged, expenseRequests];
 
   static const List<String> all = [
     friendRequest,

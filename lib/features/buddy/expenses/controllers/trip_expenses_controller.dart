@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../../../../config/error_messages.dart';
@@ -14,7 +15,7 @@ import '../models/expense_models.dart';
 
 enum ExpenseLoad { loading, ready, failed, gone }
 
-class TripExpensesController extends GetxController {
+class TripExpensesController extends GetxController with WidgetsBindingObserver {
   TripExpensesController(this.tripId, {this._api, ExpenseList? initial}) {
     if (initial != null) _apply(initial);
   }
@@ -36,6 +37,7 @@ class TripExpensesController extends GetxController {
   bool formerHandled = false;
   String? _cursor;
   Worker? _worker;
+  Worker? _gone;
   Future<void>? _loading;
   bool _again = false;
 
@@ -44,21 +46,58 @@ class TripExpensesController extends GetxController {
   static TripExpensesController? maybeOf(String tripId) =>
       Get.isRegistered<TripExpensesController>(tag: tripId) ? Get.find<TripExpensesController>(tag: tripId) : null;
 
+  static final Map<String, int> _users = {};
+
+  static TripExpensesController acquire(String tripId, {ExpenseList? initial}) {
+    _users[tripId] = (_users[tripId] ?? 0) + 1;
+    return maybeOf(tripId) ?? Get.put(TripExpensesController(tripId, initial: initial), tag: tripId);
+  }
+
+  static void release(String tripId) {
+    final n = (_users[tripId] ?? 1) - 1;
+    if (n > 0) {
+      _users[tripId] = n;
+      return;
+    }
+    _users.remove(tripId);
+    if (Get.isRegistered<TripExpensesController>(tag: tripId)) Get.delete<TripExpensesController>(tag: tripId);
+  }
+
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     _worker = ever(BuddyLive.expenses(tripId), (_) => reload());
+    _gone = ever<String?>(BuddyLive.goneTrip, (id) {
+      if (id == tripId) reload();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) reload();
+  }
+
+  /// Pull to refresh: the money box and balances re-read too.
+  Future<void> refreshAll() async {
+    BuddyLive.expenses(tripId).value++;
+    await Future<void>.value();
+    await (_loading ?? reload());
   }
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _gone?.dispose();
     _worker?.dispose();
     super.onClose();
   }
 
   bool get isOwner => list.value?.isOwner ?? false;
   bool get frozen => list.value?.frozen ?? false;
-  bool get canAdd => isOwner && !frozen;
+  bool get isOpen => list.value?.isOpen ?? true;
+  bool get canAdd => isOwner && isOpen && !frozen;
+  bool get canSend => !isOwner && (list.value?.canRequest ?? false) && !frozen && isOpen;
   bool get hasMore => _cursor != null;
 
   List<MoneyPerson> get travellers => list.value?.travellers ?? const [];
@@ -115,7 +154,7 @@ class TripExpensesController extends GetxController {
       case BuddyOk<ExpenseList>(:final value):
         fromCache.value = false;
         _apply(value);
-        if (value.isOwner) ExpenseListCache.save(value);
+        if (!value.isFormer) ExpenseListCache.save(value);
         if (expanded.value) await _loadRest();
       case BuddyRefused<ExpenseList>(:final type) when type == BuddyErrorTypes.tripNotFound || type == BuddyErrorTypes.notOnTrip:
         status.value = ExpenseLoad.gone;

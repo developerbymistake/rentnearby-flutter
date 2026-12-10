@@ -45,6 +45,11 @@ abstract final class BuddyErrorTypes {
   static const String badRequest = 'BadRequest';
   static const String tripPlannerDisabled = 'TripPlannerDisabled';
   static const String accountHasActiveItems = 'AccountHasActiveItems';
+  static const String opensAtStart = 'OpensAtStart';
+  static const String requestLimitReached = 'RequestLimitReached';
+  static const String possibleDuplicate = 'PossibleDuplicate';
+  static const String requestNotFound = 'RequestNotFound';
+  static const String requestStateChanged = 'RequestStateChanged';
 
   static const List<String> all = [
     selfRequest, personNotFound, cannotAddNow, requestEnded, cannotBlockSelf, cannotReportSelf, tooManyBlocks, invalidReason,
@@ -53,6 +58,7 @@ abstract final class BuddyErrorTypes {
     expenseLimitReached, tripExpensesFrozen, paymentsNotAcknowledged, sharesDoNotAddUp, sharerNotTraveller, payerNotTraveller,
     linkNotInTrip, tooManySharers, notEqualSplit, alreadySharing, notTraveller, balancesChanged, nothingToPay, paymentNotFound,
     paymentStateChanged, notYourDebt, reminderAlreadySent, sharedTripOpenBalance, tooManyRequests, badRequest,
-    tripPlannerDisabled, accountHasActiveItems,
+    tripPlannerDisabled, accountHasActiveItems, opensAtStart, requestLimitReached, possibleDuplicate, requestNotFound,
+    requestStateChanged,
   ];
 }

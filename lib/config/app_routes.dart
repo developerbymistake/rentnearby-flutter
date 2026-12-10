@@ -112,6 +112,7 @@ class AppRoutes {
   static const String tripMyShare = '/trip-my-share';
   static const String tripExpenses = '/trip-expenses';
   static const String tripExpense = '/trip-expense';
+  static const String tripExpenseRequests = '/trip-expense-requests';
   static const String tripSettle = '/trip-settle';
   static const String tripMoneySummary = '/trip-money-summary';
 
@@ -192,6 +193,7 @@ class AppRoutes {
     tripMyShare,
     tripExpenses,
     tripExpense,
+    tripExpenseRequests,
     tripSettle,
     tripMoneySummary,
     settings,

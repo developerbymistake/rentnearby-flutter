@@ -112,6 +112,9 @@ class NextUpItem {
     this.stay,
     this.taxi,
     this.money,
+    this.visibility,
+    this.going = const [],
+    this.former = false,
   });
 
   final String tripId;
@@ -134,6 +137,10 @@ class NextUpItem {
   final NextUpPart? stay;
   final NextUpPart? taxi;
   final NextUpMoney? money;
+  final OutingVisibility? visibility;
+  final List<({String initial, String seed, String? photoUrl})> going;
+
+  final bool former;
 
   bool get isEvent => kind == OutingKind.event;
   bool get isRide => kind == OutingKind.ride;
@@ -165,28 +172,77 @@ class NextUpItem {
       stay: NextUpPart.fromJson(j['stay']),
       taxi: NextUpPart.fromJson(j['taxi']),
       money: money,
+      visibility: j['visibility'] == null ? null : OutingVisibility.parse(j['visibility']),
+      going: BuddyJson.list(j['going'], (p) => (initial: BuddyJson.str(p['initial']), seed: BuddyJson.str(p['userId']), photoUrl: BuddyJson.strOrNull(p['photoUrl']))),
+      former: BuddyJson.boolean(j['former']),
     );
   }
 
+  NextUpItem? on(DateTime today) {
+    int days(DateTime a, DateTime b) => DateTime.utc(a.year, a.month, a.day).difference(DateTime.utc(b.year, b.month, b.day)).inDays;
+    final start = startDate, end = endDate;
+    if (phase == NextUpPhase.upcoming && start != null) {
+      final left = days(start, today);
+      return left <= 0 ? null : _dated(left, dayNumber);
+    }
+    if (phase == NextUpPhase.running) {
+      if (end != null && days(end, today) < 0) return null;
+      if (start != null && dayNumber != null) return _dated(daysLeft, days(today, start) + 1);
+    }
+    return this;
+  }
+
+  NextUpItem _dated(int? left, int? day) => NextUpItem(
+        tripId: tripId,
+        kind: kind,
+        isOwner: isOwner,
+        phase: phase,
+        title: title,
+        cityName: cityName,
+        latitude: latitude,
+        longitude: longitude,
+        startDate: startDate,
+        endDate: endDate,
+        eventAt: eventAt,
+        daysLeft: left,
+        dayNumber: day,
+        totalDays: totalDays,
+        goingCount: goingCount,
+        joinRequests: joinRequests,
+        canRequestTaxi: canRequestTaxi,
+        stay: stay,
+        taxi: taxi,
+        money: money,
+        visibility: visibility,
+        going: going,
+        former: former,
+      );
+
   String get signature => [
         tripId, kind.wire, isOwner, phase.wire, title, cityName, latitude, longitude, startDate, endDate, eventAt, daysLeft, dayNumber, totalDays,
-        goingCount, joinRequests, canRequestTaxi, stay?.signature, taxi?.signature, money?.signature,
+        goingCount, joinRequests, canRequestTaxi, stay?.signature, taxi?.signature, money?.signature, visibility?.wire, former,
+        for (final p in going) '${p.seed}:${p.initial}:${p.photoUrl}',
       ].join('|');
 }
 
 class NextUpFeed {
-  const NextUpFeed({this.asOf, this.items = const []});
+  const NextUpFeed({this.asOf, this.items = const [], this.raw});
 
   final DateTime? asOf;
 
   final List<NextUpItem> items;
 
-  static const int maxItems = 5;
+  final Map<String, dynamic>? raw;
+
+  static const int maxItems = 2;
 
   factory NextUpFeed.fromJson(Map<String, dynamic> j) => NextUpFeed(
         asOf: BuddyJson.date(j['asOf']),
         items: BuddyJson.list(j['items'], NextUpItem.tryParse).nonNulls.take(maxItems).toList(),
+        raw: j,
       );
+
+  NextUpFeed on(DateTime today) => NextUpFeed(asOf: today, items: [for (final i in items) ?i.on(today)]);
 
   String get signature => '$asOf;${items.map((i) => i.signature).join(';')}';
 }

@@ -18,6 +18,8 @@ abstract final class BuddyNavigation {
   static Future<dynamic>? openExpenses(String tripId, {String? tab, int? day, bool replace = false}) =>
       _go(AppRoutes.tripExpenses, {'tripId': tripId, 'tab': ?tab, 'day': ?day}, replace: replace);
 
+  static Future<dynamic>? openExpenseRequests(String tripId) => _go(AppRoutes.tripExpenseRequests, {'tripId': tripId});
+
   static Future<dynamic>? openExpense(String tripId, String expenseId) => _go(AppRoutes.tripExpense, {'tripId': tripId, 'expenseId': expenseId});
 
   static Future<dynamic>? openSettleUp(String tripId) => _go(AppRoutes.tripSettle, {'tripId': tripId});

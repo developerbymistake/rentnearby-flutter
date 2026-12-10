@@ -300,7 +300,9 @@ abstract final class OutingStrings {
   static const String days = 'Days';
   static String day(int n) => 'Day $n';
   static const String addDayRow = '+ Add day';
-  static String moveToDay(int n) => 'Move to Day $n';
+  static String moveTo(String day) => 'Move to $day';
+  static const String planByDate = 'Plan by date';
+  static String placeCount(int n) => n == 1 ? '1 place' : '$n places';
   static const String moveUp = 'Move up';
   static const String moveDown = 'Move down';
   static const String remove = 'Remove';
@@ -435,7 +437,6 @@ abstract final class OutingStrings {
   static String emptyBannedLine(OutingKind k) => 'People you remove from this ${word(k)} show up here.';
   static const String noCityTitle = 'No city found';
   static const String noCityLine = 'Check the spelling or pick a popular city.';
-  static const String noPlaceTitle = 'No place found';
   static String noSpotsTitle(String city) => 'No places listed for $city yet';
   static const String noSpotsLine = 'You can still plan the trip and chat with your group.';
   static const String noCityTravelLine = 'Check the spelling and try again.';

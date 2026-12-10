@@ -10,6 +10,7 @@ import '../../shared/buddy_json.dart';
 import '../../shared/buddy_result.dart';
 import '../../shared/models/person_models.dart';
 import '../../shared/strings_shared.dart';
+import '../data/expense_requests_api.dart';
 import '../data/expense_write_gateway.dart';
 import '../data/expenses_api.dart';
 import '../expense_deps.dart';
@@ -17,6 +18,7 @@ import '../expense_rules.dart';
 import '../expense_strings.dart';
 import '../models/expense_draft.dart';
 import '../models/expense_models.dart';
+import '../models/expense_request_models.dart';
 
 class ExpenseSheetSetup {
   const ExpenseSheetSetup({
@@ -29,7 +31,18 @@ class ExpenseSheetSetup {
     this.day,
     this.edit,
     this.suggestion,
+    this.requestTo,
   });
+
+  factory ExpenseSheetSetup.request(ExpenseList l, {int? day}) => ExpenseSheetSetup(
+        tripId: l.tripId,
+        travellers: l.travellers,
+        dayCount: l.dayCount,
+        dayToday: l.dayToday,
+        startDate: l.startDate,
+        day: day,
+        requestTo: ExpenseStrings.firstName(l.ownerName),
+      );
 
   factory ExpenseSheetSetup.fromList(ExpenseList l, {int? day, ExpenseDetail? edit, List<MoneyPerson> extra = const [], ExpenseSuggestion? suggestion}) {
     final known = l.travellers.map((p) => p.userId).toSet();
@@ -55,11 +68,14 @@ class ExpenseSheetSetup {
   final int? day;
   final ExpenseDetail? edit;
   final ExpenseSuggestion? suggestion;
+  /// The owner's first name; set only when this sheet sends a request.
+  final String? requestTo;
 
   bool get isEdit => edit != null;
+  bool get isRequest => requestTo != null;
 }
 
-enum SheetSaveEnd { none, saved, queued, needsAck, closeFrozen, closeLimit }
+enum SheetSaveEnd { none, saved, queued, needsAck, closeFrozen, closeLimit, sent, duplicate, closeRefused }
 
 class SplitRow {
   const SplitRow({required this.person, required this.ticked, required this.share, required this.locked, required this.former});
@@ -72,7 +88,7 @@ class SplitRow {
 }
 
 class ExpenseSheetController extends GetxController {
-  ExpenseSheetController(this.setup, {this._api, this._gateway}) {
+  ExpenseSheetController(this.setup, {this._api, this._gateway, this._requests}) {
     _init();
   }
 
@@ -82,6 +98,9 @@ class ExpenseSheetController extends GetxController {
   final ExpenseSheetSetup setup;
   final ExpensesApi? _api;
   final ExpenseWriteGateway? _gateway;
+  final ExpenseRequestsApi? _requests;
+  ExpenseMatch? match;
+  String? closeLine;
 
   final TextEditingController titleCtl = TextEditingController();
   final TextEditingController noteCtl = TextEditingController();
@@ -114,6 +133,7 @@ class ExpenseSheetController extends GetxController {
 
   ExpensesApi get api => _api ?? ExpenseDeps.api;
   ExpenseWriteGateway get gateway => _gateway ?? ExpenseWriteGateway.to;
+  ExpenseRequestsApi get requests => _requests ?? ExpenseDeps.requests;
 
   bool get isEdit => setup.isEdit;
   int? get amount => ExpenseRules.parse(amountDigits.value);
@@ -438,7 +458,32 @@ class ExpenseSheetController extends GetxController {
     );
   }
 
-  Future<SheetSaveEnd> save({bool ack = false}) async {
+  bool get isDirty {
+    final e = _current;
+    if (e == null) return false;
+    if (amount != e.amount ||
+        title.value.trim() != e.title.trim() ||
+        category.value != e.category ||
+        day.value != e.dayNumber ||
+        link.value?.id != e.link?.id ||
+        payer.value != e.paidByUserId ||
+        mode.value != e.splitMode ||
+        noteCtl.text.trim() != (e.note ?? '').trim()) {
+      return true;
+    }
+    final before = {for (final s in e.shares) s.userId: s.share};
+    if (mode.value == SplitMode.chosen) return chosen.length != before.length || !chosen.containsAll(before.keys);
+    if (mode.value == SplitMode.custom) {
+      final now = {
+        for (final d in customDigits.entries)
+          if ((ExpenseRules.parse(d.value) ?? 0) > 0) d.key: ExpenseRules.parse(d.value)!,
+      };
+      return now.length != before.length || now.entries.any((n) => before[n.key] != n.value);
+    }
+    return false;
+  }
+
+  Future<SheetSaveEnd> save({bool ack = false, bool allowDuplicate = false}) async {
     if (saving.value) return SheetSaveEnd.none;
     if (!valid) {
       attemptOnOff();
@@ -448,10 +493,53 @@ class ExpenseSheetController extends GetxController {
     saving.value = true;
     topError.value = null;
     try {
+      if (setup.isRequest) return await _sendRequest(allowDuplicate: allowDuplicate);
       return await _send(ack: ack, opId: const Uuid().v4());
     } finally {
       if (!isClosed) saving.value = false;
     }
+  }
+
+  Future<SheetSaveEnd> _sendRequest({required bool allowDuplicate}) async {
+    final b = _body(opId: const Uuid().v4(), ack: false);
+    final r = await requests.send(
+      setup.tripId,
+      expenseId,
+      ExpenseRequestWrite(
+        opId: b.opId,
+        amount: b.amount,
+        title: b.title,
+        category: b.category,
+        dayNumber: b.dayNumber,
+        splitMode: b.splitMode,
+        sharers: b.sharers,
+        shares: b.shares,
+        note: b.note,
+        allowDuplicate: allowDuplicate,
+      ),
+    );
+    if (isClosed) return SheetSaveEnd.none;
+    switch (r) {
+      case BuddyOk<void>():
+        return SheetSaveEnd.sent;
+      case BuddyOffline<void>():
+        ExpenseDeps.offline();
+      case BuddyRefused<void>():
+        final data = BuddyJson.mapOrNull(r.data['match']);
+        switch (r.type) {
+          case BuddyErrorTypes.possibleDuplicate when data != null:
+            match = ExpenseMatch.fromJson(data);
+            return SheetSaveEnd.duplicate;
+          case BuddyErrorTypes.requestLimitReached || BuddyErrorTypes.opensAtStart || BuddyErrorTypes.notOnTrip || BuddyErrorTypes.tripNotFound || BuddyErrorTypes.requestStateChanged:
+            closeLine = r.message ?? BuddySharedStrings.somethingWrong;
+            return SheetSaveEnd.closeRefused;
+          default:
+            return _refused(r, ack: false);
+        }
+      case BuddyFailed<void>():
+        ExpenseDeps.toast(BuddySharedStrings.somethingWrong);
+    }
+    return SheetSaveEnd.none;
   }
 
   Future<SheetSaveEnd> _send({required bool ack, required String opId}) async {
@@ -490,7 +578,7 @@ class ExpenseSheetController extends GetxController {
         conflict.value = true;
         return SheetSaveEnd.none;
       case BuddyErrorTypes.expenseIdTaken:
-        if (!isEdit && !_idRetried) {
+        if (!isEdit && !setup.isRequest && !_idRetried) {
           _idRetried = true;
           expenseId = const Uuid().v4();
           return _send(ack: ack, opId: const Uuid().v4());

@@ -9,7 +9,7 @@ import '../create_frames.dart';
 import '../create_test_kit.dart';
 import 'similar_test_kit.dart';
 
-// Frames 4a, 4b, E4a of create_plan_mock.html at 360x800 and 320x568; rendered by the shell with --update-goldens and
+// Frames 4a, E4a of create_plan_mock.html at 360x800 and 320x568; rendered by the shell with --update-goldens and
 // compared with the mock at 0.8. 4d = 4a after a card page and Back (must equal 4a).
 const _sizes = [Size(360, 800), Size(320, 568)];
 const _root = ValueKey('real_phone_root');
@@ -28,7 +28,6 @@ void main() {
 
   final cases = <(String, CreateFrame, List<Map<String, dynamic>>)>[
     ('4a', simPlanExact, mockPlans),
-    ('4b', simPlanRough, [mockPlans.first]),
     ('E4a', simEvent, mockEvents),
   ];
 

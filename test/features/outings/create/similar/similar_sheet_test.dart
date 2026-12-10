@@ -5,7 +5,7 @@ import 'package:bakhli/design/extra/sheet_close_button.dart';
 import 'package:bakhli/features/outings/controllers/outing_create_controller.dart';
 import 'package:bakhli/features/outings/create/similar/similar_outings_sheet.dart';
 import 'package:bakhli/features/outings/create/similar/similar_strings.dart';
-import 'package:bakhli/features/outings/create/steps/size_step.dart';
+import 'package:bakhli/features/outings/create/steps/who_step.dart';
 import 'package:bakhli/features/outings/feed/feed_card.dart';
 import 'package:bakhli/features/outings/models/outing_models.dart';
 import 'package:dio/dio.dart';
@@ -33,7 +33,7 @@ void main() {
   tearDown(Get.reset);
 
   group('4a plan, exact dates, 2 or more matches', () {
-    testWidgets('Continue on When opens the sheet over step 3: handle, title, sub, FeedCard rows, no buttons', (tester) async {
+    testWidgets('Continue on When opens the sheet over step 2: handle, title, sub, FeedCard rows, no buttons', (tester) async {
       final r = await pumpSimilar(tester, simPlanExact, answer: (_) => simPage(mockPlans));
       await _next(tester);
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsOneWidget);
@@ -43,30 +43,30 @@ void main() {
       expect(find.descendant(of: find.byKey(SimilarOutingsSheet.sheetKey), matching: find.byType(FeedCard)), findsWidgets);
       expect(find.byType(SheetCloseButton), findsNothing, reason: 'handle only, like Hopsiko');
       expect(find.descendant(of: find.byKey(SimilarOutingsSheet.sheetKey), matching: find.byType(GradientPillButton)), findsNothing);
-      expect(r.c.stepId, OutingStepId.when, reason: 'the sheet sits over step 3');
+      expect(r.c.stepId, OutingStepId.when, reason: 'the sheet sits over step 2');
       expect(feedCalls(r).single.params, {'kind': 'all', 'cityKey': simCity.key, 'limit': 20, 'from': '2026-12-06', 'to': '2026-12-08'});
     });
 
-    testWidgets('closing the sheet continues to step 4 with all draft data kept', (tester) async {
+    testWidgets('closing the sheet continues to step 3 with all draft data kept', (tester) async {
       final r = await pumpSimilar(tester, simPlanExact, answer: (_) => simPage(mockPlans));
       await _next(tester);
       await tester.tapAt(const Offset(180, 60));
       await tester.pumpAndSettle();
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
       final c = r.c;
-      expect(c.stepId, OutingStepId.size);
-      expect(find.byType(SizeStep), findsOneWidget);
+      expect(c.stepId, OutingStepId.who);
+      expect(find.byType(WhoStep), findsOneWidget);
       final d = c.draft.value;
       expect((d.city?.key, d.title, d.start, d.end), (simCity.key, 'Nainital trip', DateTime(2026, 12, 6), DateTime(2026, 12, 8)));
     });
 
-    testWidgets('phone back closes the sheet and continues to step 4', (tester) async {
+    testWidgets('phone back closes the sheet and continues to step 3', (tester) async {
       final r = await pumpSimilar(tester, simPlanExact, answer: (_) => simPage(mockPlans));
       await _next(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
     });
 
     testWidgets('not shown again for the same city and dates in this flow (no second read)', (tester) async {
@@ -79,7 +79,7 @@ void main() {
       expect(r.c.stepId, OutingStepId.when);
       await _next(tester);
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
       expect(feedCalls(r), hasLength(1));
     });
 
@@ -126,13 +126,13 @@ void main() {
       expect(_listPos(tester).pixels, offsetBeforeTap, reason: 'scroll position kept');
       expect(find.byKey(SimilarOutingsSheet.cardKey('p3')), findsOneWidget);
       final c = r.c;
-      expect(c.stepId, OutingStepId.when, reason: 'still over step 3');
+      expect(c.stepId, OutingStepId.when, reason: 'still over step 2');
       expect((c.draft.value.title, c.draft.value.start), ('Nainital trip', DateTime(2026, 12, 6)));
       expect(feedCalls(r), hasLength(1), reason: 'no new check');
 
       await tester.tapAt(const Offset(180, 60));
       await tester.pumpAndSettle();
-      expect(c.stepId, OutingStepId.size);
+      expect(c.stepId, OutingStepId.who);
     });
 
     testWidgets('phone back on the page also returns to the sheet', (tester) async {
@@ -162,21 +162,19 @@ void main() {
   });
 
   group('states', () {
-    testWidgets('4b one match (rough dates): a content-high sheet with one card; query today .. +2 months', (tester) async {
-      final r = await pumpSimilar(tester, simPlanRough, answer: (_) => simPage([mockPlans.first]));
+    testWidgets('one match: a content-high sheet with one card', (tester) async {
+      await pumpSimilar(tester, simPlanExact, answer: (_) => simPage([mockPlans.first]));
       await _next(tester);
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsOneWidget);
       expect(find.byType(FeedCard), findsOneWidget);
       expect(tester.getSize(find.byKey(Sheet3D.panelKey)).height, lessThan(800 * 0.75));
-      expect(feedCalls(r).single.params, containsPair('from', '2026-12-02'));
-      expect(feedCalls(r).single.params, containsPair('to', '2027-02-02'));
     });
 
-    testWidgets('no match: no sheet, straight to step 4 (no empty text)', (tester) async {
+    testWidgets('no match: no sheet, straight to step 3 (no empty text)', (tester) async {
       final r = await pumpSimilar(tester, simPlanExact, answer: (_) => simPage([]));
       await _next(tester);
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
     });
 
     testWidgets('only blocked kinds in the answer (own, requested, full, private): no sheet', (tester) async {
@@ -189,24 +187,24 @@ void main() {
           ]));
       await _next(tester);
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
     });
 
-    testWidgets('offline: no sheet, no toast, straight to step 4', (tester) async {
+    testWidgets('offline: no sheet, no toast, straight to step 3', (tester) async {
       final r = await pumpSimilar(tester, simPlanExact, answer: (c) => throw DioException(requestOptions: RequestOptions(path: c.path), type: DioExceptionType.connectionError));
       await tester.tap(find.byKey(FlowCta.nextKey));
       await tester.pump(const Duration(seconds: 4));
       await tester.pump(const Duration(seconds: 30));
       await tester.pumpAndSettle();
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
     });
 
-    testWidgets('server error: no sheet, straight to step 4', (tester) async {
+    testWidgets('server error: no sheet, straight to step 3', (tester) async {
       final r = await pumpSimilar(tester, simPlanExact, answer: (c) => throw refusal(c.path, 404, 'TripNotFound'));
       await _next(tester);
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
     });
 
     testWidgets('S4 checking: the Next button shows its spinner; a slow answer is cut at 3 s and the flow goes on', (tester) async {
@@ -223,7 +221,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.size);
+      expect(r.c.stepId, OutingStepId.who);
       gate.complete();
       await tester.pumpAndSettle();
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing, reason: 'a late answer never opens the sheet');
@@ -240,11 +238,11 @@ void main() {
       gate.complete();
       await tester.pumpAndSettle();
       expect(find.byKey(SimilarOutingsSheet.sheetKey), findsNothing);
-      expect(r.c.stepId, OutingStepId.name);
+      expect(r.c.stepId, OutingStepId.city);
     });
 
     testWidgets('steps other than When never read the feed', (tester) async {
-      final r = await pumpSimilar(tester, frame('5'), answer: (_) => simPage(mockPlans));
+      final r = await pumpSimilar(tester, frame('6'), answer: (_) => simPage(mockPlans));
       await _next(tester);
       expect(feedCalls(r), isEmpty);
     });
