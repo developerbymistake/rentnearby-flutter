@@ -63,15 +63,17 @@ void main() {
       },
     );
 
-    test('a switched-off or busy server is one generic busy screen', () async {
-      for (final fail in [
-        refused<FaceStatusInfo>('FaceDisabled', 503),
-        refused<FaceStatusInfo>('FaceBusy', 503),
-        const BuddyFailed<FaceStatusInfo>(message: 'x', statusCode: 502),
-      ]) {
-        final r = Rig()..api.lastStatus = fail;
+    test('busy, switched off and too many tries are different screens', () async {
+      final cases = <BuddyResult<FaceStatusInfo>, FacePhase>{
+        refused('FaceBusy', 503): FacePhase.busy,
+        refused('FaceDisabled', 503): FacePhase.unavailable,
+        refused('TooManyRequests', 429): FacePhase.limited,
+        const BuddyFailed(message: 'x', statusCode: 502): FacePhase.unavailable,
+      };
+      for (final e in cases.entries) {
+        final r = Rig()..api.lastStatus = e.key;
         await r.controller.open();
-        expect(r.phase, FacePhase.busy, reason: '$fail');
+        expect(r.phase, e.value, reason: '${e.key}');
       }
     });
   });
@@ -114,11 +116,12 @@ void main() {
         final r = Rig()..device.camera = FaceAccess.denied;
         await r.controller.start();
         expect(r.phase, FacePhase.cameraNeeded);
-        expect(r.controller.accessBlocked.value, isFalse);
         r.device.asked.clear();
+        r.device.cameraAsked.clear();
         r.controller.onResumed();
         await settle();
         expect(r.device.asked, everyElement(isFalse));
+        expect(r.device.cameraAsked, everyElement(isFalse));
         expect(r.phase, FacePhase.cameraNeeded);
       },
     );
@@ -174,12 +177,13 @@ void main() {
       () async {
         final cases = <BuddyResult<FaceSession>, FacePhase>{
           refused('FaceBusy', 503): FacePhase.busy,
-          refused('FaceDisabled', 503): FacePhase.busy,
-          refused('TooManyRequests', 429): FacePhase.busy,
+          refused('FaceDisabled', 503): FacePhase.unavailable,
+          refused('TooManyRequests', 429): FacePhase.limited,
           refused('FaceTriesExhausted', 429): FacePhase.triesUsed,
           const BuddyOffline(): FacePhase.offline,
-          const BuddyFailed(message: 'boom', statusCode: 500): FacePhase.busy,
-          refused('FaceFramesInvalid', 400): FacePhase.failed,
+          const BuddyFailed(message: 'boom', statusCode: 500):
+              FacePhase.unavailable,
+          refused('FaceFramesInvalid', 400): FacePhase.unavailable,
         };
         for (final e in cases.entries) {
           final r = Rig()..api.session = e.key;
@@ -291,13 +295,14 @@ void main() {
     );
 
     test('a mock-location flag is carried, never hidden', () async {
-      final r = await atCamera();
-      r.device.position = const FaceFix(
-        lat: 30.3,
-        lon: 78.0,
-        accuracy: 8,
-        mock: true,
-      );
+      final r = Rig()
+        ..device.position = const FaceFix(
+          lat: 30.3,
+          lon: 78.0,
+          accuracy: 8,
+          mock: true,
+        );
+      await atCamera(rig: r);
       await r.controller.onCaptured(
         FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
       );
@@ -327,22 +332,22 @@ void main() {
     );
 
     test(
-      'no integrity token or no position: the generic screen or the location screen, nothing is uploaded',
+      'no integrity token or no position: could-not-check or no-position screen, nothing is uploaded',
       () async {
         var r = await atCamera(rig: Rig(token: (_, _) async => null));
         await r.controller.onCaptured(
           FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
         );
-        expect(r.phase, FacePhase.failed);
+        expect(r.phase, FacePhase.unavailable);
         expect(r.api.uploads, isEmpty);
-        r = await atCamera();
-        r.device.position = null;
+        r = Rig()..device.position = null;
+        await atCamera(rig: r);
         await r.controller.onCaptured(
           FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
         );
-        expect(r.phase, FacePhase.locationNeeded);
-        r = await atCamera();
-        r.device.position = null;
+        expect(r.phase, FacePhase.locationNotFound);
+        r = Rig()..device.position = null;
+        await atCamera(rig: r);
         r.device.gps = false;
         await r.controller.onCaptured(
           FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
@@ -353,26 +358,31 @@ void main() {
     );
 
     test(
-      'a capture that ended without pictures goes to the generic failure and sends nothing',
+      'a capture that ended without pictures sends nothing',
       () async {
-        for (final end in [FaceCaptureEnd.timeout, FaceCaptureEnd.tooLarge]) {
+        for (final e in {
+          FaceCaptureEnd.timeout: FacePhase.failed,
+          FaceCaptureEnd.tooLarge: FacePhase.unavailable,
+        }.entries) {
           final r = await atCamera();
-          await r.controller.onCaptured(FaceCaptureOutcome(end));
-          expect(r.phase, FacePhase.failed, reason: '$end');
+          await r.controller.onCaptured(FaceCaptureOutcome(e.key));
+          expect(r.phase, e.value, reason: '${e.key}');
           expect(r.api.uploads, isEmpty);
         }
       },
     );
 
     test(
-      'a camera that cannot open shows the camera screen, not the failure screen, and sends nothing',
+      'a camera that cannot open with permission given is a camera problem, not a permission screen',
       () async {
         final r = await atCamera();
         await r.controller.onCaptured(
           const FaceCaptureOutcome(FaceCaptureEnd.cameraFailed),
         );
-        expect(r.phase, FacePhase.cameraNeeded);
+        expect(r.phase, FacePhase.cameraProblem);
         expect(r.api.uploads, isEmpty);
+        await r.controller.tryAgain();
+        expect(r.phase, FacePhase.camera);
       },
     );
 
@@ -393,7 +403,7 @@ void main() {
       await r.controller.onCaptured(
         FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
       );
-      expect(r.phase, FacePhase.failed);
+      expect(r.phase, FacePhase.unavailable);
       expect(r.api.uploads, isEmpty);
     });
 
@@ -452,7 +462,7 @@ void main() {
         await r.controller.onCaptured(
           FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
         );
-        expect(r.phase, FacePhase.failed);
+        expect(r.phase, FacePhase.unavailable);
         expect(r.api.uploads, isEmpty);
       },
     );
@@ -476,7 +486,7 @@ void main() {
           r.api.uploads[1].idempotencyKey,
           r.api.uploads[0].idempotencyKey,
         );
-        expect(r.phase, FacePhase.failed);
+        expect(r.phase, FacePhase.unavailable);
       },
     );
 
@@ -484,15 +494,16 @@ void main() {
       'upload answers: every refusal is one generic screen, a 400 or 409 is never auto-retried',
       () async {
         final cases = <BuddyResult<String>, FacePhase>{
-          refused('FaceFramesInvalid', 400): FacePhase.failed,
-          refused('FaceSessionExpired', 409): FacePhase.failed,
-          refused('FaceLocationMissing', 400): FacePhase.locationNeeded,
+          refused('FaceFramesInvalid', 400): FacePhase.unavailable,
+          refused('FaceSessionExpired', 409): FacePhase.unavailable,
+          refused('FaceLocationMissing', 400): FacePhase.locationNotFound,
           refused('FaceTriesExhausted', 429): FacePhase.triesUsed,
-          refused('TooManyRequests', 429): FacePhase.busy,
+          refused('TooManyRequests', 429): FacePhase.limited,
           refused('FaceBusy', 503): FacePhase.busy,
-          refused('FaceDisabled', 503): FacePhase.busy,
-          refused('', 413): FacePhase.failed,
-          const BuddyFailed(message: 'x', statusCode: 500): FacePhase.busy,
+          refused('FaceDisabled', 503): FacePhase.unavailable,
+          refused('', 413): FacePhase.unavailable,
+          const BuddyFailed(message: 'x', statusCode: 500):
+              FacePhase.unavailable,
         };
         for (final e in cases.entries) {
           final r = await atCamera();
@@ -511,14 +522,14 @@ void main() {
     );
 
     test(
-      'Try again after a failed check starts over with a new session',
+      'Try again after a refused upload starts over with a new session',
       () async {
         final r = await atCamera();
         r.api.sends.add(refused('FaceFramesInvalid', 400));
         await r.controller.onCaptured(
           FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
         );
-        expect(r.phase, FacePhase.failed);
+        expect(r.phase, FacePhase.unavailable);
         await r.controller.tryAgain();
         expect(r.phase, FacePhase.camera);
         expect(r.api.sessionCalls, 2);
@@ -552,27 +563,47 @@ void main() {
     );
 
     test(
-      'the poll stops after its window and waits for the push; coming back to the app starts it again',
+      'after the window the open screen keeps polling slowly until the answer arrives',
       () async {
         final r = Rig(pollWindow: const Duration(milliseconds: 5));
         await r.controller.start();
         await r.controller.onCaptured(
           FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
         );
-        r.api.lastCheck = const BuddyOk(
-          FaceCheckInfo(state: FaceUserState.checking, triesLeft: 2),
-        );
         await Future<void>.delayed(const Duration(milliseconds: 20));
         await settle();
         expect(r.phase, FacePhase.checking);
-        final calls = r.api.checkCalls;
-        await settle();
-        expect(r.api.checkCalls, calls, reason: 'no polling after the window');
-        r.api.lastStatus = BuddyOk(statusOf('Review'));
-        r.controller.onResumed();
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(r.delays.last, FaceTuning.pollLate);
+        r.api.lastCheck = const BuddyOk(
+          FaceCheckInfo(state: FaceUserState.review, triesLeft: 2),
+        );
         await settle();
         expect(r.phase, FacePhase.review);
+      },
+    );
+
+    test(
+      'past the ceiling or in the background polling stops; coming back starts it again',
+      () async {
+        for (final background in [false, true]) {
+          final r = Rig(
+            pollCeiling: background ? null : const Duration(milliseconds: 5),
+          );
+          await r.controller.start();
+          await r.controller.onCaptured(
+            FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
+          );
+          if (background) r.controller.onPaused();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await settle();
+          final calls = r.api.checkCalls;
+          await settle();
+          expect(r.api.checkCalls, calls, reason: 'background: $background');
+          r.api.lastStatus = BuddyOk(statusOf('Review'));
+          r.controller.onResumed();
+          await settle();
+          expect(r.phase, FacePhase.review, reason: 'background: $background');
+        }
       },
     );
 
@@ -583,7 +614,7 @@ void main() {
           FaceUserState.review: (FacePhase.review, 'Review'),
           FaceUserState.verified: (FacePhase.verified, 'Verified'),
           FaceUserState.notPassed: (FacePhase.failed, 'Rejected'),
-          FaceUserState.tryAgain: (FacePhase.failed, 'None'),
+          FaceUserState.tryAgain: (FacePhase.unavailable, 'None'),
         };
         for (final e in table.entries) {
           final r = await checking();
@@ -650,6 +681,159 @@ void main() {
       await r.controller.onPush();
       expect(r.phase, FacePhase.verified);
     });
+  });
+
+  group('permissions on Android', () {
+    test(
+      'a refusal the OS later reports as a plain deny still opens Settings, also after resume',
+      () async {
+        for (final camera in [true, false]) {
+          final r = Rig();
+          if (camera) {
+            r.device.camera = FaceAccess.denied;
+            r.device.cameraOnAsk = FaceAccess.denied;
+          } else {
+            r.device.location = FaceAccess.denied;
+          }
+          await r.controller.start();
+          expect(r.controller.accessBlocked.value, isTrue);
+          r.controller.onResumed();
+          await settle();
+          expect(r.controller.accessBlocked.value, isTrue);
+          expect(
+            (camera ? r.device.cameraAsked : r.device.asked).where((a) => a),
+            hasLength(1),
+            reason: 'no second request',
+          );
+          camera
+              ? await r.controller.allowCamera()
+              : await r.controller.allowLocation();
+          expect(r.device.settingsOpened, 1, reason: 'camera: $camera');
+        }
+      },
+    );
+
+    test('allowed in Settings: coming back goes on to the camera', () async {
+      final r = Rig()..device.camera = FaceAccess.denied;
+      await r.controller.start();
+      r.device.camera = FaceAccess.granted;
+      r.controller.onResumed();
+      await settle();
+      expect(r.phase, FacePhase.camera);
+    });
+
+    test('back from turning GPS on asks the camera that was never asked', () async {
+      final r = Rig()
+        ..device.gps = false
+        ..device.camera = FaceAccess.denied;
+      await r.controller.start();
+      expect(r.device.cameraAsked, isEmpty);
+      r.device.gps = true;
+      r.controller.onResumed();
+      await settle();
+      expect(r.device.cameraAsked, [true]);
+      expect(r.phase, FacePhase.cameraNeeded);
+    });
+
+    test('a camera that fails because access was taken away shows Settings', () async {
+      final r = Rig();
+      await r.controller.start();
+      r.device.camera = FaceAccess.denied;
+      await r.controller.onCaptured(
+        const FaceCaptureOutcome(FaceCaptureEnd.cameraFailed),
+      );
+      expect(r.phase, FacePhase.cameraNeeded);
+      expect(r.controller.accessBlocked.value, isTrue);
+    });
+  });
+
+  group('held pictures', () {
+    test(
+      'the position is read when the session opens; none at send keeps the pictures for the same session',
+      () async {
+        final r = Rig()..device.position = null;
+        await r.controller.start();
+        expect(r.device.fixCalls, 1);
+        await r.controller.onCaptured(
+          FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
+        );
+        expect(r.phase, FacePhase.locationNotFound);
+        r.device.position = const FaceFix(
+          lat: 30.3,
+          lon: 78.0,
+          accuracy: 12,
+          mock: false,
+        );
+        await r.controller.tryAgain();
+        expect(r.phase, FacePhase.checking);
+        expect(r.api.sessionCalls, 1);
+        expect(r.api.uploads.single.sessionId, 'sid-1');
+      },
+    );
+
+    test('no integrity token: Try again sends the same pictures', () async {
+      var calls = 0;
+      final r = Rig(token: (_, _) async => ++calls == 1 ? null : 'tok');
+      await r.controller.start();
+      await r.controller.onCaptured(
+        FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
+      );
+      expect(r.phase, FacePhase.unavailable);
+      await r.controller.tryAgain();
+      expect(r.api.sessionCalls, 1);
+      expect(r.api.uploads, hasLength(1));
+    });
+
+    test('a server error at the upload resends the same key', () async {
+      final r = Rig();
+      await r.controller.start();
+      r.api.sends.add(const BuddyFailed(message: 'x', statusCode: 500));
+      await r.controller.onCaptured(
+        FaceCaptureOutcome(FaceCaptureEnd.done, fakeCapture()),
+      );
+      await r.controller.tryAgain();
+      expect(r.api.uploads, hasLength(2));
+      expect(r.api.uploads[1].idempotencyKey, r.api.uploads[0].idempotencyKey);
+      expect(r.phase, FacePhase.checking);
+    });
+  });
+
+  group('photos first', () {
+    test('below 2 photos the photos page comes before any permission', () async {
+      final r = Rig()..api.lastStatus = BuddyOk(statusOf('None', photos: 1));
+      r.afterPhotos = () async =>
+          r.api.lastStatus = BuddyOk(statusOf('None'));
+      await r.controller.open();
+      expect(r.photosOpened, 1);
+      expect(r.device.asked, isEmpty);
+      expect(r.phase, FacePhase.explainer);
+    });
+
+    test('an answer without a photo count never forces the photos page', () async {
+      final r = Rig()
+        ..api.lastStatus = BuddyOk(FaceStatusInfo.fromJson({'status': 'None', 'triesLeft': 3}));
+      await r.controller.open();
+      expect(r.photosOpened, 0);
+      expect(r.phase, FacePhase.explainer);
+    });
+
+    test('coming back without them leaves the flow, never a loop', () async {
+      final r = Rig()..api.lastStatus = BuddyOk(statusOf('None', photos: 0));
+      await r.controller.open();
+      expect(r.photosOpened, 1);
+      expect(r.exits, 1);
+    });
+  });
+
+  test('tries exhausted carries the next try time', () async {
+    final r = Rig()
+      ..api.session = refused(
+        'FaceTriesExhausted',
+        429,
+        data: {'nextTryAt': '2026-12-11T10:00:00Z'},
+      );
+    await r.controller.start();
+    expect(r.controller.nextTryAt.value, DateTime.utc(2026, 12, 11, 10));
   });
 
   test('exit calls the exit seam', () async {

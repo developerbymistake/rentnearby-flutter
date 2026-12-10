@@ -50,24 +50,32 @@ class PhoneFaceDevice implements FaceDevice {
 
   @override
   Future<FaceAccess> locationAccess({bool ask = false}) async {
-    var p = await Geolocator.checkPermission();
-    if (p == LocationPermission.denied && ask)
-      p = await Geolocator.requestPermission();
-    return switch (p) {
-      LocationPermission.always ||
-      LocationPermission.whileInUse => FaceAccess.granted,
-      LocationPermission.deniedForever => FaceAccess.blocked,
-      _ => FaceAccess.denied,
-    };
+    try {
+      var p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied && ask)
+        p = await Geolocator.requestPermission();
+      return switch (p) {
+        LocationPermission.always ||
+        LocationPermission.whileInUse => FaceAccess.granted,
+        LocationPermission.deniedForever => FaceAccess.blocked,
+        _ => FaceAccess.denied,
+      };
+    } catch (_) {
+      return FaceAccess.denied;
+    }
   }
 
   @override
   Future<FaceAccess> cameraAccess({bool ask = false}) async {
-    var s = await Permission.camera.status;
-    if (!s.isGranted && !s.isPermanentlyDenied && ask)
-      s = await Permission.camera.request();
-    if (s.isGranted) return FaceAccess.granted;
-    return s.isPermanentlyDenied ? FaceAccess.blocked : FaceAccess.denied;
+    try {
+      var s = await Permission.camera.status;
+      if (!s.isGranted && !s.isPermanentlyDenied && ask)
+        s = await Permission.camera.request();
+      if (s.isGranted) return FaceAccess.granted;
+      return s.isPermanentlyDenied ? FaceAccess.blocked : FaceAccess.denied;
+    } catch (_) {
+      return FaceAccess.denied;
+    }
   }
 
   @override

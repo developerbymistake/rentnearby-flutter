@@ -51,6 +51,8 @@ abstract final class SocialStringsA {
 
   static String picked(int n) => '$n of 3';
 
+  static const adultsOnly = 'You must be 18 or older.';
+
   static String step1Missing({required bool name, required bool gender, required bool birth,
     bool languages = false,
   }) {

@@ -4,7 +4,7 @@ import '../../design/design.dart';
 import 'face_screen_kit.dart';
 import 'face_strings.dart';
 
-enum FaceAccessKind { location, gps, camera }
+enum FaceAccessKind { location, gps, camera, noFix }
 
 /// Location needed, GPS off, camera blocked: one screen, three texts; the second option is a white pill.
 class FaceAccessScreen extends StatelessWidget {
@@ -31,7 +31,7 @@ class FaceAccessScreen extends StatelessWidget {
       FaceAccessKind.location => (
         ListingArt.pushpin,
         FaceStrings.locationTitle,
-        FaceStrings.locationSub,
+        blocked ? FaceStrings.locationSubSettings : FaceStrings.locationSub,
         ListingArt.worldMap,
         blocked ? FaceStrings.openSettings : FaceStrings.allowLocation,
         FaceStrings.notNow,
@@ -47,10 +47,18 @@ class FaceAccessScreen extends StatelessWidget {
       FaceAccessKind.camera => (
         ListingArt.camera,
         FaceStrings.cameraTitle,
-        FaceStrings.cameraSub,
+        blocked ? FaceStrings.cameraSubSettings : FaceStrings.cameraSub,
         ListingArt.locked,
         blocked ? FaceStrings.openSettings : FaceStrings.allowCamera,
         FaceStrings.notNow,
+      ),
+      FaceAccessKind.noFix => (
+        ListingArt.pushpin,
+        FaceStrings.noFixTitle,
+        FaceStrings.noFixSub,
+        ListingArt.compass,
+        FaceStrings.tryAgain,
+        FaceStrings.cancel,
       ),
     };
     return FaceHero(

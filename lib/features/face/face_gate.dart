@@ -75,8 +75,10 @@ abstract final class FaceGate {
     FaceGateState state,
   ) async {
     FaceGatePending.reason = reason;
-    await FaceGateSheet.show(ctx, reason: reason, state: state);
-    FaceGatePending.reason = null;
+    // Kept after Verify now / Add photos: the approval usually arrives later, and then brings the traveller back to this action.
+    if (!await FaceGateSheet.show(ctx, reason: reason, state: state)) {
+      FaceGatePending.reason = null;
+    }
   }
 
   static Future<bool> handleRefusal(

@@ -137,6 +137,7 @@ class _FaceProfileCardState extends State<FaceProfileCard> {
       key: FaceProfileCard.cardKey,
       state: state,
       verifiedAt: info?.verifiedAt,
+      nextTryAt: info?.nextTryAt,
       onTap: state == FaceCardState.notVerified ? _open : null,
     );
   });
@@ -147,11 +148,13 @@ class FaceProfileCardView extends StatelessWidget {
     super.key,
     required this.state,
     this.verifiedAt,
+    this.nextTryAt,
     this.onTap,
   });
 
   final FaceCardState state;
   final DateTime? verifiedAt;
+  final DateTime? nextTryAt;
   final VoidCallback? onTap;
 
   static const Key chevronKey = ValueKey('face_card_chevron');
@@ -194,7 +197,9 @@ class FaceProfileCardView extends StatelessWidget {
       ),
       FaceCardState.triesUsed => (
         FaceStrings.cardTriesTitle,
-        FaceStrings.cardTriesLine,
+        nextTryAt == null
+            ? FaceStrings.cardTriesLine
+            : FaceStrings.cardTriesAfter(AppDateFormat.dateTime(nextTryAt!)),
         _triesTile,
         ListingArt.locked,
       ),

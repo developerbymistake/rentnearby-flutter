@@ -245,12 +245,15 @@ void main() {
     expect(c.error.value, 'Add at least 2 photos.');
   });
 
-  test('O8d: the app does not check the age (server refuses at Finish)', () {
+  test('O8d: under 18 stops at step 1 with its own line', () {
     final c = _make();
     c.gender.value = 'Male';
     c.birthMonth.value = 12;
     c.birthYear.value = 2008;
     c.setLanguages(['Hindi']);
+    expect(c.canNext, isFalse);
+    expect(c.missingHint, SocialStringsA.adultsOnly);
+    c.birthYear.value = 2007;
     expect(c.canNext, isTrue);
     expect(c.years.first, 2008);
     expect(c.years.last, 1940);

@@ -22,13 +22,17 @@ const FaceSession fakeSession = FaceSession(
   integrityNonce: 'seed-1',
 );
 
-FaceStatusInfo statusOf(String status, {int tries = 3, DateTime? verifiedAt}) =>
-    FaceStatusInfo(
-      status: status,
-      triesLeft: tries,
-      verifiedAt: verifiedAt,
-      photoCount: 2,
-    );
+FaceStatusInfo statusOf(
+  String status, {
+  int tries = 3,
+  DateTime? verifiedAt,
+  int photos = 2,
+}) => FaceStatusInfo(
+  status: status,
+  triesLeft: tries,
+  verifiedAt: verifiedAt,
+  photoCount: photos,
+);
 
 class FakeFaceApi implements FaceApi {
   final List<BuddyResult<FaceStatusInfo>> statuses = [];
@@ -84,9 +88,15 @@ class FakeFaceDevice implements FaceDevice {
     accuracy: 12,
     mock: false,
   );
+  /// What the OS answers to a request; a later read without asking still says [location] / [camera] (Android hides a refusal for good).
+  FaceAccess? locationOnAsk;
+  FaceAccess? cameraOnAsk;
+
   int settingsOpened = 0;
   int locationSettingsOpened = 0;
+  int fixCalls = 0;
   final List<bool> asked = [];
+  final List<bool> cameraAsked = [];
 
   @override
   Future<bool> gpsOn() async => gps;
@@ -94,14 +104,20 @@ class FakeFaceDevice implements FaceDevice {
   @override
   Future<FaceAccess> locationAccess({bool ask = false}) async {
     asked.add(ask);
-    return location;
+    return ask ? locationOnAsk ?? location : location;
   }
 
   @override
-  Future<FaceAccess> cameraAccess({bool ask = false}) async => camera;
+  Future<FaceAccess> cameraAccess({bool ask = false}) async {
+    cameraAsked.add(ask);
+    return ask ? cameraOnAsk ?? camera : camera;
+  }
 
   @override
-  Future<FaceFix?> fix() async => position;
+  Future<FaceFix?> fix() async {
+    fixCalls++;
+    return position;
+  }
 
   @override
   Future<String> deviceId() async => 'device-1';
@@ -134,6 +150,7 @@ class Rig {
   Rig({
     Duration? nonceBudget,
     Duration? pollWindow,
+    Duration? pollCeiling,
     Future<String?> Function(String, List<Uint8List>)? token,
   }) {
     controller = FaceController(
@@ -147,9 +164,13 @@ class Rig {
       },
       onStatus: statuses.add,
       onExit: () => exits++,
-      onNeedPhotos: () => photosOpened++,
+      onNeedPhotos: () async {
+        photosOpened++;
+        await afterPhotos?.call();
+      },
       nonceBudget: nonceBudget,
       pollWindow: pollWindow,
+      pollCeiling: pollCeiling,
     );
     addTearDown(controller.onClose);
   }
@@ -161,6 +182,7 @@ class Rig {
   final List<String> statuses = [];
   int exits = 0;
   int photosOpened = 0;
+  Future<void> Function()? afterPhotos;
 
   FacePhase get phase => controller.phase.value;
 }

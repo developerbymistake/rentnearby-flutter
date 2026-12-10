@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'face_models.dart';
 import 'face_tuning.dart';
 
+/// The 3 face mesh points of one sent picture that the server's flatness check reads.
 class FacePose {
   const FacePose({required this.nose, required this.left, required this.right});
 
@@ -10,55 +11,40 @@ class FacePose {
   final List<double> left;
   final List<double> right;
 
-  double get earDistance => (right[0] - left[0]).abs();
-
-  double get yaw => earDistance < 1e-4
-      ? 0
-      : (nose[0] - (left[0] + right[0]) / 2) / earDistance;
-
   Map<String, dynamic> toJson() => {'nose': nose, 'left': left, 'right': right};
-
-  static FacePose average(List<FacePose> poses) {
-    List<double> mean(List<double> Function(FacePose) pick) => [
-      for (var i = 0; i < 3; i++)
-        poses.map((p) => pick(p)[i]).reduce((a, b) => a + b) / poses.length,
-    ];
-    return FacePose(
-      nose: mean((p) => p.nose),
-      left: mean((p) => p.left),
-      right: mean((p) => p.right),
-    );
-  }
 }
 
 class FaceSample {
   const FaceSample({
     required this.tMs,
-    required this.pose,
-    this.ear = 0,
+    this.yaw = 0,
+    this.eyeOpen = -1,
     this.faceRatio = 0,
     this.centerX = 0.5,
     this.centerY = 0.5,
     this.brightness = 128,
-  });
+  }) : hasFace = true;
 
   const FaceSample.none(this.tMs, {this.brightness = 128})
-    : pose = null,
-      ear = 0,
+    : hasFace = false,
+      yaw = 0,
+      eyeOpen = -1,
       faceRatio = 0,
       centerX = 0.5,
       centerY = 0.5;
 
   final int tMs;
-  final FacePose? pose;
-  final double ear;
+  final bool hasFace;
+
+  /// Head turn in degrees (ML Kit Euler Y).
+  final double yaw;
+
+  /// Eye open probability 0..1; below 0 when the detector could not tell.
+  final double eyeOpen;
   final double faceRatio;
   final double centerX;
   final double centerY;
   final double brightness;
-
-  bool get hasFace => pose != null;
-  double get yaw => pose?.yaw ?? 0;
 }
 
 enum FacePrompt { lookStraight, blink, turnLeft, turnRight }
@@ -108,9 +94,9 @@ class FaceChallengeRunner {
   FaceRunFailure? _failure;
 
   final List<FaceSample> _recent = [];
-  final List<double> _earsAtStart = [];
+  final List<double> _eyesAtStart = [];
   double _baselineYaw = 0;
-  double _baselineEar = 0;
+  double _baselineEye = 0;
   int _blinks = 0;
   bool _eyesClosed = false;
   int? _passedAtMs;
@@ -127,16 +113,15 @@ class FaceChallengeRunner {
     return w;
   }
 
-  void captured(FacePose? pose, int tMs) {
+  void captured(int tMs) {
     _waiting = false;
     _recent.clear();
     _stillSinceMs = null;
     switch (_stage) {
       case _Stage.pre:
-        if (pose != null) _baselineYaw = pose.yaw;
-        _baselineEar = _earsAtStart.isEmpty
-            ? FaceTuning.minOpenEar
-            : math.max(_median(_earsAtStart), FaceTuning.minOpenEar);
+        _baselineEye = _eyesAtStart.isEmpty
+            ? FaceTuning.minOpenEye
+            : math.max(_median(_eyesAtStart), FaceTuning.minOpenEye);
         _enter(_Stage.step, tMs);
       case _Stage.step:
         _stepIndex++;
@@ -212,7 +197,7 @@ class FaceChallengeRunner {
       return false;
     final yaws = _recent.map((r) => r.yaw);
     return yaws.reduce(math.max) - yaws.reduce(math.min) <=
-        FaceTuning.stillYawRange;
+        FaceTuning.stillYawDegrees;
   }
 
   bool _held(FaceSample s, {required bool good}) {
@@ -230,13 +215,16 @@ class FaceChallengeRunner {
   }
 
   void _runPre(FaceSample s) {
-    final front = _okPicture(s) && s.yaw.abs() <= FaceTuning.frontalYaw;
-    if (front && s.ear > 0) _earsAtStart.add(s.ear);
-    if (_held(s, good: front)) _ask(FaceCaptureTag.neutral);
+    final front = _okPicture(s) && s.yaw.abs() <= FaceTuning.frontalDegrees;
+    if (front && s.eyeOpen >= 0) _eyesAtStart.add(s.eyeOpen);
+    if (_held(s, good: front)) {
+      _baselineYaw = _median([for (final r in _recent) r.yaw]);
+      _ask(FaceCaptureTag.neutral);
+    }
   }
 
   void _runTail(FaceSample s) {
-    final front = _okPicture(s) && s.yaw.abs() <= FaceTuning.frontalYaw;
+    final front = _okPicture(s) && s.yaw.abs() <= FaceTuning.frontalDegrees;
     if (_held(s, good: front)) _ask(FaceCaptureTag.neutral);
   }
 
@@ -246,7 +234,7 @@ class FaceChallengeRunner {
     if (_passedAtMs == null) {
       final passed = step == FaceStep.blink
           ? _blinkPassed(s)
-          : _turnProgress(s, step) >= FaceTuning.turnYaw;
+          : _turnProgress(s, step) >= FaceTuning.turnDegrees;
       if (passed && dwell >= FaceTuning.minStepMs) {
         _passedAtMs = s.tMs;
         _greenUntilMs = s.tMs + 900;
@@ -256,21 +244,24 @@ class FaceChallengeRunner {
     }
     final settle = step == FaceStep.blink
         ? _okPicture(s) &&
-              s.yaw.abs() <= FaceTuning.frontalYaw * 1.5 &&
-              s.ear >= _baselineEar * FaceTuning.blinkOpenFactor
-        : s.hasFace && _turnProgress(s, step) >= FaceTuning.turnYaw * 0.85;
+              s.yaw.abs() <= FaceTuning.frontalDegrees * 1.5 &&
+              s.eyeOpen >= _baselineEye * FaceTuning.blinkOpenFactor
+        : s.hasFace && _turnProgress(s, step) >= FaceTuning.turnDegrees * 0.85;
     final late = s.tMs - _passedAtMs! >= 1200;
     if (_held(s, good: settle) || (late && settle && _still))
       _ask(FaceCaptureTag.step);
   }
 
   bool _blinkPassed(FaceSample s) {
-    if (!s.hasFace || (s.yaw - _baselineYaw).abs() > FaceTuning.turnYaw * 0.8)
+    if (!s.hasFace ||
+        s.eyeOpen < 0 ||
+        (s.yaw - _baselineYaw).abs() > FaceTuning.turnDegrees * 0.8)
       return false;
-    if (!_eyesClosed && s.ear < _baselineEar * FaceTuning.blinkClosedFactor) {
+    if (!_eyesClosed &&
+        s.eyeOpen < _baselineEye * FaceTuning.blinkClosedFactor) {
       _eyesClosed = true;
     } else if (_eyesClosed &&
-        s.ear > _baselineEar * FaceTuning.blinkOpenFactor) {
+        s.eyeOpen > _baselineEye * FaceTuning.blinkOpenFactor) {
       _eyesClosed = false;
       _blinks++;
     }

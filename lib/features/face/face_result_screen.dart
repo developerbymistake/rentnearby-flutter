@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../design/design.dart';
+import '../../utils/app_date_format.dart';
 import '../../widgets/verified_tick.dart';
 import 'face_screen_kit.dart';
 import 'face_strings.dart';
 
-enum FaceResultKind { verified, review, failed, triesUsed, busy }
+enum FaceResultKind {
+  verified,
+  review,
+  failed,
+  triesUsed,
+  busy,
+  limited,
+  unavailable,
+  cameraProblem,
+}
 
 /// Every final or generic answer of the check. The failure screen is the same for every reason (N-52); the server text never shows.
 class FaceResultScreen extends StatelessWidget {
@@ -15,12 +25,14 @@ class FaceResultScreen extends StatelessWidget {
     required this.onPrimary,
     this.onSecondary,
     this.triesLeft = 0,
+    this.nextTryAt,
   });
 
   final FaceResultKind kind;
   final VoidCallback onPrimary;
   final VoidCallback? onSecondary;
   final int triesLeft;
+  final DateTime? nextTryAt;
 
   @override
   Widget build(BuildContext context) {
@@ -95,25 +107,55 @@ class FaceResultScreen extends StatelessWidget {
         return FaceHero(
           art: ListingArt.locked,
           title: FaceStrings.triesUsedTitle,
-          sub: FaceStrings.triesUsedSub,
+          sub: nextTryAt == null
+              ? FaceStrings.triesUsedSub
+              : FaceStrings.triesUsedAfter(AppDateFormat.dateTime(nextTryAt!)),
           body: FaceBigArt(art: FaceBigArt.art3d(ListingArt.calendar)),
           footer: OnbBottom(label: FaceStrings.ok, onTap: onPrimary),
         );
       case FaceResultKind.busy:
-        return FaceHero(
-          art: ListingArt.alarmClock,
-          title: FaceStrings.busyTitle,
-          sub: FaceStrings.busySub,
-          body: FaceBigArt(art: FaceBigArt.art3d(ListingArt.antenna)),
-          footer: OnbBottom(
-            label: FaceStrings.tryAgain,
-            onTap: onPrimary,
-            link: FaceSecondButton(
-              label: FaceStrings.cancel,
-              onTap: onSecondary ?? () {},
-            ),
-          ),
+        return _retry(
+          ListingArt.alarmClock,
+          ListingArt.antenna,
+          FaceStrings.busyTitle,
+          FaceStrings.busySub,
+        );
+      case FaceResultKind.limited:
+        return _retry(
+          ListingArt.locked,
+          ListingArt.calendar,
+          FaceStrings.limitedTitle,
+          FaceStrings.limitedSub,
+        );
+      case FaceResultKind.unavailable:
+        return _retry(
+          ListingArt.alarmClock,
+          ListingArt.antenna,
+          FaceStrings.unavailableTitle,
+          FaceStrings.unavailableSub,
+        );
+      case FaceResultKind.cameraProblem:
+        return _retry(
+          ListingArt.camera,
+          ListingArt.mobilePhone,
+          FaceStrings.cameraProblemTitle,
+          FaceStrings.cameraProblemSub,
         );
     }
   }
+
+  Widget _retry(String art, String big, String title, String sub) => FaceHero(
+    art: art,
+    title: title,
+    sub: sub,
+    body: FaceBigArt(art: FaceBigArt.art3d(big)),
+    footer: OnbBottom(
+      label: FaceStrings.tryAgain,
+      onTap: onPrimary,
+      link: FaceSecondButton(
+        label: FaceStrings.cancel,
+        onTap: onSecondary ?? () {},
+      ),
+    ),
+  );
 }

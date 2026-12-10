@@ -6,17 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 String _read(String p) => File(p).readAsStringSync();
 
 void main() {
-  test('pubspec has the camera and the pinned face landmark package', () {
+  test('pubspec has the camera and the pinned ML Kit face packages', () {
     final p = _read('pubspec.yaml');
     expect(RegExp(r'^\s+camera:\s*\^', multiLine: true).hasMatch(p), isTrue);
-    expect(
-      RegExp(
-        r'^\s+mediapipe_face_mesh:\s*\d+\.\d+\.\d+',
-        multiLine: true,
-      ).hasMatch(p),
-      isTrue,
-      reason: 'pinned, not a range',
-    );
+    for (final pkg in [
+      'google_mlkit_face_detection',
+      'google_mlkit_face_mesh_detection',
+    ]) {
+      expect(
+        RegExp('^\\s+$pkg:\\s*\\d+\\.\\d+\\.\\d+', multiLine: true).hasMatch(p),
+        isTrue,
+        reason: '$pkg pinned, not a range',
+      );
+    }
+    expect(p, isNot(contains('mediapipe')));
   });
 
   test(

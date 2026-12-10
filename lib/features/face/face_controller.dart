@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get/get.dart';
 
 import '../../config/app_routes.dart';
+import '../buddy/shared/buddy_json.dart';
 import '../buddy/shared/buddy_result.dart';
 import '../social/shared/social_me_controller.dart';
 import 'face_api.dart';
 import 'face_camera_source.dart';
 import 'face_capture.dart';
 import 'face_device.dart';
+import 'face_gate.dart';
 import 'face_models.dart';
 import 'face_tuning.dart';
 import 'integrity_bridge.dart';
@@ -26,12 +28,16 @@ enum FacePhase {
   camera,
   sending,
   checking,
+  locationNotFound,
   offline,
   review,
   verified,
   failed,
   triesUsed,
   busy,
+  limited,
+  unavailable,
+  cameraProblem,
 }
 
 typedef FaceTokenSource =
@@ -48,11 +54,13 @@ class FaceController extends GetxController {
     Future<void> Function(Duration)? delay,
     void Function(String status)? onStatus,
     void Function()? onExit,
-    void Function()? onNeedPhotos,
+    Future<void> Function()? onNeedPhotos,
     Duration? nonceBudget,
     Duration? pollWindow,
+    Duration? pollCeiling,
   }) : _nonceBudget = nonceBudget ?? FaceTuning.nonceBudget,
        _pollWindow = pollWindow ?? FaceTuning.pollWindow,
+       _pollCeiling = pollCeiling ?? FaceTuning.pollCeiling,
        api = api ?? const HttpFaceApi(),
        device = device ?? const PhoneFaceDevice(),
        _token = token ?? IntegrityBridge.instance.tokenFor,
@@ -76,9 +84,10 @@ class FaceController extends GetxController {
   final Future<void> Function(Duration) _delay;
   final void Function(String) _onStatus;
   final void Function() _onExit;
-  final void Function() _onNeedPhotos;
+  final Future<void> Function() _onNeedPhotos;
   final Duration _nonceBudget;
   final Duration _pollWindow;
+  final Duration _pollCeiling;
 
   final Rx<FacePhase> phase = FacePhase.loading.obs;
   final RxInt triesLeft = 0.obs;
@@ -89,11 +98,24 @@ class FaceController extends GetxController {
   FaceSession? _session;
   final Stopwatch _sessionClock = Stopwatch();
   FaceUpload? _upload;
+
+  /// Pictures taken but not yet built into an upload (no position or no token): a retry sends them without filming again.
+  FaceCapture? _held;
+  Future<FaceFix?>? _fix;
   Future<void> Function()? _retry;
   int _pollId = 0;
   bool _waitingForPush = false;
   bool _closed = false;
   bool _starting = false;
+  bool _paused = false;
+  bool _photosShown = false;
+
+  /// Asked once by this flow, and whether that ask ended without access. Android does not always report a refusal for good,
+  /// so any refused ask turns the button into Open Settings; a re-check without asking never turns it back.
+  bool _askedLocation = false;
+  bool _askedCamera = false;
+  bool _locationRefused = false;
+  bool _cameraRefused = false;
 
   FaceSession? get session => _session;
 
@@ -102,7 +124,8 @@ class FaceController extends GetxController {
   static void _meStatus(String status) =>
       SocialMeController.maybe?.applyFaceStatus(status);
 
-  static void _openPhotos() => Get.offNamed<void>(AppRoutes.yourPhotos);
+  static Future<void> _openPhotos() async =>
+      await Get.toNamed<void>(AppRoutes.yourPhotos);
 
   @override
   void onClose() {
@@ -118,14 +141,32 @@ class FaceController extends GetxController {
   Future<void> open() async {
     _set(FacePhase.loading);
     final r = await api.status();
+    if (_closed) return;
     if (r case BuddyOk<FaceStatusInfo>(:final value)) {
+      if (!value.verified &&
+          !value.inProgress &&
+          value.triesLeft > 0 &&
+          (value.photoCount ?? FaceGate.minPhotos) < FaceGate.minPhotos) {
+        await _needPhotos();
+        return;
+      }
       _fromStatus(value, entry: true);
       return;
     }
-    _fail(FaceFail.of(r), retry: open);
+    await _fail(r, retry: open);
+  }
+
+  /// Photos come before any permission. Shown once: coming back without them leaves the flow.
+  Future<void> _needPhotos() async {
+    if (_photosShown) return exit();
+    _photosShown = true;
+    _set(FacePhase.loading);
+    await _onNeedPhotos();
+    if (!_closed) await open();
   }
 
   void _fromStatus(FaceStatusInfo s, {bool entry = false}) {
+    final wasReview = phase.value == FacePhase.review;
     triesLeft.value = s.triesLeft;
     nextTryAt.value = s.nextTryAt;
     _onStatus(s.status);
@@ -137,7 +178,17 @@ class FaceController extends GetxController {
       _set(FacePhase.checking);
       unawaited(_poll(null));
     } else if (!entry) {
-      _set(s.triesLeft < 1 ? FacePhase.triesUsed : FacePhase.failed);
+      if (s.triesLeft < 1) {
+        _set(FacePhase.triesUsed);
+      } else if (s.status == FaceStatusKeys.rejected) {
+        _set(FacePhase.failed);
+      } else if (wasReview) {
+        // The team asked for a new check.
+        _set(FacePhase.explainer);
+      } else {
+        // No verdict: the check could not run.
+        _unavailable();
+      }
     } else {
       _set(s.triesLeft < 1 ? FacePhase.triesUsed : FacePhase.explainer);
     }
@@ -148,16 +199,26 @@ class FaceController extends GetxController {
     _starting = true;
     try {
       if (!await _access(ask)) return;
-      await _openSession();
+      final held = _held;
+      if (held != null && _sessionClock.elapsed <= _nonceBudget) {
+        await _send(held);
+      } else {
+        await _openSession();
+      }
     } finally {
       _starting = false;
     }
   }
 
   Future<bool> _access(bool ask) async {
-    final loc = await device.locationAccess(ask: ask);
-    if (loc != FaceAccess.granted) {
-      accessBlocked.value = loc == FaceAccess.blocked;
+    final askLocation = ask || !_askedLocation;
+    final loc = await device.locationAccess(ask: askLocation);
+    if (askLocation) _askedLocation = true;
+    if (loc == FaceAccess.granted) {
+      _locationRefused = false;
+    } else {
+      if (askLocation || loc == FaceAccess.blocked) _locationRefused = true;
+      accessBlocked.value = _locationRefused;
       _set(FacePhase.locationNeeded);
       return false;
     }
@@ -165,9 +226,14 @@ class FaceController extends GetxController {
       _set(FacePhase.gpsOff);
       return false;
     }
-    final cam = await device.cameraAccess(ask: ask);
-    if (cam != FaceAccess.granted) {
-      accessBlocked.value = cam == FaceAccess.blocked;
+    final askCamera = ask || !_askedCamera;
+    final cam = await device.cameraAccess(ask: askCamera);
+    if (askCamera) _askedCamera = true;
+    if (cam == FaceAccess.granted) {
+      _cameraRefused = false;
+    } else {
+      if (askCamera || cam == FaceAccess.blocked) _cameraRefused = true;
+      accessBlocked.value = _cameraRefused;
       _set(FacePhase.cameraNeeded);
       return false;
     }
@@ -175,7 +241,8 @@ class FaceController extends GetxController {
   }
 
   Future<void> allowLocation() async {
-    if (await device.locationAccess() == FaceAccess.blocked) {
+    if (_locationRefused &&
+        await device.locationAccess() != FaceAccess.granted) {
       await device.openAppSettings();
       return;
     }
@@ -185,7 +252,7 @@ class FaceController extends GetxController {
   Future<void> enableGps() => device.openLocationSettings();
 
   Future<void> allowCamera() async {
-    if (await device.cameraAccess() == FaceAccess.blocked) {
+    if (_cameraRefused && await device.cameraAccess() != FaceAccess.granted) {
       await device.openAppSettings();
       return;
     }
@@ -194,6 +261,8 @@ class FaceController extends GetxController {
 
   Future<void> _openSession() async {
     _set(FacePhase.starting);
+    _held = null;
+    _upload = null;
     final id = await device.deviceId();
     final r = await api.createSession(id);
     if (r case BuddyOk<FaceSession>(:final value)) {
@@ -201,11 +270,13 @@ class FaceController extends GetxController {
       _sessionClock
         ..reset()
         ..start();
+      // Read beside the camera, so a slow position does not hold the upload.
+      _fix = device.fix();
       triesLeft.value = value.triesLeft;
       _set(FacePhase.camera);
       return;
     }
-    _fail(FaceFail.of(r), retry: _openSession);
+    await _fail(r, retry: _openSession);
   }
 
   Future<void> onCaptured(FaceCaptureOutcome outcome) async {
@@ -215,33 +286,60 @@ class FaceController extends GetxController {
       case FaceCaptureEnd.cancelled:
         if (phase.value == FacePhase.camera) _set(FacePhase.explainer);
       case FaceCaptureEnd.cameraFailed:
-        accessBlocked.value = false;
-        _set(FacePhase.cameraNeeded);
+        await _cameraFailed();
       case FaceCaptureEnd.timeout:
-      case FaceCaptureEnd.tooLarge:
         _set(FacePhase.failed);
+      case FaceCaptureEnd.tooLarge:
+        _unavailable();
     }
+  }
+
+  Future<void> _cameraFailed() async {
+    final cam = await device.cameraAccess();
+    if (cam != FaceAccess.granted) {
+      _cameraRefused = true;
+      accessBlocked.value = true;
+      _set(FacePhase.cameraNeeded);
+      return;
+    }
+    _retry = start;
+    _set(FacePhase.cameraProblem);
+  }
+
+  void _unavailable([Future<void> Function()? retry]) {
+    _retry = retry ?? start;
+    _set(FacePhase.unavailable);
   }
 
   Future<void> _send(FaceCapture capture) async {
     final s = _session;
-    if (s == null) return _set(FacePhase.failed);
+    if (s == null) return _unavailable();
+    _held = capture;
     _set(FacePhase.sending);
-    if (_sessionClock.elapsed > _nonceBudget) return _set(FacePhase.failed);
-    final fix = await device.fix();
-    if (fix == null)
+    var fix = await _fix;
+    _fix = null;
+    fix ??= await device.fix();
+    if (fix == null) {
+      _retry = start;
       return _set(
-        await device.gpsOn() ? FacePhase.locationNeeded : FacePhase.gpsOff,
+        await device.gpsOn() ? FacePhase.locationNotFound : FacePhase.gpsOff,
       );
+    }
     final integrity = await _token(s.integrityNonce, capture.frames);
-    if (integrity == null) return _set(FacePhase.failed);
+    if (integrity == null) return _unavailable();
+    final deviceId = await device.deviceId();
+    if (_sessionClock.elapsed > _nonceBudget) {
+      _held = null;
+      return _unavailable();
+    }
+    _held = null;
     _upload = FaceUpload(
       sessionId: s.sessionId,
       attempt: 1,
       frames: capture.frames,
       meta: {
         'nonce': s.nonce,
-        'deviceId': await device.deviceId(),
+        'deviceId': deviceId,
         'integrityToken': integrity,
         'lens': 'front',
         'orientation': 'portrait',
@@ -255,7 +353,8 @@ class FaceController extends GetxController {
 
   Future<void> _post() async {
     final up = _upload;
-    if (up == null) return _set(FacePhase.failed);
+    if (up == null) return _unavailable();
+    _set(FacePhase.sending);
     final r = await api.sendFrames(up);
     if (r case BuddyOk<String>(:final value)) {
       _upload = null;
@@ -263,18 +362,14 @@ class FaceController extends GetxController {
       unawaited(_poll(value));
       return;
     }
-    final why = FaceFail.of(r);
-    if (why == FaceFail.offline) {
-      _set(FacePhase.offline);
-      _retry = _post;
-      return;
+    // The same key is safe to send again while the server could not take it.
+    switch (FaceFail.of(r)) {
+      case FaceFail.offline || FaceFail.busy || FaceFail.server:
+        await _fail(r, retry: _post);
+      default:
+        _upload = null;
+        await _fail(r, retry: start);
     }
-    if (why == FaceFail.busy) {
-      _fail(why, retry: _post);
-      return;
-    }
-    _upload = null;
-    _fail(why, retry: start);
   }
 
   Future<void> _poll(String? checkId) async {
@@ -284,13 +379,15 @@ class FaceController extends GetxController {
     var i = 0;
     while (id == _pollId && !_closed) {
       await _delay(
-        i < FaceTuning.pollFast.length
+        clock.elapsed > _pollWindow
+            ? FaceTuning.pollLate
+            : i < FaceTuning.pollFast.length
             ? FaceTuning.pollFast[i]
             : FaceTuning.pollSlow,
       );
       i++;
       if (id != _pollId || _closed) return;
-      if (clock.elapsed > _pollWindow) {
+      if (_paused || clock.elapsed > _pollCeiling) {
         _waitingForPush = true;
         return;
       }
@@ -333,9 +430,15 @@ class FaceController extends GetxController {
         _onStatus(FaceStatusKeys.verified);
         _set(FacePhase.verified);
       case FaceUserState.notPassed:
-      case FaceUserState.tryAgain:
         _onStatus(c.state.statusKey);
         _set(c.triesLeft < 1 ? FacePhase.triesUsed : FacePhase.failed);
+      case FaceUserState.tryAgain:
+        _onStatus(c.state.statusKey);
+        if (c.triesLeft < 1) {
+          _set(FacePhase.triesUsed);
+        } else {
+          _unavailable();
+        }
     }
     return true;
   }
@@ -351,7 +454,16 @@ class FaceController extends GetxController {
     }
   }
 
+  void onPaused() {
+    _paused = true;
+    if (phase.value == FacePhase.checking) {
+      _pollId++;
+      _waitingForPush = true;
+    }
+  }
+
   void onResumed() {
+    _paused = false;
     switch (phase.value) {
       case FacePhase.locationNeeded ||
           FacePhase.gpsOff ||
@@ -364,24 +476,35 @@ class FaceController extends GetxController {
     }
   }
 
-  void _fail(FaceFail why, {required Future<void> Function() retry}) {
+  Future<void> _fail(
+    BuddyResult<Object?> r, {
+    required Future<void> Function() retry,
+  }) async {
     _retry = retry;
-    switch (why) {
+    switch (FaceFail.of(r)) {
       case FaceFail.offline:
         _set(FacePhase.offline);
-      case FaceFail.busy || FaceFail.server:
+      case FaceFail.busy:
         _set(FacePhase.busy);
+      case FaceFail.limited:
+        _set(FacePhase.limited);
+      case FaceFail.server ||
+          FaceFail.sessionExpired ||
+          FaceFail.invalid ||
+          FaceFail.notFound:
+        _set(FacePhase.unavailable);
       case FaceFail.triesExhausted:
         triesLeft.value = 0;
+        if (r case BuddyRefused(:final data)) {
+          nextTryAt.value = BuddyJson.time(data['nextTryAt']);
+        }
         _set(FacePhase.triesUsed);
       case FaceFail.photosRequired:
-        _onNeedPhotos();
+        await _needPhotos();
       case FaceFail.alreadyVerified || FaceFail.attemptActive:
-        unawaited(_refreshStatus());
+        await _refreshStatus();
       case FaceFail.locationMissing:
-        _set(FacePhase.locationNeeded);
-      case FaceFail.sessionExpired || FaceFail.invalid || FaceFail.notFound:
-        _set(FacePhase.failed);
+        _set(FacePhase.locationNotFound);
     }
   }
 
@@ -390,18 +513,17 @@ class FaceController extends GetxController {
     if (r case BuddyOk<FaceStatusInfo>(:final value)) {
       _fromStatus(value);
     } else {
-      _set(FacePhase.busy);
+      _set(FacePhase.unavailable);
     }
   }
 
   Future<void> tryAgain() async {
     final retry = _retry;
     _retry = null;
-    if ((phase.value == FacePhase.offline || phase.value == FacePhase.busy) &&
-        retry != null) {
-      await retry();
-    } else {
+    if (phase.value == FacePhase.failed || retry == null) {
       await start();
+    } else {
+      await retry();
     }
   }
 

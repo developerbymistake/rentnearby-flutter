@@ -1,22 +1,16 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:google_mlkit_face_mesh_detection/google_mlkit_face_mesh_detection.dart';
 
 import 'face_capture.dart';
 import 'face_challenge.dart';
 
-/// Worker-isolate factory of the mesh pipeline (must be top-level).
-Future<FaceMeshInferencePipeline> _createPipeline(FaceMeshModel model) async =>
-    FaceMeshInferencePipeline(
-      detector: await FaceDetectorProcessor.create(),
-      mesh: await FaceMeshProcessor.create(model: model),
-    );
-
+/// Live frames go to the ML Kit face detector (turn, blink, position); each taken picture goes once to the face mesh.
 class CameraFaceSource implements FaceFrameSource {
   static const ResolutionPreset preset = ResolutionPreset
       .medium; // to measure: picture size against the 1 MiB total
@@ -24,8 +18,7 @@ class CameraFaceSource implements FaceFrameSource {
   static const int _nose = 1;
   static const int _edgeA = 234;
   static const int _edgeB = 454;
-  static const List<int> _eyeA = [33, 160, 158, 133, 153, 144];
-  static const List<int> _eyeB = [362, 385, 387, 263, 373, 380];
+  static const Duration _meshLimit = Duration(seconds: 3);
 
   static const Map<DeviceOrientation, int> _deviceDegrees = {
     DeviceOrientation.portraitUp: 0,
@@ -36,7 +29,9 @@ class CameraFaceSource implements FaceFrameSource {
 
   CameraController? _controller;
   CameraDescription? _camera;
-  FaceMeshIsolatePipeline? _pipeline;
+  FaceDetector? _detector;
+  FaceMeshDetector? _mesh;
+  Future<void>? _reading;
   final StreamController<FaceSample> _out =
       StreamController<FaceSample>.broadcast();
   final Stopwatch _clock = Stopwatch();
@@ -59,16 +54,19 @@ class CameraFaceSource implements FaceFrameSource {
         _camera!,
         preset,
         enableAudio: false,
-        imageFormatGroup: Platform.isIOS
-            ? ImageFormatGroup.bgra8888
-            : ImageFormatGroup.nv21,
+        imageFormatGroup: ImageFormatGroup.nv21,
       );
       _controller = controller;
       await controller.initialize();
-      _pipeline = await FaceMeshIsolatePipeline.spawn(
-        _createPipeline,
-        FaceMeshModel.v2,
+      _detector = FaceDetector(
+        options: FaceDetectorOptions(
+          enableClassification: true,
+          minFaceSize: 0.2,
+          // For a steadier head angle; on a slow phone check that blinks are still seen.
+          performanceMode: FaceDetectorMode.accurate,
+        ),
       );
+      _mesh = FaceMeshDetector(option: FaceMeshDetectorOptions.faceMesh);
       if (_stopped) return false;
       _clock.start();
       await controller.startImageStream(_onImage);
@@ -79,55 +77,58 @@ class CameraFaceSource implements FaceFrameSource {
     }
   }
 
-  int? get _rotation {
+  InputImageRotation? get _rotation {
     final c = _controller;
     final cam = _camera;
     if (c == null || cam == null || !c.value.isInitialized) return null;
     final device = _deviceDegrees[c.value.deviceOrientation];
     if (device == null) return null;
-    if (Platform.isIOS) return device;
-    return (cam.sensorOrientation + device) % 360;
+    return InputImageRotationValue.fromRawValue(
+      (cam.sensorOrientation + device) % 360,
+    );
   }
 
-  bool get _mirror => !Platform.isIOS;
-
   void _onImage(CameraImage image) {
-    final pipeline = _pipeline;
+    final detector = _detector;
     final rotation = _rotation;
-    if (_processing ||
-        _stopped ||
-        pipeline == null ||
-        pipeline.isClosed ||
-        pipeline.isBusy ||
-        rotation == null)
-      return;
+    if (_processing || _stopped || detector == null || rotation == null) return;
     _processing = true;
-    unawaited(_read(pipeline, image, rotation));
+    _reading = _read(detector, image, rotation);
   }
 
   Future<void> _read(
-    FaceMeshIsolatePipeline pipeline,
+    FaceDetector detector,
     CameraImage image,
-    int rotation,
+    InputImageRotation rotation,
   ) async {
     try {
-      final frame = _frameOf(image);
-      if (frame == null) return;
-      final brightness = _luma(image);
-      final result = await pipeline.process(
-        frame,
-        rotationDegrees: rotation,
-        mirrorHorizontal: _mirror,
+      // The camera plugin delivers NV21 as one tightly packed plane.
+      if (image.planes.length != 1) return;
+      final bytes = image.planes.first.bytes;
+      final brightness = _luma(bytes, image.width * image.height);
+      final faces = await detector.processImage(
+        InputImage.fromBytes(
+          bytes: bytes,
+          metadata: InputImageMetadata(
+            size: Size(image.width.toDouble(), image.height.toDouble()),
+            rotation: rotation,
+            format: InputImageFormat.nv21,
+            bytesPerRow: image.planes.first.bytesPerRow,
+          ),
+        ),
       );
       if (_stopped || _out.isClosed) return;
-      final mesh = result.meshResult;
+      final sideways =
+          rotation == InputImageRotation.rotation90deg ||
+          rotation == InputImageRotation.rotation270deg;
       _out.add(
-        mesh == null
-            ? FaceSample.none(
-                _clock.elapsedMilliseconds,
-                brightness: brightness,
-              )
-            : _sampleOf(mesh, brightness),
+        sampleOf(
+          faces,
+          tMs: _clock.elapsedMilliseconds,
+          width: (sideways ? image.height : image.width).toDouble(),
+          height: (sideways ? image.width : image.height).toDouble(),
+          brightness: brightness,
+        ),
       );
     } catch (_) {
     } finally {
@@ -135,86 +136,67 @@ class CameraFaceSource implements FaceFrameSource {
     }
   }
 
-  FaceSample _sampleOf(FaceMeshResult mesh, double brightness) {
-    final l = mesh.landmarks;
-    List<double> p(int i) => [l[i].x, l[i].y, l[i].z];
-    final a = l[_edgeA];
-    final b = l[_edgeB];
-    final w = mesh.imageWidth.toDouble();
-    final h = mesh.imageHeight.toDouble();
-    double dist(int i, int j) => math
-        .sqrt(
-          math.pow((l[i].x - l[j].x) * w, 2) +
-              math.pow((l[i].y - l[j].y) * h, 2),
-        )
-        .toDouble();
-    double ear(List<int> e) {
-      final width = dist(e[0], e[3]);
-      return width < 1e-3
-          ? 0
-          : (dist(e[1], e[5]) + dist(e[2], e[4])) / (2 * width);
-    }
-
+  /// The one face of an upright [width] x [height] frame; a second face is no sample, as the server refuses it.
+  @visibleForTesting
+  static FaceSample sampleOf(
+    List<Face> faces, {
+    required int tMs,
+    required double width,
+    required double height,
+    required double brightness,
+  }) {
+    if (faces.length != 1) return FaceSample.none(tMs, brightness: brightness);
+    final face = faces.single;
+    final yaw = face.headEulerAngleY;
+    if (yaw == null) return FaceSample.none(tMs, brightness: brightness);
+    final left = face.leftEyeOpenProbability;
+    final right = face.rightEyeOpenProbability;
     return FaceSample(
-      tMs: _clock.elapsedMilliseconds,
-      pose: FacePose(nose: p(_nose), left: p(_edgeA), right: p(_edgeB)),
-      ear: (ear(_eyeA) + ear(_eyeB)) / 2,
-      faceRatio: (b.x - a.x).abs(),
-      centerX: (a.x + b.x) / 2,
-      centerY: l[_nose].y,
+      tMs: tMs,
+      yaw: yaw,
+      eyeOpen: left == null || right == null ? -1 : (left + right) / 2,
+      faceRatio: face.boundingBox.width / width,
+      centerX: face.boundingBox.center.dx / width,
+      centerY: face.boundingBox.center.dy / height,
       brightness: brightness,
     );
   }
 
-  FaceMeshFrame? _frameOf(CameraImage image) {
-    final planes = image.planes;
-    if (planes.isEmpty) return null;
-    if (Platform.isIOS) {
-      return FaceMeshImage(
-        pixels: planes.first.bytes,
-        width: image.width,
-        height: image.height,
-        bytesPerRow: planes.first.bytesPerRow,
-        pixelFormat: FaceMeshPixelFormat.bgra,
-      );
-    }
-    if ((image.width & 1) != 0 || (image.height & 1) != 0) return null;
-    FaceMeshImagePlane plane(Plane p) => FaceMeshImagePlane(
-      bytes: p.bytes,
-      bytesPerRow: p.bytesPerRow,
-      bytesPerPixel: p.bytesPerPixel,
+  /// Coordinates relative to the face box: the server only uses ratios, so z shares the x scale.
+  @visibleForTesting
+  static FacePose? poseOf(List<FaceMesh> meshes) {
+    if (meshes.isEmpty) return null;
+    final mesh = meshes.reduce(
+      (a, b) => a.boundingBox.width >= b.boundingBox.width ? a : b,
     );
-    if (planes.length == 1) {
-      return FaceMeshNv21Image.tryFromSinglePlane(
-        bytes: planes[0].bytes,
-        width: image.width,
-        height: image.height,
-        bytesPerRow: planes[0].bytesPerRow,
-      );
+    final box = mesh.boundingBox;
+    if (box.width <= 0 || box.height <= 0) return null;
+    final points = {for (final p in mesh.points) p.index: p};
+    List<double>? at(int i) {
+      final p = points[i];
+      return p == null
+          ? null
+          : [
+              (p.x - box.left) / box.width,
+              (p.y - box.top) / box.height,
+              p.z / box.width,
+            ];
     }
-    if (planes.length == 2) {
-      return FaceMeshNv21Image.tryFromYAndInterleavedVuPlanes(
-        width: image.width,
-        height: image.height,
-        yPlane: plane(planes[0]),
-        vuPlane: plane(planes[1]),
-      );
-    }
-    return FaceMeshNv21Image.tryFromYuv420Planes(
-      width: image.width,
-      height: image.height,
-      yPlane: plane(planes[0]),
-      uPlane: plane(planes[1]),
-      vPlane: plane(planes[2]),
-    );
+
+    final nose = at(_nose);
+    final a = at(_edgeA);
+    final b = at(_edgeB);
+    return nose == null || a == null || b == null
+        ? null
+        : FacePose(nose: nose, left: a, right: b);
   }
 
-  double _luma(CameraImage image) {
-    final bytes = image.planes.first.bytes;
-    if (bytes.isEmpty) return 128;
+  double _luma(Uint8List bytes, int pixels) {
+    final end = pixels < bytes.length ? pixels : bytes.length;
+    if (end <= 0) return 128;
     var sum = 0;
     var n = 0;
-    for (var i = 0; i < bytes.length; i += 97) {
+    for (var i = 0; i < end; i += 97) {
       sum += bytes[i];
       n++;
     }
@@ -222,17 +204,34 @@ class CameraFaceSource implements FaceFrameSource {
   }
 
   @override
-  Future<Uint8List?> takePicture() async {
+  Future<FacePicture?> takePicture() async {
     final c = _controller;
     if (c == null || !c.value.isInitialized || c.value.isTakingPicture)
       return null;
     try {
       final file = await c.takePicture();
-      final bytes = await file.readAsBytes();
       try {
-        await File(file.path).delete();
-      } catch (_) {}
-      return bytes;
+        final bytes = await file.readAsBytes();
+        return FacePicture(bytes: bytes, pose: await _poseOfFile(file.path));
+      } finally {
+        try {
+          await File(file.path).delete();
+        } catch (_) {}
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<FacePose?> _poseOfFile(String path) async {
+    final mesh = _mesh;
+    if (mesh == null) return null;
+    try {
+      return poseOf(
+        await mesh
+            .processImage(InputImage.fromFilePath(path))
+            .timeout(_meshLimit),
+      );
     } catch (_) {
       return null;
     }
@@ -260,9 +259,11 @@ class CameraFaceSource implements FaceFrameSource {
   Future<void> stop() async {
     _stopped = true;
     final c = _controller;
-    final p = _pipeline;
+    final detector = _detector;
+    final mesh = _mesh;
     _controller = null;
-    _pipeline = null;
+    _detector = null;
+    _mesh = null;
     try {
       if (c != null) {
         if (c.value.isStreamingImages) await c.stopImageStream();
@@ -270,7 +271,9 @@ class CameraFaceSource implements FaceFrameSource {
       }
     } catch (_) {}
     try {
-      await p?.close();
+      await _reading;
+      await detector?.close();
+      await mesh?.close();
     } catch (_) {}
     if (!_out.isClosed) await _out.close();
   }

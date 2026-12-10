@@ -158,29 +158,31 @@ void main() {
   });
 
   group('warning for a verified user', () {
-    test('Main changed, replaced or removed warns', () async {
+    test('a new picture warns: replaced or added', () async {
       for (final act in <void Function(UserPhotosController)>[
-        (c) => c.makeMain(1),
         (c) => c.replaceAt(2, temps[0]),
-        (c) => c.removeAt(2),
         (c) => c.replaceAt(0, temps[0]),
       ]) {
         final c = await loaded(verified: true);
         act(c);
         expect(c.needsWarning, isTrue);
       }
-    });
-
-    test('adding a third photo and swapping 2 and 3 never warn', () async {
       server = _stored(2);
       final c = await loaded(verified: true);
       c.add([temps[0]]);
-      expect(c.needsWarning, isFalse);
-      server = _stored(3);
-      final d = await loaded(verified: true);
-      d.items.assignAll([d.items[0], d.items[2], d.items[1]]);
-      expect(d.changed, isTrue);
-      expect(d.needsWarning, isFalse);
+      expect(c.needsWarning, isTrue);
+    });
+
+    test('a new main order or a removal keeps the tick: no warning', () async {
+      for (final act in <void Function(UserPhotosController)>[
+        (c) => c.makeMain(1),
+        (c) => c.removeAt(2),
+      ]) {
+        final c = await loaded(verified: true);
+        act(c);
+        expect(c.changed, isTrue);
+        expect(c.needsWarning, isFalse);
+      }
     });
 
     test('a user who is not verified is never warned', () async {

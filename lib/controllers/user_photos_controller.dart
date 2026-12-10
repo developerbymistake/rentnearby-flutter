@@ -94,13 +94,9 @@ class UserPhotosController extends GetxController {
 
   bool get canSave => !busy.value && ready && changed;
 
-  /// A verified user is warned when Main changes or a stored photo is replaced or removed; adding a photo or swapping 2 and 3 never warns.
-  bool get needsWarning {
-    if (!_verified() || _orig.isEmpty) return false;
-    if (items.isEmpty || items.first.id != _orig.first.id) return true;
-    final kept = {for (final i in items) ?i.id};
-    return _orig.any((o) => !kept.contains(o.id));
-  }
+  /// A verified user is warned when a new picture is added: it is checked against the verified face.
+  bool get needsWarning =>
+      _verified() && _orig.isNotEmpty && items.any((i) => i.isNew);
 
   int? get replacedSlot {
     if (items.length != _orig.length) return null;

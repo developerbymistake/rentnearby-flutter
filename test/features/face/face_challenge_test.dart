@@ -3,24 +3,18 @@ import 'package:bakhli/features/face/face_models.dart';
 import 'package:bakhli/features/face/face_tuning.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-FacePose pose(double yaw) => FacePose(
-  nose: [0.5 + yaw * 0.5, 0.5, -0.05],
-  left: const [0.25, 0.5, 0.0],
-  right: const [0.75, 0.5, 0.0],
-);
-
 FaceSample sample(
   int t, {
   double yaw = 0,
-  double ear = 0.30,
+  double eye = 0.95,
   double ratio = 0.5,
   double brightness = 128,
   bool face = true,
 }) => face
     ? FaceSample(
         tMs: t,
-        pose: pose(yaw),
-        ear: ear,
+        yaw: yaw,
+        eyeOpen: eye,
         faceRatio: ratio,
         brightness: brightness,
       )
@@ -41,7 +35,7 @@ int feed(
     final tag = r.takeRequest();
     if (tag != null) {
       taken?.add(tag);
-      r.captured(pose(0), t);
+      r.captured(t);
     }
     if (r.done) break;
   }
@@ -72,7 +66,7 @@ void main() {
       r,
       0,
       4000,
-      (t) => sample(t, yaw: (t ~/ 50).isEven ? 0.0 : 0.10),
+      (t) => sample(t, yaw: (t ~/ 50).isEven ? 0.0 : 9.0),
       taken: taken,
     );
     expect(taken, isEmpty);
@@ -87,10 +81,10 @@ void main() {
       expect(r.update(sample(t)).prompt, FacePrompt.blink);
       for (var i = 0; i < 2; i++) {
         for (var k = 0; k < 3; k++) {
-          r.update(sample(t += 50, ear: 0.08));
+          r.update(sample(t += 50, eye: 0.1));
         }
         for (var k = 0; k < 3; k++) {
-          r.update(sample(t += 50, ear: 0.30));
+          r.update(sample(t += 50, eye: 0.95));
         }
       }
       expect(r.update(sample(t += 50)).ringGreen, isTrue);
@@ -108,18 +102,18 @@ void main() {
     final r = FaceChallengeRunner([FaceStep.blink, FaceStep.turnLeft]);
     var t = feed(r, 0, 1500, (t) => sample(t));
     for (var k = 0; k < 3; k++) {
-      r.update(sample(t += 50, ear: 0.08));
+      r.update(sample(t += 50, eye: 0.1));
     }
     for (var k = 0; k < 20; k++) {
-      expect(r.update(sample(t += 50, ear: 0.30)).ringGreen, isFalse);
+      expect(r.update(sample(t += 50, eye: 0.95)).ringGreen, isFalse);
     }
     expect(r.stepTimingsMs, isEmpty);
   });
 
   test(
-    'the user-left turn is a negative yaw (mirrored selfie) and only the asked direction passes',
+    'the user-left turn is a positive Euler Y (unmirrored camera image) and only the asked direction passes',
     () {
-      expect(FaceTuning.userLeftSign, -1);
+      expect(FaceTuning.userLeftSign, 1);
       FaceChallengeRunner start(FaceStep step) {
         final r = FaceChallengeRunner([
           step,
@@ -132,7 +126,7 @@ void main() {
       final left = start(FaceStep.turnLeft);
       var t = 2000;
       for (var k = 0; k < 15; k++) {
-        left.update(sample(t += 50, yaw: 0.6));
+        left.update(sample(t += 50, yaw: -40));
       }
       expect(
         left.stepTimingsMs,
@@ -140,18 +134,18 @@ void main() {
         reason: 'a turn to the other side does not pass',
       );
       for (var k = 0; k < 3; k++) {
-        left.update(sample(t += 50, yaw: -0.5));
+        left.update(sample(t += 50, yaw: 35));
       }
       expect(left.stepTimingsMs, hasLength(1));
 
       final right = start(FaceStep.turnRight);
       t = 2000;
       for (var k = 0; k < 15; k++) {
-        right.update(sample(t += 50, yaw: -0.6));
+        right.update(sample(t += 50, yaw: 40));
       }
       expect(right.stepTimingsMs, isEmpty);
       for (var k = 0; k < 3; k++) {
-        right.update(sample(t += 50, yaw: 0.5));
+        right.update(sample(t += 50, yaw: -35));
       }
       expect(right.stepTimingsMs, hasLength(1));
     },
@@ -161,7 +155,7 @@ void main() {
     final r = FaceChallengeRunner([FaceStep.turnLeft, FaceStep.blink]);
     var t = feed(r, 0, 1500, (t) => sample(t));
     for (var k = 0; k < 30; k++) {
-      r.update(sample(t += 50, yaw: -(FaceTuning.turnYaw - 0.05)));
+      r.update(sample(t += 50, yaw: FaceTuning.turnDegrees - 3));
     }
     expect(r.stepTimingsMs, isEmpty);
   });
@@ -171,8 +165,8 @@ void main() {
     () {
       final r = FaceChallengeRunner([FaceStep.turnLeft, FaceStep.blink]);
       final t0 = feed(r, 0, 1500, (t) => sample(t));
-      r.update(sample(t0 + 10, yaw: -0.6));
-      r.update(sample(t0 + 600, yaw: -0.6));
+      r.update(sample(t0 + 10, yaw: 40));
+      r.update(sample(t0 + 600, yaw: 40));
       expect(
         r.stepTimingsMs.single,
         greaterThanOrEqualTo(FaceTuning.minStepMs),
@@ -188,15 +182,15 @@ void main() {
       var t = feed(r, 0, 1500, (t) => sample(t), taken: taken);
       for (var i = 0; i < 2; i++) {
         for (var k = 0; k < 3; k++) {
-          r.update(sample(t += 50, ear: 0.08));
+          r.update(sample(t += 50, eye: 0.1));
         }
         for (var k = 0; k < 3; k++) {
-          r.update(sample(t += 50, ear: 0.30));
+          r.update(sample(t += 50, eye: 0.95));
         }
       }
       t = feed(r, t, 2500, (t) => sample(t), taken: taken);
       expect(r.update(sample(t + 50)).prompt, FacePrompt.turnLeft);
-      t = feed(r, t, 6000, (t) => sample(t, yaw: -0.5), taken: taken);
+      t = feed(r, t, 6000, (t) => sample(t, yaw: 35), taken: taken);
       t = feed(r, t, 4000, (t) => sample(t), taken: taken);
       expect(r.succeeded, isTrue);
       expect(taken, [
@@ -301,17 +295,5 @@ void main() {
       tag = r.takeRequest();
     }
     expect(tag, FaceCaptureTag.neutral);
-  });
-
-  test('FacePose.yaw is the server proxy', () {
-    expect(pose(0.4).yaw, closeTo(0.4, 1e-9));
-    expect(
-      const FacePose(
-        nose: [0.5, 0.5, 0],
-        left: [0.5, 0.5, 0],
-        right: [0.5, 0.5, 0],
-      ).yaw,
-      0,
-    );
   });
 }

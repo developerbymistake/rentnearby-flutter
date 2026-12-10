@@ -153,7 +153,13 @@ class OnboardingController extends GetxController {
   }
 
   bool get step1Ok => gender.value != null && birthMonth.value != null && birthYear.value != null &&
-      languagesOk;
+      !underAge && languagesOk;
+
+  bool get underAge {
+    final m = birthMonth.value;
+    final y = birthYear.value;
+    return m != null && y != null && !ProfileRules.isAdult(m, y, _clock());
+  }
 
   bool get _aboutOk => about.value.trim().length >= ProfileRules.aboutMin && about.value.trim().length <= ProfileRules.aboutMax;
 
@@ -170,6 +176,7 @@ class OnboardingController extends GetxController {
   String? get missingHint {
     if (canNext) return null;
     if (step.value == 0) {
+      if (underAge) return SocialStringsA.adultsOnly;
       return SocialStringsA.step1Missing(name: false, gender: gender.value == null, birth: birthMonth.value == null || birthYear.value == null,
         languages: !languagesOk,
       );

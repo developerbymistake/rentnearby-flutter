@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -90,9 +91,13 @@ class _FaceCameraScreenState extends State<FaceCameraScreen>
       backgroundColor: FaceCameraScreen.backdrop,
       body: LayoutBuilder(
         builder: (context, box) {
-          final diameter = box.maxWidth * 0.72;
+          final diameter = box.maxWidth * 0.85;
           final cx = box.maxWidth / 2;
-          final cy = box.maxHeight * 0.41;
+          // Never under the prompt chip, which ends about 140 below the top inset.
+          final cy = math.max(
+            box.maxHeight * 0.41,
+            top + DS.s(140) + diameter / 2,
+          );
           return ValueListenableBuilder<FaceCue?>(
             valueListenable: _capture.cue,
             builder: (context, cue, _) => Stack(

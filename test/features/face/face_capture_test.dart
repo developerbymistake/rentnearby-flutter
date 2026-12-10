@@ -8,7 +8,13 @@ import 'package:bakhli/features/face/face_tuning.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'face_challenge_test.dart' show pose, sample;
+import 'face_challenge_test.dart' show sample;
+
+const FacePose pose = FacePose(
+  nose: [0.5, 0.5, -0.2],
+  left: [0, 0.5, 0],
+  right: [1, 0.5, 0],
+);
 
 class FakeSource implements FaceFrameSource {
   FakeSource({this.startOk = true, this.pictureBytes = 1000});
@@ -19,6 +25,7 @@ class FakeSource implements FaceFrameSource {
       StreamController<FaceSample>.broadcast();
   int pictures = 0;
   int failPictures = 0;
+  int? noMeshAt;
   bool stopped = false;
 
   @override
@@ -28,13 +35,16 @@ class FakeSource implements FaceFrameSource {
   Stream<FaceSample> get samples => out.stream;
 
   @override
-  Future<Uint8List?> takePicture() async {
+  Future<FacePicture?> takePicture() async {
     pictures++;
     if (failPictures > 0) {
       failPictures--;
       return null;
     }
-    return Uint8List(pictureBytes)..[0] = pictures;
+    return FacePicture(
+      bytes: Uint8List(pictureBytes)..[0] = pictures,
+      pose: pictures == noMeshAt ? null : pose,
+    );
   }
 
   @override
@@ -80,8 +90,8 @@ class Rig {
 
   Future<void> blinkTwice() async {
     for (var i = 0; i < 2; i++) {
-      await emit((t) => sample(t, ear: 0.08), 150);
-      await emit((t) => sample(t, ear: 0.30), 150);
+      await emit((t) => sample(t, eye: 0.1), 150);
+      await emit((t) => sample(t, eye: 0.95), 150);
     }
   }
 }
@@ -95,7 +105,7 @@ void main() {
       await rig.emit((t) => sample(t), 1500);
       await rig.blinkTwice();
       await rig.emit((t) => sample(t), 2500);
-      await rig.emit((t) => sample(t, yaw: -0.5), 3000);
+      await rig.emit((t) => sample(t, yaw: 35), 3000);
       await rig.emit((t) => sample(t), 3000);
       final o = await rig.outcome.timeout(const Duration(seconds: 5));
       expect(o.end, FaceCaptureEnd.done);
@@ -118,31 +128,24 @@ void main() {
     },
   );
 
-  test(
-    'landmarks are left out when the head moved between the reading and the picture',
-    () async {
-      final rig = Rig();
-      await pumpEventQueue();
-      while (rig.source.pictures == 0) {
-        await rig.emit((t) => sample(t), 50);
-      }
-      // The first picture was taken; the very next reading shows the head far from it.
-      await rig.emit((t) => sample(t, yaw: 0.6), 50);
-      await rig.emit((t) => sample(t), 1500);
-      await rig.blinkTwice();
-      await rig.emit((t) => sample(t), 2500);
-      await rig.emit((t) => sample(t, yaw: -0.5), 3000);
-      await rig.emit((t) => sample(t), 3000);
-      final o = await rig.outcome.timeout(const Duration(seconds: 5));
-      expect(o.end, FaceCaptureEnd.done);
-      expect(
-        o.capture!.landmarks,
-        isNull,
-        reason: 'a wrong landmark would reject; none is skipped by the server',
-      );
-      expect(o.capture!.frames, hasLength(4));
-    },
-  );
+  test('landmarks are left out when one sent picture has no mesh', () async {
+    final rig = Rig();
+    rig.source.noMeshAt = 2;
+    await pumpEventQueue();
+    await rig.emit((t) => sample(t), 1500);
+    await rig.blinkTwice();
+    await rig.emit((t) => sample(t), 2500);
+    await rig.emit((t) => sample(t, yaw: 35), 3000);
+    await rig.emit((t) => sample(t), 3000);
+    final o = await rig.outcome.timeout(const Duration(seconds: 5));
+    expect(o.end, FaceCaptureEnd.done);
+    expect(
+      o.capture!.landmarks,
+      isNull,
+      reason: 'the server pairs landmarks with frames; none is skipped by it',
+    );
+    expect(o.capture!.frames, hasLength(4));
+  });
 
   test('no step passes: timeout, nothing is sent', () async {
     final rig = Rig();
@@ -236,11 +239,7 @@ void main() {
   });
 
   group('frame budget', () {
-    FaceCapturedFrame frame(int bytes) => FaceCapturedFrame(
-      bytes: Uint8List(bytes),
-      pose: pose(0),
-      poseTrusted: true,
-    );
+    FacePicture frame(int bytes) => FacePicture(bytes: Uint8List(bytes));
 
     test('inside the budget nothing is dropped', () {
       expect(

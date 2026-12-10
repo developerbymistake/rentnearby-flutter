@@ -174,10 +174,13 @@ void main() {
   );
 
   testWidgets(
-    'verified user: Main changed shows the warning; Keep sends nothing, Change saves',
+    'verified user: a new photo shows the warning; Keep sends nothing, Change saves',
     (t) async {
       final c = await openPage(t, verified: true);
-      c.makeMain(1);
+      final file = File('${Directory.systemTemp.path}/photos_page_warn.jpg')
+        ..writeAsBytesSync([1, 2, 3]);
+      addTearDown(() => file.existsSync() ? file.deleteSync() : null);
+      c.replaceAt(1, file.path);
       await settle(t);
       await t.tap(find.byKey(OnbBottom.buttonKey));
       await settle(t);
@@ -255,13 +258,16 @@ void main() {
     },
   );
 
-  testWidgets('verified user adding a third photo is not warned', (t) async {
+  testWidgets('verified user adding a third photo is warned', (t) async {
     final c = await openPage(t, stored: 2, verified: true);
     c.add(['x.jpg']);
     await settle(t);
     await t.tap(find.byKey(OnbBottom.buttonKey));
     await settle(t);
-    expect(find.text(PhotosStrings.warnTitle), findsNothing);
+    expect(find.text(PhotosStrings.warnTitle), findsOneWidget);
+    await t.tap(find.text(PhotosStrings.warnKeep));
+    await settle(t);
+    expect(plans, isEmpty);
     await drain(t);
   });
 

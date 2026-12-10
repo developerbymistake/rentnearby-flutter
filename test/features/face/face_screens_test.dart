@@ -279,6 +279,18 @@ void main() {
         FaceStrings.triesUsedSub,
       ],
       FaceResultKind.busy: [FaceStrings.busyTitle, FaceStrings.busySub],
+      FaceResultKind.limited: [
+        FaceStrings.limitedTitle,
+        FaceStrings.limitedSub,
+      ],
+      FaceResultKind.unavailable: [
+        FaceStrings.unavailableTitle,
+        FaceStrings.unavailableSub,
+      ],
+      FaceResultKind.cameraProblem: [
+        FaceStrings.cameraProblemTitle,
+        FaceStrings.cameraProblemSub,
+      ],
     }.entries) {
       testWidgets('${e.key.name}: the approved texts', (t) async {
         var tapped = 0;
@@ -371,6 +383,47 @@ void main() {
       },
     );
 
+    for (final size in const [Size(360, 640), Size(411, 890)]) {
+      testWidgets(
+        'the circle is 85% of the width and clears the prompt at $size',
+        (t) async {
+          final source = FakeSource();
+          await pumpPhone(
+            t,
+            FaceCameraScreen(
+              capture: FaceCaptureSession(
+                steps: [FaceStep.blink, FaceStep.turnLeft],
+                source: source,
+              ),
+              onOutcome: (_) {},
+              onClose: () {},
+            ),
+            size: size,
+            devicePixelRatio: 2,
+            toastHost: true,
+          );
+          await t.pump();
+          source.out.add(sample(50));
+          await t.pump();
+          await t.pump();
+          final ring = t.getRect(find.byKey(FaceCameraScreen.ringKey));
+          final chip = t.getRect(
+            find
+                .ancestor(
+                  of: find.byKey(FaceCameraScreen.promptKey),
+                  matching: find.byType(Container),
+                )
+                .first,
+          );
+          expect(ring.width, closeTo(size.width * 0.85, 0.5));
+          expect(ring.height, closeTo(ring.width, 0.5));
+          expect(chip.bottom, lessThanOrEqualTo(ring.top));
+          expect(ring.bottom, lessThan(size.height));
+          await t.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
+
     testWidgets('pausing the app closes the camera', (t) async {
       final source = FakeSource();
       final session = FaceCaptureSession(
@@ -448,7 +501,7 @@ void main() {
         r = rig()..api.lastStatus = StatusAnswer.of('Review');
         await open(t, r);
         expect(find.text(FaceStrings.reviewTitle), findsOneWidget);
-        r = rig()..api.lastStatus = StatusAnswer.refused('FaceDisabled', 503);
+        r = rig()..api.lastStatus = StatusAnswer.refused('FaceBusy', 503);
         await open(t, r);
         expect(find.text(FaceStrings.busyTitle), findsOneWidget);
       },

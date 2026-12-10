@@ -378,6 +378,28 @@ void main() {
       },
     );
 
+    testWidgets(
+      'gate: Verify now keeps the action for the later approval; Not now drops it',
+      (t) async {
+        put(_me('None', gate: true));
+        var opened = 0;
+        FaceGateActions.openVerify = () async => opened++;
+        await pumpAt(
+          t,
+          opener((c) async => await FaceGate.ensure(FaceGateReason.join, c)),
+        );
+        await openIt(t);
+        await t.tap(find.text(FaceGateStrings.verifyNow));
+        await settle(t);
+        expect(opened, 1);
+        expect(FaceGatePending.reason, FaceGateReason.join);
+        await openIt(t);
+        await t.tap(find.text(FaceGateStrings.notNow));
+        await settle(t);
+        expect(FaceGatePending.reason, isNull);
+      },
+    );
+
     test('no screen when nothing was pending', () {
       FaceGatePending.statusChanged('Review', 'Verified');
       expect(FaceGatePending.reason, isNull);

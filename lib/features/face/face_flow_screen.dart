@@ -50,6 +50,7 @@ class _FaceFlowScreenState extends State<FaceFlowScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _c.onResumed();
+    if (state == AppLifecycleState.paused) _c.onPaused();
   }
 
   @override
@@ -116,6 +117,13 @@ class _FaceFlowScreenState extends State<FaceFlowScreen>
             blocked: _c.accessBlocked.value,
           ),
         );
+      case FacePhase.locationNotFound:
+        return FaceAccessScreen(
+          kind: FaceAccessKind.noFix,
+          onPrimary: _c.tryAgain,
+          onSecondary: _c.exit,
+          onBack: _c.exit,
+        );
       case FacePhase.camera:
         return FaceCameraScreen(
           capture: _c.newCapture(),
@@ -151,16 +159,27 @@ class _FaceFlowScreenState extends State<FaceFlowScreen>
           ),
         );
       case FacePhase.triesUsed:
-        return FaceResultScreen(
-          kind: FaceResultKind.triesUsed,
-          onPrimary: _c.exit,
+        return Obx(
+          () => FaceResultScreen(
+            kind: FaceResultKind.triesUsed,
+            nextTryAt: _c.nextTryAt.value,
+            onPrimary: _c.exit,
+          ),
         );
       case FacePhase.busy:
-        return FaceResultScreen(
-          kind: FaceResultKind.busy,
-          onPrimary: _c.tryAgain,
-          onSecondary: _c.exit,
-        );
+        return _retryScreen(FaceResultKind.busy);
+      case FacePhase.limited:
+        return _retryScreen(FaceResultKind.limited);
+      case FacePhase.unavailable:
+        return _retryScreen(FaceResultKind.unavailable);
+      case FacePhase.cameraProblem:
+        return _retryScreen(FaceResultKind.cameraProblem);
     }
   }
+
+  Widget _retryScreen(FaceResultKind kind) => FaceResultScreen(
+    kind: kind,
+    onPrimary: _c.tryAgain,
+    onSecondary: _c.exit,
+  );
 }

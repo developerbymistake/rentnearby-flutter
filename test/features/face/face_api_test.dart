@@ -124,8 +124,8 @@ void main() {
     () async {
       final table = <(String, int), FaceFail>{
         ('FaceBusy', 503): FaceFail.busy,
-        ('FaceDisabled', 503): FaceFail.busy,
-        ('TooManyRequests', 429): FaceFail.busy,
+        ('FaceDisabled', 503): FaceFail.server,
+        ('TooManyRequests', 429): FaceFail.limited,
         ('FaceTriesExhausted', 429): FaceFail.triesExhausted,
         ('PhotosRequired', 400): FaceFail.photosRequired,
         ('ProfileRequired', 403): FaceFail.photosRequired,
@@ -136,7 +136,7 @@ void main() {
         ('FaceFramesInvalid', 400): FaceFail.invalid,
         ('NotFound', 404): FaceFail.notFound,
         ('SomethingNew', 503): FaceFail.busy,
-        ('SomethingNew', 429): FaceFail.busy,
+        ('SomethingNew', 429): FaceFail.limited,
         ('SomethingNew', 418): FaceFail.server,
       };
       for (final e in table.entries) {

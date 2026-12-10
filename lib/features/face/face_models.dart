@@ -103,7 +103,7 @@ class FaceStatusInfo {
     this.verifiedAt,
     this.triesLeft = 0,
     this.nextTryAt,
-    this.photoCount = 0,
+    this.photoCount,
     this.lastResult,
   });
 
@@ -111,7 +111,8 @@ class FaceStatusInfo {
   final DateTime? verifiedAt;
   final int triesLeft;
   final DateTime? nextTryAt;
-  final int photoCount;
+  /// Null when the server did not say: the photo step is never forced on a guess.
+  final int? photoCount;
   final FaceUserState? lastResult;
 
   bool get verified => status == FaceStatusKeys.verified;
@@ -125,7 +126,9 @@ class FaceStatusInfo {
       verifiedAt: BuddyJson.time(j['verifiedAt']),
       triesLeft: BuddyJson.integer(j['triesLeft']),
       nextTryAt: BuddyJson.time(j['nextTryAt']),
-      photoCount: BuddyJson.integer(j['photoCount']),
+      photoCount: j['photoCount'] == null
+          ? null
+          : BuddyJson.integer(j['photoCount']),
       lastResult: last == null ? null : FaceUserState.parse(last['state']),
     );
   }
@@ -153,6 +156,7 @@ class FaceCheckInfo {
 enum FaceFail {
   offline,
   busy,
+  limited,
   triesExhausted,
   photosRequired,
   alreadyVerified,
@@ -171,7 +175,9 @@ enum FaceFail {
         return statusCode == 503 ? FaceFail.busy : FaceFail.server;
       case BuddyRefused(:final type, :final statusCode):
         return switch (type) {
-          'FaceBusy' || 'FaceDisabled' || 'TooManyRequests' => FaceFail.busy,
+          'FaceBusy' => FaceFail.busy,
+          'FaceDisabled' => FaceFail.server,
+          'TooManyRequests' => FaceFail.limited,
           'FaceTriesExhausted' => FaceFail.triesExhausted,
           'PhotosRequired' || 'ProfileRequired' => FaceFail.photosRequired,
           'FaceAlreadyVerified' => FaceFail.alreadyVerified,
@@ -182,7 +188,8 @@ enum FaceFail {
           _ => switch (statusCode) {
             404 => FaceFail.notFound,
             413 => FaceFail.invalid,
-            429 || 503 => FaceFail.busy,
+            429 => FaceFail.limited,
+            503 => FaceFail.busy,
             _ => FaceFail.server,
           },
         };

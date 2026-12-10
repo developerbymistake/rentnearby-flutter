@@ -19,6 +19,10 @@ abstract final class FaceStrings {
   static const locationTitle = 'Location access needed';
   static const locationSub =
       'We need your location to verify your profile. Please allow it to continue.';
+  static const locationSubSettings =
+      'We need your location to verify your profile. Turn it on in Settings.';
+  static const noFixTitle = 'We could not find your location';
+  static const noFixSub = 'Move near a window or outside, then try again.';
   static const allowLocation = 'Allow location';
   static const allowCamera = 'Allow camera';
   static const openSettings = 'Open Settings';
@@ -29,7 +33,11 @@ abstract final class FaceStrings {
   static const checkAgain = 'Check Again';
   static const cameraTitle = 'Camera access needed';
   static const cameraSub =
+      'We need the camera to check it is really you. Please allow it to continue.';
+  static const cameraSubSettings =
       'We need the camera to check it is really you. Turn it on in Settings.';
+  static const cameraProblemTitle = 'Camera could not start';
+  static const cameraProblemSub = 'Close other camera apps and try again.';
 
   static const lookStraight = 'Look straight';
   static const blink = 'Blink twice';
@@ -63,13 +71,23 @@ abstract final class FaceStrings {
   static const tipBright = 'Find a bright place';
   static const tipInside = 'Keep your face inside the circle';
   static const tipClear = 'No sunglasses or masks';
-  static const triesUsedTitle = 'Try again tomorrow';
+  static const triesUsedTitle = 'Try again later';
   static const triesUsedSub =
-      'You have used all tries for today. Please try again tomorrow.';
+      'You have used all tries for today. Please try again later.';
   static const ok = 'OK';
   static const busyTitle = 'Please try again soon';
   static const busySub =
       'Many people are verifying right now. Please try again in a little while.';
+
+  static const unavailableTitle = 'We could not check right now';
+  static const unavailableSub = 'Please try again in a little while.';
+  static const limitedTitle = 'Too many tries';
+  static const limitedSub = 'Please try again later.';
+
+  static String triesUsedAfter(String when) =>
+      'You have used all tries for today. You can try again after $when.';
+
+  static String cardTriesAfter(String when) => 'You can try again after $when.';
 
   static String failedSub(int triesLeft) {
     final n = triesLeft < 1 ? 1 : triesLeft;

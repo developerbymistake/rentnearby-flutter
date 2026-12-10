@@ -1,7 +1,7 @@
 name: bakhli
 description: "Bakhli — Plan your trip."
 publish_to: 'none'
-version: 1.18.0+94
+version: 1.19.0+95
 
 environment:
   sdk: ^3.12.0
@@ -106,8 +106,10 @@ dependencies:
 
   # Face verification
   camera: ^0.12.2
-  mediapipe_face_mesh: 3.4.0 # pinned to the licence-checked version
   crypto: ^3.0.7
+  # On-device ML Kit, pinned to the licence-checked versions
+  google_mlkit_face_detection: 1.0.3
+  google_mlkit_face_mesh_detection: 0.7.3
 
 dev_dependencies:
   flutter_test:

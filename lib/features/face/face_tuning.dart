@@ -12,17 +12,18 @@ abstract final class FaceTuning {
   static const Duration nonceBudget = Duration(seconds: 105);
   static const Duration uploadTimeout = Duration(seconds: 45);
 
-  static const double frontalYaw = 0.14;
-  static const double stillYawRange = 0.06;
-  static const double turnYaw = 0.30;
+  static const double frontalDegrees = 12;
+  static const double stillYawDegrees = 6;
+  static const double turnDegrees = 25; // server MinYawSpan 0.15 on the picture
   static const int stillSamples = 4;
 
-  static const double userLeftSign = -1;
+  /// ML Kit Euler Y is positive when the face turns to the image's right; in the unmirrored front camera image that is the user's own left.
+  static const double userLeftSign = 1;
 
-  static const double blinkClosedFactor = 0.62;
-  static const double blinkOpenFactor = 0.82;
+  static const double blinkClosedFactor = 0.45;
+  static const double blinkOpenFactor = 0.75;
   static const int blinksNeeded = 2;
-  static const double minOpenEar = 0.12;
+  static const double minOpenEye = 0.4;
 
   static const double minFaceRatio = 0.34; // server MinFaceEdgeRatio is 0.25
   static const double centerX = 0.5;
@@ -31,8 +32,6 @@ abstract final class FaceTuning {
   static const double centerSlackY = 0.28;
   static const double minBrightness = 55; // server 45
   static const double maxBrightness = 220; // server 230
-
-  static const double landmarkDrift = 0.15;
 
   static const int minFrames = 3;
   static const int maxFrames = 5;
@@ -47,4 +46,8 @@ abstract final class FaceTuning {
   ];
   static const Duration pollSlow = Duration(seconds: 5);
   static const Duration pollWindow = Duration(seconds: 60);
+
+  /// After the window the open screen keeps looking, more slowly, until the ceiling; then only a push or a return wakes it.
+  static const Duration pollLate = Duration(seconds: 15);
+  static const Duration pollCeiling = Duration(minutes: 10);
 }

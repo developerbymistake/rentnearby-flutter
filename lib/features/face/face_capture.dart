@@ -11,23 +11,18 @@ abstract class FaceFrameSource {
   Future<bool> start();
   Stream<FaceSample> get samples;
 
-  Future<Uint8List?> takePicture();
+  Future<FacePicture?> takePicture();
   Widget buildPreview();
   Future<void> stop();
 }
 
-class FaceCapturedFrame {
-  const FaceCapturedFrame({
-    required this.bytes,
-    required this.pose,
-    required this.poseTrusted,
-  });
+class FacePicture {
+  const FacePicture({required this.bytes, this.pose});
 
   final Uint8List bytes;
-  final FacePose? pose;
 
-  /// False when the head moved too far between the reading and the picture: its landmarks must not be sent.
-  final bool poseTrusted;
+  /// Read from this very picture; null when no mesh was found in it.
+  final FacePose? pose;
 }
 
 class FaceCapture {
@@ -70,12 +65,10 @@ class FaceCaptureSession {
   final ValueNotifier<FaceCue?> cue = ValueNotifier<FaceCue?>(null);
 
   static const int _maxPictureFailures = 3;
-  static const int _poseWindow = 3;
 
   late final FaceChallengeRunner _runner = FaceChallengeRunner(steps);
   final Stopwatch _clock = Stopwatch();
-  final List<FaceCapturedFrame> _frames = [];
-  final List<FacePose> _poses = [];
+  final List<FacePicture> _frames = [];
   final Completer<FaceCaptureOutcome> _done = Completer<FaceCaptureOutcome>();
   StreamSubscription<FaceSample>? _sub;
   Timer? _watchdog;
@@ -83,7 +76,6 @@ class FaceCaptureSession {
   bool _busy = false;
   bool _closed = false;
   int _pictureFailures = 0;
-  int? _driftFrame;
 
   Future<FaceCaptureOutcome> run() async {
     _clock.start();
@@ -126,26 +118,6 @@ class FaceCaptureSession {
     _sinceSample.reset();
     if (_busy || _closed || _done.isCompleted) return;
     final s = _stamp(raw);
-    final pose = s.pose;
-    if (pose != null) {
-      _poses.add(pose);
-      if (_poses.length > _poseWindow) _poses.removeAt(0);
-    } else {
-      _poses.clear();
-    }
-    final drift = _driftFrame;
-    if (drift != null && pose != null) {
-      _driftFrame = null;
-      final f = _frames[drift];
-      final at = f.pose;
-      if (at != null && (pose.yaw - at.yaw).abs() > FaceTuning.landmarkDrift) {
-        _frames[drift] = FaceCapturedFrame(
-          bytes: f.bytes,
-          pose: f.pose,
-          poseTrusted: false,
-        );
-      }
-    }
     cue.value = _runner.update(s);
     if (_runner.done) {
       _finishRun();
@@ -155,33 +127,31 @@ class FaceCaptureSession {
     if (tag != null) unawaited(_take());
   }
 
-  FaceSample _stamp(FaceSample s) => FaceSample(
-    tMs: _now(),
-    pose: s.pose,
-    ear: s.ear,
-    faceRatio: s.faceRatio,
-    centerX: s.centerX,
-    centerY: s.centerY,
-    brightness: s.brightness,
-  );
+  FaceSample _stamp(FaceSample s) => s.hasFace
+      ? FaceSample(
+          tMs: _now(),
+          yaw: s.yaw,
+          eyeOpen: s.eyeOpen,
+          faceRatio: s.faceRatio,
+          centerX: s.centerX,
+          centerY: s.centerY,
+          brightness: s.brightness,
+        )
+      : FaceSample.none(_now(), brightness: s.brightness);
 
   Future<void> _take() async {
     _busy = true;
     try {
-      final pose = _poses.isEmpty ? null : FacePose.average(_poses);
-      final bytes = await source.takePicture();
+      final picture = await source.takePicture();
       if (_closed || _done.isCompleted) return;
-      if (bytes == null || bytes.isEmpty) {
+      if (picture == null || picture.bytes.isEmpty) {
         _runner.captureFailed();
         if (++_pictureFailures >= _maxPictureFailures)
           _finish(const FaceCaptureOutcome(FaceCaptureEnd.cameraFailed));
         return;
       }
-      _frames.add(
-        FaceCapturedFrame(bytes: bytes, pose: pose, poseTrusted: pose != null),
-      );
-      _driftFrame = _frames.length - 1;
-      _runner.captured(pose, _now());
+      _frames.add(picture);
+      _runner.captured(_now());
     } catch (_) {
       _runner.captureFailed();
       if (++_pictureFailures >= _maxPictureFailures)
@@ -207,16 +177,14 @@ class FaceCaptureSession {
       _finish(const FaceCaptureOutcome(FaceCaptureEnd.tooLarge));
       return;
     }
-    final trusted = fitted.every((f) => f.poseTrusted && f.pose != null);
+    final meshed = fitted.every((f) => f.pose != null);
     _finish(
       FaceCaptureOutcome(
         FaceCaptureEnd.done,
         FaceCapture(
           frames: [for (final f in fitted) f.bytes],
           stepTimingsMs: _runner.stepTimingsMs,
-          landmarks: trusted
-              ? [for (final f in fitted) f.pose!.toJson()]
-              : null,
+          landmarks: meshed ? [for (final f in fitted) f.pose!.toJson()] : null,
         ),
       ),
     );
@@ -224,7 +192,7 @@ class FaceCaptureSession {
 }
 
 abstract final class FaceFramePicker {
-  static List<FaceCapturedFrame>? fit(List<FaceCapturedFrame> frames) {
+  static List<FacePicture>? fit(List<FacePicture> frames) {
     final kept = [...frames];
     if (kept.length > FaceTuning.maxFrames)
       kept.removeRange(FaceTuning.maxFrames, kept.length);
