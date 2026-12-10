@@ -167,7 +167,7 @@ class OnboardingController extends GetxController {
 
   bool get step2Ok => _aboutOk;
 
-  bool get photosOk => photos.ready || (_photosSaved.value && !photos.changed);
+  bool get photosOk => !photos.hasRefused && (photos.ready || (_photosSaved.value && !photos.changed));
 
   bool get canNext => switch (step.value) {
     0 => step1Ok,
@@ -183,7 +183,9 @@ class OnboardingController extends GetxController {
         languages: !languagesOk,
       );
     }
-    return step.value == 1 ? SocialStringsA.writeAbout : PhotosStrings.hint;
+    if (step.value == 1) return SocialStringsA.writeAbout;
+    // The refused photo carries its own line.
+    return photos.hasRefused ? null : PhotosStrings.hint;
   }
 
   bool next() {

@@ -161,6 +161,31 @@ void main() {
       expect(repo.replacePaths, ['/tmp/b.jpg']);
     });
 
+    test('a refused photo is remembered by its path, is not retried and is not the batch failure', () async {
+      final req = RequestOptions(path: '/stays/me/photos/p2');
+      final repo = _PhotoRepo(null)
+        ..replaceError = DioException(
+          requestOptions: req,
+          type: DioExceptionType.badResponse,
+          response: Response(requestOptions: req, statusCode: 422, data: {
+            'error': {'type': 'PhotoRejected', 'message': 'Please choose another photo'},
+          }),
+        );
+      final c = StaySetupController(repo: repo);
+      expect(await c.replacePhoto('p2', '/tmp/b.jpg'), isFalse);
+      expect(repo.replaceCalls, 1);
+      expect(c.refusedPaths, {'/tmp/b.jpg'});
+      expect(c.uploadFailure, isNull);
+    });
+
+    test('a late answer is not sent again: the server may still be checking it', () async {
+      final repo = _PhotoRepo(null)
+        ..replaceError = DioException(requestOptions: RequestOptions(path: '/x'), type: DioExceptionType.receiveTimeout);
+      final c = StaySetupController(repo: repo);
+      expect(await c.replacePhoto('p2', '/tmp/b.jpg'), isFalse);
+      expect(repo.replaceCalls, 1);
+    });
+
     test('network error is retried 3 times, then false with the error read and no toast', () async {
       final repo = _PhotoRepo(null)..replaceError = _network();
       final c = StaySetupController(repo: repo);
@@ -237,6 +262,41 @@ void main() {
         await _settle(t);
         expect(repo.replaced, ['p1']);
         expect(repo.uploads, 0);
+        expect(repo.deleted, isEmpty);
+        await _clear(t);
+      });
+
+      testWidgets('a refused replacement is marked on its tile; Save keeps the page and X restores the old photo', (t) async {
+        ImagePickerPlatform.instance = _Picker();
+        final repo = _setUpScreen();
+        final req = RequestOptions(path: '/stays/me/photos/p1');
+        repo.replaceError = DioException(
+          requestOptions: req,
+          type: DioExceptionType.badResponse,
+          response: Response(requestOptions: req, statusCode: 422, data: {
+            'error': {'type': 'PhotoRejected', 'message': 'Please choose another photo'},
+          }),
+        );
+        await _pumpScreen(t);
+        await _changeSecond(t);
+        await t.tap(find.text('Save'));
+        await _settle(t);
+        List<PhotoTile3D> tiles() => t.widgetList<PhotoTile3D>(find.byType(PhotoTile3D)).toList();
+        expect(tiles()[0].error, isNull);
+        expect(tiles()[1].error, 'Please choose another photo');
+        expect(find.text('Upload Failed'), findsNothing);
+        expect(repo.replaceCalls, 1);
+        if (approved) {
+          shotsDir = 'build/photo_screens';
+          await shot(t, 'stay_rejected');
+        }
+        await t.tap(find.text('Save'));
+        await _settle(t);
+        expect(repo.replaceCalls, 1);
+        await t.tap(find.byTooltip('Remove photo').at(1));
+        await t.pump();
+        expect(tiles().length, 3);
+        expect(tiles()[1].error, isNull);
         expect(repo.deleted, isEmpty);
         await _clear(t);
       });

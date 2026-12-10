@@ -696,7 +696,11 @@ class _SoftPlanPill extends StatelessWidget {
 }
 
 class PhotoTile3D extends StatelessWidget {
-  const PhotoTile3D({super.key, required this.image, this.coverLabel, this.onRemove, this.removeTooltip = 'Remove photo', this.onChange, this.changeLabel = 'Change', this.wideChange = false});
+  const PhotoTile3D({super.key, required this.image, this.coverLabel, this.onRemove, this.removeTooltip = 'Remove photo', this.onChange, this.changeLabel = 'Change', this.wideChange = false, this.error, this.onErrorTap});
+
+  /// Red line over a photo that must be replaced; it takes the place of the cover label and Change pill.
+  final String? error;
+  final VoidCallback? onErrorTap;
 
   final Widget image;
   final String? coverLabel;
@@ -715,7 +719,34 @@ class PhotoTile3D extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             ClipRRect(borderRadius: _tile24, child: image),
-            if (coverLabel != null && onChange != null)
+            if (error != null)
+              Positioned.fill(
+                child: Tap3D(
+                  onTap: onErrorTap,
+                  label: '$error. $changeLabel photo',
+                  exclude: true,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(borderRadius: _tile24, border: Border.all(color: DesignColors.error, width: DS.s(3))),
+                    // The top stays free for the remove button; the line shrinks in a small tile.
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(DS.s(3), DS.s(30), DS.s(3), DS.s(3)),
+                      child: LayoutBuilder(
+                        builder: (context, box) => FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.bottomCenter,
+                          child: Container(
+                            width: box.maxWidth,
+                            padding: DS.sym(h: 4, v: 4),
+                            decoration: BoxDecoration(color: DesignColors.error, borderRadius: DS.circular(16)),
+                            child: Text(error!, textAlign: TextAlign.center, style: Ink3D.text(11, FontWeight.w700, Colors.white)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else if (coverLabel != null && onChange != null)
               Positioned(
                 top: DS.s(8),
                 left: DS.s(8),
@@ -749,7 +780,7 @@ class PhotoTile3D extends StatelessWidget {
                   child: Text(coverLabel!, textAlign: TextAlign.center, maxLines: 1, style: Ink3D.text(11, FontWeight.w700, Colors.white)),
                 ),
               ),
-            if (onChange != null)
+            if (onChange != null && error == null)
               Positioned(
                 bottom: DS.s(6),
                 left: DS.s(wideChange ? 8 : 6),

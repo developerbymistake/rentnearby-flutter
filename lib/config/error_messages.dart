@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../utils/photo_upload/photo_check.dart';
 
 import '../features/buddy/shared/buddy_json.dart';
 import '../features/buddy/shared/buddy_result.dart';
@@ -289,6 +290,8 @@ abstract final class ErrorMessages {
     'NotOnTrip': (e, a, k) => a == ErrorAction.removeMember ? personLeft : null,
     'GuidelinesNotAccepted': (e, a, k) => acceptGuidelines,
     'PhotoBusy': (e, a, k) => photoBusy,
+    PhotoCheck.rejectedType: (e, a, k) => PhotoCheck.rejected,
+    PhotoCheck.unavailableType: (e, a, k) => PhotoCheck.unavailable,
     'InvalidOtp': (e, a, k) => e.data['reason'] == 'expired' ? codeExpired : incorrectOtp,
     'CalendarOutsideWindow': (e, a, k) => dateInCalendar,
     'StaleEdit': (e, a, k) => a == ErrorAction.specialPrice ? priceChanged : null,

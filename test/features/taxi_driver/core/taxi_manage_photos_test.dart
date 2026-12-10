@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/design/extra/ext_stay_owner.dart';
 import 'package:bakhli/features/taxi/models/taxi_owner_model.dart';
 import 'package:bakhli/features/taxi/models/taxi_vehicle_type_model.dart';
 import 'package:bakhli/features/taxi/setup/taxi_repository.dart';
@@ -10,6 +11,7 @@ import 'package:bakhli/features/taxi/taxi_option_sets.dart';
 import 'package:bakhli/features/taxi/taxi_vehicle_types_controller.dart';
 import 'package:bakhli/features/taxi_driver/hub/taxi_display_photo_action.dart';
 import 'package:bakhli/features/taxi_driver/strings/taxi_photo_strings.dart';
+import 'package:bakhli/utils/photo_upload/photo_check.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,7 @@ class _Picker extends ImagePickerPlatform {
 // Server photo list after each call, in server order (the cover first).
 class _PhotoTaxi extends SetupTaxi {
   _PhotoTaxi(super.model, {this.addLimit = false, this.uploadLimit = false}) : server = [...?model?.displayPhotos];
+  bool refuse = false;
   final List<TaxiPhotoItem> server;
   final bool addLimit;
   final bool uploadLimit;
@@ -61,6 +64,10 @@ class _PhotoTaxi extends SetupTaxi {
   @override
   Future<TaxiPhotoList?> addPhoto(String filePath, {void Function(int, int)? onProgress}) async {
     calls.add('add');
+    if (refuse) {
+      lastErrorType = PhotoCheck.rejectedType;
+      return null;
+    }
     if (addLimit || server.length >= TaxiOptionSets.maxPhotos) {
       lastErrorType = TaxiSetupController.photoLimitType;
       return null;
@@ -197,6 +204,47 @@ void main() {
     await close(t);
   });
 
+  Future<void> replaceFirst(WidgetTester t, int meter) async {
+    await t.tap(find.text(TaxiPhotoStrings.change).first);
+    await _settle(t);
+    await t.tap(find.text('Choose from Gallery'));
+    await _settleUntil(t, () => find.text(TaxiPhotoStrings.meter(meter, 4)).evaluate().isNotEmpty);
+  }
+
+  testWidgets('a refused replacement keeps the old photo, is marked on its tile, is not sent again and X restores', (t) async {
+    ImagePickerPlatform.instance = _Picker((File('${dir.path}/bad.jpg')..writeAsBytesSync(File('assets/images/design/hotel/hotel_1.png').readAsBytesSync())).path);
+    final c = await open(t, 3, size: const Size(360, 900));
+    c.refuse = true;
+    await replaceFirst(t, 3);
+    await t.tap(find.text('Save'));
+    await _settle(t);
+    expect(c.calls, ['add']);
+    expect(c.server.map((p) => p.id).toList(), ['p1', 'p2', 'p3']);
+    expect(find.text(PhotoCheck.rejected), findsWidgets);
+    expect(find.text(TaxiPhotoStrings.uploadFailedTitle), findsNothing);
+    expect(find.text(TaxiPhotoStrings.photosTitle), findsOneWidget);
+    await shotsTo(t, 'taxi_rejected');
+    await t.tap(find.text('Save'));
+    await _settle(t);
+    expect(c.calls, ['add']);
+    await t.tap(find.byTooltip(TaxiPhotoStrings.removePhoto).first);
+    await _settle(t);
+    expect(t.widgetList<PhotoTile3D>(find.byType(PhotoTile3D)).where((p) => p.error != null), isEmpty);
+    expect(find.text(TaxiPhotoStrings.meter(3, 4)), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('replacing below the limit uploads first and deletes the old one after it was accepted', (t) async {
+    ImagePickerPlatform.instance = _Picker((File('${dir.path}/ok.jpg')..writeAsBytesSync(_jpeg)).path);
+    final c = await open(t, 3);
+    await replaceFirst(t, 3);
+    await t.tap(find.text('Save'));
+    await _settle(t);
+    expect(c.calls, ['add', 'delete:p1', 'cover:new1']);
+    expect(c.server.map((p) => p.id).toList(), ['new1', 'p2', 'p3']);
+    await close(t);
+  });
+
   testWidgets('G9 remove a photo, then add a new one in its place', (t) async {
     ImagePickerPlatform.instance = _Picker((File('${dir.path}/add.jpg')..writeAsBytesSync(_jpeg)).path);
     final c = await open(t, 4);
@@ -294,6 +342,11 @@ void main() {
     expect(c.displayUploading.value, isFalse);
     await close(t);
   });
+}
+
+Future<void> shotsTo(WidgetTester t, String name) async {
+  shotsDir = 'build/photo_screens';
+  await shot(t, name);
 }
 
 class _LimitRepo extends TaxiRepository {

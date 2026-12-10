@@ -24,6 +24,8 @@ import '../../../utils/concurrency.dart';
 import '../../../utils/input_formatters.dart';
 import '../../../utils/photo_upload/add_photo_sheet.dart';
 import '../../../utils/photo_upload/app_photo_pick.dart';
+import '../../../utils/photo_upload/photo_check.dart';
+import '../../../widgets/photo_wait.dart';
 import '../../../design/design.dart';
 import '../../../design/extra/ext_stay_owner.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
@@ -565,8 +567,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   }
 
   Future<void> _changePhoto(int i) async {
-    final current = _photos[i].remote;
-    if (current == null) return;
+    final entry = _photos[i];
+    final current = entry.remote;
+    if (current == null && !_isRefused(entry)) return;
     final source = await AddPhotoSheet.show(context, title: StaySetupStrings.changePhotoTitle);
     if (source == null) return;
     if (source == ImageSource.camera) {
@@ -580,13 +583,20 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     if (shot == null || !mounted) return;
     final file = File(shot.path);
     if (!await _acceptPhoto(file) || !mounted) return;
-    if (i >= _photos.length || _photos[i].remote?.id != current.id) return;
-    setState(() => _photos[i] = _PhotoEntry.replacing(current, file));
+    if (i >= _photos.length || !identical(_photos[i], entry)) return;
+    setState(() => _photos[i] = current == null ? _PhotoEntry.local(file) : _PhotoEntry.replacing(current, file));
     _dirty = true;
   }
 
+  bool _isRefused(_PhotoEntry p) => p.local != null && _ctrl.refusedPaths.contains(p.local!.path);
+
   void _removePhoto(int i) {
     final remote = _photos[i].remote;
+    // Taking off a refused replacement keeps the picture the server still has.
+    if (remote != null && _isRefused(_photos[i])) {
+      setState(() => _photos[i] = _PhotoEntry.remote(remote));
+      return;
+    }
     if (remote != null) _removedPhotoIds.add(remote.id);
     setState(() => _photos.removeAt(i));
     _dirty = true;
@@ -929,6 +939,10 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
   }
 
   Future<void> _finishPhotos() async {
+    if (_photos.any(_isRefused)) {
+      AppToast.error(PhotoCheck.rejected);
+      return;
+    }
     setState(() => _isFinalizing = true);
     final failedIds = <String>[];
     for (final id in _removedPhotoIds) {
@@ -1035,17 +1049,19 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
 
     await runIndexedWithLimit(files.length, uploadOne);
     var failed = [for (var i = 0; i < results.length; i++) if (!results[i]) i];
+    bool refused(int i) => _ctrl.refusedPaths.contains(files[i].file.path);
+    final again = [for (final i in failed) if (!refused(i)) i];
 
     final failure = _ctrl.uploadFailure;
     final canRetry = failure == null || (failure.kind == ErrorKind.refused ? failure.status >= 500 : failure.kind != ErrorKind.signedOut);
-    if (failed.isNotEmpty && canRetry && mounted) {
+    if (again.isNotEmpty && canRetry && mounted) {
       setState(() => _askingRetry = true);
       final retry = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (_) => StayConfirmDialog(
           title: 'Upload Failed',
-          body: '${failed.length} photo${failed.length > 1 ? 's' : ''} could not be uploaded. Retry?',
+          body: '${again.length} photo${again.length > 1 ? 's' : ''} could not be uploaded. Retry?',
           cancelLabel: 'Skip',
           confirmLabel: 'Retry',
           art: ListingArt.camera,
@@ -1055,7 +1071,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       );
       if (mounted) setState(() => _askingRetry = false);
       if (retry == true && mounted) {
-        final retryList = failed;
+        final retryList = again;
         _ctrl.uploadFailure = null;
         await runIndexedWithLimit(retryList.length, (j) => uploadOne(retryList[j]));
         failed = [for (var i = 0; i < results.length; i++) if (!results[i]) i];
@@ -1063,7 +1079,9 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
     }
 
     if (mounted) setState(() => _isUploading = false);
-    if (failed.isNotEmpty && mounted) {
+    if (failed.any(refused) && mounted) {
+      AppToast.error(PhotoCheck.rejected);
+    } else if (failed.isNotEmpty && mounted) {
       if (_ctrl.lastErrorType == OwnerErrorTypes.planPhotoLimit && _onboarding) {
         AppToast.info('You can add up to $_maxPhotos photos.');
       } else if (_ctrl.lastErrorType == OwnerErrorTypes.planPhotoLimit) {
@@ -1226,10 +1244,11 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
         ),
         if (_isUploading && !_askingRetry)
           StayBusy(
-            message: 'Uploading Photos',
+            message: PhotoWaitOverlay.title,
             art: SetupAssets.airplane,
-            progress: overall,
-            caption: percent >= 95 ? 'Almost done!' : '${_uploadDone.length} of $_uploadTotal uploaded',
+            // All bytes sent: the server is still checking, so a full ring would look stuck.
+            progress: overall < 1 ? overall : null,
+            caption: percent >= 95 ? 'Almost done!' : '${_uploadDone.length} of $_uploadTotal photos uploaded',
           ),
         Obx(() => _ctrl.isSaving.value || _submitting ? _savingBusy() : const SizedBox.shrink()),
         if (_isFinalizing) const StayBusy(message: 'Please wait...'),
@@ -2010,6 +2029,8 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
       coverLabel: i == 0 ? StaySetupStrings.cover : null,
       onRemove: () => _removePhoto(i),
       onChange: p.remote != null ? () => _changePhoto(i) : null,
+      error: _isRefused(p) ? PhotoCheck.rejected : null,
+      onErrorTap: () => _changePhoto(i),
       changeLabel: StaySetupStrings.changePhoto,
       wideChange: true,
     );

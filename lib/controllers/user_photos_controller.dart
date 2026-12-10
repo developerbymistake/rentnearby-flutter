@@ -12,6 +12,7 @@ import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../utils/app_toast.dart';
 import '../utils/photo_upload/app_photo_pick.dart';
+import '../utils/photo_upload/photo_check.dart';
 import 'auth_controller.dart';
 
 class PhotoItem {
@@ -56,6 +57,9 @@ class UserPhotosController extends GetxController {
   final progress = 0.0.obs;
   final loaded = false.obs;
 
+  /// Local files the server's photo check refused; they must be replaced or removed before the next save.
+  final refused = <String>{}.obs;
+
   List<PhotoItem> _orig = const [];
   String? failureLine;
   int _seq = 0;
@@ -81,6 +85,8 @@ class UserPhotosController extends GetxController {
   int get count => items.length;
   int get free => max - items.length;
   bool get ready => items.length >= min;
+  bool isRefused(PhotoItem it) => it.localPath != null && refused.contains(it.localPath);
+  bool get hasRefused => items.where(isRefused).isNotEmpty;
   bool get canRemove => items.length > min;
 
   bool get changed {
@@ -92,7 +98,7 @@ class UserPhotosController extends GetxController {
     return false;
   }
 
-  bool get canSave => !busy.value && ready && changed;
+  bool get canSave => !busy.value && ready && changed && !hasRefused;
 
   /// A verified user is warned when a new picture is added: it is checked against the verified face.
   bool get needsWarning =>
@@ -125,6 +131,7 @@ class UserPhotosController extends GetxController {
       items.assignAll(list);
       loaded.value = true;
       failed.value = false;
+      refused.clear();
     } catch (_) {
       if (my == _seq && !isClosed) loadFailed.value = true;
     } finally {
@@ -238,7 +245,7 @@ class UserPhotosController extends GetxController {
 
   Future<bool> save() async {
     if (busy.value || isClosed) return false;
-    if (!ready) return false;
+    if (!ready || hasRefused) return false;
     if (!changed) return true;
     final plan = <Map<String, String>>[];
     final files = <String, String>{};
@@ -295,6 +302,13 @@ class UserPhotosController extends GetxController {
         busy.value = false;
         await load();
         AppToast.error(UserPhotosStrings.changedOnOtherDevice);
+        return false;
+      }
+      if (err.type == PhotoCheck.rejectedType) {
+        // Not a failure to retry: the same file would be refused again.
+        final named = [for (final n in PhotoCheck.refusedNames(e)) ?files[n]];
+        refused.addAll(named.isEmpty ? files.values : named);
+        failureLine = PhotoCheck.rejected;
         return false;
       }
       failureLine = ErrorMessages.messageFor(
@@ -377,6 +391,6 @@ class UserPhotosController extends GetxController {
       for (final e in files.entries)
         e.key: await AppPhotoPick.multipart(e.value),
     });
-    return ApiService.putFormData(path, form, onSendProgress: onProgress);
+    return ApiService.putFormData(path, form, onSendProgress: onProgress, receiveTimeout: PhotoCheck.photoSetTimeout);
   }
 }

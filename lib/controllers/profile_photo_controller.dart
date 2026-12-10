@@ -12,8 +12,10 @@ import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../utils/app_toast.dart';
 import '../utils/photo_upload/app_photo_pick.dart';
+import '../utils/photo_upload/photo_check.dart';
 import '../utils/photo_upload/photo_pick_strings.dart';
 import '../utils/photo_upload/profile_photo_pick.dart';
+import '../widgets/photo_wait.dart';
 import 'auth_controller.dart';
 
 typedef ProfilePhotoPicker = Future<File?> Function(BuildContext context);
@@ -45,6 +47,9 @@ class ProfilePhotoController extends GetxController {
 
   final busy = false.obs;
   final failed = false.obs;
+
+  /// The server's photo check refused [localPath]: it is never sent again.
+  final refused = false.obs;
   final localPath = RxnString();
   final progress = 0.0.obs;
 
@@ -78,6 +83,7 @@ class ProfilePhotoController extends GetxController {
       _dropTemp(localPath.value);
       localPath.value = file.path;
       failed.value = false;
+      refused.value = false;
       return true;
     } finally {
       _picking = false;
@@ -86,7 +92,7 @@ class ProfilePhotoController extends GetxController {
 
   Future<bool> upload() async {
     final file = localPath.value;
-    if (file == null || busy.value || isClosed) return false;
+    if (file == null || busy.value || isClosed || refused.value) return false;
     if (!File(file).existsSync()) {
       _forget(PhotoPickStrings.pickFailed);
       return false;
@@ -115,9 +121,11 @@ class ProfilePhotoController extends GetxController {
       return true;
     } catch (e) {
       if (my != _seq) return false;
-      final refused = _refusal(e);
-      if (refused != null) {
-        _forget(refused);
+      final invalid = _refusal(e);
+      if (PhotoCheck.isRejected(e)) {
+        refused.value = true;
+      } else if (invalid != null) {
+        _forget(invalid);
       } else {
         failureLine = _causeOf(e);
         failed.value = true;
@@ -150,6 +158,7 @@ class ProfilePhotoController extends GetxController {
       _settled = null;
       localPath.value = null;
       failed.value = false;
+      refused.value = false;
       AppToast.success(ProfilePhotoStrings.removed);
       return true;
     } catch (e) {
@@ -165,6 +174,7 @@ class ProfilePhotoController extends GetxController {
     _dropTemp(localPath.value);
     localPath.value = null;
     failed.value = false;
+    refused.value = false;
   }
 
   // The file cannot be sent again (gone or refused by the server): back to the picker.
@@ -202,10 +212,14 @@ class ProfilePhotoController extends GetxController {
     await _uploadWithToast();
   }
 
+  // These screens have no preview to hold a refused file: say it and drop it.
   Future<void> _uploadWithToast() async {
-    final ok = await upload();
+    final ok = await PhotoWaitOverlay.during(upload);
     if (isClosed) return;
-    if (ok) {
+    if (refused.value) {
+      refused.value = false;
+      _forget(PhotoCheck.rejected);
+    } else if (ok) {
       AppToast.success(ProfilePhotoStrings.updated);
     } else if (failed.value) {
       AppToast.error(failureLine ?? ProfilePhotoStrings.updateFailed);
@@ -221,6 +235,7 @@ class ProfilePhotoController extends GetxController {
     localPath.value = null;
     busy.value = false;
     failed.value = false;
+    refused.value = false;
     progress.value = 0;
     super.onClose();
   }
@@ -240,7 +255,7 @@ class ProfilePhotoController extends GetxController {
 
   static Future<Map<String, dynamic>> _put(String file, void Function(int, int) onProgress) async {
     final form = FormData.fromMap({'photo': await AppPhotoPick.multipart(file)});
-    return ApiService.putFormData(path, form, onSendProgress: onProgress);
+    return ApiService.putFormData(path, form, onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout);
   }
 
   static Future<Map<String, dynamic>> _delete() => ApiService.deleteJson(path);

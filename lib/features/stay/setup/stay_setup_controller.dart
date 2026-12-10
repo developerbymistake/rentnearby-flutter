@@ -5,6 +5,7 @@ import '../../../config/error_messages.dart';
 import '../../../controllers/auth_controller.dart';
 import '../../../utils/app_toast.dart';
 import '../../../utils/dio_error_mapper.dart';
+import '../../../utils/photo_upload/photo_check.dart';
 import '../../trip/trip_strings.dart';
 import '../../owner_core/plan/plan_gate.dart';
 import '../../stay_owner/strings/stay_setup_strings.dart';
@@ -92,6 +93,9 @@ class StaySetupController extends GetxController {
     }
   }
 
+  /// Files the server's photo check refused; the screen marks them and never sends them again.
+  final Set<String> refusedPaths = {};
+
   // Silent: the screen shows one line for the whole batch (G5, the server line, or no connection).
   Future<bool> uploadPhoto(String filePath, {void Function(int, int)? onProgress}) async {
     _resetError();
@@ -106,14 +110,11 @@ class StaySetupController extends GetxController {
       } catch (e) {
         lastError = e;
         // Not idempotent: retry only when the request never reached the server.
-        final unsent = e is DioException &&
-            (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout);
-        if (!unsent) break;
+        if (!DioErrorMapper.isUnsent(e)) break;
         if (attempt < maxAttempts) await Future.delayed(Duration(seconds: attempt));
       }
     }
-    _readError(lastError);
-    _noteUploadFailure(lastError as Object);
+    _failUpload(filePath, lastError as Object);
     return false;
   }
 
@@ -129,13 +130,23 @@ class StaySetupController extends GetxController {
         return true;
       } catch (e) {
         lastError = e;
-        if (!DioErrorMapper.isNetworkError(e)) break;
+        // A late answer may mean the server is still checking the photo: do not send it again.
+        if (!DioErrorMapper.isUnsent(e)) break;
         if (attempt < maxAttempts) await Future.delayed(Duration(seconds: attempt));
       }
     }
-    _readError(lastError);
-    _noteUploadFailure(lastError as Object);
+    _failUpload(filePath, lastError as Object);
     return false;
+  }
+
+  void _failUpload(String filePath, Object error) {
+    // A refused photo is not the batch's failure: the others may still be sent again.
+    if (PhotoCheck.isRejected(error)) {
+      refusedPaths.add(filePath);
+      return;
+    }
+    _readError(error);
+    _noteUploadFailure(error);
   }
 
   // A plan limit refusal: the limit sheet when the server says Plus would help, else its one line.

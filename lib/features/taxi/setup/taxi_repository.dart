@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../services/api_service.dart';
 import '../../../utils/photo_upload/app_photo_pick.dart';
+import '../../../utils/photo_upload/photo_check.dart';
 import '../../../utils/photo_url.dart';
 import '../models/taxi_owner_model.dart';
 
@@ -59,7 +60,8 @@ class TaxiRepository {
     final formData = FormData.fromMap({
       'photo': await AppPhotoPick.multipart(filePath),
     });
-    return TaxiPhotoList.parse(await ApiService.postFormData('/taxis/me/photos', formData, onSendProgress: onProgress));
+    return TaxiPhotoList.parse(await ApiService.postFormData('/taxis/me/photos', formData,
+        onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout));
   }
 
   Future<TaxiPhotoList> deletePhoto(String photoId) async =>

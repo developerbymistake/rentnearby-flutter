@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../config/app_routes.dart';
 import '../../../utils/app_toast.dart';
+import '../../../utils/photo_upload/photo_check.dart';
+import '../../../widgets/photo_wait.dart';
 import '../../../widgets/photo_permission_dialog.dart';
 import '../../taxi/setup/taxi_photo_pick.dart';
 import '../../taxi/setup/taxi_setup_controller.dart';
@@ -38,7 +40,7 @@ abstract final class TaxiDisplayPhotoAction {
     }
     while (context.mounted) {
       if (setup.displayUploading.value) return;
-      final res = await setup.uploadDisplayPhoto(file.path);
+      final res = await PhotoWaitOverlay.during(() => setup.uploadDisplayPhoto(file.path));
       if (res != null) {
         AppToast.success(TaxiPhotoStrings.displayUpdated);
         TaxiHubController.maybe?.reload(force: true);
@@ -50,6 +52,8 @@ abstract final class TaxiDisplayPhotoAction {
         await _limit(context);
         return;
       }
+      // The refused line is already shown; the same file would be refused again.
+      if (setup.lastErrorType == PhotoCheck.rejectedType) return;
       final retry = await TaxiConfirm.ask(
         context,
         title: TaxiPhotoStrings.uploadFailedTitle,

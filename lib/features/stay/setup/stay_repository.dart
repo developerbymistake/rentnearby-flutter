@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../services/api_service.dart';
 import '../../../utils/photo_upload/app_photo_pick.dart';
+import '../../../utils/photo_upload/photo_check.dart';
 import '../../owner_core/data/owner_api.dart';
 import '../../owner_core/data/owner_result.dart';
 import '../../owner_core/data/single_flight.dart';
@@ -25,14 +26,16 @@ class StayRepository {
     final formData = FormData.fromMap({
       'photo': await AppPhotoPick.multipart(filePath),
     });
-    await ApiService.postFormData('/stays/me/photos', formData, onSendProgress: onProgress);
+    await ApiService.postFormData('/stays/me/photos', formData,
+        onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout);
   }
 
   Future<void> replacePhoto(String photoId, String filePath, {void Function(int, int)? onProgress}) async {
     final formData = FormData.fromMap({
       'photo': await AppPhotoPick.multipart(filePath),
     });
-    await ApiService.putFormData('/stays/me/photos/$photoId', formData, onSendProgress: onProgress);
+    await ApiService.putFormData('/stays/me/photos/$photoId', formData,
+        onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout);
   }
 
   Future<void> deletePhoto(String photoId) => ApiService.delete('/stays/me/photos/$photoId');

@@ -6,6 +6,8 @@ import '../controllers/auth_controller.dart';
 import '../controllers/profile_photo_controller.dart';
 import '../design/design.dart';
 import '../utils/app_toast.dart';
+import '../utils/photo_upload/photo_check.dart';
+import '../widgets/photo_wait.dart';
 import '../widgets/profile_photo_circle.dart';
 
 class ProfilePhotoScreen extends StatefulWidget {
@@ -68,6 +70,10 @@ class _ProfilePhotoScreenState extends State<ProfilePhotoScreen> with TickerProv
       AppToast.error(ProfilePhotoStrings.addTitle);
       return;
     }
+    if (_photo.refused.value) {
+      AppToast.error(PhotoCheck.rejected);
+      return;
+    }
     if (!await _photo.online()) return;
     final ok = await _photo.upload();
     if (ok && mounted) Get.offAllNamed(_auth.postLoginRoute);
@@ -76,7 +82,7 @@ class _ProfilePhotoScreenState extends State<ProfilePhotoScreen> with TickerProv
   @override
   Widget build(BuildContext context) {
     final removed = _auth.user.value?.profilePhotoRemoved ?? false;
-    return PopScope(
+    final page = PopScope(
       canPop: false,
       child: KitStatusBar(
         lightIcons: false,
@@ -145,6 +151,12 @@ class _ProfilePhotoScreenState extends State<ProfilePhotoScreen> with TickerProv
           ),
         ),
       ),
+    );
+    return Stack(
+      children: [
+        page,
+        Obx(() => _photo.busy.value ? const Positioned.fill(child: PhotoWaitOverlay()) : const SizedBox.shrink()),
+      ],
     );
   }
 

@@ -122,7 +122,8 @@ class TaxiSetupController extends GetxController {
 
   static const photoLimitType = 'TaxiPhotoLimit';
 
-  Future<T?> _retry<T>(Future<T> Function() call, {String fallback = TaxiPhotoStrings.couldNotUpload, Set<String> quietTypes = const {}}) async {
+  Future<T?> _retry<T>(Future<T> Function() call,
+      {String fallback = TaxiPhotoStrings.couldNotUpload, Set<String> quietTypes = const {}, bool Function(dynamic)? retryIf}) async {
     const maxAttempts = 3;
     var attempt = 0;
     dynamic lastError;
@@ -134,7 +135,7 @@ class TaxiSetupController extends GetxController {
         return await call();
       } catch (e) {
         lastError = e;
-        if (!DioErrorMapper.isNetworkError(e)) break;
+        if (!(retryIf ?? DioErrorMapper.isNetworkError)(e)) break;
         if (attempt < maxAttempts) await Future.delayed(Duration(seconds: attempt));
       }
     }
@@ -143,7 +144,7 @@ class TaxiSetupController extends GetxController {
   }
 
   Future<TaxiPhotoList?> addPhoto(String filePath, {void Function(int, int)? onProgress}) =>
-      _retry(() => _repo.addPhoto(filePath, onProgress: onProgress), quietTypes: const {photoLimitType});
+      _retry(() => _repo.addPhoto(filePath, onProgress: onProgress), quietTypes: const {photoLimitType}, retryIf: DioErrorMapper.isUnsent);
 
   Future<TaxiPhotoList?> deletePhoto(String photoId) => _retry(() => _repo.deletePhoto(photoId), fallback: TaxiPhotoStrings.couldNotSave);
 
@@ -155,7 +156,8 @@ class TaxiSetupController extends GetxController {
     displayUploading.value = true;
     try {
       final old = taxi.value?.displayPhotoUrl;
-      final added = await _retry(() => _repo.addPhoto(filePath, onProgress: onProgress), quietTypes: const {photoLimitType});
+      final added = await _retry(() => _repo.addPhoto(filePath, onProgress: onProgress),
+          quietTypes: const {photoLimitType}, retryIf: DioErrorMapper.isUnsent);
       final id = added?.createdId;
       if (added == null || id == null) return null;
       final covered = added.photos.isNotEmpty && added.photos.first.id == id ? added : await _retry(() => _repo.makeCover(id));

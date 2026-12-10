@@ -6,6 +6,7 @@ import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/user_photos_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../utils/app_toast.dart';
+import '../../../../widgets/photo_wait.dart';
 import '../../../face/face_gate.dart';
 import '../onboarding/onboarding_photos.dart';
 import 'photo_sheets.dart';
@@ -171,7 +172,12 @@ class _PhotosPageState extends State<PhotosPage> {
         canPop: !guard && !dirty,
         onPopInvokedWithResult: (didPop, _) =>
             didPop || guard ? null : _confirmDiscard(),
-        child: page,
+        child: Stack(
+          children: [
+            page,
+            if (busy) const Positioned.fill(child: PhotoWaitOverlay(caption: PhotoWaitOverlay.uploadingMany)),
+          ],
+        ),
       );
     });
   }

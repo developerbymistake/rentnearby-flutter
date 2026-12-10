@@ -29,6 +29,11 @@ class DioErrorMapper {
         e.type == DioExceptionType.connectionError;
   }
 
+  /// The request never reached the server, so sending it again cannot do the work twice.
+  static bool isUnsent(dynamic e) =>
+      e is DioException &&
+      (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout);
+
   /// The backend's machine-readable `error.type` (e.g. `PlanLimitReached`,
   /// `ALREADY_PROCESSED`, `TabInactive`) — null if absent or the
   /// response isn't in the expected `ApiResponse` envelope shape.

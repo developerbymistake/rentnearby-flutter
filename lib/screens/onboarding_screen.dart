@@ -10,6 +10,7 @@ import '../features/social/a/onboarding/onboarding_steps.dart';
 import '../features/social/a/photos/photos_strings.dart';
 import '../features/social/a/social_strings_a.dart';
 import '../utils/app_toast.dart';
+import '../widgets/photo_wait.dart';
 
 /// Traveller wizard: Your basics, Your profile and Add your photos; bar segments 3, 4 and 5 of 5.
 class OnboardingScreen extends StatefulWidget {
@@ -103,7 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         final step = _c.step.value;
         final photos = step == OnboardingController.photosStep;
         final about = step == 1;
-        return OnbShell(
+        final page = OnbShell(
           scroll: _scroll,
           segments: ObLook.travellerSegments,
           segment: photos
@@ -132,6 +133,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               hint: _created ? null : _c.missingHint,
                 onTap: _primary,
             )),
+        );
+        return Stack(
+          children: [
+            page,
+            Obx(() => _c.submitting.value
+                ? Positioned.fill(
+                    child: PhotoWaitOverlay(caption: _c.photos.busy.value ? PhotoWaitOverlay.uploadingMany : null),
+                  )
+                : const SizedBox.shrink()),
+          ],
         );
       }),
     );

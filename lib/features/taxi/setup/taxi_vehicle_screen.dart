@@ -19,6 +19,8 @@ import '../../../design/extra/taxi_setup_kit.dart';
 import '../../../models/city_model.dart';
 import '../../../screens/add_listing_location_mixin.dart';
 import '../../../utils/app_toast.dart';
+import '../../../utils/photo_upload/photo_check.dart';
+import '../../../widgets/photo_wait.dart';
 import '../../../utils/money_format.dart';
 import '../../../widgets/onboarding_closed_dialog.dart';
 import '../../../widgets/photo_permission_dialog.dart';
@@ -84,7 +86,13 @@ abstract final class TaxiWizardKeys {
 
 class _TaxiPhoto {
   _TaxiPhoto.remote(TaxiPhotoItem this.remote) : local = null;
-  _TaxiPhoto.local(File this.local) : remote = null;
+  _TaxiPhoto.local(File this.local, {this.replaces}) : remote = null;
+
+  /// The saved photo this pick takes the place of.
+  TaxiPhotoItem? replaces;
+
+  /// The server's photo check refused [local]: it is never sent again.
+  bool refused = false;
   final TaxiPhotoItem? remote;
   final File? local;
   String get key => remote?.id ?? local!.path;
@@ -483,7 +491,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     if (picked.length > remaining) AppToast.warning(TaxiPhotoStrings.onlyMore(remaining));
   }
 
-  // Replace keeps the slot: the old photo is deleted at save, before the new one is uploaded, so a full set of 4 can change.
+  // Replace keeps the slot. The old photo stays on the server until the new one is accepted, except in a full set of 4,
+  // where it has to go first.
   Future<void> _replaceTaxiPhoto(int i) async {
     if (_blocked || i >= _photos.length) return;
     final file = await TaxiPhotoPick.pick(context, onDenied: _showPermissionDeniedDialog);
@@ -494,11 +503,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       AppToast.error(bad);
       return;
     }
-    final remote = _photos[i].remote;
-    setState(() {
-      if (remote != null) _removedPhotoIds.add(remote.id);
-      _photos[i] = _TaxiPhoto.local(file);
-    });
+    final old = _photos[i].remote ?? _photos[i].replaces;
+    setState(() => _photos[i] = _TaxiPhoto.local(file, replaces: old));
   }
 
   Future<void> _savePhotos() async {
@@ -532,9 +538,16 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
 
   void _removeTaxiPhoto(int i) {
     if (_blocked || i >= _photos.length) return;
-    final remote = _photos[i].remote;
+    final p = _photos[i];
+    final old = p.replaces;
     setState(() {
-      if (remote != null) _removedPhotoIds.add(remote.id);
+      // Taking off a refused replacement keeps the picture the server still has.
+      if (p.refused && old != null) {
+        _photos[i] = _TaxiPhoto.remote(old);
+        return;
+      }
+      final id = p.remote?.id ?? old?.id;
+      if (id != null) _removedPhotoIds.add(id);
       _photos.removeAt(i);
     });
   }
@@ -930,13 +943,33 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
   // Taxi photos are saved at the base save point: removals, then new uploads in order, then the cover.
   Future<bool> _syncPhotos() async {
     if (!_photosDirty) return true;
-    List<TaxiPhotoItem>? server;
-    for (final id in _removedPhotoIds.toList()) {
-      final res = await _ctrl.deletePhoto(id);
-      if (!mounted || res == null) return false;
-      _removedPhotoIds.remove(id);
-      server = res.photos;
+    if (_photos.any((p) => p.refused)) {
+      AppToast.error(PhotoCheck.rejected);
+      return false;
     }
+    List<TaxiPhotoItem>? server;
+    Future<bool> deleteRemoved() async {
+      for (final id in _removedPhotoIds.toList()) {
+        final res = await _ctrl.deletePhoto(id);
+        if (!mounted || res == null) return false;
+        _removedPhotoIds.remove(id);
+        server = res.photos;
+      }
+      return true;
+    }
+
+    // A full set has no free place for the new photo: the replaced ones go first.
+    final stored = _photos.where((p) => p.remote != null || p.replaces != null).length + _removedPhotoIds.length;
+    if (stored >= TaxiOptionSets.maxPhotos) {
+      for (final p in _photos) {
+        final old = p.replaces;
+        if (old == null) continue;
+        _removedPhotoIds.add(old.id);
+        p.replaces = null;
+      }
+    }
+    if (!await deleteRemoved()) return false;
+    var anyRefused = false;
     var i = 0;
     while (i < _photos.length) {
       final file = _photos[i].local;
@@ -951,20 +984,43 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       final id = res?.createdId;
       if (res != null && id != null) {
         final url = res.createdUrl ?? res.photos.firstWhereOrNull((p) => p.id == id)?.url ?? '';
+        final old = _photos[i].replaces;
         setState(() => _photos[i] = _TaxiPhoto.remote(TaxiPhotoItem(id: id, url: url)));
         server = res.photos;
+        if (old != null) {
+          _removedPhotoIds.add(old.id);
+          if (!await deleteRemoved()) return false;
+        }
+        i++;
+        continue;
+      }
+      if (_ctrl.lastErrorType == PhotoCheck.rejectedType) {
+        setState(() => _photos[i].refused = true);
+        anyRefused = true;
         i++;
         continue;
       }
       if (_ctrl.lastErrorType == TaxiSetupController.photoLimitType) {
         AppToast.info(TaxiPhotoStrings.upTo(TaxiOptionSets.maxPhotos));
-        setState(() => _photos.removeWhere((p) => p.local != null));
+        setState(() {
+          for (var k = _photos.length - 1; k >= 0; k--) {
+            final p = _photos[k];
+            if (p.local == null) continue;
+            final old = p.replaces;
+            old == null ? _photos.removeAt(k) : _photos[k] = _TaxiPhoto.remote(old);
+          }
+        });
         break;
       }
       final retry = await _askRetry(TaxiPhotoStrings.photosUploadFailedBody);
       if (!mounted) return false;
-      if (retry != true) setState(() => _photos.removeAt(i));
+      if (retry != true) {
+        final old = _photos[i].replaces;
+        setState(() => old == null ? _photos.removeAt(i) : _photos[i] = _TaxiPhoto.remote(old));
+      }
     }
+    // The refused photos stay in their places for the driver to change.
+    if (anyRefused) return false;
     final order = server ?? _ctrl.taxi.value?.displayPhotos ?? const <TaxiPhotoItem>[];
     final cover = _photos.isEmpty ? null : _photos.first.remote?.id;
     if (cover != null && (order.isEmpty || order.first.id != cover)) {
@@ -1120,7 +1176,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
           ),
           bottomNavigationBar: onBase ? null : KeyboardDock(child: _footer()),
         ),
-        if (_isUploading) const SetupBusy(message: TaxiPhotoStrings.uploadingPhoto, tone: KitTone.brand, art: ListingArt.camera),
+        if (_isUploading)
+          const SetupBusy(message: PhotoWaitOverlay.title, caption: TaxiPhotoStrings.uploadingPhoto, tone: KitTone.brand, art: ListingArt.camera),
         Obx(() => _ctrl.isSaving.value
             ? (_submitting
                 ? const SetupBusy(message: TaxiSetupStrings.submitting, tone: KitTone.brand, art: ListingArt.key)
@@ -1417,7 +1474,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       final next = _photos.isNotEmpty && i == _photos.length;
       final view = TaxiObSlot(
         height: cover ? 196 : 96,
-        coverLabel: cover ? TaxiPhotoStrings.cover : null,
+        // The refused line needs the place of the Cover tag.
+        coverLabel: cover && !(i < _photos.length && _photos[i].refused) ? TaxiPhotoStrings.cover : null,
         text: widget.photosOnly && i == _photos.length ? (_photos.isEmpty ? TaxiPhotoStrings.addTaxiPhotos : TaxiPhotoStrings.addPhoto) : null,
         addLabel: _photos.isEmpty && cover ? '${TaxiPhotoStrings.addTaxiPhotos}, ${TaxiPhotoStrings.cameraOrGallery}' : TaxiPhotoStrings.addPhoto,
         onAdd: _blocked ? null : _addTaxiPhotos,
@@ -1429,6 +1487,8 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
                 onRemove: _blocked ? null : () => _removeTaxiPhoto(i),
                 changeLabel: TaxiPhotoStrings.change,
                 onChange: widget.photosOnly && !_blocked ? () => _replaceTaxiPhoto(i) : null,
+                error: _photos[i].refused ? PhotoCheck.rejected : null,
+                onErrorTap: _blocked ? null : () => _replaceTaxiPhoto(i),
               )
             : null,
       );
