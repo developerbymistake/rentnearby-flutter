@@ -249,7 +249,9 @@ void main() {
     expect(find.byKey(TaxiWizardKeys.photosAdd), findsOneWidget);
     await t.tap(find.text('Save'));
     await _settle(t);
-    expect(c.calls, ['delete:p1', 'add']);
+    // p2 is already the cover: the repeated cover call changes nothing, and nothing is uploaded again.
+    expect(c.calls, ['delete:p1', 'add', 'cover:p2']);
+    expect(c.server.map((p) => p.id).toList(), ['p2', 'p3', 'p4']);
     await close(t);
   });
 
