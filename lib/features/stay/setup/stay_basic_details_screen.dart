@@ -1248,7 +1248,7 @@ class _StayBasicDetailsScreenState extends State<StayBasicDetailsScreen>
             art: SetupAssets.airplane,
             // All bytes sent: the server is still checking, so a full ring would look stuck.
             progress: overall < 1 ? overall : null,
-            caption: percent >= 95 ? 'Almost done!' : '${_uploadDone.length} of $_uploadTotal photos uploaded',
+            caption: percent >= 95 ? 'Almost done!' : '${_uploadDone.length} of $_uploadTotal uploaded',
           ),
         Obx(() => _ctrl.isSaving.value || _submitting ? _savingBusy() : const SizedBox.shrink()),
         if (_isFinalizing) const StayBusy(message: 'Please wait...'),
