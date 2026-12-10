@@ -48,7 +48,8 @@ class TaxiRepository {
     final formData = FormData.fromMap({
       'photo': await AppPhotoPick.multipart(filePath),
     });
-    final res = await ApiService.postFormData('/taxis/me/plate-photo', formData, onSendProgress: onProgress);
+    final res = await ApiService.postFormData('/taxis/me/plate-photo', formData,
+        onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout);
     final data = res['data'];
     if (data is Map<String, dynamic>) {
       return TaxiPhotoResult(photoUrl: data['photoUrl'] as String?, status: data['status'] as String?);
@@ -61,6 +62,15 @@ class TaxiRepository {
       'photo': await AppPhotoPick.multipart(filePath),
     });
     return TaxiPhotoList.parse(await ApiService.postFormData('/taxis/me/photos', formData,
+        onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout));
+  }
+
+  // Same id and place; a refusal leaves the old photo on the server.
+  Future<TaxiPhotoList> replacePhoto(String photoId, String filePath, {void Function(int, int)? onProgress}) async {
+    final formData = FormData.fromMap({
+      'photo': await AppPhotoPick.multipart(filePath),
+    });
+    return TaxiPhotoList.parse(await ApiService.putFormData('/taxis/me/photos/${Uri.encodeComponent(photoId)}', formData,
         onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout));
   }
 

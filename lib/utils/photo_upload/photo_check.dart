@@ -10,9 +10,11 @@ abstract final class PhotoCheck {
   static const String rejected = 'Please choose another photo';
   static const String unavailable = 'Could not check the photo. Please try again.';
 
-  // The server waits up to 5 s for a slot and 8 s for the check of EACH photo, then stores it.
-  static const Duration onePhotoTimeout = Duration(seconds: 30);
-  static const Duration photoSetTimeout = Duration(seconds: 60);
+  // Server limits per photo: PhotoService.DecodeWait 20 s, PhotoSafety queue 5 s + check 8 s, Cloudinary client 100 s; 7 s margin.
+  static const Duration onePhotoTimeout = Duration(seconds: 140);
+
+  /// The server does the photos of a set one after another.
+  static Duration photoSetTimeout(int photos) => onePhotoTimeout * (photos < 1 ? 1 : photos);
 
   static bool isRejected(Object e) =>
       e is DioException && e.response?.statusCode == 422 && DioErrorMapper.errorType(e) == rejectedType;

@@ -46,6 +46,7 @@ class _Picker extends ImagePickerPlatform {
 class _PhotoTaxi extends SetupTaxi {
   _PhotoTaxi(super.model, {this.addLimit = false, this.uploadLimit = false}) : server = [...?model?.displayPhotos];
   bool refuse = false;
+  final gone = <String>{};
   final List<TaxiPhotoItem> server;
   final bool addLimit;
   final bool uploadLimit;
@@ -75,6 +76,24 @@ class _PhotoTaxi extends SetupTaxi {
     final id = 'new${++_n}';
     server.add(TaxiPhotoItem(id: id, url: 'https://res.cloudinary.com/x/$id.jpg'));
     return _list(created: id);
+  }
+
+  @override
+  Future<TaxiPhotoList?> replacePhoto(String photoId, String filePath, {void Function(int, int)? onProgress}) async {
+    calls.add('replace:$photoId');
+    lastErrorStatus = null;
+    if (refuse) {
+      lastErrorType = PhotoCheck.rejectedType;
+      return null;
+    }
+    final at = server.indexWhere((p) => p.id == photoId);
+    if (gone.contains(photoId) || at < 0) {
+      server.removeWhere((p) => p.id == photoId);
+      lastErrorStatus = 404;
+      return null;
+    }
+    server[at] = TaxiPhotoItem(id: photoId, url: 'https://res.cloudinary.com/x/$photoId-v${++_n}.jpg');
+    return TaxiPhotoList(photos: List.of(server), cover: server.first.url, createdId: photoId, createdUrl: server[at].url);
   }
 
   @override
@@ -189,7 +208,7 @@ void main() {
     await close(t);
   });
 
-  testWidgets('G9 change the cover at the limit of 4: delete first, then upload, then the new photo becomes the cover', (t) async {
+  testWidgets('G9 change the cover at the limit of 4: replaced in place, nothing is deleted or added', (t) async {
     ImagePickerPlatform.instance = _Picker((File('${dir.path}/new.jpg')..writeAsBytesSync(_jpeg)).path);
     final c = await open(t, 4);
     await t.tap(find.text(TaxiPhotoStrings.change).first);
@@ -199,8 +218,8 @@ void main() {
     expect(find.text(TaxiPhotoStrings.meter(4, 4)), findsOneWidget);
     await t.tap(find.text('Save'));
     await _settle(t);
-    expect(c.calls, ['delete:p1', 'add', 'cover:new1']);
-    expect(c.server.map((p) => p.id).toList(), ['new1', 'p2', 'p3', 'p4']);
+    expect(c.calls, ['replace:p1']);
+    expect(c.server.map((p) => p.id).toList(), ['p1', 'p2', 'p3', 'p4']);
     await close(t);
   });
 
@@ -218,7 +237,7 @@ void main() {
     await replaceFirst(t, 3);
     await t.tap(find.text('Save'));
     await _settle(t);
-    expect(c.calls, ['add']);
+    expect(c.calls, ['replace:p1']);
     expect(c.server.map((p) => p.id).toList(), ['p1', 'p2', 'p3']);
     expect(find.text(PhotoCheck.rejected), findsWidgets);
     expect(find.text(TaxiPhotoStrings.uploadFailedTitle), findsNothing);
@@ -226,7 +245,7 @@ void main() {
     await shotsTo(t, 'taxi_rejected');
     await t.tap(find.text('Save'));
     await _settle(t);
-    expect(c.calls, ['add']);
+    expect(c.calls, ['replace:p1']);
     await t.tap(find.byTooltip(TaxiPhotoStrings.removePhoto).first);
     await _settle(t);
     expect(t.widgetList<PhotoTile3D>(find.byType(PhotoTile3D)).where((p) => p.error != null), isEmpty);
@@ -234,34 +253,43 @@ void main() {
     await close(t);
   });
 
-  testWidgets('a refused replacement in a full set: the old photo is already gone, X empties the place and nothing comes back', (t) async {
+  testWidgets('a refused replacement in a full set keeps the old photo on the server and X brings it back', (t) async {
     ImagePickerPlatform.instance = _Picker((File('${dir.path}/bad4.jpg')..writeAsBytesSync(_jpeg)).path);
     final c = await open(t, 4);
     c.refuse = true;
     await replaceFirst(t, 4);
     await t.tap(find.text('Save'));
     await _settle(t);
-    expect(c.calls, ['delete:p1', 'add']);
-    expect(c.server.map((p) => p.id).toList(), ['p2', 'p3', 'p4']);
+    expect(c.calls, ['replace:p1']);
+    expect(c.server.map((p) => p.id).toList(), ['p1', 'p2', 'p3', 'p4']);
     await t.tap(find.byTooltip(TaxiPhotoStrings.removePhoto).first);
     await _settle(t);
-    expect(find.text(TaxiPhotoStrings.meter(3, 4)), findsOneWidget);
-    expect(find.byKey(TaxiWizardKeys.photosAdd), findsOneWidget);
+    expect(find.text(TaxiPhotoStrings.meter(4, 4)), findsOneWidget);
     await t.tap(find.text('Save'));
     await _settle(t);
-    // p2 is already the cover: the repeated cover call changes nothing, and nothing is uploaded again.
-    expect(c.calls, ['delete:p1', 'add', 'cover:p2']);
-    expect(c.server.map((p) => p.id).toList(), ['p2', 'p3', 'p4']);
+    expect(c.calls, ['replace:p1']);
     await close(t);
   });
 
-  testWidgets('replacing below the limit uploads first and deletes the old one after it was accepted', (t) async {
+  testWidgets('replacing below the limit is one replace call: same id and place', (t) async {
     ImagePickerPlatform.instance = _Picker((File('${dir.path}/ok.jpg')..writeAsBytesSync(_jpeg)).path);
     final c = await open(t, 3);
     await replaceFirst(t, 3);
     await t.tap(find.text('Save'));
     await _settle(t);
-    expect(c.calls, ['add', 'delete:p1', 'cover:new1']);
+    expect(c.calls, ['replace:p1']);
+    expect(c.server.map((p) => p.id).toList(), ['p1', 'p2', 'p3']);
+    await close(t);
+  });
+
+  testWidgets('replacing a photo removed on another phone adds the new one instead', (t) async {
+    ImagePickerPlatform.instance = _Picker((File('${dir.path}/gone.jpg')..writeAsBytesSync(_jpeg)).path);
+    final c = await open(t, 3);
+    c.gone.add('p1');
+    await replaceFirst(t, 3);
+    await t.tap(find.text('Save'));
+    await _settle(t);
+    expect(c.calls, ['replace:p1', 'add', 'cover:new1']);
     expect(c.server.map((p) => p.id).toList(), ['new1', 'p2', 'p3']);
     await close(t);
   });

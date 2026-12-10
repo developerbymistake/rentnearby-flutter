@@ -13,6 +13,7 @@ import '../services/api_service.dart';
 import '../utils/app_toast.dart';
 import '../utils/photo_upload/app_photo_pick.dart';
 import '../utils/photo_upload/photo_check.dart';
+import '../utils/photo_upload/photo_face_check.dart';
 import '../utils/photo_upload/photo_pick_strings.dart';
 import '../utils/photo_upload/profile_photo_pick.dart';
 import '../widgets/photo_wait.dart';
@@ -24,8 +25,14 @@ typedef OfflineCheck = Future<bool> Function();
 typedef ProfilePhotoRemover = Future<Map<String, dynamic>> Function();
 
 class ProfilePhotoController extends GetxController {
-  ProfilePhotoController({ProfilePhotoPicker? pick, ProfilePhotoSender? send, OfflineCheck? offline, ProfilePhotoRemover? remove})
-      : _pick = pick ?? ProfilePhotoPick.pick,
+  ProfilePhotoController(
+      {ProfilePhotoPicker? pick,
+      ProfilePhotoSender? send,
+      OfflineCheck? offline,
+      ProfilePhotoRemover? remove,
+      Future<bool> Function(String path)? lacksFace})
+      : _lacksFace = lacksFace ?? PhotoFaceCheck.lacksFace,
+        _picker = pick,
         _send = send ?? _put,
         _offline = offline ?? _connectivityOffline,
         _remove = remove ?? _delete;
@@ -40,7 +47,9 @@ class ProfilePhotoController extends GetxController {
 
   static const String path = '/users/me/photo';
 
-  final ProfilePhotoPicker _pick;
+  final ProfilePhotoPicker? _picker;
+  final Future<bool> Function(String path) _lacksFace;
+  String? _noFacePath;
   final ProfilePhotoSender _send;
   final OfflineCheck _offline;
   final ProfilePhotoRemover _remove;
@@ -48,13 +57,14 @@ class ProfilePhotoController extends GetxController {
   final busy = false.obs;
   final failed = false.obs;
 
-  /// The server's photo check refused [localPath]: it is never sent again.
+  /// [localPath] cannot be sent ([refusalLine] says why): no face found on it, or the server's photo check refused it.
   final refused = false.obs;
   final localPath = RxnString();
   final progress = 0.0.obs;
 
   /// The cause of the last failed upload; null = only the screen's own line is known.
   String? failureLine;
+  String refusalLine = PhotoCheck.rejected;
 
   bool _picking = false;
   int _seq = 0;
@@ -78,16 +88,27 @@ class ProfilePhotoController extends GetxController {
     try {
       if (!await online()) return false;
       if (!context.mounted) return false;
-      final file = await _pick(context);
+      _noFacePath = null;
+      final file = await (_picker?.call(context) ?? ProfilePhotoPick.pick(context, lacksFace: lookAtOriginal));
       if (file == null || isClosed) return false;
+      final noFace = file.path == _noFacePath;
       _dropTemp(localPath.value);
       localPath.value = file.path;
       failed.value = false;
-      refused.value = false;
+      refusalLine = noFace ? PhotoFaceCheck.missing : PhotoCheck.rejected;
+      refused.value = noFace;
       return true;
     } finally {
       _picking = false;
     }
+  }
+
+  /// The picker's look at the original file; only a traveller's picture needs a face.
+  @visibleForTesting
+  Future<bool> lookAtOriginal(String path) async {
+    if (!Get.find<AuthController>().canUseTravellerFeatures || !await _lacksFace(path)) return false;
+    _noFacePath = path;
+    return true;
   }
 
   Future<bool> upload() async {
@@ -123,6 +144,7 @@ class ProfilePhotoController extends GetxController {
       if (my != _seq) return false;
       final invalid = _refusal(e);
       if (PhotoCheck.isRejected(e)) {
+        refusalLine = PhotoCheck.rejected;
         refused.value = true;
       } else if (invalid != null) {
         _forget(invalid);
@@ -203,6 +225,7 @@ class ProfilePhotoController extends GetxController {
 
   Future<void> change(BuildContext context) async {
     if (!await choose(context)) return;
+    if (refused.value) return _dropRefused();
     await _uploadWithToast();
   }
 
@@ -217,13 +240,17 @@ class ProfilePhotoController extends GetxController {
     final ok = await PhotoWaitOverlay.during(upload);
     if (isClosed) return;
     if (refused.value) {
-      refused.value = false;
-      _forget(PhotoCheck.rejected);
+      _dropRefused();
     } else if (ok) {
       AppToast.success(ProfilePhotoStrings.updated);
     } else if (failed.value) {
       AppToast.error(failureLine ?? ProfilePhotoStrings.updateFailed);
     }
+  }
+
+  void _dropRefused() {
+    refused.value = false;
+    _forget(refusalLine);
   }
 
   @override

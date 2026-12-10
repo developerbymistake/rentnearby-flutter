@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../../../../services/api_service.dart';
 import '../../../../utils/photo_upload/app_photo_pick.dart';
+import '../../../../utils/photo_upload/photo_check.dart';
 import '../../../owner_core/data/owner_api.dart';
 import '../../../owner_core/data/owner_result.dart';
 import '../../../owner_core/json/owner_json.dart';
@@ -34,7 +35,8 @@ class QuoteApi {
   Future<OwnerResult<int>> putImage(QuoteImageKind kind, String filePath, {void Function(int sent, int total)? onProgress}) =>
       OwnerApi.run(() async {
         final form = FormData.fromMap({'photo': await AppPhotoPick.multipart(filePath)});
-        final res = await ApiService.putFormData('$base/${kind.wire}', form, onSendProgress: onProgress);
+        final res = await ApiService.putFormData('$base/${kind.wire}', form,
+            onSendProgress: onProgress, receiveTimeout: PhotoCheck.onePhotoTimeout);
         return OwnerJson.integer(OwnerApi.dataOf(res)['assetsVersion']);
       });
 

@@ -339,7 +339,7 @@ void main() {
     final set = UserPhotosController();
     set.add(_files(2));
     await set.save();
-    expect(server.calls('PUT', '/users/me/photos').single.receiveTimeout, PhotoCheck.photoSetTimeout);
+    expect(server.calls('PUT', '/users/me/photos').single.receiveTimeout, PhotoCheck.photoSetTimeout(2));
     final one = ProfilePhotoController(offline: () async => false)..localPath.value = _files(1).single;
     await one.upload();
     expect(server.calls('PUT', '/users/me/photo').single.receiveTimeout, PhotoCheck.onePhotoTimeout);

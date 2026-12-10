@@ -6,7 +6,6 @@ import '../controllers/auth_controller.dart';
 import '../controllers/profile_photo_controller.dart';
 import '../design/design.dart';
 import '../utils/app_toast.dart';
-import '../utils/photo_upload/photo_check.dart';
 import '../widgets/photo_wait.dart';
 import '../widgets/profile_photo_circle.dart';
 
@@ -71,7 +70,7 @@ class _ProfilePhotoScreenState extends State<ProfilePhotoScreen> with TickerProv
       return;
     }
     if (_photo.refused.value) {
-      AppToast.error(PhotoCheck.rejected);
+      AppToast.error(_photo.refusalLine);
       return;
     }
     if (!await _photo.online()) return;

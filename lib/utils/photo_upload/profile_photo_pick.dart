@@ -13,7 +13,9 @@ import 'profile_photo_crop.dart';
 
 abstract final class ProfilePhotoPick {
   // Null = cancelled or rejected (the toast is already shown).
-  static Future<File?> pick(BuildContext context, {PhotoCropShape shape = PhotoCropShape.profile}) async {
+  // With [lacksFace], an original it answers true for comes back uncropped: it is only shown with the reason, never sent.
+  static Future<File?> pick(BuildContext context,
+      {PhotoCropShape shape = PhotoCropShape.profile, Future<bool> Function(String path)? lacksFace}) async {
     final source = await AddPhotoSheet.show(context);
     if (source == null) return null;
     if (!context.mounted) return null;
@@ -21,6 +23,7 @@ abstract final class ProfilePhotoPick {
       return null;
     final picked = await AppPhotoPick.pickOne(source, onFailed: () => AppToast.error(PhotoPickStrings.pickFailed));
     if (picked == null) return null;
+    if (lacksFace != null && await lacksFace(picked.path)) return File(picked.path);
     File? cropped;
     try {
       cropped = await ProfilePhotoCrop.crop(picked.path, shape: shape);

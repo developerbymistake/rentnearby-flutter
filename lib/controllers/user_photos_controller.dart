@@ -13,6 +13,7 @@ import '../services/api_service.dart';
 import '../utils/app_toast.dart';
 import '../utils/photo_upload/app_photo_pick.dart';
 import '../utils/photo_upload/photo_check.dart';
+import '../utils/photo_upload/photo_face_check.dart';
 import 'auth_controller.dart';
 
 class PhotoItem {
@@ -36,7 +37,9 @@ class UserPhotosController extends GetxController {
     PhotosFetcher? fetch,
     PhotosSender? send,
     bool Function()? verified,
-  }) : _fetch = fetch ?? _get,
+    Future<bool> Function(String path)? lacksFace,
+  }) : lacksFace = lacksFace ?? PhotoFaceCheck.lacksFace,
+       _fetch = fetch ?? _get,
        _send = send ?? _put,
        _verified =
            verified ?? (() => SocialMeController.maybe?.faceVerified ?? false);
@@ -45,6 +48,7 @@ class UserPhotosController extends GetxController {
   static const int max = 3;
   static const String path = '/users/me/photos';
 
+  final Future<bool> Function(String path) lacksFace;
   final PhotosFetcher _fetch;
   final PhotosSender _send;
   final bool Function() _verified;
@@ -59,6 +63,10 @@ class UserPhotosController extends GetxController {
 
   /// Local files the server's photo check refused; they must be replaced or removed before the next save.
   final refused = <String>{}.obs;
+
+  /// Picked files with no face found; like [refused] they are never sent.
+  final noFace = <String>{}.obs;
+  final checking = false.obs;
 
   List<PhotoItem> _orig = const [];
   String? failureLine;
@@ -87,6 +95,20 @@ class UserPhotosController extends GetxController {
   bool get ready => items.length >= min;
   bool isRefused(PhotoItem it) => it.localPath != null && refused.contains(it.localPath);
   bool get hasRefused => items.where(isRefused).isNotEmpty;
+
+  /// Why this picked photo cannot be sent; null = it can.
+  String? problemOf(PhotoItem it) {
+    if (isRefused(it)) return PhotoCheck.rejected;
+    return it.localPath != null && noFace.contains(it.localPath) ? PhotoFaceCheck.missing : null;
+  }
+
+  String? get problem {
+    for (final it in items) {
+      final line = problemOf(it);
+      if (line != null) return line;
+    }
+    return null;
+  }
   bool get canRemove => items.length > min;
 
   bool get changed {
@@ -98,7 +120,7 @@ class UserPhotosController extends GetxController {
     return false;
   }
 
-  bool get canSave => !busy.value && ready && changed && !hasRefused;
+  bool get canSave => !busy.value && !checking.value && ready && changed && problem == null;
 
   /// A verified user is warned when a new picture is added: it is checked against the verified face.
   bool get needsWarning =>
@@ -132,6 +154,7 @@ class UserPhotosController extends GetxController {
       loaded.value = true;
       failed.value = false;
       refused.clear();
+      noFace.clear();
     } catch (_) {
       if (my == _seq && !isClosed) loadFailed.value = true;
     } finally {
@@ -142,6 +165,7 @@ class UserPhotosController extends GetxController {
   Future<({List<String> keep, bool duplicate})> screen(
     List<String> paths, {
     int? except,
+    bool? faceMissing,
   }) async {
     final others = <String>[
       for (var k = 0; k < items.length; k++)
@@ -157,6 +181,19 @@ class UserPhotosController extends GetxController {
       }
       keep.add(p);
       others.add(p);
+    }
+    // [faceMissing] is the answer the picker already has for a single replaced photo (taken before the crop).
+    checking.value = true;
+    try {
+      for (final p in keep) {
+        if (faceMissing ?? await lacksFace(p)) {
+          noFace.add(p);
+        } else {
+          noFace.remove(p);
+        }
+      }
+    } finally {
+      checking.value = false;
     }
     return (keep: keep, duplicate: duplicate);
   }
@@ -245,7 +282,7 @@ class UserPhotosController extends GetxController {
 
   Future<bool> save() async {
     if (busy.value || isClosed) return false;
-    if (!ready || hasRefused) return false;
+    if (!ready || checking.value || problem != null) return false;
     if (!changed) return true;
     final plan = <Map<String, String>>[];
     final files = <String, String>{};
@@ -391,6 +428,6 @@ class UserPhotosController extends GetxController {
       for (final e in files.entries)
         e.key: await AppPhotoPick.multipart(e.value),
     });
-    return ApiService.putFormData(path, form, onSendProgress: onProgress, receiveTimeout: PhotoCheck.photoSetTimeout);
+    return ApiService.putFormData(path, form, onSendProgress: onProgress, receiveTimeout: PhotoCheck.photoSetTimeout(files.length));
   }
 }

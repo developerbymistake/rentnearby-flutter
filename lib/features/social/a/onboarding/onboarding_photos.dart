@@ -9,7 +9,6 @@ import '../../../../controllers/user_photos_controller.dart';
 import '../../../../design/design.dart';
 import '../../../../design/extra/ext_auth.dart';
 import '../../../../utils/app_toast.dart';
-import '../../../../utils/photo_upload/photo_check.dart';
 import '../../../../utils/photo_upload/slot_photo_pick.dart';
 import '../photos/photos_strings.dart';
 import 'onboarding_steps.dart';
@@ -32,7 +31,7 @@ class PhotoSlot extends StatelessWidget {
     this.fresh = false,
     this.progress,
     this.bad = false,
-    this.refused = false,
+    this.problem,
     this.onTap,
     this.onBadge,
     this.semantics,
@@ -49,7 +48,8 @@ class PhotoSlot extends StatelessWidget {
   final bool fresh;
   final double? progress;
   final bool bad;
-  final bool refused;
+  /// Why this picture cannot be sent, written over it.
+  final String? problem;
   final VoidCallback? onTap;
   final VoidCallback? onBadge;
   final String? semantics;
@@ -152,7 +152,7 @@ class PhotoSlot extends StatelessWidget {
                 ),
               ),
             ),
-          if (refused && filled && !working)
+          if (problem != null && filled && !working)
             // Stays under the remove button: in a small box with large text the line shrinks instead.
             Positioned(
               left: DS.s(main ? 4 : 3),
@@ -170,7 +170,7 @@ class PhotoSlot extends StatelessWidget {
                     decoration: BoxDecoration(color: ObLook.bad, borderRadius: DS.circular(main ? 18 : 13)),
                     child: ExcludeSemantics(
                       child: Text(
-                        PhotoCheck.rejected,
+                        problem!,
                         textAlign: TextAlign.center,
                         style: Ink3D.text(11, FontWeight.w700, Colors.white, letterSpacing: 0),
                       ),
@@ -201,7 +201,7 @@ class PhotoSlot extends StatelessWidget {
                 ),
               ),
             ),
-          if (fresh && !working && !refused)
+          if (fresh && !working && problem == null)
             Positioned(
               left: inset,
               bottom: inset,
@@ -308,11 +308,12 @@ class PhotosBody extends StatelessWidget {
     int i,
   ) async {
     final target = c.items[i];
-    final path = await c.pickOnce(() => SlotPhotoPick.replace(context));
-    if (path == null) return;
+    final picked = await c.pickOnce(() => SlotPhotoPick.replace(context, lacksFace: c.lacksFace));
+    if (picked == null) return;
+    final path = picked.path;
     var at = c.items.indexOf(target);
     if (at < 0) return;
-    final r = await c.screen([path], except: at);
+    final r = await c.screen([path], except: at, faceMissing: picked.noFace);
     at = c.items.indexOf(target);
     if (at < 0) return;
     if (r.duplicate) {
@@ -414,14 +415,14 @@ class PhotosBody extends StatelessWidget {
       final busy = c.busy.value;
       final failed = c.failed.value;
       final progress = c.progress.value;
-      final refusedAt = [for (final it in list) c.isRefused(it)];
-      final anyRefused = refusedAt.contains(true);
+      final problems = [for (final it in list) c.problemOf(it)];
+      final firstProblem = problems.nonNulls.firstOrNull;
       final showX = !busy && (mode == PhotosMode.onboarding || c.canRemove);
       Widget slot(int i, double side, {bool main = false}) {
         final state = _state(i, n);
         final it = state == PhotoSlotState.filled ? list[i] : null;
         final live = busy && (it?.isNew ?? false);
-        final no = it != null && refusedAt[i];
+        final problem = it == null ? null : problems[i];
         return PhotoSlot(
           side: side,
           label: PhotosStrings.slot(i),
@@ -434,10 +435,10 @@ class PhotosBody extends StatelessWidget {
           badge: showX ? PhotoBadge.close : PhotoBadge.none,
           fresh: mode == PhotosMode.manager && (it?.isNew ?? false),
           progress: live ? progress : null,
-          bad: no || (failed && (it?.isNew ?? false)),
-          refused: no,
-          semantics: no
-              ? '${PhotosStrings.semSlot(i, true)}. ${PhotoCheck.rejected}'
+          bad: problem != null || (failed && (it?.isNew ?? false)),
+          problem: problem,
+          semantics: problem != null
+              ? '${PhotosStrings.semSlot(i, true)}. $problem'
               : PhotosStrings.semSlot(i, it != null),
           badgeSemantics: PhotosStrings.semRemove(i),
           onBadge: () => c.removeAt(i),
@@ -454,8 +455,8 @@ class PhotosBody extends StatelessWidget {
 
       final String status;
       final Color statusColor;
-      if (anyRefused) {
-        status = PhotoCheck.rejected;
+      if (firstProblem != null) {
+        status = firstProblem;
         statusColor = ObLook.bad;
       } else if (mode == PhotosMode.onboarding) {
         status = failed

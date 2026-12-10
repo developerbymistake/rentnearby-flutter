@@ -41,8 +41,11 @@ abstract final class SlotPhotoPick {
     return out;
   }
 
-  static Future<String?> replace(BuildContext context) async =>
-      (await ProfilePhotoPick.pick(context))?.path;
+  static Future<({String path, bool noFace})?> replace(BuildContext context, {required Future<bool> Function(String path) lacksFace}) async {
+    var noFace = false;
+    final file = await ProfilePhotoPick.pick(context, lacksFace: (p) async => noFace = await lacksFace(p));
+    return file == null ? null : (path: file.path, noFace: noFace);
+  }
 
   static void _failed() => AppToast.error(PhotoPickStrings.pickFailed);
 }

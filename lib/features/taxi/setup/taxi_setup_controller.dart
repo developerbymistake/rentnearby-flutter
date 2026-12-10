@@ -26,6 +26,7 @@ class TaxiSetupController extends GetxController {
   bool mainBelow = false;
   String? lastErrorType;
   String? lastErrorMessage;
+  int? lastErrorStatus;
   Map<String, dynamic> lastErrorData = const {};
   static const routeLimitType = 'TaxiRouteLimit';
   static const proofLockedType = 'TaxiProofLocked';
@@ -123,12 +124,13 @@ class TaxiSetupController extends GetxController {
   static const photoLimitType = 'TaxiPhotoLimit';
 
   Future<T?> _retry<T>(Future<T> Function() call,
-      {String fallback = TaxiPhotoStrings.couldNotUpload, Set<String> quietTypes = const {}, bool Function(dynamic)? retryIf}) async {
+      {String fallback = TaxiPhotoStrings.couldNotUpload, Set<String> quietTypes = const {}, Set<int> quietStatuses = const {}, bool Function(dynamic)? retryIf}) async {
     const maxAttempts = 3;
     var attempt = 0;
     dynamic lastError;
     lastErrorType = null;
     lastErrorMessage = null;
+    lastErrorStatus = null;
     while (attempt < maxAttempts) {
       attempt++;
       try {
@@ -139,12 +141,17 @@ class TaxiSetupController extends GetxController {
         if (attempt < maxAttempts) await Future.delayed(Duration(seconds: attempt));
       }
     }
+    lastErrorStatus = lastError is DioException ? lastError.response?.statusCode : null;
+    if (quietStatuses.contains(lastErrorStatus)) return null;
     _handleError(lastError, fallback, quietTypes: quietTypes);
     return null;
   }
 
   Future<TaxiPhotoList?> addPhoto(String filePath, {void Function(int, int)? onProgress}) =>
       _retry(() => _repo.addPhoto(filePath, onProgress: onProgress), quietTypes: const {photoLimitType}, retryIf: DioErrorMapper.isUnsent);
+
+  Future<TaxiPhotoList?> replacePhoto(String photoId, String filePath, {void Function(int, int)? onProgress}) =>
+      _retry(() => _repo.replacePhoto(photoId, filePath, onProgress: onProgress), retryIf: DioErrorMapper.isUnsent, quietStatuses: const {404});
 
   Future<TaxiPhotoList?> deletePhoto(String photoId) => _retry(() => _repo.deletePhoto(photoId), fallback: TaxiPhotoStrings.couldNotSave);
 

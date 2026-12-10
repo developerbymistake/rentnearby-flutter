@@ -491,8 +491,7 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
     if (picked.length > remaining) AppToast.warning(TaxiPhotoStrings.onlyMore(remaining));
   }
 
-  // Replace keeps the slot. The old photo stays on the server until the new one is accepted, except in a full set of 4,
-  // where it has to go first.
+  // Replace keeps the slot; the old photo stays on the server until the new one is accepted.
   Future<void> _replaceTaxiPhoto(int i) async {
     if (_blocked || i >= _photos.length) return;
     final file = await TaxiPhotoPick.pick(context, onDenied: _showPermissionDeniedDialog);
@@ -958,16 +957,6 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
       return true;
     }
 
-    // A full set has no free place for the new photo: the replaced ones go first.
-    final stored = _photos.where((p) => p.remote != null || p.replaces != null).length + _removedPhotoIds.length;
-    if (stored >= TaxiOptionSets.maxPhotos) {
-      for (final p in _photos) {
-        final old = p.replaces;
-        if (old == null) continue;
-        _removedPhotoIds.add(old.id);
-        p.replaces = null;
-      }
-    }
     if (!await deleteRemoved()) return false;
     var anyRefused = false;
     var i = 0;
@@ -977,21 +966,23 @@ class _TaxiVehicleScreenState extends State<TaxiVehicleScreen> with AddListingLo
         i++;
         continue;
       }
+      final replaces = _photos[i].replaces;
       setState(() => _isUploading = true);
-      final res = await _ctrl.addPhoto(file.path);
+      final res = replaces == null ? await _ctrl.addPhoto(file.path) : await _ctrl.replacePhoto(replaces.id, file.path);
       if (!mounted) return false;
       setState(() => _isUploading = false);
       final id = res?.createdId;
       if (res != null && id != null) {
         final url = res.createdUrl ?? res.photos.firstWhereOrNull((p) => p.id == id)?.url ?? '';
-        final old = _photos[i].replaces;
+        if (replaces != null && replaces.url != url) TaxiSetupController.evictPhoto(replaces.url);
         setState(() => _photos[i] = _TaxiPhoto.remote(TaxiPhotoItem(id: id, url: url)));
         server = res.photos;
-        if (old != null) {
-          _removedPhotoIds.add(old.id);
-          if (!await deleteRemoved()) return false;
-        }
         i++;
+        continue;
+      }
+      // The photo being replaced is gone (another device): the new one is added instead.
+      if (replaces != null && _ctrl.lastErrorStatus == 404) {
+        _photos[i].replaces = null;
         continue;
       }
       if (_ctrl.lastErrorType == PhotoCheck.rejectedType) {

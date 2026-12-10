@@ -9,7 +9,6 @@ import '../controllers/profile_photo_controller.dart';
 import '../design/design.dart';
 import '../design/extra/account_kit.dart';
 import '../design/extra/ext_auth.dart';
-import '../utils/photo_upload/photo_check.dart';
 import 'profile_avatar.dart';
 
 // The own picture: a local file wins over the url; busy = dim + ring; failed = coral ring (+ retry glyph over a local file).
@@ -251,7 +250,7 @@ class ProfilePhotoBlock extends StatelessWidget {
         Obx(() {
           final failed = controller.failed.value && controller.localPath.value != null;
           if (controller.refused.value) {
-            return Text(PhotoCheck.rejected, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, AuthInk.badText, height: 1.5));
+            return Text(controller.refusalLine, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, AuthInk.badText, height: 1.5));
           }
           return failed
               ? Text(controller.failureLine ?? ProfilePhotoStrings.uploadFailed, textAlign: TextAlign.center, style: Ink3D.text(13, FontWeight.w600, AuthInk.badText, height: 1.5))
