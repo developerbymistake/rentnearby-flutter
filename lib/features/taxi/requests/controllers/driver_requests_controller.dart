@@ -77,7 +77,9 @@ class DriverRequestsController extends GetxController with WidgetsBindingObserve
         _ => null,
       };
 
-  Duration remaining(DriverOffer o) => RingCountdown.remaining(deadlineOf(o), offset: clockOffset.value, now: _now());
+  Duration remaining(DriverOffer o) => remainingUntil(deadlineOf(o));
+
+  Duration remainingUntil(DateTime? at) => RingCountdown.remaining(at, offset: clockOffset.value, now: _now());
 
   String countdownText(DriverOffer o) => RingCountdown.text(remaining(o));
 

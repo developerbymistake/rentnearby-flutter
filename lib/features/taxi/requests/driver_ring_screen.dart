@@ -152,7 +152,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
     final left = o != null
         ? _c.remaining(o)
         : at != null
-            ? RingCountdown.remaining(at, offset: _c.clockOffset.value, now: DateTime.now())
+            ? _c.remainingUntil(at)
             : TaxiRingPush.maxRing;
     unawaited(_alert.ringAlertHold(_tag, left).catchError((_) => false));
   }
@@ -327,7 +327,7 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
   String _leftForFailed() {
     final at = widget.expiresAt;
     if (at == null) return '';
-    final left = RingCountdown.remaining(at, offset: _c.clockOffset.value, now: DateTime.now());
+    final left = _c.remainingUntil(at);
     return left > Duration.zero ? RingCountdown.text(left) : '';
   }
 

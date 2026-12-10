@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
-/// Faces ML Kit finds in an image file; `InputImage.fromFilePath` applies the file's EXIF rotation.
+/// Faces ML Kit finds in an image file (read by `InputImage.fromFilePath`, which takes the rotation from the file).
 typedef FaceCounter = Future<int> Function(String path);
 
 /// On-phone look for a face in a traveller's profile photo before it is uploaded. When the look itself fails the photo goes
