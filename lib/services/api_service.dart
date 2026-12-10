@@ -136,7 +136,7 @@ class ApiService {
         ? null
         : Options(
             headers: headers,
-            sendTimeout: timeout,
+            sendTimeout: timeout ?? receiveTimeout,
             receiveTimeout: receiveTimeout ?? timeout,
           );
     final res = await _dio.post(path, data: data, onSendProgress: onSendProgress,
@@ -155,7 +155,8 @@ class ApiService {
       path,
       data: data,
       onSendProgress: onSendProgress,
-      options: receiveTimeout == null ? null : Options(receiveTimeout: receiveTimeout),
+      // The same limit for the send: a stalled upload must not hold the "Please wait" screen for ever.
+      options: receiveTimeout == null ? null : Options(sendTimeout: receiveTimeout, receiveTimeout: receiveTimeout),
     );
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
   }

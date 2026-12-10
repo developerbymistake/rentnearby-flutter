@@ -67,6 +67,7 @@ class UserPhotosController extends GetxController {
   /// Picked files with no face found; like [refused] they are never sent.
   final noFace = <String>{}.obs;
   final checking = false.obs;
+  int _checks = 0;
 
   List<PhotoItem> _orig = const [];
   String? failureLine;
@@ -183,6 +184,7 @@ class UserPhotosController extends GetxController {
       others.add(p);
     }
     // [faceMissing] is the answer the picker already has for a single replaced photo (taken before the crop).
+    _checks++;
     checking.value = true;
     try {
       for (final p in keep) {
@@ -193,7 +195,8 @@ class UserPhotosController extends GetxController {
         }
       }
     } finally {
-      checking.value = false;
+      // A second pick can be looked at while the first one still is.
+      checking.value = --_checks > 0;
     }
     return (keep: keep, duplicate: duplicate);
   }

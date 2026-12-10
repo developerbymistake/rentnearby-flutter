@@ -121,6 +121,31 @@ void main() {
       expect(c.canSave, isTrue);
     });
 
+    test('a finished look does not release Upload while another is still running', () async {
+      final files = _files(2);
+      final slow = Completer<bool>();
+      final asked = Completer<void>();
+      final c = UserPhotosController(
+        fetch: () async => const [],
+        lacksFace: (p) {
+          if (p != files[0]) return Future.value(false);
+          asked.complete();
+          return slow.future;
+        },
+      );
+      await c.load();
+      c.add(_files(2));
+      final first = c.screen([files[0]]);
+      await asked.future;
+      await c.screen([files[1]]);
+      expect(c.checking.value, isTrue);
+      expect(c.canSave, isFalse);
+      slow.complete(false);
+      await first;
+      expect(c.checking.value, isFalse);
+      expect(c.canSave, isTrue);
+    });
+
     test('Upload waits while the faces are being looked for', () async {
       final hold = Completer<bool>();
       final asked = Completer<void>();

@@ -340,9 +340,14 @@ void main() {
     set.add(_files(2));
     await set.save();
     expect(server.calls('PUT', '/users/me/photos').single.receiveTimeout, PhotoCheck.photoSetTimeout(2));
+    expect(server.calls('PUT', '/users/me/photos').single.sendTimeout, PhotoCheck.photoSetTimeout(2));
     final one = ProfilePhotoController(offline: () async => false)..localPath.value = _files(1).single;
     await one.upload();
     expect(server.calls('PUT', '/users/me/photo').single.receiveTimeout, PhotoCheck.onePhotoTimeout);
+    expect(server.calls('PUT', '/users/me/photo').single.sendTimeout, PhotoCheck.onePhotoTimeout);
+    server.on('POST', '/stays/me/photos', null);
+    await ApiService.postFormData('/stays/me/photos', FormData(), receiveTimeout: PhotoCheck.onePhotoTimeout);
+    expect(server.calls('POST', '/stays/me/photos').single.sendTimeout, PhotoCheck.onePhotoTimeout);
     expect(ApiService.dio.options.receiveTimeout, const Duration(seconds: 15));
     expect(Get.find<AuthController>(), isNotNull);
   });
