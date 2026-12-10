@@ -234,6 +234,25 @@ void main() {
     await close(t);
   });
 
+  testWidgets('a refused replacement in a full set: the old photo is already gone, X empties the place and nothing comes back', (t) async {
+    ImagePickerPlatform.instance = _Picker((File('${dir.path}/bad4.jpg')..writeAsBytesSync(_jpeg)).path);
+    final c = await open(t, 4);
+    c.refuse = true;
+    await replaceFirst(t, 4);
+    await t.tap(find.text('Save'));
+    await _settle(t);
+    expect(c.calls, ['delete:p1', 'add']);
+    expect(c.server.map((p) => p.id).toList(), ['p2', 'p3', 'p4']);
+    await t.tap(find.byTooltip(TaxiPhotoStrings.removePhoto).first);
+    await _settle(t);
+    expect(find.text(TaxiPhotoStrings.meter(3, 4)), findsOneWidget);
+    expect(find.byKey(TaxiWizardKeys.photosAdd), findsOneWidget);
+    await t.tap(find.text('Save'));
+    await _settle(t);
+    expect(c.calls, ['delete:p1', 'add']);
+    await close(t);
+  });
+
   testWidgets('replacing below the limit uploads first and deletes the old one after it was accepted', (t) async {
     ImagePickerPlatform.instance = _Picker((File('${dir.path}/ok.jpg')..writeAsBytesSync(_jpeg)).path);
     final c = await open(t, 3);
