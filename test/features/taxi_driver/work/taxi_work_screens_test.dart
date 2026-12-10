@@ -93,7 +93,7 @@ void main() {
       final c = workController(repo);
       await pumpPhone(
         t,
-        DriverRingScreen(offerId: 'offer-1', controller: c, onAccepted: (_) {}, onClose: () {}, onChooseRoute: () {}, expiresAt: workNow.add(const Duration(minutes: 4, seconds: 10)), closeDelay: const Duration(minutes: 5)),
+        DriverRingScreen(offerId: 'offer-1', controller: c, onAccepted: (_) {}, onClose: () {}, onChooseRoute: () {}, expiresAt: (fail ? DateTime.now().toUtc() : workNow).add(const Duration(minutes: 4, seconds: 10)), closeDelay: const Duration(minutes: 5)),
         size: size,
         textScale: scale,
       );

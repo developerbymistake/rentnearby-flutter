@@ -41,7 +41,10 @@ void main() {
     expect('setRingAlert(true)'.allMatches(kt).length, 1);
     expect(fn('private fun armRingAlert('), contains('setRingAlert(true)'));
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    final added = RegExp(r'android\.permission\.[A-Z_]+').allMatches(manifest).map((m) => m.group(0)).toSet();
+    // A tools:node="remove" line takes a plugin's permission out of the build: it adds nothing.
+    final removal = RegExp(r'<uses-permission[^>]*tools:node="remove"[^>]*/>');
+    expect(removal.allMatches(manifest).map((m) => m.group(0)).join(), contains('android.permission.RECORD_AUDIO'));
+    final added = RegExp(r'android\.permission\.[A-Z_]+').allMatches(manifest.replaceAll(removal, '')).map((m) => m.group(0)).toSet();
     expect(added, {
       'android.permission.INTERNET',
       'android.permission.ACCESS_FINE_LOCATION',
