@@ -59,8 +59,6 @@ class _Loc extends LocationController {
   // ignore: must_call_super
   void onInit() {}
 
-  @override
-  Future<CityModel?> ensureGpsCity() => Future.value(gpsCity.value);
 }
 
 final _pages = [for (final r in [AppRoutes.main, AppRoutes.roleSelect, AppRoutes.login]) GetPage(name: r, page: () => Scaffold(body: Text('page $r')))];
@@ -73,8 +71,8 @@ void _base() {
   _auth.signupUsername.value = 'ved.sharma21';
   _auth.user.value = UserModel(id: 'me', phoneNumber: '9876543210', name: 'Ved Sharma', username: 'ved.sharma21', createdAt: DateTime(2026), role: UserRoleKeys.seeker, roleConfirmed: true, profileCompleted: false);
   final loc = Get.put<LocationController>(_Loc(), permanent: true);
-  loc.gpsCityDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand');
-  loc.gpsCity.value = CityModel(id: 'c1', districtId: 'd1', name: 'Haldwani');
+  loc.selectedDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand');
+  loc.autoCity.value = CityModel(id: 'c1', districtId: 'd1', name: 'Haldwani');
 }
 
 Future<void> _shot(WidgetTester t, String frame, Size size) async {

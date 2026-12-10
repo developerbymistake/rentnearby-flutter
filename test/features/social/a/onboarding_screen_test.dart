@@ -28,8 +28,6 @@ class _Loc extends LocationController {
   // ignore: must_call_super
   void onInit() {}
 
-  @override
-  Future<CityModel?> ensureGpsCity() => Future.value(gpsCity.value);
 }
 
 final _pages = [GetPage(name: AppRoutes.main, page: () => const Scaffold(body: Text('MAIN')))];
@@ -361,8 +359,8 @@ void main() {
   testWidgets('O10: home city from GPS shows Skip; Skip clears it and the pill shows the hint', (t) async {
     installServer();
     final loc = Get.put<LocationController>(_Loc());
-    loc.gpsCityDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand');
-    loc.gpsCity.value = CityModel(id: 'c1', districtId: 'd1', name: 'Haldwani');
+    loc.selectedDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand');
+    loc.autoCity.value = CityModel(id: 'c1', districtId: 'd1', name: 'Haldwani');
     await _open(t);
     await OnboardingWalk.toFinish(t);
     expect(find.text('Haldwani'), findsOneWidget);

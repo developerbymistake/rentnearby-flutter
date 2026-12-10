@@ -27,9 +27,10 @@ class _Loc extends LocationController {
     return Future.value(gpsCity.value);
   }
 
-  void resolve(String city, String state) {
-    gpsCityDistrict.value = DistrictModel(id: 'd1', name: 'Dehradun', stateName: state);
-    gpsCity.value = CityModel(id: 'c-$city', districtId: 'd1', name: city);
+  // The order the controller publishes in: nearest city first, then its district.
+  void resolve(String city, String state, {String districtId = 'd1'}) {
+    autoCity.value = CityModel(id: 'c-$city', districtId: districtId, name: city);
+    selectedDistrict.value = DistrictModel(id: districtId, name: 'Dehradun', stateName: state);
   }
 }
 
@@ -275,7 +276,7 @@ void main() {
     });
   });
 
-  test('Skip on the home city sends no city and a late GPS answer does not refill it', () {
+  test('Skip on the home city sends no city and a late answer does not refill it', () {
     final loc = Get.put<LocationController>(_Loc()) as _Loc;
     loc.resolve('Haldwani', 'Uttarakhand');
     final c = _make();
@@ -339,24 +340,37 @@ void main() {
     expect(ProfileRules.listOk(4, ProfileRules.interestsMin, ProfileRules.interestsMax), isFalse);
   });
 
-  group('home city from the GPS city', () {
-    test('no prefill until the GPS city resolves', () {
+  group('home city from the nearest listed city', () {
+    test('filled at once with its state, the address lookup is never asked', () {
       final loc = Get.put<LocationController>(_Loc()) as _Loc;
-      loc.autoCity.value = CityModel(id: 'area', districtId: 'd1', name: 'Kamalwaganja');
+      loc.resolve('Haldwani', 'Uttarakhand');
       final c = _make();
-      expect(loc.asked, 1);
-      expect(c.homeCity.value, isNull);
-      expect(c.profileBody().containsKey('homeCityName'), isFalse);
+      expect(c.homeCity.value, 'Haldwani');
+      expect(c.homeState.value, 'Uttarakhand');
+      expect(loc.asked, 0);
     });
 
-    test('a late GPS answer fills the field while the user has not picked', () {
+    test('a late location answer fills the field while the user has not picked', () {
+      final loc = Get.put<LocationController>(_Loc()) as _Loc;
+      final c = _make();
+      expect(c.profileBody().containsKey('homeCityName'), isFalse);
+      loc.resolve('Haldwani', 'Uttarakhand');
+      expect(c.homeCity.value, 'Haldwani');
+      expect(c.homeState.value, 'Uttarakhand');
+    });
+
+    test('a city of another district never takes the old state', () {
       final loc = Get.put<LocationController>(_Loc()) as _Loc;
       final c = _make();
       loc.resolve('Haldwani', 'Uttarakhand');
-      expect(c.homeCity.value, 'Haldwani');
+      loc.resolve('Jaipur', 'Rajasthan', districtId: 'd2');
+      expect(c.homeCity.value, 'Jaipur');
+      expect(c.homeState.value, 'Rajasthan');
+      loc.autoCity.value = CityModel(id: 'n', districtId: 'd3', name: 'Mandi');
+      expect(c.homeCity.value, 'Jaipur');
     });
 
-    test('a user pick is never overwritten by a late GPS answer', () {
+    test('a user pick is never overwritten by a late answer', () {
       final loc = Get.put<LocationController>(_Loc()) as _Loc;
       final c = _make();
       c.pickHomeCity(const PickedHome(city: 'Dehradun', state: 'Uttarakhand'));

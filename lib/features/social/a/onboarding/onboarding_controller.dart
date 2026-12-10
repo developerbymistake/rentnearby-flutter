@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import '../../../../controllers/auth_controller.dart';
 import '../../../../controllers/location_controller.dart';
 import '../../../../controllers/user_photos_controller.dart';
-import '../../../../models/city_model.dart';
 import '../../../buddy/shared/buddy_result.dart';
 import '../../shared/data/social_me_api.dart';
 import '../../shared/social_error_types.dart';
@@ -102,7 +101,7 @@ class OnboardingController extends GetxController {
   final homeCity = RxnString();
   final homeState = RxnString();
   final _homePicked = false.obs;
-  Worker? _gpsWorker;
+  Worker? _areaWorker;
 
   List<int> get years => ProfileRules.birthYears(_clock());
 
@@ -111,23 +110,26 @@ class OnboardingController extends GetxController {
     super.onInit();
     if (Get.isRegistered<LocationController>()) {
       final loc = Get.find<LocationController>();
-      _applyGpsCity(loc);
-      _gpsWorker = ever<CityModel?>(loc.gpsCity, (_) => _applyGpsCity(loc));
-      loc.ensureGpsCity().ignore();
+      _applyAreaCity(loc);
+      _areaWorker = everAll([loc.autoCity, loc.selectedDistrict], (_) => _applyAreaCity(loc));
     }
   }
 
   @override
   void onClose() {
-    _gpsWorker?.dispose();
+    _areaWorker?.dispose();
     super.onClose();
   }
 
-  void _applyGpsCity(LocationController loc) {
+  // Nearest listed city, never the address lookup: it is already loaded with the district.
+  void _applyAreaCity(LocationController loc) {
     if (_homePicked.value) return;
-    final city = loc.gpsCity.value?.name.trim();
-    if (city == null || city.isEmpty) return;
-    final state = loc.gpsCityDistrict.value?.stateName?.trim();
+    final area = loc.autoCity.value;
+    final district = loc.selectedDistrict.value;
+    if (area == null || district == null || area.districtId != district.id) return;
+    final city = area.name.trim();
+    if (city.isEmpty) return;
+    final state = district.stateName?.trim();
     homeCity.value = city;
     homeState.value = state == null || state.isEmpty ? null : state;
   }

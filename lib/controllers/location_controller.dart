@@ -271,6 +271,8 @@ class LocationController extends GetxController {
 
   // Private guards
   int  _loadContextVersion = 0;
+  int  _contextRequest     = 0;
+  int  _contextAnswered    = 0;
   bool _autoLoading        = false;
   bool _refreshing         = false;
   bool _initRunning        = false;
@@ -531,10 +533,10 @@ class LocationController extends GetxController {
     if (loc == null) return;
     _autoLoading = true;
     try {
-      final myVersion = ++_loadContextVersion;
+      // The first answer is shown even while the high-accuracy refine is still in flight.
+      ++_loadContextVersion;
       final ctx = await _loadContext(loc.latitude, loc.longitude);
       if (ctx == null) return;
-      if (myVersion != _loadContextVersion) return;
       autoCity.value = ctx.nearestCity;
       selectedDistrict.value = ctx.district;  // fires screen worker after autoCity is set
     } finally {
@@ -588,12 +590,22 @@ class LocationController extends GetxController {
   /// the GPS-driven flows below (`_initLocation`, `_autoLoad`,
   /// `_refreshLocation`, `refreshOnResume`).
   Future<_LoadContextResult?> _loadContext(double lat, double lng) async {
+    final request = ++_contextRequest;
+    // An answer older than one already received never overwrites it.
+    bool outdated() {
+      if (request < _contextAnswered) return true;
+      _contextAnswered = request;
+      return false;
+    }
+
     try {
       final ctx = await _fetchLocationContext(lat, lng);
+      if (outdated()) return null;
       nearbyCities.value = ctx.citiesInDistrict;
       districtUnavailable.value = false;
       return _LoadContextResult(district: ctx.district, nearestCity: ctx.nearestCity, lat: lat, lng: lng);
     } on DistrictNotFoundException {
+      if (outdated()) return null;
       districtUnavailable.value = true;
       return null;
     } catch (_) {
