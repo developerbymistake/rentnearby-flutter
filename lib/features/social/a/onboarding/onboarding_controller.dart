@@ -10,7 +10,6 @@ import '../../shared/social_me_controller.dart';
 import '../../shared/social_strings.dart';
 import '../edit/home_city_sheet.dart';
 import '../photos/photos_strings.dart';
-import '../social_strings_a.dart';
 
 abstract final class SocialCatalogDefaults {
   static const List<String> interests = ['Mountains', 'Treks', 'Adventure', 'Food', 'Culture', 'Spiritual', 'Road trips', 'Camping'];
@@ -72,38 +71,23 @@ abstract final class ProfileRules {
   static bool listOk(int n, int min, int max) => n == 0 || (n >= min && n <= max);
 }
 
+/// Traveller sign-up after the role: the 2 to 3 photos, uploaded before the profile is saved, plus the home city.
 class OnboardingController extends GetxController {
-  OnboardingController({SocialMeApi api = const SocialMeApi(), DateTime Function()? clock,
-    UserPhotosController? photos,
-  })
+  OnboardingController({SocialMeApi api = const SocialMeApi(), UserPhotosController? photos})
       : _api = api,
-        _clock = clock ?? DateTime.now,
-       photos = photos ?? UserPhotosController();
+        photos = photos ?? UserPhotosController();
 
-  static const int stepCount = 3;
-  static const int photosStep = 2;
-
-  /// Step 3 (bar segment 5): the 2 to 3 photos, uploaded before the profile is saved.
   final UserPhotosController photos;
 
   final SocialMeApi _api;
-  final DateTime Function() _clock;
 
-  final step = 0.obs;
   final _photosSaved = false.obs;
-  final gender = RxnString();
-  final birthMonth = RxnInt();
-  final birthYear = RxnInt();
-  final languages = <String>[].obs;
-  final about = ''.obs;
   final submitting = false.obs;
   final error = RxnString();
   final homeCity = RxnString();
   final homeState = RxnString();
   final _homePicked = false.obs;
   Worker? _areaWorker;
-
-  List<int> get years => ProfileRules.birthYears(_clock());
 
   @override
   void onInit() {
@@ -113,6 +97,8 @@ class OnboardingController extends GetxController {
       _applyAreaCity(loc);
       _areaWorker = everAll([loc.autoCity, loc.selectedDistrict], (_) => _applyAreaCity(loc));
     }
+    // A reopened app: photos uploaded earlier are already on the server.
+    if (!photos.loaded.value) photos.load();
   }
 
   @override
@@ -148,74 +134,23 @@ class OnboardingController extends GetxController {
     homeState.value = null;
   }
 
-  bool get languagesOk => SocialLanguages.countOk(languages.length);
-
-  void setLanguages(Iterable<String> picked) {
-    languages.assignAll(SocialLanguages.normalize(picked));
-  }
-
-  bool get step1Ok => gender.value != null && birthMonth.value != null && birthYear.value != null &&
-      !underAge && languagesOk;
-
-  bool get underAge {
-    final m = birthMonth.value;
-    final y = birthYear.value;
-    return m != null && y != null && !ProfileRules.isAdult(m, y, _clock());
-  }
-
-  bool get _aboutOk => about.value.trim().length >= ProfileRules.aboutMin && about.value.trim().length <= ProfileRules.aboutMax;
-
-  bool get step2Ok => _aboutOk;
-
   bool get photosOk => photos.problem == null && !photos.checking.value && (photos.ready || (_photosSaved.value && !photos.changed));
 
-  bool get canNext => switch (step.value) {
-    0 => step1Ok,
-    1 => step2Ok,
-    _ => photosOk,
-  };
+  bool get ready => photosOk;
 
+  // The refused photo carries its own line.
   String? get missingHint {
-    if (canNext) return null;
-    if (step.value == 0) {
-      if (underAge) return SocialStringsA.adultsOnly;
-      return SocialStringsA.step1Missing(name: false, gender: gender.value == null, birth: birthMonth.value == null || birthYear.value == null,
-        languages: !languagesOk,
-      );
-    }
-    if (step.value == 1) return SocialStringsA.writeAbout;
-    // The refused photo carries its own line.
-    return photos.problem != null ? null : PhotosStrings.hint;
+    return photosOk || photos.problem != null ? null : PhotosStrings.hint;
   }
 
-  bool next() {
-    if (!canNext || step.value >= stepCount - 1) return false;
-    step.value++;
-    error.value = null;
-    if (step.value == photosStep && !photos.loaded.value) photos.load();
-    return true;
-  }
-
-  bool get isLast => step.value == stepCount - 1;
-
-  bool back() {
-    if (step.value == 0) return false;
-    step.value--;
-    return true;
-  }
-
+  /// Gender and birth are on the account, only the home city is left to send.
   Map<String, dynamic> profileBody() => {
-        'gender': gender.value,
-        'birthMonth': birthMonth.value,
-        'birthYear': birthYear.value,
-        'languages': languages.toList(),
-    'about': about.value.trim(),
         'homeCityName': ?homeCity.value,
         'homeStateName': ?homeState.value,
       };
 
   Future<bool> finish() async {
-    if (!step1Ok || !step2Ok || !photosOk || submitting.value) return false;
+    if (!ready || submitting.value) return false;
     submitting.value = true;
     error.value = null;
     try {
@@ -235,13 +170,12 @@ class OnboardingController extends GetxController {
     switch (r) {
       case BuddyOk(:final value):
         SocialMeController.maybe?.applyProfile(value);
-        auth.markProfileCompleted(gender: value.gender.isEmpty ? (gender.value ?? '') : value.gender);
+        auth.markProfileCompleted(gender: value.gender.isEmpty ? (auth.user.value?.gender ?? '') : value.gender);
         SocialMeController.maybe?.refreshQuiet();
         return true;
       case BuddyRefused(:final type, :final message)
           when type == SocialErrorTypes.photosRequired:
         _photosSaved.value = false;
-        step.value = photosStep;
         await photos.load();
         error.value = message ?? SocialStrings.failed;
       case BuddyRefused(:final type, :final message):

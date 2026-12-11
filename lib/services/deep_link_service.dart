@@ -15,6 +15,7 @@ import '../features/outings/outing_route_names.dart';
 import '../features/stay/guest/stay_navigation.dart';
 import 'api_service.dart';
 import 'storage_service.dart';
+import '../widgets/global_location_gates.dart';
 
 /// `type` -> where to resolve a `/go/{type}/{...slugSegments}` payload. `slugSegments` is how
 /// many path segments after `type` make up the slug (1, a flat slug).
@@ -122,7 +123,12 @@ class DeepLinkService extends GetxService {
     return null;
   }
 
-  void _openOuting(({String route, String value}) t) {
+  @visibleForTesting
+  void handleForTest(Uri uri) => _handleUri(uri);
+
+  void _openOuting(({String route, String value}) t) => GlobalLocationGates.afterLock(() => _showOuting(t));
+
+  void _showOuting(({String route, String value}) t) {
     if (!Get.isRegistered<AuthController>() || !Get.find<AuthController>().canOpenRoute(t.route)) return;
     if (t.route == OutingRouteNames.invitePreview) {
       OutingNav.openInvitePreview<void>(t.value);
@@ -227,7 +233,10 @@ class DeepLinkService extends GetxService {
     }
   }
 
-  Future<void> _resolveAndNavigate(String type, List<String> slugParts) async {
+  Future<void> _resolveAndNavigate(String type, List<String> slugParts) async =>
+      GlobalLocationGates.afterLock(() => unawaited(_showListing(type, slugParts)));
+
+  Future<void> _showListing(String type, List<String> slugParts) async {
     final config = _deepLinkTypes[type];
     if (config == null) return; // Unknown/future type this build doesn't understand yet.
     if (!TabConfigController.to.isActiveForIndex(config.tabIndex)) return;

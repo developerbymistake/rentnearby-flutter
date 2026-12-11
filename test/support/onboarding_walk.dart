@@ -1,47 +1,41 @@
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_controller.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
-import 'package:bakhli/features/social/a/social_strings_a.dart';
+import 'package:bakhli/screens/basic_details_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Drives the 2-step traveller OnboardingScreen (You, Your profile) to the Finish button, and the new-user BasicDetailsScreen.
+// Helpers of the new-user BasicDetailsScreen and the one-page traveller OnboardingScreen (Home city + photos).
 abstract final class OnboardingWalk {
   static const Key basicNameKey = ValueKey('bd_name');
 
-  static OnboardingController controllerOf(WidgetTester t) {
-    final you = find.byType(OnboardingStepYou);
-    if (you.evaluate().isNotEmpty) return t.widget<OnboardingStepYou>(you).c;
-    return t.widget<OnboardingStepAbout>(find.byType(OnboardingStepAbout)).c;
-  }
+  static OnboardingController controllerOf(WidgetTester t) => t.widget<ObHomeCity>(find.byType(ObHomeCity)).c;
 
   static Future<void> _pump(WidgetTester t) async {
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
   }
 
-  static Future<void> _next(WidgetTester t) async {
-    await t.tap(find.byKey(OnbBottom.buttonKey), warnIfMissed: false);
-    await _pump(t);
-  }
-
-  static Future<void> toFinish(WidgetTester t) async {
-    final c = controllerOf(t);
-    c.gender.value = SocialStringsA.male;
-    c.birthMonth.value = 1;
-    c.birthYear.value = DateTime.now().year - ProfileRules.adultYears;
-    c.setLanguages(['Hindi', 'English']);
-    await _pump(t);
-    await _next(t);
-    c.about.value = 'Weekend trekker. Happy to share a cab.';
-    await _pump(t);
-  }
-
   static Finder get finish => find.byKey(OnbBottom.buttonKey);
 
-  // BasicDetailsScreen: types the full name; Get Started is [finish] (shared bottom button key).
-  static Future<void> basicName(WidgetTester t, String name) async {
-    await t.enterText(find.byKey(basicNameKey), name);
+  // BasicDetailsScreen: opens the real birth sheet and takes what it offers (January of the newest, adult, year).
+  static Future<void> pickBirth(WidgetTester t) async {
+    final card = find.byKey(BasicDetailsScreen.birthKey);
+    await t.ensureVisible(card);
+    await t.pump();
+    await t.tap(card);
     await _pump(t);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(BirthSheet.doneKey));
+    await _pump(t);
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
+  // BasicDetailsScreen: types the full name, picks a gender and a birth month; Get Started is [finish] (shared bottom button key).
+  static Future<void> basicName(WidgetTester t, String name, {String? gender = 'Male', bool birth = true}) async {
+    await t.enterText(find.byKey(basicNameKey), name);
+    if (gender != null) t.widget<GenderRows>(find.byType(GenderRows)).onPick(gender);
+    await _pump(t);
+    if (birth) await pickBirth(t);
   }
 }

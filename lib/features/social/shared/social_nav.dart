@@ -12,6 +12,8 @@ abstract final class SocialNav {
 
   static Future<dynamic>? openEditProfile() => _go(AppRoutes.editProfile);
 
+  static Future<dynamic>? openYourPhotos() => _go(AppRoutes.yourPhotos);
+
   static Future<dynamic>? openTraveller(String userId) {
     if (userId.isNotEmpty && userId == _myId) {
       Get.until((r) => r.settings.name == AppRoutes.main || r.isFirst);

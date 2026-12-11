@@ -21,6 +21,7 @@ import 'models/ring_end.dart';
 import 'strings/driver_ring_strings.dart';
 import 'widgets/driver_ring_page.dart';
 import '../../../widgets/ring/ring_countdown.dart';
+import '../../../widgets/global_location_gates.dart';
 
 enum DriverRingAction {
   accept,
@@ -224,8 +225,16 @@ class _DriverRingScreenState extends State<DriverRingScreen> {
     final a = widget.action;
     if (a != null && !_actionRan) {
       _actionRan = true;
-      unawaited(a == DriverRingAction.accept ? _accept() : _decline());
+      unawaited(_runAction(a));
     }
+  }
+
+  // A notification button never answers a request while the location lock is up.
+  Future<void> _runAction(DriverRingAction a) async {
+    await GlobalLocationGates.whenOpen();
+    final o = _c.offer(_id);
+    if (!mounted || _finished || o == null || !_ringing(o)) return;
+    await (a == DriverRingAction.accept ? _accept() : _decline());
   }
 
   void _scheduleClose() {

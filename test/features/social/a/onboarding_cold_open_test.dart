@@ -17,14 +17,16 @@ import 'package:geolocator_platform_interface/geolocator_platform_interface.dart
 import 'package:get/get.dart';
 
 import '../../../support/buddy_render.dart';
-import '../../../support/onboarding_walk.dart';
 import '../../../support/real_phone.dart';
 import '../shared/social_test_support.dart';
 
-// A reopened app: the wizard is the first page, no role page ran and nothing registered the location.
+// A reopened app: this is the first page, no role page ran and nothing registered the location.
 class _GpsOff extends GeolocatorPlatform {
   @override
   Future<bool> isLocationServiceEnabled() async => false;
+
+  @override
+  Future<LocationPermission> checkPermission() async => LocationPermission.whileInUse;
 
   @override
   Stream<ServiceStatus> getServiceStatusStream() => const Stream.empty();
@@ -47,9 +49,8 @@ Future<void> _open(WidgetTester t) async {
 }
 
 Future<void> _toHomeCity(WidgetTester t) async {
-  await OnboardingWalk.toFinish(t);
-  await t.ensureVisible(find.byKey(OnboardingStepAbout.homeKey));
-  await t.tap(find.byKey(OnboardingStepAbout.homeKey));
+  await t.ensureVisible(find.byKey(ObHomeCity.homeKey));
+  await t.tap(find.byKey(ObHomeCity.homeKey));
   await settle(t);
 }
 
@@ -63,7 +64,8 @@ void main() {
     Get.reset();
     TopRouteObserver.debugReset();
     putSeeker(profileCompleted: false);
-    installServer().on('GET', '/locations/districts', [
+    final server = installServer()..on('GET', '/users/me/photos', <Map<String, dynamic>>[]);
+    server.on('GET', '/locations/districts', [
       {'id': 'd1', 'name': 'Nainital', 'stateName': 'Uttarakhand', 'isActive': true},
     ]);
     real = GeolocatorPlatform.instance;
@@ -85,17 +87,20 @@ void main() {
     await _open(t);
     expect(t.takeException(), isNull);
     expect(Get.isRegistered<LocationController>(), isTrue);
+    Get.find<LocationController>().gpsEnabled.value = true;
+    await settle(t);
     await _toHomeCity(t);
     expect(t.takeException(), isNull);
     expect(find.text('Nainital'), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('GPS off or outside our districts: no gate covers the wizard or its sheet', (t) async {
+  testWidgets('GPS off locks the page; outside our districts no gate covers the page or its sheet', (t) async {
     await _open(t);
     final loc = Get.find<LocationController>();
     expect(loc.gpsEnabled.value, isFalse);
-    expect(find.byType(GateStatusPage), findsNothing);
+    expect(find.byType(GateStatusPage), findsOneWidget);
+    expect(find.text('Location Required'), findsOneWidget);
     loc.gpsEnabled.value = true;
     loc.districtUnavailable.value = true;
     await settle(t);
@@ -109,16 +114,18 @@ void main() {
   testWidgets('the located city fills Home city on a reopened app', (t) async {
     await _open(t);
     final loc = Get.find<LocationController>();
+    loc.gpsEnabled.value = true;
     loc.selectedDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand');
     loc.autoCity.value = CityModel(id: 'c1', districtId: 'd1', name: 'Haldwani');
-    await OnboardingWalk.toFinish(t);
+    await settle(t);
     expect(find.text('Haldwani'), findsOneWidget);
     expect(find.text('Uttarakhand'), findsOneWidget);
     await drain(t);
   });
 
-  testWidgets('offline still blocks the wizard', (t) async {
+  testWidgets('offline still blocks the page', (t) async {
     await _open(t);
+    Get.find<LocationController>().gpsEnabled.value = true;
     Get.find<LocationController>().isOffline.value = true;
     await settle(t);
     expect(find.byType(GateStatusPage), findsOneWidget);
@@ -127,6 +134,8 @@ void main() {
 
   testWidgets('a district that arrives while the sheet is open is picked up', (t) async {
     await _open(t);
+    Get.find<LocationController>().gpsEnabled.value = true;
+    await settle(t);
     await _toHomeCity(t);
     expect(find.text('Search district'), findsOneWidget);
     Get.find<LocationController>().selectedDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand');

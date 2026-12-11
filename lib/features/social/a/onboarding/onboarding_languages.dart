@@ -6,39 +6,6 @@ import '../social_strings_a.dart';
 import 'onboarding_controller.dart';
 import 'onboarding_steps.dart';
 
-/// The chosen languages as small plain chips, wrapped under the field.
-class LanguageChips extends StatelessWidget {
-  const LanguageChips({super.key, required this.languages});
-
-  final List<String> languages;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: DS.s(8),
-    runSpacing: DS.s(8),
-    children: [
-      for (final l in languages)
-        Container(
-          padding: DS.sym(h: 12, v: 5),
-          decoration: BoxDecoration(
-            color: Form3D.wash(ListingTone.indigo, 0.11),
-            borderRadius: DS.circular(20),
-          ),
-          child: Text(
-            l,
-            maxLines: 1,
-            style: Ink3D.text(
-              13,
-              FontWeight.w600,
-              OnbLook.navy,
-              letterSpacing: 0,
-            ),
-          ),
-        ),
-    ],
-  );
-}
-
 /// Bottom sheet that picks 1 to [SocialLanguages.max] languages; pops the list on Done, null when dismissed.
 class LanguagesSheet extends StatefulWidget {
   const LanguagesSheet({super.key, required this.selected});

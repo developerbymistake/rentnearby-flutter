@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:get/get.dart';
 import '../design/design.dart';
 import '../config/app_routes.dart';
@@ -11,40 +14,104 @@ import '../features/explore/explore_route_names.dart';
 import '../features/friends/screens/new_chat_screen.dart';
 import '../features/outings/outing_route_names.dart';
 import '../navigation/seeker_places.dart';
+import '../services/storage_service.dart';
 import '../services/top_route_observer.dart';
 import '../utils/update_decision.dart';
 import 'force_update_screen.dart';
 import 'gradient_button.dart';
 import 'location_gate_actions.dart';
 
-/// Wraps the whole app (via GetMaterialApp's `builder:`) so the Offline/
-/// District/GPS gates block every route, not just MainScreen's own Stack —
-/// mirrors the exact gate UI/logic MainScreen used to render inline
-/// (see main_screen.dart git history), now reused from one place.
-class GlobalLocationGates extends StatelessWidget {
+/// Wraps the whole app (via GetMaterialApp's `builder:`) so the Offline/District/GPS gates block every route.
+///
+/// GPS off or no permission locks every screen after login (no exemption). The district and offline gates keep their own
+/// exemptions and apply only once a page asked for the location itself.
+class GlobalLocationGates extends StatefulWidget {
   const GlobalLocationGates({super.key, required this.child});
 
   final Widget child;
 
-  // GetMaterialApp's `builder:` sits above the Navigator, so it does not
-  // rebuild on Get.toNamed/offAllNamed route changes (only on things like
-  // MediaQuery changes) — meaning a plain, non-reactive
-  // Get.isRegistered<LocationController>() read here would stay frozen on
-  // whatever it saw at the very first build (pre-auth, before MainScreen's
-  // initState ever runs Get.put(LocationController())). MainScreen calls
-  // notifyReady() right after that Get.put so this widget re-evaluates the
-  // registration check at least once, right when it becomes true.
+  // GetMaterialApp's `builder:` sits above the Navigator, so a registration must be announced.
   static final ValueNotifier<int> _readyTick = ValueNotifier<int>(0);
   static void notifyReady() => _readyTick.value++;
 
-  /// The one place that registers LocationController; every page that needs a location calls it, a cold start included.
+  // Set while only the lock itself asked for the location (sign-up pages): district and offline gates stay off there.
+  static LocationController? _lockOwned;
+
+  /// Every page that needs a location calls this, a cold start included.
   static LocationController ensureLocation() {
-    if (Get.isRegistered<LocationController>()) return Get.find<LocationController>();
+    _lockOwned = null;
+    if (!Get.isRegistered<LocationController>()) return _register();
+    // A controller made before sign-in could not ask the server for its area.
+    return Get.find<LocationController>()..loadAreaIfMissing();
+  }
+
+  static LocationController _register() {
     final ctrl = Get.put(LocationController(), permanent: true);
     // Callers are in initState: the gates sit above them and cannot be marked dirty mid-build.
     WidgetsBinding.instance.addPostFrameCallback((_) => notifyReady());
     return ctrl;
   }
+
+  static const Set<String> _signedOutRoutes = {AppRoutes.splash, AppRoutes.login, AppRoutes.intro};
+
+  // Only the sign-in screens and the pages they open; basic details already is past the OTP.
+  static bool _lockExempt(String? top) {
+    if (_signedOutRoutes.contains(top)) return true;
+    return !StorageService.isLoggedIn && TopRouteObserver.hasAny(_signedOutRoutes) && !TopRouteObserver.hasAny(const {AppRoutes.basicDetails});
+  }
+
+  static bool get _needsLocation {
+    final top = TopRouteObserver.top.value;
+    return top != null && !_lockExempt(top) && (StorageService.isLoggedIn || TopRouteObserver.hasAny(const {AppRoutes.basicDetails}));
+  }
+
+  /// True while the GPS / permission gate covers the app.
+  static bool get locked =>
+      Get.isRegistered<LocationController>() && !_lockExempt(TopRouteObserver.top.value) && !Get.find<LocationController>().accessOk;
+
+  // Signed in but the device has not answered yet: input is held back without drawing the gate.
+  static bool get _checking =>
+      _needsLocation && (!Get.isRegistered<LocationController>() || !Get.find<LocationController>().accessChecked.value);
+
+  /// For actions that start by themselves (a notification button or tap): completes once the app is not locked.
+  static Future<void> whenOpen() async {
+    if (!Get.isRegistered<LocationController>()) {
+      if (!StorageService.isLoggedIn) return;
+      // A cold start from a notification can get here before the gate's own first frame.
+      _lockOwned = _register();
+    }
+    final loc = Get.find<LocationController>();
+    await loc.readAccess();
+    if (loc.accessOk) return;
+    final open = Completer<void>();
+    final worker = everAll([loc.gpsEnabled, loc.locationPermissionGranted], (_) {
+      if (loc.accessOk && !open.isCompleted) open.complete();
+    });
+    await open.future;
+    worker.dispose();
+  }
+
+  static VoidCallback? _held;
+  static LocationController? _heldFor;
+
+  /// For notification and link entries, which open or pop pages: they wait while the lock is up, the last one wins.
+  static void afterLock(VoidCallback open) {
+    if (!StorageService.isLoggedIn || !Get.isRegistered<LocationController>()) return open();
+    final location = Get.find<LocationController>();
+    _held = open;
+    // A wait left over from a signed-out session never ends, so it is per controller.
+    if (identical(_heldFor, location)) return;
+    _heldFor = location;
+    unawaited(whenOpen().then((_) {
+      final next = _held;
+      _held = null;
+      _heldFor = null;
+      if (StorageService.isLoggedIn) next?.call();
+    }));
+  }
+
+  /// Added in main() before runApp, so it hears system Back before the Navigator does.
+  static final WidgetsBindingObserver backGuard = _LockBackGuard();
 
   // Trip pages work from the saved copy, so no connection never blocks them.
   static const Set<String> _offlineRoutes = {
@@ -73,7 +140,7 @@ class GlobalLocationGates extends StatelessWidget {
     AppRoutes.taxiDetail,
   };
 
-  static const Set<int> _locationExemptTabs = {AppTabs.trips, AppTabs.happening, AppTabs.chats};
+  static const Set<int> _areaExemptTabs = {AppTabs.trips, AppTabs.happening, AppTabs.chats};
 
   // Pages reached from a traveller's Home or Chats that ask nothing by place; people near stays gated.
   static const Set<String> _travellerPages = {
@@ -105,13 +172,13 @@ class GlobalLocationGates extends StatelessWidget {
   static int? _mainTab(String? top) =>
       top == AppRoutes.main && Get.isRegistered<AuthController>() ? Get.find<AuthController>().tabIndex.value : null;
 
-  // A trip is planned for another place, so district and GPS never block it; Happening shows its own location cards.
+  // District gate only. A trip is planned for another place; Happening shows its own location cards.
   // A traveller's Home asks nothing by place, so it opens anywhere too (owners keep the gate).
-  static bool _locationExempt(String? top) {
+  static bool _areaExempt(String? top) {
     // The traveller wizard asks nothing by place.
     if (top == AppRoutes.onboarding) return true;
     final tab = _mainTab(top);
-    if (_locationExemptTabs.contains(tab)) return true;
+    if (_areaExemptTabs.contains(tab)) return true;
     if (tab == AppTabs.home && SeekerPlaces.hubActive) return true;
     if (_tripRoutes.contains(top) || (_tripChildRoutes.contains(top) && TopRouteObserver.hasAny(_tripRoutes))) return true;
     if (!_overTravellerHomeOrChats()) return false;
@@ -134,10 +201,97 @@ class GlobalLocationGates extends StatelessWidget {
   }
 
   @visibleForTesting
-  static bool locationExempt(String? top) => _locationExempt(top);
+  static bool areaExempt(String? top) => _areaExempt(top);
+
+  @visibleForTesting
+  static bool lockExempt(String? top) => _lockExempt(top);
 
   @visibleForTesting
   static bool offlineExempt(String? top) => _offlineExempt(top);
+
+  @override
+  State<GlobalLocationGates> createState() => _GlobalLocationGatesState();
+}
+
+class _LockBackGuard with WidgetsBindingObserver {
+  // Swallowed, not exit: closing the activity would lose what the user had typed.
+  @override
+  Future<bool> didPopRoute() async => GlobalLocationGates.locked || GlobalLocationGates._checking;
+}
+
+class _GlobalLocationGatesState extends State<GlobalLocationGates> with WidgetsBindingObserver {
+  final List<Worker> _workers = [];
+  LocationController? _watched;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    TopRouteObserver.changes.addListener(_onRoute);
+    GlobalLocationGates._readyTick.addListener(_refresh);
+    _watch();
+    _onRoute();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    TopRouteObserver.changes.removeListener(_onRoute);
+    GlobalLocationGates._readyTick.removeListener(_refresh);
+    _unwatch();
+    super.dispose();
+  }
+
+  // MainScreen's own resume refresh is throttled and is not there on the sign-up and setup pages.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && Get.isRegistered<LocationController>()) {
+      unawaited(Get.find<LocationController>().syncAccess());
+    }
+  }
+
+  // Route changes arrive while the Navigator builds, so everything waits for the frame to end.
+  void _onRoute() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!Get.isRegistered<LocationController>() && GlobalLocationGates._needsLocation) {
+        GlobalLocationGates._lockOwned = GlobalLocationGates._register();
+      }
+      setState(_watch);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+      return;
+    }
+    setState(_watch);
+  }
+
+  void _watch() {
+    final loc = Get.isRegistered<LocationController>() ? Get.find<LocationController>() : null;
+    if (identical(loc, _watched)) return;
+    _unwatch();
+    _watched = loc;
+    if (loc == null) return;
+    _workers.addAll([
+      ever<bool>(loc.accessChecked, (_) => _refresh()),
+      ever<bool>(loc.gpsEnabled, (_) => _refresh()),
+      ever<bool>(loc.locationPermissionGranted, (_) => _refresh()),
+      ever<bool>(loc.permissionBlocked, (_) => _refresh()),
+    ]);
+  }
+
+  void _unwatch() {
+    for (final w in _workers) {
+      w.dispose();
+    }
+    _workers.clear();
+    _watched = null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -149,54 +303,53 @@ class GlobalLocationGates extends StatelessWidget {
       // The shielded child must keep index 0 so its state survives force toggles.
       return Stack(
         children: [
-          Positioned.fill(
-            child: ExcludeSemantics(
-              excluding: forced,
-              child: ExcludeFocus(
-                excluding: forced,
-                child: IgnorePointer(ignoring: forced, child: locationLayer),
-              ),
-            ),
-          ),
+          Positioned.fill(child: _shield(forced, locationLayer)),
           if (forced) const Positioned.fill(child: ForceUpdateScreen()),
         ],
       );
     });
   }
 
+  // Always the same widgets, only the flags change: what the user typed or picked stays.
+  Widget _shield(bool blocked, Widget child) => ExcludeSemantics(
+        excluding: blocked,
+        child: ExcludeFocus(excluding: blocked, child: IgnorePointer(ignoring: blocked, child: child)),
+      );
+
   Widget _buildLocationLayer() {
-    return ValueListenableBuilder<int>(
-      valueListenable: _readyTick,
-      builder: (context, _, _) {
-        if (!Get.isRegistered<LocationController>()) {
-          return child;
-        }
-        final locationCtrl = Get.find<LocationController>();
-        return Stack(
-          children: [
-            Positioned.fill(child: child),
-            Obx(() => locationCtrl.isOffline.value && !_offlineExempt(TopRouteObserver.top.value)
-                ? _buildOfflineGate()
-                : const SizedBox.shrink()),
-            Obx(() => !locationCtrl.isOffline.value &&
-                    locationCtrl.districtUnavailable.value &&
-                    !_locationExempt(TopRouteObserver.top.value)
-                ? _buildDistrictGate(locationCtrl)
-                : const SizedBox.shrink()),
-            Obx(() => !locationCtrl.isOffline.value &&
-                    (!locationCtrl.gpsEnabled.value || !locationCtrl.locationPermissionGranted.value) &&
-                    !_locationExempt(TopRouteObserver.top.value)
-                ? _buildGpsGate(locationCtrl)
-                : const SizedBox.shrink()),
-          ],
-        );
-      },
+    final locationCtrl = _watched;
+    final locked = locationCtrl != null && GlobalLocationGates.locked;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Touch only: excluding focus here would drop a new page's autofocus.
+        Positioned.fill(child: _shield(locked, IgnorePointer(ignoring: GlobalLocationGates._checking, child: widget.child))),
+        if (locationCtrl != null)
+          Positioned.fill(child: _shield(locked, _placeGates(locationCtrl))),
+        if (locked) _buildGpsGate(locationCtrl),
+      ],
+    );
+  }
+
+  Widget _placeGates(LocationController locationCtrl) {
+    if (identical(locationCtrl, GlobalLocationGates._lockOwned)) return const SizedBox.shrink();
+    return Stack(
+      children: [
+        Obx(() => locationCtrl.isOffline.value && !GlobalLocationGates._offlineExempt(TopRouteObserver.top.value)
+            ? _buildOfflineGate()
+            : const SizedBox.shrink()),
+        Obx(() => !locationCtrl.isOffline.value &&
+                locationCtrl.districtUnavailable.value &&
+                !GlobalLocationGates._areaExempt(TopRouteObserver.top.value)
+            ? _buildDistrictGate(locationCtrl)
+            : const SizedBox.shrink()),
+      ],
     );
   }
 
   static void _openTrips() {
-    if (TopRouteObserver.hasAny(_offlineRoutes)) {
-      Get.until((r) => _offlineRoutes.contains(r.settings.name) || r.isFirst);
+    if (TopRouteObserver.hasAny(GlobalLocationGates._offlineRoutes)) {
+      Get.until((r) => GlobalLocationGates._offlineRoutes.contains(r.settings.name) || r.isFirst);
     } else {
       Get.toNamed(OutingRouteNames.myOutings);
     }
@@ -215,7 +368,7 @@ class GlobalLocationGates extends StatelessWidget {
         body: "Please check your internet connection. App will resume automatically when you're back online.",
         secondary: showTrips
             ? _gateButton(
-                TopRouteObserver.hasAny(_offlineRoutes) ? 'Back to my trip' : 'Open my trips (offline copy)',
+                TopRouteObserver.hasAny(GlobalLocationGates._offlineRoutes) ? 'Back to my trip' : 'Open my trips (offline copy)',
                 _openTrips,
               )
             : null,
@@ -243,7 +396,7 @@ class GlobalLocationGates extends StatelessWidget {
       child: GateStatusPage(
         asset: permissionIssue ? TravelIcon.checkout : TravelIcon.place,
         title: permissionIssue ? LocationGateActions.permissionTitle : LocationGateActions.gpsTitle,
-        body: permissionIssue ? LocationGateActions.permissionLine : LocationGateActions.gpsLine,
+        body: permissionIssue ? LocationGateActions.permissionBody(locationCtrl) : LocationGateActions.gpsLine,
         primary: GradientButton(label: enable.label, onPressed: enable.onTap),
         secondary: _gateButton(recheck.label, recheck.onTap),
       ),

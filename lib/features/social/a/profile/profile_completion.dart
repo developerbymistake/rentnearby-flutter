@@ -1,6 +1,6 @@
 import '../../../../controllers/user_photos_controller.dart';
 
-/// Profile completion of the ring (P1, P3) from the real fields. Name, gender and birth date are always set after
+/// Profile completion of the ring (P1, P3) from the real fields. Name and gender are always set after
 /// onboarding (the base); every other field adds its weight once it is filled.
 enum ProfileField { photo, about, interests, skills, homeCity }
 

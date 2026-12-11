@@ -175,18 +175,18 @@ void main() {
   group('gates', () {
     setUp(setUpShell);
 
-    test('Happening, a traveller Home and Chats are location exempt at the main root, Profile is not', () {
+    test('Happening, a traveller Home and Chats skip the district gate at the main root, Profile does not', () {
       auth.tabIndex.value = AppTabs.happening;
-      expect(GlobalLocationGates.locationExempt('/main'), isTrue);
+      expect(GlobalLocationGates.areaExempt('/main'), isTrue);
       auth.tabIndex.value = AppTabs.home;
-      expect(GlobalLocationGates.locationExempt('/main'), isTrue);
+      expect(GlobalLocationGates.areaExempt('/main'), isTrue);
       auth.tabIndex.value = AppTabs.chats;
-      expect(GlobalLocationGates.locationExempt('/main'), isTrue);
+      expect(GlobalLocationGates.areaExempt('/main'), isTrue);
       auth.tabIndex.value = AppTabs.profile;
-      expect(GlobalLocationGates.locationExempt('/main'), isFalse);
+      expect(GlobalLocationGates.areaExempt('/main'), isFalse);
     });
 
-    test('Home of every other shell keeps the location gate', () {
+    test('Home of every other shell keeps the district gate', () {
       for (final (role, stay, taxi) in [
         (UserRoleKeys.stayOwner, 'Draft', null),
         (UserRoleKeys.stayOwner, 'Approved', null),
@@ -194,7 +194,7 @@ void main() {
       ]) {
         setUpShell(role: role, stay: stay, taxi: taxi);
         auth.tabIndex.value = AppTabs.home;
-        expect(GlobalLocationGates.locationExempt('/main'), isFalse, reason: '$role $stay $taxi');
+        expect(GlobalLocationGates.areaExempt('/main'), isFalse, reason: '$role $stay $taxi');
       }
     });
 
@@ -244,8 +244,11 @@ void main() {
       gps.onTap();
       loc.gpsEnabled.value = true;
       loc.locationPermissionGranted.value = false;
+      loc.permissionBlocked.value = true;
       expect(LocationGateActions.permissionIssue(loc), isTrue);
       expect(LocationGateActions.enable(loc).label, 'Open Settings');
+      loc.permissionBlocked.value = false;
+      expect(LocationGateActions.enable(loc).label, 'Allow Location');
       LocationGateActions.recheckGps(loc).onTap();
       final area = LocationGateActions.recheckArea(loc);
       expect(area.label, 'Check Again');
@@ -265,6 +268,7 @@ void main() {
         Get.put<LocationController>(loc);
         loc.gpsEnabled.value = permission;
         loc.locationPermissionGranted.value = !permission;
+        loc.permissionBlocked.value = permission;
         GlobalLocationGates.notifyReady();
         await pumpPhone(t, const GlobalLocationGates(child: Scaffold(body: SizedBox.expand())), size: const Size(320, 640), textScale: 1.3);
         expect(t.takeException(), isNull);

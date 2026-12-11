@@ -125,7 +125,8 @@ class EditProfileController extends GetxController {
   // A saved shorter line stays valid until it is edited.
   bool get aboutValid {
     final text = about.value.trim();
-    if (text.isEmpty) return false;
+    // Optional at sign up: empty stays saveable until an About has been written.
+    if (text.isEmpty) return original.value?.about.trim().isEmpty ?? false;
     return text == (original.value?.about.trim()) || text.length >= ProfileRules.aboutMin;
   }
 
@@ -137,7 +138,7 @@ class EditProfileController extends GetxController {
       ProfileRules.listOk(skills.length, ProfileRules.skillsMin, ProfileRules.skillsMax) &&
       languagesValid;
 
-  // An older profile may have no language yet: it can still save its other edits until the user touches Languages.
+  // A profile may have no language yet: it can still save its other edits until the user touches Languages.
   bool get languagesValid =>
       SocialLanguages.countOk(languages.length) ||
       (languages.isEmpty && (original.value?.languages.isEmpty ?? false));

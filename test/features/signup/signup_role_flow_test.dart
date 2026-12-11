@@ -1,14 +1,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:bakhli/features/social/a/photos/photos_strings.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/extra/ext_auth.dart';
-import 'package:bakhli/screens/basic_details_screen.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
-import 'package:bakhli/features/social/a/social_strings_a.dart';
 import 'package:bakhli/features/trip/data/trip_city_catalog.dart';
 import 'package:bakhli/features/trip/models/trip_city_model.dart';
 import 'package:bakhli/models/user_model.dart';
@@ -22,7 +21,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-import '../../support/onboarding_walk.dart';
 import '../../support/owner_fakes.dart';
 import '../social/shared/social_test_support.dart' show putSeeker, putFakeLocation, pumpSocial, installServer, drain;
 
@@ -132,9 +130,9 @@ void main() {
           ..routes['PUT /users/me/role-choice'] = _session(role, roleConfirmed: true);
         ApiService.dio.httpClientAdapter = server;
 
-        expect(await t.runAsync(() => a.createOnboardingAccount(phone: _phone, name: 'Rahul Mehra')), isTrue);
-        expect(server.sent['POST /auth/phone/complete-onboarding'], {'phoneNumber': _phone, 'name': 'Rahul Mehra', 'username': _username},
-            reason: 'Fill basic details sends the name only, no traveller fields');
+        expect(await t.runAsync(() => a.createOnboardingAccount(phone: _phone, name: 'Rahul Mehra', gender: 'Female')), isTrue);
+        expect(server.sent['POST /auth/phone/complete-onboarding'], {'phoneNumber': _phone, 'name': 'Rahul Mehra', 'username': _username, 'gender': 'Female'},
+            reason: 'Fill basic details sends the name and gender, no traveller fields');
         expect(StorageService.isLoggedIn, isTrue, reason: 'the account and the session exist before any traveller call');
         expect(a.user.value!.profileCompleted, isFalse);
         expect(a.postLoginRoute, AppRoutes.roleSelect);
@@ -178,8 +176,27 @@ void main() {
     });
   });
 
-  group('traveller form step 1 (existing account)', () {
-    testWidgets('has no phone, username or name row (asked once on Fill basic details)', (t) async {
+  group('traveller photos page (existing account)', () {
+    testWidgets('has no phone, username, name or gender row (asked once on Fill basic details)', (t) async {
+      putSeeker(profileCompleted: false);
+      putFakeLocation();
+      TripCityCatalog.to.seedForTest(const [
+        TripCityModel(cityKey: 1, name: 'Rishikesh', districtName: 'Dehradun', stateName: 'Uttarakhand', latitude: 30.1, longitude: 78.3),
+      ]);
+      installServer();
+      await pumpSocial(t, const OnboardingScreen(), pages: [GetPage(name: AppRoutes.main, page: () => const Scaffold(body: Text('MAIN')))]);
+      expect(find.text(PhotosStrings.onboardTitle), findsOneWidget);
+      expect(find.byType(ObHomeCity), findsOneWidget);
+      expect(find.byType(GenderRows), findsNothing);
+      expect(find.byType(AuthVerifiedRow), findsNothing);
+      expect(find.textContaining('+91 '), findsNothing);
+      expect(find.text('Bakhli#48291736'), findsNothing);
+      expect(find.byKey(const ValueKey('ob_name')), findsNothing);
+      await drain(t);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('gender is not asked here even when the stored user has none (it is on the account)', (t) async {
       putSeeker(profileCompleted: false, gender: null);
       putFakeLocation();
       TripCityCatalog.to.seedForTest(const [
@@ -187,14 +204,13 @@ void main() {
       ]);
       installServer();
       await pumpSocial(t, const OnboardingScreen(), pages: [GetPage(name: AppRoutes.main, page: () => const Scaffold(body: Text('MAIN')))]);
-      expect(find.text(SocialStringsA.obYouSub), findsOneWidget);
-      expect(find.byType(OnboardingStepYou), findsOneWidget);
+      expect(find.text(PhotosStrings.onboardTitle), findsOneWidget);
+      expect(find.byType(ObHomeCity), findsOneWidget);
+      expect(find.byType(GenderRows), findsNothing);
       expect(find.byType(AuthVerifiedRow), findsNothing);
-      expect(find.byKey(BasicDetailsScreen.usernameRowKey), findsNothing);
       expect(find.textContaining('+91 '), findsNothing);
       expect(find.text('Bakhli#48291736'), findsNothing);
       expect(find.byKey(const ValueKey('ob_name')), findsNothing);
-      expect(OnboardingWalk.controllerOf(t).gender.value, isNull);
       await drain(t);
       expect(t.takeException(), isNull);
     });

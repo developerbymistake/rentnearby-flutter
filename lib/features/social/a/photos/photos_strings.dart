@@ -4,9 +4,9 @@ abstract final class PhotosStrings {
   static const pageTitle = 'Your photos';
   static const pageSub = 'Your first photo is your Main photo';
   static const rules = [
-    'Clear real photo. Face fully visible, not covered by objects',
-    'No fakes, stock or AI-generated photos',
-    'No group photos or photos of other people',
+    'Clear real photo. Face fully visible',
+    'No fake, stock or AI photos',
+    "No group or others' photos",
   ];
   static const mainTag = 'Main photo';
   static const newTag = 'New';

@@ -65,6 +65,8 @@ Future<void> main() async {
   Get.put(DeepLinkService(), permanent: true);
   unawaited(DeepLinkService.to.init());
 
+  WidgetsBinding.instance.addObserver(GlobalLocationGates.backGuard);
+
   runApp(const BakhliApp());
 }
 

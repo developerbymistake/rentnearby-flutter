@@ -6,4 +6,5 @@ abstract final class BasicDetailsStrings {
   static const fullNameHint = 'Your full name';
   static const nameRequired = 'Please enter your full name';
   static const nameTooLong = 'Name cannot exceed 100 characters';
+  static const genderRequired = 'Select your gender';
 }

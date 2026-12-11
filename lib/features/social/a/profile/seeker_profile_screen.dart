@@ -289,7 +289,12 @@ class _ProfileContent extends StatelessWidget {
               languages: profile.languages.length,
               photos: photos,
             ))
-          const ProfileNudgeCard(onAdd: SocialNav.openEditProfile),
+          // Edit profile holds the languages; with only photos missing the photos page opens straight away.
+          ProfileNudgeCard(
+            languages: profile.languages.length,
+            photos: photos,
+            onAdd: profile.languages.isEmpty ? SocialNav.openEditProfile : SocialNav.openYourPhotos,
+          ),
         const FaceProfileCard(),
         PlanStateStrip(margin: DS.gapInsets(l: 20, t: 12, r: 20)),
         LockedItemsBanner(margin: DS.gapInsets(l: 20, t: 12, r: 20)),
@@ -333,7 +338,7 @@ class _FlatUsernameRow extends StatelessWidget {
               height: DS.s(40),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: ListingTone.indigo.haloBase.withValues(alpha: 0.14),
+                color: ListingTone.indigo.haloBase.withValues(alpha: Alpha.v14),
                 borderRadius: DS.circular(16),
               ),
               child: const ExcludeSemantics(

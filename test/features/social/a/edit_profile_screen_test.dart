@@ -3,6 +3,7 @@ import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/edit/edit_profile_screen.dart';
 import 'package:bakhli/features/social/a/edit/edit_profile_sheets.dart';
+import 'package:bakhli/features/social/a/onboarding/onboarding_controller.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_languages.dart';
 import 'package:bakhli/features/social/a/photos/photos_strings.dart';
 import 'package:bakhli/features/social/a/profile/profile_strings.dart';
@@ -188,6 +189,75 @@ void main() {
       await drain(t);
     },
   );
+
+  testWidgets('a new profile without About and languages can save another edit; neither is starred or asks to pick', (t) async {
+    await open(t, profile: {...validProfile(about: ''), 'languages': <String>[]});
+    for (final k in [EditProfileScreen.aboutKey, EditProfileScreen.languagesKey]) {
+      expect(find.descendant(of: find.byKey(k), matching: find.textContaining('*', findRichText: true)), findsNothing);
+    }
+    expect(find.text(SocialStringsA.languagesNeeded), findsNothing);
+    await t.tap(find.byKey(EditProfileScreen.interestsKey));
+    await settle(t);
+    await t.tap(find.text('Food').last);
+    await settle(t);
+    await t.tap(find.byKey(EditProfileSheets.doneKey));
+    await settle(t);
+    expect(_save(t).enabled, isTrue);
+    await drain(t);
+  });
+
+  testWidgets('Languages sheet: 13 chips, the sixth is ignored, closing without Done changes nothing', (t) async {
+    await open(t, profile: {...validProfile(), 'languages': <String>[]});
+    await t.tap(find.byKey(EditProfileScreen.languagesKey));
+    await settle(t);
+    for (final l in SocialLanguages.all) {
+      expect(find.byKey(LanguagesSheet.chipKey(l)), findsOneWidget);
+    }
+    for (final l in ['Tamil', 'Hindi', 'English', 'Odia', 'Nepali', 'Punjabi']) {
+      await t.tap(find.byKey(LanguagesSheet.chipKey(l)));
+      await settle(t);
+    }
+    expect(find.text(SocialStringsA.languagesPick(5, 5)), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(_save(t).enabled, isFalse);
+    await drain(t);
+  });
+
+  testWidgets('Languages sheet: Done closes it, shows the chips and saves them in catalog order', (t) async {
+    const ordered = ['Hindi', 'English', 'Punjabi', 'Tamil', 'Nepali'];
+    final server = await open(t, profile: {...validProfile(), 'languages': <String>[]});
+    await t.tap(find.byKey(EditProfileScreen.languagesKey));
+    await settle(t);
+    for (final l in ['Tamil', 'Hindi', 'English', 'Punjabi', 'Nepali']) {
+      await t.tap(find.byKey(LanguagesSheet.chipKey(l)));
+      await settle(t);
+    }
+    await t.tap(find.byKey(LanguagesSheet.doneKey));
+    await settle(t);
+    expect(find.byType(LanguagesSheet), findsNothing);
+    for (final l in ordered) {
+      expect(find.descendant(of: find.byKey(EditProfileScreen.languagesKey), matching: find.text(l)), findsOneWidget);
+    }
+    server.on('PUT', '/social/me/profile', {...validProfile(), 'languages': ordered});
+    await t.tap(find.byKey(EditProfileScreen.saveKey));
+    await settle(t);
+    expect(server.calls('PUT', '/social/me/profile').single.data, {'languages': ordered});
+    await drain(t);
+  });
+
+  testWidgets('About under 20 characters says so and cannot be saved', (t) async {
+    await open(t, profile: validProfile(about: ''));
+    await t.tap(find.byKey(EditProfileScreen.aboutKey));
+    await settle(t);
+    await t.enterText(find.byKey(EditProfileSheets.aboutFieldKey), 'Too short');
+    await t.pump();
+    expect(find.textContaining(SocialStringsA.aboutMin), findsOneWidget);
+    await t.tap(find.byKey(EditProfileSheets.doneKey));
+    await settle(t);
+    expect(_save(t).enabled, isFalse);
+    await drain(t);
+  });
 
   testWidgets(
     'Home city row opens the city sheet; a pick sets city + state as one change', (t) async {

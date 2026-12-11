@@ -114,8 +114,8 @@ class PinHowToState extends State<PinHowTo> with SingleTickerProviderStateMixin 
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: widget.tone.g2.withValues(alpha: 0.18 * (1 - ripple)),
-                          border: Border.all(color: widget.tone.g2.withValues(alpha: 1 - ripple), width: DS.s(2)),
+                          color: widget.tone.g2.withValues(alpha: Alpha.v18 * (Alpha.full - ripple)),
+                          border: Border.all(color: widget.tone.g2.withValues(alpha: Alpha.full - ripple), width: DS.s(2)),
                         ),
                       ),
                     ),
@@ -147,7 +147,7 @@ class PinHowToState extends State<PinHowTo> with SingleTickerProviderStateMixin 
         behavior: HitTestBehavior.opaque,
         onTap: () {},
         child: ColoredBox(
-          color: Colors.black.withValues(alpha: 0.55),
+          color: Colors.black.withValues(alpha: Alpha.v55),
           child: Center(
             child: Padding(
               padding: DS.sym(h: 32),

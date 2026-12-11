@@ -74,12 +74,13 @@ void main() {
     mapShouldPause.value = false;
   });
 
-  test('trip_pages_skip_the_location_gates_and_driver_pages_do_not', () {
+  test('trip_pages_skip_the_district_gate_only_and_driver_pages_do_not', () {
     for (final r in _contract.values.where((r) => r.startsWith('/trip-') || r.contains('outing'))) {
-      expect(GlobalLocationGates.locationExempt(r), isTrue, reason: r);
+      expect(GlobalLocationGates.areaExempt(r), isTrue, reason: r);
+      expect(GlobalLocationGates.lockExempt(r), isFalse, reason: r);
     }
     for (final r in _driverSix) {
-      expect(GlobalLocationGates.locationExempt(r), isFalse, reason: r);
+      expect(GlobalLocationGates.areaExempt(r), isFalse, reason: r);
     }
   });
 

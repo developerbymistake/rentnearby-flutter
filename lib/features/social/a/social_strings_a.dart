@@ -2,10 +2,6 @@ abstract final class SocialStringsA {
   static const String back = 'Back';
   static const String obTitle = 'Complete your profile';
   static const String obMenu = 'More options';
-  static const String obYouSub = 'Gender, birth month and languages';
-  static const String obBasicsTitle = 'Your basics';
-  static const String obProfileTitle = 'Your profile';
-  static const String obProfileSub = 'Home city and a line about you';
   static const String skip = 'Skip';
   static const String changePhoto = 'Change photo';
   static const String fullName = 'Full name';
@@ -25,21 +21,14 @@ abstract final class SocialStringsA {
   static const String languagesNeeded = 'Pick at least 1';
   static const String languagesShown = 'Languages are shown on your profile.';
   static const String languagesSheetTitle = 'Languages you speak';
-  static const String aboutLabel = 'About you and your travel style';
   static const String verified = 'Verified';
   static const String next = 'Next';
-  static const String finish = 'Finish';
   static const String interestsLabel = 'Interests · pick 2 to 3';
   static const String skillsLabel = 'Skills · pick 2 to 3';
   static const String aboutYou = 'About you';
-  static const String aboutHint = 'Weekend trekker from Dehradun. Love hills, chai and road trips.';
   static const String needed = 'Needed';
   static const String aboutMin = 'Write at least 20 characters';
-  static const String howOthersSee = 'How others see you';
-  static const String writeAbout = 'Write a line about you';
   static const String nameTooLong = 'Name cannot exceed 100 characters';
-  static String languagesCount(int n, int max) => '$n of $max';
-
   static String languagesPick(int n, int max) =>
       'Pick up to $max. $n of $max chosen';
 
@@ -52,16 +41,6 @@ abstract final class SocialStringsA {
   static String picked(int n) => '$n of 3';
 
   static const adultsOnly = 'You must be 18 or older.';
-
-  static String step1Missing({required bool name, required bool gender, required bool birth,
-    bool languages = false,
-  }) {
-    final parts = <String>[if (name) 'your name', if (gender) 'your gender', if (birth) 'your birth month and year',
-      if (languages) 'a language'];
-    if (parts.isEmpty) return '';
-    final list = parts.length == 1 ? parts.first : '${parts.sublist(0, parts.length - 1).join(', ')}${parts.length > 2 || parts[parts.length - 2].contains(' and ') ? ',' : ''} and ${parts.last}';
-    return 'Add $list';
-  }
 
   static String step2Missing({required int interests, required int skills}) {
     final parts = <String>[

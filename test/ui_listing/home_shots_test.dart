@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bakhli/features/explore/explore_route_names.dart';
+import 'package:bakhli/features/explore/home/explore_search_pill.dart';
 import 'package:bakhli/features/explore/widgets/rail_chevron.dart';
 import 'package:bakhli/features/plan_limits/item_limit_gate.dart';
 import 'package:bakhli/features/plan_limits/item_limit_models.dart';
@@ -236,8 +237,9 @@ void main() {
     final pages = [GetPage(name: ExploreRouteNames.plans, page: () => Scaffold(body: Text('LIST ${Get.arguments}')))];
     await pumpPhone(t, _app(), size: const Size(360, 3000), pages: pages);
     await _settle(t);
-    expect(find.text('Hi, Rahul'), findsOneWidget);
-    expect(find.text('Where to next?'), findsOneWidget);
+    expect(find.text('Hi, Rahul'), findsNothing);
+    expect(find.text('Where to next?'), findsNothing);
+    expect(find.byKey(ExploreSearchPill.pillKey), findsOneWidget);
     expect(find.text('See all'), findsNothing);
     expect(find.text('Popular Destinations'), findsOneWidget);
     expect(find.text('Recently added stays'), findsNothing);

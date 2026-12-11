@@ -258,7 +258,7 @@ class NextUpCard extends StatelessWidget {
                 children: [
                   for (var at = 0; at < rows.length; at += _perLine)
                     Padding(
-                      padding: EdgeInsets.only(top: at == 0 ? 0 : DS.s(12)),
+                      padding: at == 0 ? EdgeInsets.zero : EdgeInsets.only(top: DS.s(12)),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -302,7 +302,7 @@ class NextUpCard extends StatelessWidget {
             Container(
             width: double.infinity,
             height: DS.s(6),
-            margin: EdgeInsets.fromLTRB(0, DS.gv(5), 0, DS.gv(4)),
+            margin: EdgeInsets.only(top: DS.gv(5), bottom: DS.gv(4)),
             decoration: BoxDecoration(color: HubTokens.trackBar, borderRadius: DS.circular(4)),
             child: r.done ? DecoratedBox(decoration: BoxDecoration(borderRadius: DS.circular(4), gradient: LinearGradient(colors: [from, to]))) : null,
           ),

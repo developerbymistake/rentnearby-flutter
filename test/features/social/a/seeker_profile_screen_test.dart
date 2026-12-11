@@ -38,6 +38,7 @@ import '../shared/social_test_support.dart';
 final _pages = [
   GetPage(name: AppRoutes.settings, page: () => const Scaffold(body: Text('SETTINGS'))),
   GetPage(name: AppRoutes.editProfile, page: () => const Scaffold(body: Text('EDIT'))),
+  GetPage(name: AppRoutes.yourPhotos, page: () => const Scaffold(body: Text('PHOTOS'))),
   GetPage(name: AppRoutes.myFiledReports, page: () => const Scaffold(body: Text('REPORTS'))),
   GetPage(name: AppRoutes.plansBilling, page: () => const Scaffold(body: Text('PLANS'))),
   GetPage(name: OutingRouteNames.myOutings, page: () => Scaffold(body: Text('MY OUTINGS ${(Get.arguments as Map?)?[OutingRouteArgs.chip]}'))),
@@ -367,13 +368,13 @@ void main() {
     },
   );
 
-  for (final (photos, langs) in [
-    (1, ['Hindi']),
-    (3, <String>[]),
-    (0, <String>[]),
+  for (final (photos, langs, title, opens) in [
+    (1, ['Hindi'], ProfileStrings.nudgePhotosTitle, 'PHOTOS'),
+    (3, <String>[], ProfileStrings.nudgeLanguagesTitle, 'EDIT'),
+    (0, <String>[], ProfileStrings.nudgeTitle, 'EDIT'),
   ]) {
     testWidgets(
-      'APP-55: nudge card shows with $photos photos and ${langs.length} languages, sits under the completion card and opens Edit profile',
+      'APP-55: nudge card shows with $photos photos and ${langs.length} languages, sits under the completion card, names what is missing and opens it',
       (t) async {
         final me = meJson();
         me['photoCount'] = photos;
@@ -386,7 +387,7 @@ void main() {
           pages: _pages,
         );
         expect(find.byKey(ProfileNudgeCard.cardKey), findsOneWidget);
-        expect(find.text(ProfileStrings.nudgeTitle), findsOneWidget);
+        expect(find.text(title), findsOneWidget);
         expect(
           t.getRect(find.byKey(ProfileNudgeCard.cardKey)).top,
           greaterThanOrEqualTo(
@@ -402,8 +403,9 @@ void main() {
         expect(
           find.byKey(ProfileNudgeCard.cardKey),
           findsNothing,
-          reason: 'Edit profile page opened',
+          reason: 'another page opened',
         );
+        expect(find.text(opens), findsOneWidget);
         await drain(t);
       },
     );

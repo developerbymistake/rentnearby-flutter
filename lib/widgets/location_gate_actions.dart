@@ -19,15 +19,21 @@ abstract final class LocationGateActions {
   static const String permissionTitle = 'Location Permission Required';
   static const String permissionLine =
       'Bakhli needs permission to access your location to show stays and taxis near you. Please allow location access in Settings.';
+  static const String permissionAskLine =
+      'Bakhli needs permission to access your location to show stays and taxis near you. Please allow location access to continue.';
+  static const String allowLocation = 'Allow Location';
   static const String enableLocation = 'Enable Location';
   static const String openSettings = 'Open Settings';
   static const String checkAgain = 'Check Again';
 
   static bool permissionIssue(LocationController c) => c.gpsEnabled.value && !c.locationPermissionGranted.value;
 
-  static GateAction enable(LocationController c) => permissionIssue(c)
-      ? const GateAction(openSettings, _openAppSettings)
-      : const GateAction(enableLocation, _openLocationSettings);
+  static String permissionBody(LocationController c) => c.permissionBlocked.value ? permissionLine : permissionAskLine;
+
+  static GateAction enable(LocationController c) {
+    if (!permissionIssue(c)) return const GateAction(enableLocation, _openLocationSettings);
+    return c.permissionBlocked.value ? const GateAction(openSettings, _openAppSettings) : GateAction(allowLocation, c.requestAccess);
+  }
 
   static GateAction recheckGps(LocationController c) =>
       GateAction(checkAgain, () => permissionIssue(c) ? c.recheckLocationPermission() : c.recheckGps());

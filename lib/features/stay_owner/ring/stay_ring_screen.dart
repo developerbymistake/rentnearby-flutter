@@ -14,6 +14,7 @@ import '../../../widgets/ring/ring_call_parts.dart';
 import '../../../widgets/ring/ring_countdown.dart';
 import '../strings/stay_ring_strings.dart';
 import 'stay_ring_api.dart';
+import '../../../widgets/global_location_gates.dart';
 
 enum StayRingAction {
   accept,
@@ -132,13 +133,20 @@ class _StayRingScreenState extends State<StayRingScreen> {
     if (ended != null && ended.role == RingRole.stay && ended.offerId == _id) return _onRingEnded();
     switch (widget.action) {
       case StayRingAction.accept:
-        unawaited(_accept());
+        unawaited(_whenOpen(_accept));
       case StayRingAction.decline:
-        unawaited(_decline());
+        unawaited(_whenOpen(_decline));
       case null:
         if (_left() <= Duration.zero) return _toMissed();
         _claim();
     }
+  }
+
+  // A notification button never answers an enquiry while the location lock is up.
+  Future<void> _whenOpen(Future<void> Function() action) async {
+    await GlobalLocationGates.whenOpen();
+    if (!mounted || _phase != _Phase.ringing) return;
+    await action();
   }
 
   // The native cover over the lock screen lifts at the first hold, so it waits until this page is fully on top.

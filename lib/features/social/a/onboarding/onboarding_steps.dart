@@ -5,21 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../../../design/design.dart';
-import '../../../../utils/input_formatters.dart';
 import '../../shared/social_formats.dart';
 import '../edit/home_city_sheet.dart';
 import '../profile/profile_strings.dart';
 import '../social_strings_a.dart';
 import 'onboarding_controller.dart';
-import 'onboarding_languages.dart';
 
 abstract final class ObLook {
-  static const int travellerSegments = 5;
+  static const int travellerSegments = 3;
   static const int segBasic = 0;
   static const int segRole = 1;
-  static const int segYou = 2;
-  static const int segProfile = 3;
-  static const int segPhotos = 4;
+  static const int segPhotos = 2;
 
   static const Color rowLine = Color(0xFFEEF1FB);
   static const Color rowOn = Color(0xFFF4F8FF);
@@ -34,7 +30,7 @@ abstract final class ObLook {
   static const Color photoShadow = Color(0x4D1E3A8A);
 }
 
-/// The white tap card of the onboarding fields (home city, birth, languages): pale edge, or royal while it asks for an answer.
+/// The white tap card of the home city and birth fields: pale edge, or royal while it asks for an answer.
 class ObPickCard extends StatelessWidget {
   const ObPickCard({
     super.key,
@@ -310,119 +306,13 @@ class _BirthSheetState extends State<BirthSheet> {
   }
 }
 
-class OnboardingStepYou extends StatelessWidget {
-  const OnboardingStepYou({super.key, required this.c});
+class ObHomeCity extends StatelessWidget {
+  const ObHomeCity({super.key, required this.c});
 
-  static const Key birthKey = ValueKey('ob_birth');
-  static const Key languagesKey = ValueKey('ob_languages');
-  static const Key languagesCounterKey = ValueKey('ob_languages_counter');
-
-  final OnboardingController c;
-
-  Future<void> _pickBirth(BuildContext context) async {
-    final picked = await BirthSheet.pick(context, years: c.years, month: c.birthMonth.value, year: c.birthYear.value);
-    if (picked == null) return;
-    c.birthMonth.value = picked.$1;
-    c.birthYear.value = picked.$2;
-  }
-
-  Future<void> _pickLanguages(BuildContext context) async {
-    final picked = await LanguagesSheet.pick(
-      context,
-      selected: c.languages.toList(),
-    );
-    if (picked != null) c.setLanguages(picked);
-  }
-
-  Widget _helper(String text, {Key? key}) => Padding(
-    padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(7), DS.s(6), 0),
-    child: Text(text, key: key, style: OnbLook.captionStyle),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const OnbLabel(SocialStringsA.gender, required: true, top: false),
-        Obx(() => GenderRows(selected: c.gender.value, onPick: (g) => c.gender.value = g)),
-        const OnbLabel(SocialStringsA.birth, required: true, top: false),
-        Obx(() {
-          final m = c.birthMonth.value;
-          final y = c.birthYear.value;
-          final text = m == null || y == null ? null : '${SocialFormats.monthName(m)} $y';
-          final shown = text ?? SocialStringsA.birthPrompt;
-          return Semantics(
-            button: true,
-            label: '${SocialStringsA.birth}, $shown',
-            excludeSemantics: true,
-            onTap: () => _pickBirth(context),
-            child: ObPickCard(
-              tapKey: birthKey,
-              label: shown,
-              onTap: () => _pickBirth(context),
-              icon: Icons.calendar_month_rounded,
-              asking: text == null,
-              child: Text(shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: text == null ? OnbLook.valueStyle.copyWith(color: OnbLook.navy)
-                    : OnbLook.valueStyle),
-            ),
-          );
-        }),
-        _helper(SocialStringsA.birthHelp),
-        const OnbLabel(SocialStringsA.languages, required: true),
-        Obx(() {
-          final none = c.languages.isEmpty;
-          return ObPickCard(
-            tapKey: languagesKey,
-            label: none
-                ? '${SocialStringsA.languages}, ${SocialStringsA.languagesPrompt}'
-                : '${SocialStringsA.languages}, ${c.languages.join(', ')}',
-            onTap: () => _pickLanguages(context),
-            icon: Icons.record_voice_over_rounded,
-            asking: none,
-            child: Text(
-              SocialStringsA.languagesPrompt,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: OnbLook.valueStyle.copyWith(color: OnbLook.navy),
-            ),
-          );
-        }),
-        _helper(SocialStringsA.languagesShown),
-        Obx(() {
-          final picked = c.languages.toList();
-          if (picked.isEmpty) return _helper(SocialStringsA.languagesNeeded);
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-          padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(10), DS.s(6), 0),
-          child: LanguageChips(languages: picked),
-              ),
-              _helper(SocialStringsA.languagesCount(
-                  picked.length,
-                  SocialLanguages.max,
-                ),
-                key: languagesCounterKey,
-              ),
-            ],
-          );
-        }),
-      ],
-    );
-  }
-}
-
-class OnboardingStepAbout extends StatelessWidget {
-  const OnboardingStepAbout({super.key, required this.c, required this.aboutCtrl, required this.aboutFocus});
-
-  static const Key counterKey = ValueKey('ob_about_counter');
   static const Key homeSkipKey = ValueKey('ob_home_skip');
   static const Key homeKey = ValueKey('ob_home_city');
 
   final OnboardingController c;
-  final TextEditingController aboutCtrl;
-  final FocusNode aboutFocus;
 
   Future<void> _pickHome(BuildContext context) async {
     final h = await HomeCitySheet.pick(context);
@@ -435,68 +325,32 @@ class OnboardingStepAbout extends StatelessWidget {
         onTap: () => _pickHome(context),
         label: city == null ? SocialStringsA.addHomeCity : PickedHome(city: city, state: state).label,
         child: city == null
-                    ? Text(SocialStringsA.addHomeCity, style: OnbLook.hintStyle)
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(city, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
-                          if (state.isNotEmpty)
-                            Text(state, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, OnbLook.copy, letterSpacing: 0)),
-                        ],
+            ? Text(SocialStringsA.addHomeCity, style: OnbLook.hintStyle)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(city, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ink3D.text(16, FontWeight.w600, Ink3D.title, letterSpacing: 0)),
+                  if (state.isNotEmpty)
+                    Text(state, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ink3D.text(12, FontWeight.w400, OnbLook.copy, letterSpacing: 0)),
+                ],
               ),
       );
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Obx(() {
-          final city = c.homeCity.value;
-          final has = city != null && city.isNotEmpty;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OnbLabel(
-                SocialStringsA.homeCity,
-                top: false,
-                trailing: has ? OnbTextAction(tapKey: homeSkipKey, label: SocialStringsA.skip, onTap: c.skipHomeCity) : null,
-              ),
-              _cityCard(context, has ? city : null, c.homeState.value ?? ''),
-            ],
-          );
-        }),
-        const OnbLabel(SocialStringsA.aboutLabel, required: true),
-        OnbInputBox(
-          focusNode: aboutFocus,
-          minHeight: 190,
-          counter: Obx(() => Text('${c.about.value.length}/${ProfileRules.aboutMax}',
-              key: OnboardingStepAbout.counterKey, style: Ink3D.text(11.5, FontWeight.w400, OnbLook.faint, letterSpacing: 0))),
-          child: TextField(
-            key: const ValueKey('ob_about'),
-            controller: aboutCtrl,
-            focusNode: aboutFocus,
-            maxLength: ProfileRules.aboutMax,
-            maxLengthEnforcement: MaxLengthEnforcement.enforced,
-            minLines: 6,
-            maxLines: 8,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.sentences,
-            inputFormatters: noEmojiInputFormatters,
-            scrollPadding: OnbInputBox.fieldScrollPadding,
-            style: Ink3D.text(15, FontWeight.w400, Ink3D.body, height: 1.45, letterSpacing: 0),
-            decoration: OnbInputBox.decoration(SocialStringsA.aboutHint),
-            onChanged: (v) => c.about.value = v,
-          ),
-        ),
-        Obx(() => c.about.value.trim().length < ProfileRules.aboutMin
-            ? Padding(
-                padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(8), DS.s(6), 0),
-                child: Text(SocialStringsA.aboutMin, style: Ink3D.text(12, FontWeight.w500, ObLook.bad, letterSpacing: 0)),
-              )
-            : const SizedBox.shrink()),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Obx(() {
+        final city = c.homeCity.value;
+        final has = city != null && city.isNotEmpty;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OnbLabel(
+              SocialStringsA.homeCity,
+              top: false,
+              trailing: has ? OnbTextAction(tapKey: homeSkipKey, label: SocialStringsA.skip, onTap: c.skipHomeCity) : null,
+            ),
+            _cityCard(context, has ? city : null, c.homeState.value ?? ''),
+          ],
+        );
+      });
 }

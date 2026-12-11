@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/config/app_routes.dart';
 import 'package:bakhli/config/offline_copy.dart';
 import 'package:bakhli/design/design.dart';
@@ -174,10 +175,19 @@ void main() {
 
   testWidgets('L1 permission missing: the button says Open Settings', (tester) async {
     installLoc(permission: false);
+    Get.find<LocationController>().permissionBlocked.value = true;
     installMe();
     serveHappening(t);
     await _pump(tester);
     expect(find.text(LocationGateActions.openSettings), findsOneWidget);
+  });
+
+  testWidgets('L1 permission denied once: the button asks again', (tester) async {
+    installLoc(permission: false);
+    installMe();
+    serveHappening(t);
+    await _pump(tester);
+    expect(find.text(LocationGateActions.allowLocation), findsOneWidget);
   });
 
   testWidgets('L2 area not supported: the real gate strings and Check Again under the banner', (tester) async {

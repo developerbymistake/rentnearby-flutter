@@ -328,10 +328,10 @@ void main() {
       a.signupUsername.value = 'Bakhli#48291736';
       final adapter = _Adapter(200, {'data': {'token': _token(UserRoleKeys.seeker), 'user': _user(url: null, roleConfirmed: false)}});
       ApiService.dio.httpClientAdapter = adapter;
-      expect(await t.runAsync(() => a.createOnboardingAccount(phone: '9876543210', name: 'Rahul')), isTrue);
+      expect(await t.runAsync(() => a.createOnboardingAccount(phone: '9876543210', name: 'Rahul', gender: 'Male', birthMonth: 4, birthYear: 1998)), isTrue);
       await t.pumpAndSettle();
       expect(adapter.paths, ['POST /auth/phone/complete-onboarding']);
-      expect(adapter.sent.single, {'phoneNumber': '9876543210', 'name': 'Rahul', 'username': 'Bakhli#48291736'});
+      expect(adapter.sent.single, {'phoneNumber': '9876543210', 'name': 'Rahul', 'username': 'Bakhli#48291736', 'gender': 'Male', 'birthMonth': 4, 'birthYear': 1998});
       expect(Get.currentRoute, AppRoutes.basicDetails);
       expect(StorageService.isLoggedIn, isTrue);
       expect(a.user.value!.needsProfilePhoto, isFalse, reason: 'the picture is optional at onboarding');
@@ -370,6 +370,25 @@ void main() {
       await t.pumpAndSettle();
       expect(Get.currentRoute, AppRoutes.login);
       expect(StorageService.isLoggedIn, isFalse);
+      await t.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('Under18 from the server shows its message, stays on the page, no session', (t) async {
+      await t.pumpWidget(_app(toasts: true));
+      await t.pumpAndSettle();
+      Get.offAllNamed(AppRoutes.basicDetails);
+      await t.pumpAndSettle();
+      final a = Get.put<AuthController>(_Quiet());
+      ApiService.dio.httpClientAdapter = _Adapter(400, {
+        'error': {'type': 'Under18', 'message': 'Bakhli is for people who are 18 or over.'},
+      });
+      expect(await t.runAsync(() => a.createOnboardingAccount(phone: '9876543210', name: 'Rahul', gender: 'Male', birthMonth: 12, birthYear: 2008)), isFalse);
+      await t.pumpAndSettle();
+      expect(Get.currentRoute, AppRoutes.basicDetails);
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('Bakhli is for people who are 18 or over.'), findsOneWidget);
+      expect(StorageService.isLoggedIn, isFalse);
+      expect(a.isLoading.value, isFalse);
       await t.pump(const Duration(seconds: 5));
     });
 

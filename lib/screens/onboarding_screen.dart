@@ -8,12 +8,11 @@ import '../features/social/a/onboarding/onboarding_controller.dart';
 import '../features/social/a/onboarding/onboarding_photos.dart';
 import '../features/social/a/onboarding/onboarding_steps.dart';
 import '../features/social/a/photos/photos_strings.dart';
-import '../features/social/a/social_strings_a.dart';
 import '../utils/app_toast.dart';
 import '../widgets/global_location_gates.dart';
 import '../widgets/photo_wait.dart';
 
-/// Traveller wizard: Your basics, Your profile and Add your photos; bar segments 3, 4 and 5 of 5.
+/// Last traveller sign-up page: Home city above the rules, then the 2 to 3 photos; bar segment 3 of 3.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, this.photos});
 
@@ -25,13 +24,10 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _auth = Get.find<AuthController>();
-  final _aboutCtrl = TextEditingController();
-  final _aboutFocus = FocusNode();
   final _scroll = ScrollController();
   late final String _tag = 'onboarding-${identityHashCode(this)}';
   late final OnboardingController _c;
   bool _created = false;
-  Worker? _aboutWorker;
 
   @override
   void initState() {
@@ -41,57 +37,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _c = Get.put(OnboardingController(
         photos: Get.put(widget.photos ?? UserPhotosController(), tag: _tag),
       ), tag: _tag);
-    _aboutCtrl.text = _c.about.value;
-    _aboutWorker = ever<String>(_c.about, (v) {
-      if (_aboutCtrl.text != v) _aboutCtrl.text = v;
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _leaveIfDone());
+  }
+
+  // The server may have saved the profile while the answer was lost: the stored user is then behind.
+  Future<void> _leaveIfDone() async {
+    if (_auth.user.value?.profileCompleted ?? true) return;
+    await _auth.refreshProfile();
+    if (!mounted || _created || _c.submitting.value) return;
+    if (_auth.user.value?.profileCompleted ?? false) Get.offAllNamed(_auth.postLoginRoute);
   }
 
   @override
   void dispose() {
-    _aboutWorker?.dispose();
     Get.delete<OnboardingController>(tag: _tag);
     Get.delete<UserPhotosController>(tag: _tag);
-    _aboutCtrl.dispose();
-    _aboutFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  void _top() {
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-  }
-
-  // Opened from Profile (pushed over another page): step 1 Back leaves. As the login gate nothing is below.
+  // Opened from Profile (pushed over another page): Back leaves. As the login gate nothing is below.
   bool get _canLeave => !_created && Navigator.of(context).canPop();
 
   void _back() {
     if (_c.submitting.value) return;
-    FocusScope.of(context).unfocus();
-    if (_c.back()) {
-      _top();
-    } else if (_canLeave && !_c.submitting.value) {
-      Navigator.of(context).pop();
-    }
+    if (_canLeave) Navigator.of(context).pop();
   }
 
   Future<void> _primary() async {
-    FocusScope.of(context).unfocus();
-    if (!_c.isLast) {
-      if (_c.next()) _top();
-      return;
-    }
     if (_c.submitting.value || _auth.isLoading.value) return;
     if (!_created) {
       final ok = await _c.finish();
-    if (!mounted) return;
-    if (!ok) {
-      final e = _c.error.value ??
+      if (!mounted) return;
+      if (!ok) {
+        final e = _c.error.value ??
             (_c.photos.showFailureToast ? _c.photos.failureLine : null);
-      if (e != null) AppToast.error(e);
-      return;
-    }
-    setState(() => _created = true);
+        if (e != null) AppToast.error(e);
+        return;
+      }
+      setState(() => _created = true);
     }
     Get.offAllNamed(_auth.postLoginRoute);
   }
@@ -103,51 +87,39 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Obx(() {
-        final step = _c.step.value;
-        final photos = step == OnboardingController.photosStep;
-        final about = step == 1;
-        final page = OnbShell(
-          scroll: _scroll,
-          segments: ObLook.travellerSegments,
-          segment: photos
-              ? ObLook.segPhotos
-              : (about ? ObLook.segProfile : ObLook.segYou),
-          title: photos
-              ? PhotosStrings.onboardTitle
-              : (about
-                    ? SocialStringsA.obProfileTitle : SocialStringsA.obBasicsTitle),
-          sub: photos
-              ? PhotosStrings.onboardSub
-              : (about ? SocialStringsA.obProfileSub : SocialStringsA.obYouSub),
-          onBack: step > 0 || _canLeave ? _back : null,
-          onMenu: !_canLeave ? (r) => OnboardingExit.openMenu(context, isDraft: true, hasDraft: false, anchor: r) : null,
-          body: photos
-              ? PhotosBody(controller: _c.photos)
-              : about
-              ? OnboardingStepAbout(c: _c, aboutCtrl: _aboutCtrl, aboutFocus: _aboutFocus) : OnboardingStepYou(c: _c),
-          footer: Obx(() => OnbBottom(
-                label: !photos
-                  ? SocialStringsA.next
-                  : (_c.photos.failed.value
-                        ? PhotosStrings.tryAgain : PhotosStrings.uploadButton),
-              enabled: _created || _c.canNext,
-                loading: _c.submitting.value || _auth.isLoading.value,
-              hint: _created ? null : _c.missingHint,
-                onTap: _primary,
-            )),
-        );
-        return Stack(
-          children: [
-            page,
-            Obx(() => _c.submitting.value
-                ? Positioned.fill(
-                    child: PhotoWaitOverlay(caption: _c.photos.busy.value ? PhotoWaitOverlay.uploadingMany : null),
-                  )
-                : const SizedBox.shrink()),
-          ],
-        );
-      }),
+      child: Stack(
+        children: [
+          OnbShell(
+            scroll: _scroll,
+            segments: ObLook.travellerSegments,
+            segment: ObLook.segPhotos,
+            title: PhotosStrings.onboardTitle,
+            sub: PhotosStrings.onboardSub,
+            onBack: _canLeave ? _back : null,
+            onMenu: !_canLeave ? (r) => OnboardingExit.openMenu(context, isDraft: true, hasDraft: false, anchor: r) : null,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ObHomeCity(c: _c),
+                Gap.v(10),
+                PhotosBody(controller: _c.photos),
+              ],
+            ),
+            footer: Obx(() => OnbBottom(
+                  label: _c.photos.failed.value ? PhotosStrings.tryAgain : PhotosStrings.uploadButton,
+                  enabled: _created || _c.ready,
+                  loading: _c.submitting.value || _auth.isLoading.value,
+                  hint: _created ? null : _c.missingHint,
+                  onTap: _primary,
+                )),
+          ),
+          Obx(() => _c.submitting.value
+              ? Positioned.fill(
+                  child: PhotoWaitOverlay(caption: _c.photos.busy.value ? PhotoWaitOverlay.uploadingMany : null),
+                )
+              : const SizedBox.shrink()),
+        ],
+      ),
     );
   }
 }

@@ -44,6 +44,10 @@ class LocationController extends GetxController {
   final districtUnavailable = false.obs;
   final gpsEnabled               = true.obs;
   final locationPermissionGranted = true.obs;
+  // False until the device has answered once: the two flags above are only placeholders until then.
+  final accessChecked = false.obs;
+  // The system no longer shows the permission dialog: only the app settings can grant it.
+  final permissionBlocked = false.obs;
   final isOffline                = false.obs;
   // Incremented each time a fresh GPS position is obtained — explore screens
   // watch this to fit camera and reload data without depending on locationLoading.
@@ -112,8 +116,9 @@ class LocationController extends GetxController {
   /// gates (offline / GPS-disabled / district-unavailable) — the same formula
   /// MainScreen.build() computes inline; read this getter instead of
   /// re-deriving it so the formula exists in exactly one place.
-  bool get hasActiveGate =>
-      isOffline.value || !gpsEnabled.value || !locationPermissionGranted.value || districtUnavailable.value;
+  bool get hasActiveGate => isOffline.value || !accessOk || districtUnavailable.value;
+
+  bool get accessOk => gpsEnabled.value && locationPermissionGranted.value;
 
   /// Map/radius center for the explore screens: precise search pin (if any)
   /// > browsed city's stored coordinate > live GPS > GPS-nearest city >
@@ -294,6 +299,7 @@ class LocationController extends GetxController {
     super.onInit();
     _setupServiceStream();
     _setupConnectivity();
+    unawaited(readAccess());
     _initLocation();
   }
 
@@ -434,17 +440,55 @@ class LocationController extends GetxController {
 
   // ── GPS recheck (called by GPS gate "Check Again" button) ──────────────────
 
-  Future<void> recheckGps() async {
-    gpsEnabled.value = await Geolocator.isLocationServiceEnabled();
+  Future<void> recheckGps() => syncAccess();
+
+  Future<void> recheckLocationPermission() => syncAccess();
+
+  // A phone that never answers must still end in the gate and its buttons, not in a dead screen.
+  static const _accessAnswerWait = Duration(seconds: 5);
+
+  /// Reads GPS and permission from the device, never prompts.
+  Future<void> readAccess() async {
+    try {
+      final service = await Geolocator.isLocationServiceEnabled().timeout(_accessAnswerWait);
+      final permission = await Geolocator.checkPermission().timeout(_accessAnswerWait);
+      final granted = permission == LocationPermission.always || permission == LocationPermission.whileInUse;
+      if (granted) permissionBlocked.value = false;
+      gpsEnabled.value = service;
+      locationPermissionGranted.value = granted;
+    } catch (_) {
+      // No first answer is no access: the gate shows and "Check Again" asks once more.
+      if (!accessChecked.value) locationPermissionGranted.value = false;
+    } finally {
+      accessChecked.value = true;
+    }
   }
 
-  Future<void> recheckLocationPermission() async {
-    final permission = await Geolocator.checkPermission();
-    final granted = permission == LocationPermission.always ||
-        permission == LocationPermission.whileInUse;
-    locationPermissionGranted.value = granted;
-    if (granted) refreshOnResume(force: true);
+  /// [readAccess], then fetches the position if access just came back or none was ever got.
+  Future<void> syncAccess() async {
+    final had = accessOk;
+    await readAccess();
+    if (!accessOk || _initRunning) return;
+    if (userLocation.value == null) {
+      locationLoading.value = true;
+      await _initLocation();
+    } else if (!had) {
+      locationRefreshedTrigger.value++;
+      await _refreshLocation();
+    }
   }
+
+  /// The gate's permission button.
+  Future<void> requestAccess() async {
+    try {
+      final permission = await Geolocator.requestPermission();
+      permissionBlocked.value = permission == LocationPermission.deniedForever;
+      if (permissionBlocked.value) await Geolocator.openAppSettings();
+    } catch (_) {}
+    await syncAccess();
+  }
+
+  void loadAreaIfMissing() => _tryAutoLoad();
 
   // ── Location initialization ────────────────────────────────────────────────
 
@@ -462,6 +506,8 @@ class LocationController extends GetxController {
 
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
+        // Locked from here: the answer may never come back (another request already open).
+        locationPermissionGranted.value = false;
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           locationPermissionGranted.value = false;
@@ -471,6 +517,7 @@ class LocationController extends GetxController {
         }
       }
       if (permission == LocationPermission.deniedForever) {
+        permissionBlocked.value = true;
         locationPermissionGranted.value = false;
         locationLoading.value = false;
         _tryAutoLoad();

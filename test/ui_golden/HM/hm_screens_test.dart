@@ -10,6 +10,7 @@ import 'package:bakhli/controllers/notification_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/explore/home/explore_search_pill.dart';
 import 'package:bakhli/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -170,8 +171,6 @@ void main() {
     await t.pumpWidget(_host(1.0));
     await _settle(t);
     for (final s in [
-      'Hi, there',
-      'Where to next?',
       'Search plans, events or places',
       'Travellers You May Know',
       'Trending Trip Plans',
@@ -181,6 +180,11 @@ void main() {
       'Follow us',
     ]) {
       expect(find.textContaining(s), findsWidgets, reason: s);
+    }
+    // The traveller header is the search row with the bell; it has no greeting.
+    expect(find.byKey(ExploreSearchPill.pillKey), findsOneWidget);
+    for (final s in ['Hi, there', 'Where to next?']) {
+      expect(find.textContaining(s), findsNothing, reason: s);
     }
     for (final s in ['Your updates', 'Plan your trip', 'Deodar Valley Homestay', 'Ramesh Kumar Negi', 'Recently added stays', 'Stays near you', 'Taxis near you']) {
       expect(find.textContaining(s), findsNothing, reason: s);

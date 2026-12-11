@@ -85,4 +85,18 @@ void main() {
     expect(locked.nameLockedAt(now), isTrue);
     expect(locked.messagePolicy, none.messagePolicy);
   });
+
+  test('a profile without birth month, about or languages (null or absent) reads as empty', () {
+    for (final json in [
+      <String, dynamic>{'userId': 'u', 'name': 'Asha', 'gender': 'Female'},
+      <String, dynamic>{'userId': 'u', 'name': 'Asha', 'gender': 'Female', 'birthMonth': null, 'birthYear': null, 'about': null, 'languages': null, 'age': null},
+    ]) {
+      final me = MyProfile.fromJson(json);
+      expect((me.birthMonth, me.birthYear, me.about), (0, 0, ''));
+      expect(me.languages, isEmpty);
+      final other = TravellerProfile.fromJson(json);
+      expect(other.about, '');
+      expect(other.languages ?? const [], isEmpty);
+    }
+  });
 }

@@ -4,23 +4,22 @@ import '../config/app_routes.dart';
 import '../config/basic_details_strings.dart';
 import '../controllers/auth_controller.dart';
 import '../design/design.dart';
-import '../design/extra/ext_auth.dart';
-import '../design/extra/ext_buddy.dart';
 import '../features/trip/widgets/hub/hub_art.dart';
-import '../features/buddy/buddy_strings.dart';
-import '../features/buddy/username_actions.dart';
 import '../features/owner_core/onboarding/onboarding_exit.dart';
 import '../features/social/a/onboarding/onboarding_controller.dart' show ProfileRules;
 import '../features/social/a/onboarding/onboarding_steps.dart';
-import '../features/social/a/settings/settings_strings.dart';
+import '../features/social/a/social_strings_a.dart';
+import '../features/social/shared/social_formats.dart';
 import '../utils/app_toast.dart';
 import '../utils/input_formatters.dart';
 
-// New user after OTP: the account is made here (name only), then postLoginRoute.
+// New user after OTP: the account is made here (name, gender and birth month), then postLoginRoute.
 class BasicDetailsScreen extends StatefulWidget {
-  const BasicDetailsScreen({super.key});
+  const BasicDetailsScreen({super.key, this.clock});
 
-  static const Key usernameRowKey = ValueKey('bd_username');
+  final DateTime Function()? clock;
+
+  static const Key birthKey = ValueKey('bd_birth');
   @override
   State<BasicDetailsScreen> createState() => _BasicDetailsScreenState();
 }
@@ -32,6 +31,9 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
   final _scroll = ScrollController();
   static final ListingTone _tone = ListingTone.indigo;
   bool _nameBad = false;
+  String? _gender;
+  int? _birthMonth;
+  int? _birthYear;
   bool _created = false;
   bool _submitting = false;
   late final String _phone;
@@ -57,6 +59,26 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
   void _leave() {
     if (_created || _submitting || _auth.isLoading.value) return;
     Get.offAllNamed(AppRoutes.login);
+  }
+
+  DateTime get _now => (widget.clock ?? DateTime.now)();
+
+  bool get _underAge {
+    final m = _birthMonth;
+    final y = _birthYear;
+    return m != null && y != null && !ProfileRules.isAdult(m, y, _now);
+  }
+
+  Future<void> _pickBirth() async {
+    if (_created || _submitting) return;
+    // The keyboard closes first: the sheet needs the whole height.
+    _nameFocus.unfocus();
+    final picked = await BirthSheet.pick(context, years: ProfileRules.birthYears(_now), month: _birthMonth, year: _birthYear);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _birthMonth = picked.$1;
+      _birthYear = picked.$2;
+    });
   }
 
   Future<void> _submit() async {
@@ -86,52 +108,30 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
       AppToast.error(BasicDetailsStrings.nameTooLong);
       return;
     }
-    final ok = await _auth.createOnboardingAccount(phone: _phone, name: name);
+    final gender = _gender;
+    if (gender == null) {
+      AppToast.error(BasicDetailsStrings.genderRequired);
+      return;
+    }
+    final month = _birthMonth;
+    final year = _birthYear;
+    if (month == null || year == null) {
+      AppToast.error(SocialStringsA.birthPrompt);
+      return;
+    }
+    if (_underAge) {
+      AppToast.error(SocialStringsA.adultsOnly);
+      return;
+    }
+    final ok = await _auth.createOnboardingAccount(phone: _phone, name: name, gender: gender, birthMonth: month, birthYear: year);
     if (!ok || !mounted) return;
     setState(() => _created = true);
     Get.offAllNamed(_auth.postLoginRoute);
   }
 
-  Widget _verifiedPill() => Container(
-        padding: DS.sym(h: 10, v: 3),
-        decoration: BoxDecoration(color: ListingTone.forest.g2, borderRadius: DS.circular(12)),
-        child: Text(AuthVerifiedRow.verifiedLabel, maxLines: 1, style: AuthVerifiedRow.compactPillStyle),
-      );
-
-  Widget _usernameRow() => Obx(() {
-        final username = _auth.signupUsername.value ?? _auth.user.value?.username;
-        return OnbGroupRow(
-          key: BasicDetailsScreen.usernameRowKey,
-          label: BuddyStrings.usernameLabel,
-          trailing: Tap3D(
-            onTap: username == null ? null : () => UsernameActions.copy(username),
-            label: BuddyStrings.copyUsername,
-            exclude: true,
-            child: SizedBox.square(
-              dimension: DS.s(44),
-              child: Icon(Icons.copy_rounded, size: DS.s(20), color: username == null ? OnbLook.faint : OnbLook.navy),
-            ),
-          ),
-          child: username == null
-              ? Semantics(
-                  label: BuddyStrings.usernameLoading,
-                  child: Padding(padding: EdgeInsets.only(top: DS.s(4)), child: const BuddySkeletonBar(width: 140, height: 14)),
-                )
-              : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(username, maxLines: 1, style: OnbLook.valueStyle)),
-        );
-      });
-
   Widget _body() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OnbGroupCard(children: [
-            OnbGroupRow(label: SettingsStrings.phone, value: '+91 $_phone', trailing: _verifiedPill()),
-            _usernameRow(),
-          ]),
-          Padding(
-            padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(7), DS.s(6), DS.s(14)),
-            child: Text(BuddyStrings.usernameHelper, style: OnbLook.captionStyle),
-          ),
           OnbInputBox(
             label: BasicDetailsStrings.fullName,
             required: true,
@@ -156,8 +156,42 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
               onFieldSubmitted: (_) => _submit(),
             ),
           ),
+          const OnbLabel(SocialStringsA.gender, required: true),
+          GenderRows(
+            selected: _gender,
+            onPick: (g) {
+              if (!_created) setState(() => _gender = g);
+            },
+          ),
+          const OnbLabel(SocialStringsA.birth, required: true, top: false),
+          _birthCard(),
+          Padding(
+            padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(7), DS.s(6), 0),
+            child: Text(SocialStringsA.birthHelp, style: OnbLook.captionStyle),
+          ),
         ],
       );
+
+  Widget _birthCard() {
+    final m = _birthMonth;
+    final y = _birthYear;
+    final text = m == null || y == null ? null : '${SocialFormats.monthName(m)} $y';
+    final shown = text ?? SocialStringsA.birthPrompt;
+    return Semantics(
+      button: true,
+      label: '${SocialStringsA.birth}, $shown',
+      excludeSemantics: true,
+      onTap: _pickBirth,
+      child: ObPickCard(
+        tapKey: BasicDetailsScreen.birthKey,
+        label: shown,
+        onTap: _pickBirth,
+        icon: Icons.calendar_month_rounded,
+        asking: text == null,
+        child: Text(shown, maxLines: 1, overflow: TextOverflow.ellipsis, style: text == null ? OnbLook.valueStyle.copyWith(color: OnbLook.navy) : OnbLook.valueStyle),
+      ),
+    );
+  }
 
   Widget _bottom() => ValueListenableBuilder<TextEditingValue>(
         valueListenable: _nameCtrl,
@@ -166,7 +200,9 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
           return Obx(() => OnbBottom(
           side: 18,
           label: BasicDetailsStrings.button,
-              enabled: _created || (name.isNotEmpty && name.length <= ProfileRules.nameMax),
+              hint: !_created && _underAge ? SocialStringsA.adultsOnly : null,
+              enabled: _created ||
+                  (name.isNotEmpty && name.length <= ProfileRules.nameMax && _gender != null && _birthMonth != null && _birthYear != null && !_underAge),
               loading: _auth.isLoading.value,
           onTap: _submit,
         ),

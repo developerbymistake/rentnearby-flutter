@@ -8,6 +8,7 @@ import 'package:bakhli/controllers/notification_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/design.dart';
+import 'package:bakhli/features/explore/home/explore_search_pill.dart';
 import 'package:bakhli/screens/home_screen.dart';
 import 'package:bakhli/widgets/home_hero_carousel.dart';
 import 'package:bakhli/widgets/nearby_item_row.dart';
@@ -218,14 +219,16 @@ void main() {
       });
     }
 
-    testWidgets('home shows greeting order and keeps a bottom clearance above the bar', (t) async {
+    testWidgets('home shows the search row first, no greeting, and keeps a bottom clearance above the bar', (t) async {
       setGoldenView(t);
       await t.pumpWidget(_homeHost(1.0));
       await t.pump();
       await t.pump(const Duration(seconds: 2));
-      final hi = t.getTopLeft(find.textContaining('Hi,')).dy;
-      final next = t.getTopLeft(find.text('Where to next?')).dy;
-      expect(hi, lessThan(next));
+      expect(find.textContaining('Hi,'), findsNothing);
+      expect(find.text('Where to next?'), findsNothing);
+      final pill = t.getBottomLeft(find.byKey(ExploreSearchPill.pillKey)).dy;
+      final first = t.getTopLeft(find.text('Travellers You May Know')).dy;
+      expect(pill, lessThan(first));
       final scroll = t.widget<SingleChildScrollView>(find.byType(SingleChildScrollView).first);
       expect((scroll.padding as EdgeInsets).bottom, greaterThanOrEqualTo(BarMetrics.bodyBottom(0)));
       await t.pumpWidget(const SizedBox());

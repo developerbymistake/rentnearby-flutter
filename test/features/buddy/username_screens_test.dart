@@ -1,13 +1,12 @@
 import 'dart:ui' as ui;
 
-import 'package:bakhli/config/basic_details_strings.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/plan_controller.dart';
-import 'package:bakhli/controllers/profile_photo_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/design/extra/ext_buddy.dart';
 import 'package:bakhli/features/buddy/buddy_strings.dart';
 import 'package:bakhli/features/buddy/widgets/username_qr_sheet.dart';
+import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/models/my_plan_model.dart';
 import 'package:bakhli/models/user_model.dart';
 import 'package:bakhli/screens/basic_details_screen.dart';
@@ -171,51 +170,16 @@ void main() {
   });
   tearDown(Get.reset);
 
-  group('basic details username (frame 1.1)', () {
-    testWidgets('shows the server username greyed in the locked pill, under the verified phone row and above Full Name', (t) async {
+  group('basic details', () {
+    testWidgets('has no username card or note any more; gender sits under Full Name', (t) async {
       _setup();
-      await _openBasicDetails(t);
-      expect(find.text(_username), findsOneWidget);
-      expect(find.byKey(BasicDetailsScreen.usernameRowKey), findsOneWidget);
-      expect(find.text(BuddyStrings.usernameLabel), findsOneWidget);
-      expect(find.text(BuddyStrings.usernameHelper), findsOneWidget);
-      expect(find.byKey(OnboardingWalk.basicNameKey), findsOneWidget);
-      final y = t.getTopLeft(find.text(_username)).dy;
-      expect(y, greaterThan(t.getTopLeft(find.text('+91 9876543210')).dy));
-      expect(y, lessThan(t.getTopLeft(find.text('${BasicDetailsStrings.fullName} *')).dy));
-      await _finish(t);
-    });
-
-    testWidgets('Copy puts the username on the clipboard and shows a toast', (t) async {
-      _setup();
-      final copied = _clipboard(t);
-      await _openBasicDetails(t);
-      await t.tap(find.bySemanticsLabel(BuddyStrings.copyUsername));
-      await _toast(t);
-      expect(copied, [_username]);
-      expect(find.text(BuddyStrings.copied), findsOneWidget);
-      await _finish(t);
-    });
-
-    testWidgets('missing username shows a quiet loading look, Copy off, Get Started still works', (t) async {
-      final a = _setup(username: null);
-      Get.put(ProfilePhotoController(offline: () async => false));
-      final copied = _clipboard(t);
       await _openBasicDetails(t);
       expect(find.text(_username), findsNothing);
-      expect(find.bySemanticsLabel(BuddyStrings.usernameLoading), findsOneWidget);
-      await t.tap(find.bySemanticsLabel(BuddyStrings.copyUsername), warnIfMissed: false);
-      await t.pump();
-      expect(copied, isEmpty);
-      Get.find<ProfilePhotoController>().localPath.value = 'missing_photo.jpg';
-      await OnboardingWalk.basicName(t, 'Rahul Mehra');
-      await t.tap(find.text(BasicDetailsStrings.button));
-      await t.pump();
-      expect(a.submitted, ['Rahul Mehra']);
-      await t.pump(const Duration(milliseconds: 300));
-      a.signupUsername.value = _username;
-      await t.pump();
-      expect(find.text(_username), findsOneWidget);
+      expect(find.text(BuddyStrings.usernameLabel), findsNothing);
+      expect(find.text(BuddyStrings.usernameHelper), findsNothing);
+      expect(find.bySemanticsLabel(BuddyStrings.copyUsername), findsNothing);
+      final gender = t.getTopLeft(find.byType(GenderRows)).dy;
+      expect(gender, greaterThan(t.getTopLeft(find.byKey(OnboardingWalk.basicNameKey)).dy));
       await _finish(t);
     });
   });
@@ -369,7 +333,8 @@ void main() {
         _setup();
         await _openBasicDetails(t, size: size, scale: scale);
         await shot(t, 'basic_details_$tag');
-        expect(find.text(_username), findsOneWidget);
+        expect(find.text(_username), findsNothing);
+        expect(find.byType(GenderRows), findsOneWidget);
         await _finish(t);
       });
 

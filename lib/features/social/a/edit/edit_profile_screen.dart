@@ -374,7 +374,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             EditSection(
             key: EditProfileScreen.aboutKey,
             title: ProfileStrings.aboutYou,
-            required: true,
             value: about.isEmpty ? null : about,
             placeholder: ProfileStrings.aboutHint,
             gain: ProfileCompletion.weight[ProfileField.about]!,
@@ -385,10 +384,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             EditSection(
               key: EditProfileScreen.languagesKey,
               title: SocialStringsA.languages,
-              required: true,
               chips: c.languages.toList(),
               placeholder: SocialStringsA.languagesPrompt,
-              note: c.languages.isEmpty
+              note: !c.languagesValid
                   ? SocialStringsA.languagesNeeded
                   : SocialStringsA.languagesShown,
               onTap: _pickLanguages,

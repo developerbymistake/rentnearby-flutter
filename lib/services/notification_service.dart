@@ -42,6 +42,7 @@ import 'taxi_ring_session.dart';
 import 'top_route_observer.dart';
 import 'trip_push_sync.dart';
 import '../features/face/face_push.dart';
+import '../widgets/global_location_gates.dart';
 
 // Every push is data-only: nothing shows unless this draws it.
 @pragma('vm:entry-point')
@@ -526,6 +527,13 @@ class NotificationService extends GetxService {
   }
 
   void _dispatchNotificationRoute(Map<String, dynamic> pushData) {
+    final route = pushData['action_route'];
+    // A ring opens at once under the gate (it covers the lock screen); its buttons wait by themselves.
+    if (route == TaxiRingPush.ringRoute || route == TaxiRingPush.stayRingRoute) return _routeTap(pushData);
+    GlobalLocationGates.afterLock(() => _routeTap(pushData));
+  }
+
+  void _routeTap(Map<String, dynamic> pushData) {
     final data = liveRouteData(pushData);
     if (data['notification_type'] == NotificationTypeKeys.roleRequestApprovedWire) {
       Get.find<AuthController>().forceLogout(reason: LogoutReason.roleChanged);
@@ -702,7 +710,9 @@ class NotificationService extends GetxService {
   }
 
   // A tray line or inbox row from before the chat removal opens the Chats list.
-  void _openChatsList() {
+  void _openChatsList() => GlobalLocationGates.afterLock(_showChatsList);
+
+  void _showChatsList() {
     final currentRoute = Get.currentRoute;
     if (currentRoute == AppRoutes.main) {
       Get.find<AuthController>().openChats();

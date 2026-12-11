@@ -63,17 +63,18 @@ void main() {
   });
 
   // Real life: a traveller outside any live district (no GPS) opens the Trips tab to plan a trip for another place.
-  test('Trips tab root is exempt from the GPS and district gates', () {
+  test('Trips tab root is exempt from the district gate only: GPS off still locks it', () {
     final auth = Get.put<AuthController>(_Auth());
     auth.tabIndex.value = AppTabs.trips;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.main), isTrue);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.main), isTrue);
+    expect(GlobalLocationGates.lockExempt(AppRoutes.main), isFalse);
   });
 
-  test('Happening tab root is exempt from the GPS and district gates (it shows its own location cards)', () {
+  test('Happening tab root is exempt from the district gate (it shows its own location cards)', () {
     final auth = Get.put<AuthController>(_Auth());
     auth.tabIndex.value = AppTabs.happening;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.main), isTrue);
-    expect(GlobalLocationGates.locationExempt(AppRoutes.notifications), isFalse);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.main), isTrue);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.notifications), isFalse);
   });
 
   test('offline gate: Happening passes only with a saved copy, Explore never', () {
@@ -97,41 +98,43 @@ void main() {
     expect(GlobalLocationGates.offlineExempt(OutingRouteNames.plansHub), isTrue, reason: 'G15: Plans page shows its saved cards offline');
     expect(GlobalLocationGates.offlineExempt(OutingRouteNames.eventsHub), isTrue, reason: 'G15: Events page shows its saved cards offline');
     expect(GlobalLocationGates.offlineExempt(OutingRouteNames.ridesHub), isTrue, reason: 'G15: Rides page shows its saved cards offline');
-    expect(GlobalLocationGates.locationExempt(OutingRouteNames.ridesHub), isTrue);
+    expect(GlobalLocationGates.areaExempt(OutingRouteNames.ridesHub), isTrue);
   });
 
   // Real life: a traveller with GPS off or outside our districts still opens the app on Home.
-  test('a traveller Home tab root is exempt from the GPS and district gates', () {
+  test('a traveller Home tab root is exempt from the district gate', () {
     final auth = Get.put<AuthController>(_Auth());
     auth.tabIndex.value = AppTabs.home;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.main), isTrue);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.main), isTrue);
     expect(GlobalLocationGates.offlineExempt(AppRoutes.main), isFalse);
   });
 
   // Real life: reading a chat has nothing to do with where the traveller stands.
-  test('the Chats tab and the chat pages opened from it are never blocked by GPS or district', () {
+  test('the Chats tab and the chat pages opened from it are never blocked by district, always by GPS off', () {
     final auth = Get.put<AuthController>(_Auth());
     auth.tabIndex.value = AppTabs.chats;
     for (final route in [AppRoutes.main, AppRoutes.dmRoom, AppRoutes.chatRequests, NewChatScreen.routeName]) {
-      expect(GlobalLocationGates.locationExempt(route), isTrue, reason: route);
+      expect(GlobalLocationGates.areaExempt(route), isTrue, reason: route);
+      expect(GlobalLocationGates.lockExempt(route), isFalse, reason: route);
     }
     expect(GlobalLocationGates.offlineExempt(AppRoutes.main), isFalse);
     auth.tabIndex.value = AppTabs.profile;
     for (final route in [AppRoutes.dmRoom, AppRoutes.chatRequests, NewChatScreen.routeName]) {
-      expect(GlobalLocationGates.locationExempt(route), isFalse, reason: route);
+      expect(GlobalLocationGates.areaExempt(route), isFalse, reason: route);
     }
   });
 
   // Real life: with GPS off the traveller taps search, Enquiries or the bell on Home, or Blocked people on Chats.
-  test('place-free pages opened from a traveller Home or Chats are not blocked', () {
+  test('place-free pages opened from a traveller Home or Chats skip the district gate, not the GPS lock', () {
     final auth = Get.put<AuthController>(_Auth());
     for (final tab in [AppTabs.home, AppTabs.chats]) {
       auth.tabIndex.value = tab;
       for (final route in _travellerPages) {
-        expect(GlobalLocationGates.locationExempt(route), isTrue, reason: '$tab $route');
+        expect(GlobalLocationGates.areaExempt(route), isTrue, reason: '$tab $route');
+        expect(GlobalLocationGates.lockExempt(route), isFalse, reason: '$tab $route');
       }
       for (final route in [ExploreRouteNames.peopleNear, AppRoutes.stayBrowse, AppRoutes.taxiBrowse, AppRoutes.stayDetail, AppRoutes.taxiDetail]) {
-        expect(GlobalLocationGates.locationExempt(route), isFalse, reason: '$tab $route');
+        expect(GlobalLocationGates.areaExempt(route), isFalse, reason: '$tab $route');
       }
     }
   });
@@ -140,12 +143,12 @@ void main() {
     final auth = Get.put<AuthController>(_Auth());
     auth.tabIndex.value = AppTabs.profile;
     for (final route in _travellerPages) {
-      expect(GlobalLocationGates.locationExempt(route), isFalse, reason: route);
+      expect(GlobalLocationGates.areaExempt(route), isFalse, reason: route);
     }
     auth.roleKey.value = UserRoleKeys.stayOwner;
     auth.tabIndex.value = AppTabs.home;
     for (final route in [..._travellerPages, AppRoutes.jobs]) {
-      expect(GlobalLocationGates.locationExempt(route), isFalse, reason: route);
+      expect(GlobalLocationGates.areaExempt(route), isFalse, reason: route);
     }
   });
 
@@ -153,38 +156,38 @@ void main() {
     final auth = Get.put<AuthController>(_Auth());
     final loc = Get.put<LocationController>(_Loc());
     auth.tabIndex.value = AppTabs.home;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.jobs), isFalse);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.jobs), isFalse);
     loc.userLocation.value = const LatLng(29.24, 79.52);
-    expect(GlobalLocationGates.locationExempt(AppRoutes.jobs), isTrue);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.jobs), isTrue);
     auth.tabIndex.value = AppTabs.profile;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.jobs), isFalse);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.jobs), isFalse);
   });
 
   test('a stay or taxi opened from one of those pages stays open', () {
     final auth = Get.put<AuthController>(_Auth());
     auth.tabIndex.value = AppTabs.home;
     TopRouteObserver().didPush(_page(AppRoutes.jobDetail), null);
-    expect(GlobalLocationGates.locationExempt(AppRoutes.stayDetail), isTrue);
-    expect(GlobalLocationGates.locationExempt(AppRoutes.taxiDetail), isTrue);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.stayDetail), isTrue);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.taxiDetail), isTrue);
     auth.tabIndex.value = AppTabs.profile;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.stayDetail), isFalse);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.stayDetail), isFalse);
   });
 
   test('other tabs at the main root are still gated, and Home of an owner', () {
     final auth = Get.put<AuthController>(_Auth());
     auth.tabIndex.value = AppTabs.stays;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.main), isFalse);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.main), isFalse);
     auth.tabIndex.value = AppTabs.profile;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.main), isFalse);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.main), isFalse);
     auth.roleKey.value = UserRoleKeys.stayOwner;
     auth.tabIndex.value = AppTabs.home;
-    expect(GlobalLocationGates.locationExempt(AppRoutes.main), isFalse);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.main), isFalse);
   });
 
   test('trip pages stay exempt and an unrelated page is gated', () {
     Get.put<AuthController>(_Auth()).tabIndex.value = AppTabs.profile;
-    expect(GlobalLocationGates.locationExempt(OutingRouteNames.page), isTrue);
-    expect(GlobalLocationGates.locationExempt(OutingRouteNames.myOutings), isTrue);
-    expect(GlobalLocationGates.locationExempt(AppRoutes.notifications), isFalse);
+    expect(GlobalLocationGates.areaExempt(OutingRouteNames.page), isTrue);
+    expect(GlobalLocationGates.areaExempt(OutingRouteNames.myOutings), isTrue);
+    expect(GlobalLocationGates.areaExempt(AppRoutes.notifications), isFalse);
   });
 }

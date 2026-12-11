@@ -104,8 +104,6 @@ Future<void> _tap(WidgetTester t, Finder f) async {
 Future<UserPhotosController> _onboardingPhotos(WidgetTester t, _Send send, {Size size = const Size(360, 800), double textScale = 1.0}) async {
   final photos = send.controller();
   await _open(t, OnboardingScreen(photos: photos), size: size, textScale: textScale);
-  await OnboardingWalk.toFinish(t);
-  await _tap(t, OnboardingWalk.finish);
   return photos;
 }
 

@@ -4,18 +4,25 @@ import '../../../../design/design.dart';
 import 'profile_look.dart';
 import 'profile_strings.dart';
 
-/// Old profiles only: a profile without a language or with fewer than 2 photos gets one card with one button.
+/// A profile without a language or with fewer than 2 photos gets one card with one button.
 class ProfileNudgeCard extends StatelessWidget {
-  const ProfileNudgeCard({super.key, required this.onAdd});
+  const ProfileNudgeCard({super.key, required this.languages, required this.photos, required this.onAdd});
 
+  final int languages;
+  final int photos;
   final VoidCallback onAdd;
 
   static const Key cardKey = ValueKey('profile_nudge_card');
   static const Key addKey = ValueKey('profile_nudge_add');
 
-  /// A new user cannot finish onboarding without both, so only an older profile can be short.
   static bool needed({required int languages, required int photos}) =>
       languages < 1 || photos < 2;
+
+  /// Names only what is missing.
+  static String titleFor({required int languages, required int photos}) {
+    if (languages >= 1) return ProfileStrings.nudgePhotosTitle;
+    return photos >= 2 ? ProfileStrings.nudgeLanguagesTitle : ProfileStrings.nudgeTitle;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +64,7 @@ class ProfileNudgeCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      ProfileStrings.nudgeTitle,
+                      titleFor(languages: languages, photos: photos),
                       maxLines: 2,
                       style: Ink3D.text(
                         14,

@@ -3,7 +3,6 @@ import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
 import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
-import 'package:bakhli/design/design.dart';
 import 'package:bakhli/features/social/a/onboarding/onboarding_steps.dart';
 import 'package:bakhli/models/city_model.dart';
 import 'package:bakhli/models/role_model.dart';
@@ -69,7 +68,7 @@ void _base() {
   Get.put<TabConfigController>(_Tabs());
   _auth = Get.put<AuthController>(_Auth()) as _Auth;
   _auth.signupUsername.value = 'ved.sharma21';
-  _auth.user.value = UserModel(id: 'me', phoneNumber: '9876543210', name: 'Ved Sharma', username: 'ved.sharma21', createdAt: DateTime(2026), role: UserRoleKeys.seeker, roleConfirmed: true, profileCompleted: false);
+  _auth.user.value = UserModel(id: 'me', phoneNumber: '9876543210', name: 'Ved Sharma', username: 'ved.sharma21', createdAt: DateTime(2026), role: UserRoleKeys.seeker, roleConfirmed: true, profileCompleted: false, gender: 'Male');
   final loc = Get.put<LocationController>(_Loc(), permanent: true);
   loc.selectedDistrict.value = DistrictModel(id: 'd1', name: 'Nainital', stateName: 'Uttarakhand');
   loc.autoCity.value = CityModel(id: 'c1', districtId: 'd1', name: 'Haldwani');
@@ -129,7 +128,7 @@ void main() {
       await pumpSocial(t, const SizedBox(), size: size, pages: _pages);
       Get.to<void>(() => const BasicDetailsScreen(), arguments: {'phone': '9876543210'}, transition: Transition.noTransition, duration: Duration.zero);
       await t.pump(const Duration(milliseconds: 700));
-      await t.enterText(find.byKey(OnboardingWalk.basicNameKey), 'Ved Sharma');
+      await OnboardingWalk.basicName(t, 'Ved Sharma', gender: 'Female');
       FocusManager.instance.primaryFocus?.unfocus();
       await _shot(t, 'O4', size);
       await t.showKeyboard(find.byKey(OnboardingWalk.basicNameKey));
@@ -141,6 +140,27 @@ void main() {
       await drain(t);
     });
 
+    testWidgets('O8b O8d $tag', (t) async {
+      _base();
+      await pumpSocial(t, const SizedBox(), size: size, pages: _pages);
+      Get.to<void>(() => BasicDetailsScreen(clock: () => DateTime(2026, 6, 15)),
+          arguments: {'phone': '9876543210'}, transition: Transition.noTransition, duration: Duration.zero);
+      await t.pump(const Duration(milliseconds: 700));
+      await OnboardingWalk.basicName(t, 'Ved Sharma', gender: 'Female', birth: false);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settle(t);
+      await t.ensureVisible(find.byKey(BasicDetailsScreen.birthKey));
+      await t.tap(find.byKey(BasicDetailsScreen.birthKey));
+      await settle(t);
+      await _shot(t, 'O8b', size);
+      (t.widget<ListWheelScrollView>(find.byKey(BirthSheet.monthWheelKey)).controller! as FixedExtentScrollController).jumpToItem(11);
+      await settle(t);
+      await t.tap(find.byKey(BirthSheet.doneKey));
+      await settle(t);
+      await _shot(t, 'O8d', size);
+      await drain(t);
+    });
+
     testWidgets('O6 $tag', (t) async {
       _base();
       await pumpSocial(t, const RoleSelectScreen(), size: size, pages: _pages);
@@ -148,35 +168,12 @@ void main() {
       await drain(t);
     });
 
-    testWidgets('O8 O8b O8d O10 O10k O10e $tag', (t) async {
+    testWidgets('O10 $tag', (t) async {
       final server = installServer();
       server.on('GET', '/users/me/photos', <Map<String, dynamic>>[]);
-      server.refuse('PUT', '/social/me/onboarding', status: 400, type: 'Under18', message: 'Bakhli is for people who are 18 or over.');
       _base();
       await pumpSocial(t, const OnboardingScreen(), size: size, pages: _pages);
-      await _shot(t, 'O8', size);
-      await t.tap(find.byKey(OnboardingStepYou.birthKey));
-      await settle(t);
-      await _shot(t, 'O8b', size);
-      await t.tap(find.byKey(BirthSheet.doneKey));
-      await settle(t);
-      await t.tap(find.byKey(const ValueKey('ob_gender_Male')));
-      OnboardingWalk.controllerOf(t).setLanguages(['Hindi', 'English']);
-      await settle(t);
-      await _shot(t, 'O8d', size);
-      await t.tap(find.byKey(OnbBottom.buttonKey));
-      await settle(t);
-      OnboardingWalk.controllerOf(t).about.value = 'Weekend trekker. Happy to share a cab.';
       await _shot(t, 'O10', size);
-      await t.showKeyboard(find.byKey(const ValueKey('ob_about')));
-      await setKeyboardInset(t, 250);
-      await _shot(t, 'O10k', size);
-      await setKeyboardInset(t, 0);
-      FocusManager.instance.primaryFocus?.unfocus();
-      await settle(t);
-      await t.tap(find.byKey(OnbBottom.buttonKey));
-      await t.pump(const Duration(milliseconds: 400));
-      await _shot(t, 'O10e', size);
       await drain(t);
     });
   }
