@@ -35,6 +35,25 @@ enum FaceUserState {
   };
 }
 
+/// Why a quality check failed, only for the five reasons the server chooses to show.
+enum FaceHint {
+  faceNotClear('FaceNotClear'),
+  pictureNotClear('PictureNotClear'),
+  moreThanOneFace('MoreThanOneFace'),
+  photosNoMatch('PhotosNoMatch'),
+  appNotConfirmed('AppNotConfirmed');
+
+  const FaceHint(this.wire);
+  final String wire;
+
+  static FaceHint? parse(Object? raw) {
+    for (final h in values) {
+      if (h.wire == raw) return h;
+    }
+    return null;
+  }
+}
+
 enum FaceStep {
   blink('blink'),
   turnLeft('turn_left'),
@@ -105,15 +124,18 @@ class FaceStatusInfo {
     this.nextTryAt,
     this.photoCount,
     this.lastResult,
+    this.lastHint,
   });
 
   final String status;
   final DateTime? verifiedAt;
   final int triesLeft;
   final DateTime? nextTryAt;
+
   /// Null when the server did not say: the photo step is never forced on a guess.
   final int? photoCount;
   final FaceUserState? lastResult;
+  final FaceHint? lastHint;
 
   bool get verified => status == FaceStatusKeys.verified;
   bool get inProgress =>
@@ -130,6 +152,7 @@ class FaceStatusInfo {
           ? null
           : BuddyJson.integer(j['photoCount']),
       lastResult: last == null ? null : FaceUserState.parse(last['state']),
+      lastHint: last == null ? null : FaceHint.parse(last['hint']),
     );
   }
 }
@@ -139,16 +162,19 @@ class FaceCheckInfo {
     required this.state,
     required this.triesLeft,
     this.nextTryAt,
+    this.hint,
   });
 
   final FaceUserState state;
   final int triesLeft;
   final DateTime? nextTryAt;
+  final FaceHint? hint;
 
   factory FaceCheckInfo.fromJson(Map<String, dynamic> j) => FaceCheckInfo(
     state: FaceUserState.parse(j['state']),
     triesLeft: BuddyJson.integer(j['triesLeft']),
     nextTryAt: BuddyJson.time(j['nextTryAt']),
+    hint: FaceHint.parse(j['hint']),
   );
 }
 

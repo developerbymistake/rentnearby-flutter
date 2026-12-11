@@ -111,12 +111,7 @@ final Map<String, FaceCue?> _states = {
     state: FaceCueState.captured,
     captured: 2,
   ),
-  '10_blink_count': _cue(
-    FacePrompt.blink,
-    blinks: 1,
-    captured: 2,
-    seconds: 7,
-  ),
+  '10_blink_count': _cue(FacePrompt.blink, blinks: 1, captured: 2, seconds: 7),
 };
 
 /// Nothing under the outline may run into the timer.
@@ -154,6 +149,29 @@ void main() {
     await shot(t, name);
   }
 
+  testWidgets('hint screens at 392x800 and with large text', (t) async {
+    for (final scale in [1.0, 1.6]) {
+      for (final h in FaceHint.values) {
+        await pumpPhone(
+          t,
+          FaceResultScreen(
+            kind: FaceResultKind.failed,
+            triesLeft: 2,
+            hint: h,
+            onPrimary: () {},
+            onSecondary: () {},
+          ),
+          size: const Size(392, 800),
+          devicePixelRatio: 2,
+          textScale: scale,
+        );
+        await t.pump();
+        expect(t.takeException(), isNull, reason: '${h.name} x$scale');
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    }
+  });
+
   for (final size in _sizes.entries) {
     testWidgets('camera states at ${size.key}', (t) async {
       for (final state in _states.entries) {
@@ -179,6 +197,26 @@ void main() {
         await save(t, '${size.key}_${state.key}');
         expect(t.takeException(), isNull, reason: state.key);
         _clearOfTimer(t, state.key);
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('hint screens at ${size.key}', (t) async {
+      for (final h in FaceHint.values) {
+        await pumpPhone(
+          t,
+          FaceResultScreen(
+            kind: FaceResultKind.failed,
+            triesLeft: 2,
+            hint: h,
+            onPrimary: () {},
+            onSecondary: () {},
+          ),
+          size: size.value,
+          devicePixelRatio: 2,
+        );
+        await save(t, '${size.key}_hint_${h.name}');
+        expect(t.takeException(), isNull, reason: '${h.name}');
         await t.pumpWidget(const SizedBox.shrink());
       }
     });
@@ -231,9 +269,7 @@ void main() {
             .first,
       );
       final outline =
-          t
-                  .widget<CustomPaint>(find.byKey(FaceCameraScreen.ringKey))
-                  .painter!
+          t.widget<CustomPaint>(find.byKey(FaceCameraScreen.ringKey)).painter!
               as FaceOutlinePainter;
       expect(chip.bottom, lessThanOrEqualTo(outline.rect.top));
       _clearOfTimer(t, 'large text ${prompt.name}');

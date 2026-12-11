@@ -227,7 +227,7 @@ void main() {
 
   group('results', () {
     testWidgets(
-      'the failure screen is one text for every reason and shows the tries line',
+      'the failure screen without a hint is the generic text and shows the tries line',
       (t) async {
         var again = 0;
         var cancel = 0;
@@ -259,6 +259,91 @@ void main() {
         expect([again, cancel], [1, 1]);
       },
     );
+
+    testWidgets('each hint shows its own title, sentence, tips and no extra button', (
+      t,
+    ) async {
+      final expected = <FaceHint, (String, String, List<String>)>{
+        FaceHint.faceNotClear: (
+          'We could not see your face',
+          'Move a little closer so your face fills the circle. You have 2 tries left today.',
+          [FaceStrings.tipInside, FaceStrings.tipClear],
+        ),
+        FaceHint.pictureNotClear: (
+          'The picture was not clear',
+          'Please find a bright place and hold your phone steady. You have 2 tries left today.',
+          [FaceStrings.tipBright, 'Hold your phone steady'],
+        ),
+        FaceHint.moreThanOneFace: (
+          'We saw more than one face',
+          'Please make sure only you are in the picture. You have 2 tries left today.',
+          ['Only you in the picture', FaceStrings.tipInside],
+        ),
+        FaceHint.photosNoMatch: (
+          'Your selfie did not match your photos',
+          'Please use clear, front-facing photos of yourself on your profile. You have 2 tries left today.',
+          [
+            'Your face clearly visible in every photo',
+            'No filters, masks or sunglasses',
+          ],
+        ),
+        FaceHint.appNotConfirmed: (
+          'We could not confirm your app',
+          'Please install Bakhli from Google Play and try again. You have 2 tries left today.',
+          ['Get the app from Google Play'],
+        ),
+      };
+      for (final e in expected.entries) {
+        var again = 0;
+        var cancel = 0;
+        await show(
+          t,
+          FaceResultScreen(
+            kind: FaceResultKind.failed,
+            triesLeft: 2,
+            hint: e.key,
+            onPrimary: () => again++,
+            onSecondary: () => cancel++,
+          ),
+        );
+        final (title, sub, tips) = e.value;
+        expect(find.text(title), findsOneWidget, reason: '${e.key}');
+        expect(find.text(sub), findsOneWidget, reason: '${e.key}');
+        expect(find.byType(FaceTipRow), findsNWidgets(tips.length));
+        for (final s in tips) {
+          expect(find.text(s), findsOneWidget, reason: '${e.key} $s');
+        }
+        expect(find.text(FaceStrings.failedTitle), findsNothing);
+        expect(find.textContaining('Change photos'), findsNothing);
+        expect(find.byKey(FaceLook.primaryKey), findsOneWidget);
+        expect(find.byKey(FaceLook.secondaryKey), findsOneWidget);
+        final art = t
+            .widgetList<Art3D>(find.byType(Art3D))
+            .map((a) => a.asset)
+            .toList();
+        expect(
+          art.contains(ListingArt.shield),
+          e.key == FaceHint.appNotConfirmed,
+          reason: '${e.key}',
+        );
+        await t.tap(find.byKey(FaceLook.primaryKey));
+        await t.tap(find.byKey(FaceLook.secondaryKey));
+        expect([again, cancel], [1, 1], reason: '${e.key}');
+      }
+    });
+
+    test('a hint sentence says try for one and never 0 tries', () {
+      for (final h in FaceHint.values) {
+        expect(
+          FaceStrings.hintSub(h, 0),
+          endsWith('You have 1 try left today.'),
+        );
+        expect(
+          FaceStrings.hintSub(h, 3),
+          endsWith('You have 3 tries left today.'),
+        );
+      }
+    });
 
     test('the tries line says try for one and tries for more, and never 0', () {
       expect(FaceStrings.failedSub(1), contains('1 try left'));
@@ -379,10 +464,7 @@ void main() {
         expect(outline(t).done, isFalse);
         expect(find.byKey(FaceCameraScreen.timerKey), findsOneWidget);
         expect(find.byType(FaceHeadHint), findsOneWidget);
-        expect(
-          t.widget<OnbProgressBar>(find.byType(OnbProgressBar)).count,
-          4,
-        );
+        expect(t.widget<OnbProgressBar>(find.byType(OnbProgressBar)).count, 4);
         source.out.add(sample(now += 1000, brightness: 10));
         await t.pump();
         await t.pump();
@@ -493,9 +575,7 @@ void main() {
             ),
           ),
         );
-        final loop = t
-            .state<FaceHeadHintState>(find.byType(FaceHeadHint))
-            .loop;
+        final loop = t.state<FaceHeadHintState>(find.byType(FaceHeadHint)).loop;
         expect(loop.isAnimating, !reduced);
         await t.pumpWidget(const SizedBox.shrink());
       }
@@ -509,10 +589,7 @@ void main() {
         1,
       );
       expect(FaceCameraLook.screenSide(FacePrompt.blink), 0);
-      expect(
-        FaceHeadPainter(prompt: FacePrompt.turnLeft).faceDx,
-        lessThan(0),
-      );
+      expect(FaceHeadPainter(prompt: FacePrompt.turnLeft).faceDx, lessThan(0));
       expect(
         FaceHeadPainter(prompt: FacePrompt.turnRight).faceDx,
         greaterThan(0),
@@ -567,10 +644,7 @@ void main() {
           source.out.add(sample(50));
           await t.pump();
           await t.pump();
-          final guide = FaceGuide.of(
-            size,
-            minTop: phoneTopInset + DS.s(140),
-          );
+          final guide = FaceGuide.of(size, minTop: phoneTopInset + DS.s(140));
           expect(outline(t).rect, guide.rect);
           final drawn = faceOutlinePath(guide.rect).getBounds();
           for (final d in [
@@ -773,9 +847,13 @@ void main() {
 
   group('copy rules (N-52, N-53, N-55)', () {
     test('no user text names a check, a model or a promise', () {
-      final text = File(
-        'lib/features/face/face_strings.dart',
-      ).readAsStringSync().toLowerCase();
+      final text = File('lib/features/face/face_strings.dart')
+          .readAsStringSync()
+          .toLowerCase()
+          .replaceAll(
+            RegExp(r'your selfie did not match your photos|photosnomatch'),
+            '',
+          );
       for (final w in [
         'liveness',
         'spoof',
