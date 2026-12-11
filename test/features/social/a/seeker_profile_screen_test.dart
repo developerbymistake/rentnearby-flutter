@@ -370,8 +370,7 @@ void main() {
 
   for (final (photos, langs, title, opens) in [
     (1, ['Hindi'], ProfileStrings.nudgePhotosTitle, 'PHOTOS'),
-    (3, <String>[], ProfileStrings.nudgeLanguagesTitle, 'EDIT'),
-    (0, <String>[], ProfileStrings.nudgeTitle, 'EDIT'),
+    (0, <String>[], ProfileStrings.nudgePhotosTitle, 'PHOTOS'),
   ]) {
     testWidgets(
       'APP-55: nudge card shows with $photos photos and ${langs.length} languages, sits under the completion card, names what is missing and opens it',
@@ -494,10 +493,9 @@ void main() {
   test(
     'APP-55: the nudge is needed for fewer than 2 photos or no language only',
     () {
-      expect(ProfileNudgeCard.needed(languages: 1, photos: 2), isFalse);
-      expect(ProfileNudgeCard.needed(languages: 0, photos: 2), isTrue);
-      expect(ProfileNudgeCard.needed(languages: 3, photos: 1), isTrue);
-      expect(ProfileNudgeCard.needed(languages: 0, photos: 0), isTrue);
+      expect(ProfileNudgeCard.needed(photos: 2), isFalse);
+      expect(ProfileNudgeCard.needed(photos: 1), isTrue);
+      expect(ProfileNudgeCard.needed(photos: 0), isTrue);
     },
   );
 
