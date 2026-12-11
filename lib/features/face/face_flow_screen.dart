@@ -154,6 +154,7 @@ class _FaceFlowScreenState extends State<FaceFlowScreen>
           () => FaceResultScreen(
             kind: FaceResultKind.failed,
             triesLeft: _c.triesLeft.value,
+            hint: _c.hint.value,
             onPrimary: _c.tryAgain,
             onSecondary: _c.exit,
           ),

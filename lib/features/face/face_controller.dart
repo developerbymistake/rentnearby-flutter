@@ -94,6 +94,7 @@ class FaceController extends GetxController {
 
   final Rx<FacePhase> phase = FacePhase.loading.obs;
   final RxInt triesLeft = 0.obs;
+  final Rxn<FaceHint> hint = Rxn<FaceHint>();
   final Rxn<DateTime> nextTryAt = Rxn<DateTime>();
 
   final RxBool accessBlocked = false.obs;
@@ -180,6 +181,7 @@ class FaceController extends GetxController {
     final wasReview = phase.value == FacePhase.review;
     triesLeft.value = s.triesLeft;
     nextTryAt.value = s.nextTryAt;
+    hint.value = null;
     _onStatus(s.status);
     if (s.verified) {
       _set(FacePhase.verified);
@@ -192,6 +194,7 @@ class FaceController extends GetxController {
       if (s.triesLeft < 1) {
         _set(FacePhase.triesUsed);
       } else if (s.status == FaceStatusKeys.rejected) {
+        hint.value = s.lastHint;
         _set(FacePhase.failed);
       } else if (wasReview) {
         // The team asked for a new check.
@@ -284,6 +287,7 @@ class FaceController extends GetxController {
       // Read beside the camera, so a slow position does not hold the upload.
       _fix = device.fix();
       triesLeft.value = value.triesLeft;
+      hint.value = null;
       _set(FacePhase.camera);
       return;
     }
@@ -435,6 +439,7 @@ class FaceController extends GetxController {
   bool _settle(FaceCheckInfo c) {
     triesLeft.value = c.triesLeft;
     nextTryAt.value = c.nextTryAt;
+    hint.value = null;
     switch (c.state) {
       case FaceUserState.checking:
         return false;
@@ -446,6 +451,7 @@ class FaceController extends GetxController {
         _set(FacePhase.verified);
       case FaceUserState.notPassed:
         _onStatus(c.state.statusKey);
+        if (c.triesLeft >= 1) hint.value = c.hint;
         _set(c.triesLeft < 1 ? FacePhase.triesUsed : FacePhase.failed);
       case FaceUserState.tryAgain:
         _onStatus(c.state.statusKey);

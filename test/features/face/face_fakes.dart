@@ -27,11 +27,13 @@ FaceStatusInfo statusOf(
   int tries = 3,
   DateTime? verifiedAt,
   int photos = 2,
+  FaceHint? hint,
 }) => FaceStatusInfo(
   status: status,
   triesLeft: tries,
   verifiedAt: verifiedAt,
   photoCount: photos,
+  lastHint: hint,
 );
 
 class FakeFaceApi implements FaceApi {
@@ -88,6 +90,7 @@ class FakeFaceDevice implements FaceDevice {
     accuracy: 12,
     mock: false,
   );
+
   /// What the OS answers to a request; a later read without asking still says [location] / [camera] (Android hides a refusal for good).
   FaceAccess? locationOnAsk;
   FaceAccess? cameraOnAsk;

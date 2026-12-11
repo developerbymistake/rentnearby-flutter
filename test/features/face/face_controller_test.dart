@@ -643,6 +643,88 @@ void main() {
     );
 
     test(
+      'a hint comes with the failure, never lingers, never shows on other states',
+      () async {
+        final r = await checking();
+        r.api.checks.add(
+          const BuddyOk(
+            FaceCheckInfo(
+              state: FaceUserState.notPassed,
+              triesLeft: 2,
+              hint: FaceHint.pictureNotClear,
+            ),
+          ),
+        );
+        await settle();
+        expect(r.phase, FacePhase.failed);
+        expect(r.controller.hint.value, FaceHint.pictureNotClear);
+
+        final again = await checking();
+        again.api.checks.add(
+          const BuddyOk(
+            FaceCheckInfo(
+              state: FaceUserState.notPassed,
+              triesLeft: 2,
+              hint: FaceHint.faceNotClear,
+            ),
+          ),
+        );
+        await settle();
+        again.api.checks.add(
+          const BuddyOk(
+            FaceCheckInfo(state: FaceUserState.notPassed, triesLeft: 1),
+          ),
+        );
+        await again.controller.tryAgain();
+        expect(again.controller.hint.value, isNull);
+
+        for (final s in [
+          FaceUserState.review,
+          FaceUserState.verified,
+          FaceUserState.tryAgain,
+        ]) {
+          final x = await checking();
+          x.api.checks.add(
+            BuddyOk(
+              FaceCheckInfo(
+                state: s,
+                triesLeft: 2,
+                hint: FaceHint.photosNoMatch,
+              ),
+            ),
+          );
+          await settle();
+          expect(x.controller.hint.value, isNull, reason: '$s');
+        }
+
+        final used = await checking();
+        used.api.checks.add(
+          const BuddyOk(
+            FaceCheckInfo(
+              state: FaceUserState.notPassed,
+              triesLeft: 0,
+              hint: FaceHint.moreThanOneFace,
+            ),
+          ),
+        );
+        await settle();
+        expect(used.phase, FacePhase.triesUsed);
+        expect(used.controller.hint.value, isNull);
+      },
+    );
+
+    test('the status path carries the hint of the last result', () async {
+      final r = await checking();
+      r.api.checks.add(refused('NotFound', 404));
+      r.api.lastStatus = BuddyOk(
+        statusOf('Rejected', tries: 2, hint: FaceHint.appNotConfirmed),
+      );
+      await settle();
+      expect(r.phase, FacePhase.failed);
+      expect(r.controller.hint.value, FaceHint.appNotConfirmed);
+    });
+
+    test(
       'a failed check with no tries left shows the tries-used screen',
       () async {
         final r = await checking();

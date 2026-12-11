@@ -1,4 +1,6 @@
-/// All copy of the photo check. Nothing here says how the check works or which part of it failed (N-52, N-53, N-55).
+import 'face_models.dart';
+
+/// All copy of the photo check. Nothing here says how the check works; only the five quality hints say what to fix, never which step failed (N-52, N-53, N-55).
 abstract final class FaceStrings {
   static const explainerTitle = "Let's verify your profile";
   static const explainerSub = 'This helps build trust on Bakhli.';
@@ -98,9 +100,42 @@ abstract final class FaceStrings {
 
   static String cardTriesAfter(String when) => 'You can try again after $when.';
 
-  static String failedSub(int triesLeft) {
+  static String _triesLeftLine(int triesLeft) {
     final n = triesLeft < 1 ? 1 : triesLeft;
-    return 'Please try again. You have $n ${n == 1 ? 'try' : 'tries'} left today. A few things help:';
+    return 'You have $n ${n == 1 ? 'try' : 'tries'} left today.';
+  }
+
+  static String failedSub(int triesLeft) =>
+      'Please try again. ${_triesLeftLine(triesLeft)} A few things help:';
+
+  static const tipSteady = 'Hold your phone steady';
+  static const tipOnlyYou = 'Only you in the picture';
+  static const tipPhotosClear = 'Your face clearly visible in every photo';
+  static const tipNoFilters = 'No filters, masks or sunglasses';
+  static const tipGetApp = 'Get the app from Google Play';
+
+  static String hintTitle(FaceHint h) => switch (h) {
+    FaceHint.faceNotClear => 'We could not see your face',
+    FaceHint.pictureNotClear => 'The picture was not clear',
+    FaceHint.moreThanOneFace => 'We saw more than one face',
+    FaceHint.photosNoMatch => 'Your selfie did not match your photos',
+    FaceHint.appNotConfirmed => 'We could not confirm your app',
+  };
+
+  static String hintSub(FaceHint h, int triesLeft) {
+    final what = switch (h) {
+      FaceHint.faceNotClear =>
+        'Move a little closer so your face fills the circle.',
+      FaceHint.pictureNotClear =>
+        'Please find a bright place and hold your phone steady.',
+      FaceHint.moreThanOneFace =>
+        'Please make sure only you are in the picture.',
+      FaceHint.photosNoMatch =>
+        'Please use clear, front-facing photos of yourself on your profile.',
+      FaceHint.appNotConfirmed =>
+        'Please install Bakhli from Google Play and try again.',
+    };
+    return '$what ${_triesLeftLine(triesLeft)}';
   }
 
   static const cardNotVerifiedTitle = 'Verify your profile';

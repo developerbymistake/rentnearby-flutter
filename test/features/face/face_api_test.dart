@@ -50,6 +50,53 @@ void main() {
     expect(s.lastResult, FaceUserState.verified);
   });
 
+  test(
+    'a hint is read on the check and the status; anything else is null',
+    () async {
+      for (final h in FaceHint.values) {
+        server.on('GET', '/face/checks/h', {
+          'state': 'NotPassed',
+          'triesLeft': 2,
+          'hint': h.wire,
+        });
+        expect(
+          ((await api.check('h')) as BuddyOk<FaceCheckInfo>).value.hint,
+          h,
+        );
+        server.on('GET', '/face/status', {
+          'status': 'Rejected',
+          'triesLeft': 2,
+          'lastResult': {'state': 'NotPassed', 'hint': h.wire},
+        });
+        expect(
+          ((await api.status()) as BuddyOk<FaceStatusInfo>).value.lastHint,
+          h,
+        );
+      }
+      for (final bad in <Object?>[null, '', 'Whatever', 5, true]) {
+        server.on('GET', '/face/checks/b', {
+          'state': 'NotPassed',
+          'triesLeft': 2,
+          'hint': bad,
+        });
+        expect(
+          ((await api.check('b')) as BuddyOk<FaceCheckInfo>).value.hint,
+          isNull,
+          reason: '$bad',
+        );
+        expect(FaceHint.parse(bad), isNull);
+      }
+      server.on('GET', '/face/checks/n', {
+        'state': 'NotPassed',
+        'triesLeft': 2,
+      });
+      expect(
+        ((await api.check('n')) as BuddyOk<FaceCheckInfo>).value.hint,
+        isNull,
+      );
+    },
+  );
+
   test('a session sends only the device id and parses the answer', () async {
     server.on('POST', '/face/sessions', _session);
     final r = await api.createSession('device-9');
