@@ -129,7 +129,6 @@ void main() {
       expect(find.byType(OnbGroupCard), findsNothing);
       expect(find.text('${SocialStringsA.birth} *'), findsOneWidget);
       expect(find.text(SocialStringsA.birthPrompt), findsOneWidget);
-      expect(find.text(SocialStringsA.birthHelp), findsOneWidget);
       expect(find.text(_username), findsNothing);
       expect(find.text('Username'), findsNothing);
       expect(find.byType(GenderRows), findsOneWidget);

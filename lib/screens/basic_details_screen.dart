@@ -165,10 +165,6 @@ class _BasicDetailsScreenState extends State<BasicDetailsScreen> {
           ),
           const OnbLabel(SocialStringsA.birth, required: true, top: false),
           _birthCard(),
-          Padding(
-            padding: EdgeInsets.fromLTRB(DS.s(6), DS.s(7), DS.s(6), 0),
-            child: Text(SocialStringsA.birthHelp, style: OnbLook.captionStyle),
-          ),
         ],
       );
 

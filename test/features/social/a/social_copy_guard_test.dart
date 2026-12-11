@@ -59,7 +59,7 @@ void main() {
   });
 
   test('the guard sees the lane A strings', () {
-    expect(_literals('lib/features/social/a').map((e) => e.$2), contains(SocialStringsA.birthHelp));
+    expect(_literals('lib/features/social/a').map((e) => e.$2), contains(SocialStringsA.birthPrompt));
   });
 
   test('every guarded root exists and the guard sees the friends strings', () {

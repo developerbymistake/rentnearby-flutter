@@ -14,7 +14,6 @@ abstract final class SocialStringsA {
   static const String birth = 'Birth month and year';
   static const String month = 'Month';
   static const String year = 'Year';
-  static const String birthHelp = 'Only to check your age. It is never shown.';
   static const String birthPrompt = 'Select month and year';
   static const String languages = 'Languages you speak';
   static const String languagesPrompt = 'Add languages';
