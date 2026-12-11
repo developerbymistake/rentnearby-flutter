@@ -118,6 +118,7 @@ void main() {
   setUp(() {
     Get.reset();
     putSeeker(profileCompleted: false);
+    putFakeLocation();
     PhotosBody.imageOverride = _tile;
   });
   tearDown(() {

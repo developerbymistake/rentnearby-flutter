@@ -87,11 +87,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _tabConfigCtrl = TabConfigController.to;
     Get.put(ConfigController());
     PlanBindings.ensure();
-    _locationCtrl = Get.put(LocationController());
-    // GlobalLocationGates (main.dart's builder:) sits above the Navigator and
-    // only re-evaluates Get.isRegistered<LocationController>() when nudged —
-    // see its doc comment.
-    GlobalLocationGates.notifyReady();
+    _locationCtrl = GlobalLocationGates.ensureLocation();
     // HomeController.onInit() looks up LocationController — must be put after it.
     Get.put(HomeController());
     Get.put(NotificationRepository());

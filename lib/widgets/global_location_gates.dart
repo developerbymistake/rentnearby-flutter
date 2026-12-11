@@ -37,6 +37,15 @@ class GlobalLocationGates extends StatelessWidget {
   static final ValueNotifier<int> _readyTick = ValueNotifier<int>(0);
   static void notifyReady() => _readyTick.value++;
 
+  /// The one place that registers LocationController; every page that needs a location calls it, a cold start included.
+  static LocationController ensureLocation() {
+    if (Get.isRegistered<LocationController>()) return Get.find<LocationController>();
+    final ctrl = Get.put(LocationController(), permanent: true);
+    // Callers are in initState: the gates sit above them and cannot be marked dirty mid-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) => notifyReady());
+    return ctrl;
+  }
+
   // Trip pages work from the saved copy, so no connection never blocks them.
   static const Set<String> _offlineRoutes = {
     OutingRouteNames.myOutings,
@@ -99,6 +108,8 @@ class GlobalLocationGates extends StatelessWidget {
   // A trip is planned for another place, so district and GPS never block it; Happening shows its own location cards.
   // A traveller's Home asks nothing by place, so it opens anywhere too (owners keep the gate).
   static bool _locationExempt(String? top) {
+    // The traveller wizard asks nothing by place.
+    if (top == AppRoutes.onboarding) return true;
     final tab = _mainTab(top);
     if (_locationExemptTabs.contains(tab)) return true;
     if (tab == AppTabs.home && SeekerPlaces.hubActive) return true;

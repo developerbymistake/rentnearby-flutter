@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
 import '../../../controllers/auth_controller.dart';
-import '../../../controllers/location_controller.dart';
 import '../../../design/design.dart';
 import '../../../widgets/global_location_gates.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
@@ -30,10 +29,7 @@ class _TaxiOnboardingScreenState extends State<TaxiOnboardingScreen> {
     final args = Get.arguments;
     _ctrl.mainBelow = args is Map && args['fromMyTaxi'] == true;
     // Gated drivers never build MainScreen; permanent so its later Get.put reuses this instance.
-    if (!Get.isRegistered<LocationController>()) {
-      Get.put(LocationController(), permanent: true);
-      GlobalLocationGates.notifyReady();
-    }
+    GlobalLocationGates.ensureLocation();
     PlanBindings.ensure();
     _load();
   }

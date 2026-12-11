@@ -137,6 +137,7 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
   // browsing state changed out from under us" without double-popping.
   bool _closing = false;
   Worker? _externalResetWorker;
+  Worker? _districtWorker;
 
   @override
   void initState() {
@@ -146,7 +147,10 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
               _locationCtrl.effectiveDistrict)
         : _locationCtrl.effectiveDistrict;
     _loadCitiesFor(_viewingDistrict);
-    if (widget.pickOnly) return;
+    if (widget.pickOnly) {
+      if (_viewingDistrict == null) _startAtDistricts();
+      return;
+    }
 
     // If browsing is reset/changed from outside this sheet — most notably
     // LocationController.refreshOnResume() discarding it when the app comes
@@ -168,7 +172,19 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
     _enter.dispose();
     _rows.dispose();
     _externalResetWorker?.dispose();
+    _districtWorker?.dispose();
     super.dispose();
+  }
+
+  // No district known yet (GPS off, still loading, outside the area): choose one, or take it when it arrives.
+  void _startAtDistricts() {
+    _level = _Level.district;
+    _loadDistricts();
+    _districtWorker = ever<DistrictModel?>(_locationCtrl.selectedDistrict, (d) {
+      if (d == null || !mounted || _viewingDistrict != null) return;
+      if (_level != _Level.district || _stateFilter != null || _query.isNotEmpty) return;
+      _pickDistrict(d);
+    });
   }
 
   Future<void> _loadCitiesFor(DistrictModel? district) async {
@@ -359,7 +375,7 @@ class _LocationSwitchSheetState extends State<LocationSwitchSheet>
         _Level.district => (
           _stateFilter ?? 'Districts',
           null,
-          _backToCityLevel,
+          _viewingDistrict == null ? null : _backToCityLevel,
           'Change state ›',
           _goToStateLevel,
         ),

@@ -105,6 +105,7 @@ void main() {
   setUp(() {
     Get.reset();
     putSeeker(profileCompleted: false);
+    putFakeLocation();
   });
   tearDown(Get.reset);
 

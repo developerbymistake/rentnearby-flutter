@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../config/app_routes.dart';
 import '../../../controllers/auth_controller.dart';
-import '../../../controllers/location_controller.dart';
 import '../../../design/design.dart';
 import '../../../widgets/global_location_gates.dart';
 import '../../owner_core/onboarding/onboarding_exit.dart';
@@ -32,10 +31,7 @@ class _StayOnboardingScreenState extends State<StayOnboardingScreen> {
     _ctrl.mainBelow = args is Map && args['fromMyStays'] == true;
     PlanBindings.ensure();
     // Gated owners never build MainScreen; permanent so its later Get.put reuses this instance.
-    if (!Get.isRegistered<LocationController>()) {
-      Get.put(LocationController(), permanent: true);
-      GlobalLocationGates.notifyReady();
-    }
+    GlobalLocationGates.ensureLocation();
     _load();
   }
 

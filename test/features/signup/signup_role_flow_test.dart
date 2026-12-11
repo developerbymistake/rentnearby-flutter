@@ -24,7 +24,7 @@ import 'package:get/get.dart';
 
 import '../../support/onboarding_walk.dart';
 import '../../support/owner_fakes.dart';
-import '../social/shared/social_test_support.dart' show putSeeker, pumpSocial, installServer, drain;
+import '../social/shared/social_test_support.dart' show putSeeker, putFakeLocation, pumpSocial, installServer, drain;
 
 const _phone = '9876543210';
 const _username = 'Bakhli#48291736';
@@ -181,6 +181,7 @@ void main() {
   group('traveller form step 1 (existing account)', () {
     testWidgets('has no phone, username or name row (asked once on Fill basic details)', (t) async {
       putSeeker(profileCompleted: false, gender: null);
+      putFakeLocation();
       TripCityCatalog.to.seedForTest(const [
         TripCityModel(cityKey: 1, name: 'Rishikesh', districtName: 'Dehradun', stateName: 'Uttarakhand', latitude: 30.1, longitude: 78.3),
       ]);

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bakhli/config/shell_kind.dart';
 import 'package:bakhli/config/user_roles.dart';
 import 'package:bakhli/controllers/auth_controller.dart';
+import 'package:bakhli/controllers/location_controller.dart';
 import 'package:bakhli/controllers/tab_config_controller.dart';
 import 'package:bakhli/models/user_model.dart';
 import 'package:bakhli/services/api_service.dart';
@@ -70,6 +71,15 @@ class FakeTabs extends TabConfigController {
     return true;
   }
 }
+
+/// No plugins: onboarding pages register the real one when none is there.
+class FakeLocation extends LocationController {
+  @override
+  // ignore: must_call_super
+  void onInit() {}
+}
+
+void putFakeLocation() => Get.put<LocationController>(FakeLocation(), permanent: true);
 
 class FakeAuth extends AuthController {
   int refreshed = 0;

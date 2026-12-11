@@ -10,6 +10,7 @@ import '../features/social/a/onboarding/onboarding_steps.dart';
 import '../features/social/a/photos/photos_strings.dart';
 import '../features/social/a/social_strings_a.dart';
 import '../utils/app_toast.dart';
+import '../widgets/global_location_gates.dart';
 import '../widgets/photo_wait.dart';
 
 /// Traveller wizard: Your basics, Your profile and Add your photos; bar segments 3, 4 and 5 of 5.
@@ -35,6 +36,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
+    // Before the controller below: it reads the location once, in onInit.
+    GlobalLocationGates.ensureLocation();
     _c = Get.put(OnboardingController(
         photos: Get.put(widget.photos ?? UserPhotosController(), tag: _tag),
       ), tag: _tag);

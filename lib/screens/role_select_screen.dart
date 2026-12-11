@@ -6,7 +6,6 @@ import '../design/design.dart';
 import '../design/extra/account_kit.dart';
 import '../design/extra/ext_auth.dart';
 import '../features/social/a/onboarding/onboarding_steps.dart';
-import '../controllers/location_controller.dart';
 import '../features/trip/widgets/hub/hub_art.dart';
 import '../features/owner_core/plan/plan_bindings.dart';
 import '../models/role_model.dart';
@@ -33,10 +32,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
   void initState() {
     super.initState();
     // Pre-main page; permanent so MainScreen's later Get.put reuses this instance.
-    if (!Get.isRegistered<LocationController>()) {
-      Get.put(LocationController(), permanent: true);
-      GlobalLocationGates.notifyReady();
-    }
+    GlobalLocationGates.ensureLocation();
     final args = Get.arguments;
     _correction = args is Map && args['correction'] == true;
     _hasDraft = args is Map && args['hasDraft'] == true;
