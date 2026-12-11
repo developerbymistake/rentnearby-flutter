@@ -53,7 +53,10 @@ class ApiService {
       },
       onError: (error, handler) async {
         final status = error.response?.statusCode;
-        if (status == 401 && error.requestOptions.extra[skipAuthExtra] != true) {
+        // A 401 on a request that carried no token ends no session (a call still running when the user logged out).
+        if (status == 401 &&
+            error.requestOptions.extra[skipAuthExtra] != true &&
+            error.requestOptions.headers['Authorization'] != null) {
           final reason = reasonFor401(error.response?.data);
           await runExclusiveLogout(
             () => Get.find<AuthController>().forceLogout(reason: reason),
