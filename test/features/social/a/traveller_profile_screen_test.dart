@@ -225,9 +225,9 @@ void main() {
     },
   );
 
-  testWidgets('N-40: no languages keeps the heading with one line', (t) async {
+  testWidgets('N-40: no languages shows no Languages card', (t) async {
     await _open(t, {...traveller(), 'languages': const <String>[]});
-    expect(find.text(ProfileStrings.noLanguages), findsOneWidget);
+    expect(find.byKey(ProfileChipsSection.languagesKey), findsNothing);
   });
 
   testWidgets(

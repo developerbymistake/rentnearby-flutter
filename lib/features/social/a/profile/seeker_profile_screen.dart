@@ -284,17 +284,8 @@ class _ProfileContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _head(),
-        if (me.photoCount case final photos?
-            when ProfileNudgeCard.needed(
-              languages: profile.languages.length,
-              photos: photos,
-            ))
-          // Edit profile holds the languages; with only photos missing the photos page opens straight away.
-          ProfileNudgeCard(
-            languages: profile.languages.length,
-            photos: photos,
-            onAdd: profile.languages.isEmpty ? SocialNav.openEditProfile : SocialNav.openYourPhotos,
-          ),
+        if (me.photoCount case final photos? when ProfileNudgeCard.needed(photos: photos))
+          ProfileNudgeCard(photos: photos, onAdd: SocialNav.openYourPhotos),
         const FaceProfileCard(),
         PlanStateStrip(margin: DS.gapInsets(l: 20, t: 12, r: 20)),
         LockedItemsBanner(margin: DS.gapInsets(l: 20, t: 12, r: 20)),

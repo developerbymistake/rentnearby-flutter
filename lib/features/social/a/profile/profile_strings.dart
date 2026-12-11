@@ -33,12 +33,9 @@ abstract final class ProfileStrings {
   static const String noInterests = 'No interests added yet.';
   static const String noSkills = 'No skills added yet.';
   static const String languages = 'Languages';
-  static const String nudgeTitle = 'Add your languages and photos';
-  static const String nudgeLanguagesTitle = 'Add your languages';
   static const String nudgePhotosTitle = 'Add your photos';
   static const String nudgeLine = 'Add them to complete your profile.';
   static const String nudgeAction = 'Add now';
-  static const String noLanguages = 'No languages added yet.';
   static String from(String city) => 'From $city';
 
   static const String save = 'Save';

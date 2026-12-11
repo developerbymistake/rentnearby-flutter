@@ -589,12 +589,8 @@ class ProfileChipsSection extends StatelessWidget {
         ]),
         _card(interestsKey, ProfileStrings.interests, [interests.isEmpty ? none(ProfileStrings.noInterests) : chips(interests)]),
         _card(skillsKey, ProfileStrings.skills, [skills.isEmpty ? none(ProfileStrings.noSkills) : chips(skills)]),
-        if (languages != null)
-          _card(languagesKey, ProfileStrings.languages, [
-            languages!.isEmpty
-                ? none(ProfileStrings.noLanguages)
-                : chips(languages!),
-          ]),
+        if (languages != null && languages!.isNotEmpty)
+          _card(languagesKey, ProfileStrings.languages, [chips(languages!)]),
       ],
     );
   }
